@@ -557,3 +557,5 @@ fn the_window_tools_that_change_something() {
         assert_eq!(!reads_only(window_request(tool, &json!({})).0), changes, "{tool}");
     }
 }
+
+mod proposals;

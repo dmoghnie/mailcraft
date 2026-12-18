@@ -82,11 +82,18 @@ fn may_ask(method: &str) -> bool {
 
 /// What only the window can answer, which work in the background (design H) refuses at once
 /// with [`presence::WINDOW_NEEDED`], running nothing: every request that changes something
-/// (asked about in the window, or a claim on a task kept or given back), and a look at the window
-/// or a picture of it. `mailcraft-cli mcp` then starts the window, which takes over and asks.
-/// What only reads is answered as the window answers it.
+/// (asked about in the window, or a claim on a task kept or given back), a proposal made or
+/// taken back (design G: proposals wait in the window), and a look at the window or a picture of
+/// it. `mailcraft-cli mcp` then starts the window, which takes over and asks. What only reads is
+/// answered as the window answers it (a proposal read there is one MailCraft has no record of).
 fn needs_the_window(method: &str) -> bool {
-    may_ask(method) || mailcraft_engine::agents::TASK_HOLDS.contains(&method) || matches!(method, "ui.inspect" | "ui.screenshot")
+    may_ask(method) || proposes(method) || mailcraft_engine::agents::TASK_HOLDS.contains(&method) || matches!(method, "ui.inspect" | "ui.screenshot")
+}
+
+/// A proposal made or taken back: it changes what waits in the window, answered at once (never
+/// waiting on the person, so never taken back when its client goes).
+fn proposes(method: &str) -> bool {
+    matches!(method, "engine.propose" | "engine.withdraw")
 }
 
 /// The requests that change the agents' store, run there once the person allowed them.
@@ -141,9 +148,9 @@ const SCRIPT_DRAFT_ASKS: [&str; 2] = ["agents.scriptPropose", "agents.scriptRun"
 impl Protocol for Mail {
     fn summary(&self, method: &str, params: &Value) -> Summary {
         let command = params.get("command").and_then(Value::as_str).unwrap_or_default();
-        let what = if method == "engine.execute" { format!("`{method}` ({command})") } else { format!("`{method}`") };
+        let what = if matches!(method, "engine.execute" | "engine.propose") { format!("`{method}` ({command})") } else { format!("`{method}`") };
         let needs_approval = may_ask(method);
-        let changes = needs_approval || mailcraft_engine::agents::TASK_HOLDS.contains(&method);
+        let changes = needs_approval || proposes(method) || mailcraft_engine::agents::TASK_HOLDS.contains(&method);
         let effect = if changes { Effect::Changes } else { Effect::ReadsOnly };
         Summary { what, effect, command: None, steps: None, long: needs_approval }
     }
@@ -188,6 +195,10 @@ impl Protocol for Mail {
             "agents.taskWithdraw",
             "engine.commands",
             "engine.execute",
+            "engine.propose",
+            "engine.proposal",
+            "engine.proposals",
+            "engine.withdraw",
             "ui.inspect",
             "ui.screenshot",
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -729,7 +740,8 @@ mod tests {
             );
             answer.recv_timeout(Duration::from_millis(100)).ok()
         };
-        let mut asks: Vec<&str> = vec!["engine.execute", "agents.scriptPropose", "agents.scriptRun", "ui.inspect", "ui.screenshot"];
+        let mut asks: Vec<&str> =
+            vec!["engine.execute", "engine.propose", "engine.withdraw", "agents.scriptPropose", "agents.scriptRun", "ui.inspect", "ui.screenshot"];
         asks.extend([
             "agents.scratchWrite",
             "agents.sessionCreate",
@@ -755,6 +767,15 @@ mod tests {
         let mut window = Channel::new(None);
         assert_eq!(send(&mut window, &mut app, "engine.execute", json!({"command": "view.calendar"})), None, "waits for the person");
         assert_eq!(window.asking.len(), 1);
+        // A proposal is answered at once: what came of it is read later, its connection gone.
+        let made = send(&mut window, &mut app, "engine.propose", json!({"command": "view.people"})).expect("answered at once");
+        assert_eq!(made["result"]["state"], "waiting", "{made}");
+        assert_eq!(window.asking.len(), 1, "nothing of it waits on the channel");
+        let id = made["result"]["proposal"].clone();
+        // The person allows it (its ticket the window's next after the command's).
+        app.agent_decide(window.asking[0].0 + 1, true, false);
+        let read = send(&mut window, &mut app, "engine.proposal", json!({"proposal": id})).expect("answered");
+        assert_eq!(read["result"]["state"], "ran", "{read}");
     }
 
     #[test]
