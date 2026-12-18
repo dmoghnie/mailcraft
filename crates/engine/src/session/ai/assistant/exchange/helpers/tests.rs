@@ -10,6 +10,8 @@ use crate::tests::sample_session;
 
 mod lifting;
 mod running;
+mod scenario;
+mod spending;
 
 /// The models: one on this computer, the chat's; one in the cloud, for quick decisions.
 pub(super) struct Models {
@@ -234,4 +236,30 @@ fn helpers_are_on_until_turned_off_and_never_in_a_run_mail_started() {
     let by_mail = Chat { started_by_mail: true, ..chat };
     assert!(!s.delegate_offered(&by_mail));
     assert!(s.mail_started_refuses(&by_mail, DELEGATE).is_some());
+}
+
+/// A helper's chat is read-only to the person: nothing said, changed, asked again or switched in
+/// it; it can be stopped, and its parent goes on as ever.
+#[test]
+fn a_helpers_chat_is_read_only_to_the_person() {
+    let (mut s, m, work) = ready("helpers-read-only");
+    let c = send(&mut s, "Hello");
+    let (q, _) = question(&mut s);
+    answer(&mut s, q, "Hi");
+    let h = helper_of(&mut s, &c, &m.local, &[&work], &["find_messages"]);
+    let refused = [
+        ("assistant.send", json!({"chat": h, "text": "More"})),
+        ("assistant.edit", json!({"chat": h, "turn": 0, "text": "More"})),
+        ("assistant.regenerate", json!({"chat": h})),
+        ("assistant.retry", json!({"chat": h})),
+        ("assistant.model", json!({"chat": h, "profile": ""})),
+        ("assistant.branch", json!({"chat": h, "at": 0, "version": 0})),
+        ("assistant.browser", json!({"chat": h, "alternate": false})),
+    ];
+    for (id, params) in &refused {
+        let e = s.run(id, params).unwrap_err().to_string();
+        assert!(e.contains("a helper's chat is read-only"), "{id}: {e}");
+    }
+    assert!(s.run("assistant.stop", &json!({"chat": h})).is_ok(), "a helper can be stopped");
+    assert!(s.run("assistant.send", &json!({"chat": c, "text": "Thanks"})).is_ok(), "its parent goes on");
 }

@@ -96,6 +96,11 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (**Undo all**, under it). Waiting for you, the review inbox, ticks only what may go with others:
   a message sent, a loop's message and a delete are decided one by one, on their own cards
   (`panes/assistant/turns/always.rs`, `panes/assistant/waiting/`).
+- **A helper** the assistant asks (`delegate`) has a card in its reply's trail: its title, its
+  task, where it stands (waiting to start, working, answered, stopped, couldn't be done), the
+  model it asks (local or cloud), its steps and cost, its answer folded, and **Open helper**.
+  What it proposes waits on the usual cards in the chat that started it. A helper's own chat is read-only: a **Back to**
+  line over it, and no box to write in (`panes/assistant/turns/helpers.rs`).
 - Nothing found or nothing yet is said plainly, with what to do about it ("No rules yet" and New
   rule), never a blank.
 

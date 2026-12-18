@@ -185,6 +185,12 @@ impl Session {
             }
         }
         self.put_chat(p);
+        // Past what its reply may cost, all told, once no helper of its works: it stops there,
+        // rather than asking on (`spending.rs`).
+        let helping = self.ai.assistant.chats.get(parent).is_some_and(|c| c.runs.iter().any(|r| r.state == RunState::Waiting && r.tool == DELEGATE));
+        if !helping {
+            self.stopped_at_cost(parent);
+        }
         self.assistant_go_on(parent);
     }
 
@@ -199,6 +205,13 @@ impl Session {
         // Turned off since it was asked for: it never starts (`ai.helpers`).
         if self.prefs.ai.helpers_off {
             self.helper_give_back(&ask.parent, &ask.call, Err(HELPERS_OFF.into()));
+            return;
+        }
+        // The reply that asked for it is past a limit already, what its helpers spent counted
+        // in it: it would only spend more (`spending.rs`).
+        if let Some(l) = self.parent_over(&ask.parent) {
+            let why = self.ai.assistant.chats.get(&ask.parent).map_or_else(String::new, |p| self.limit_said(p, l));
+            self.helper_give_back(&ask.parent, &ask.call, Err(format!("not started: the reply that asked for it stopped after {why}")));
             return;
         }
         let (scope, by_mail, origin, automation) =

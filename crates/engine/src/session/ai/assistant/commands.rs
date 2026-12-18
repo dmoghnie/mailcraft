@@ -86,6 +86,7 @@ fn chats() -> Vec<CommandSpec> {
             r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
         ),
         CommandSpec::new("assistant.edit", "Change what you said to MailCraft's AI and send it again", WHERE, |s, v| {
+            not_a_helper(s, v)?;
             let chat = p::req_str(v, "chat")?.to_string();
             let text = p::req_str(v, "text")?.to_string();
             s.assistant_edit(&chat, at(v, "turn")?, &text)?;
@@ -93,12 +94,14 @@ fn chats() -> Vec<CommandSpec> {
         })
         .params(r#"{"chat": string, "turn": number (the index in the chat's "turns" of what you said), "text": string} (the chat from there on is kept as a version, switched back to with assistant.branch)"#),
         CommandSpec::new("assistant.regenerate", "Ask MailCraft's AI for its last answer again", WHERE, |s, v| {
+            not_a_helper(s, v)?;
             let chat = p::req_str(v, "chat")?.to_string();
             s.assistant_regenerate(&chat)?;
             Ok(json!({"chat": chat}))
         })
         .params(r#"{"chat": string} (the answer there now is kept as a version)"#),
         CommandSpec::new("assistant.branch", "Show another version of a chat with MailCraft's AI", WHERE, |s, v| {
+            not_a_helper(s, v)?;
             let chat = p::req_str(v, "chat")?.to_string();
             s.assistant_branch(&chat, at(v, "at")?, at(v, "version")?)?;
             Ok(json!({"chat": chat}))
@@ -143,6 +146,7 @@ fn chats() -> Vec<CommandSpec> {
         })
         .params(r#"{"chat": string}"#),
         CommandSpec::new("assistant.retry", "Ask MailCraft's AI again in a chat, as it is", WHERE, |s, v| {
+            not_a_helper(s, v)?;
             let chat = p::req_str(v, "chat")?.to_string();
             s.assistant_retry(&chat)?;
             Ok(json!({"chat": chat}))
@@ -151,6 +155,7 @@ fn chats() -> Vec<CommandSpec> {
         CommandSpec::new("assistant.browserPane", "Use the browser pane for this chat", WHERE, Session::browser_pane_command).leaves_body()
             .params(r#"{"chat":string,"page"?:number,"action":"open"|"retryCapacity"|"retryNavigation"|"newTab"|"focusTab"|"linkAt"|"frame"|"takeControl"|"resume"|"back"|"forward"|"reload"|"navigate"|"click"|"wheel"|"type"|"key"|"resize"|"close"}"#),
         CommandSpec::new("assistant.browser", "Choose a configured browser for this chat", WHERE, |s,v| {
+            not_a_helper(s, v)?;
             let id=p::req_str(v,"chat")?;
             let explicit = chosen_browser(s,v)?;
             let alternate=explicit.is_some() || p::bool(v,"alternate").ok_or_else(|| CmdError::Params("choose a configured browser".into()))?;
@@ -165,6 +170,7 @@ fn chats() -> Vec<CommandSpec> {
         }).params(r#"{"chat":string,"alternate"?:bool,"browserRoute"?:string}"#),
         CommandSpec::new("assistant.checkBrowsers", "Check whether each local browser is ready", WHERE, Session::check_browsers_command).params("{}"),
         CommandSpec::new("assistant.model", "Choose the model a chat asks", WHERE, |s, v| {
+            not_a_helper(s, v)?;
             let chat = p::req_str(v, "chat")?.to_string();
             let profile = match p::req_str(v, "profile")? {
                 "" => None,
@@ -247,7 +253,20 @@ fn at(v: &Value, key: &str) -> Result<usize, CmdError> {
     p::u64(v, key).and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params(format!("`{key}` (a number from 0) is required")))
 }
 
+/// Why a command that changes a chat refuses chat `v.chat`: it's a helper's, which answers the
+/// assistant that started it alone (`exchange/helpers.rs`), so the person reads it, stops it
+/// or deletes its parent, and goes on in its parent.
+fn not_a_helper(s: &mut Session, v: &Value) -> Result<(), CmdError> {
+    let Some(id) = p::str(v, "chat") else { return Ok(()) };
+    s.assistant_load();
+    if s.ai.assistant.heads.iter().any(|h| h.id == id && h.parent.is_some()) {
+        return Err(CmdError::Disabled("a helper's chat is read-only: it answers the chat that started it, where you go on".into()));
+    }
+    Ok(())
+}
+
 fn send(s: &mut Session, v: &Value) -> CmdResult {
+    not_a_helper(s, v)?;
     let text = p::str(v, "text").unwrap_or_default().to_string();
     let context = match v.get("context") {
         None | Some(Value::Null) => Vec::new(),

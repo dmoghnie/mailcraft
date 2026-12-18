@@ -207,7 +207,7 @@ impl Session {
             let count = |bytes: usize| u64::try_from(tokens(bytes)).unwrap_or(u64::MAX);
             let read = a.input_tokens.unwrap_or_else(|| count(asked));
             let written = a.output_tokens.unwrap_or_else(|| count(a.text.len().saturating_add(a.thinking.len())));
-            self.ai.assistant.traces.summed_up(&id, read, written, cost);
+            self.reply_used(&id, read, written, cost);
         }
         let Some(chat) = self.ai.assistant.chats.get_mut(&id) else { return true };
         match result {

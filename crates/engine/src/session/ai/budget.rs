@@ -16,7 +16,7 @@ use crate::Session;
 mod history;
 mod money;
 
-pub(crate) use history::AUTOMATION_PURPOSE;
+pub(crate) use history::{AUTOMATION_HELPER_PURPOSE, AUTOMATION_PURPOSE, HELPER_PURPOSE};
 pub use history::{AiFeature, HISTORY_MONTHS, UsageDay, UsageRange, UsageReport, Used};
 pub use money::{AiPrices, AiTokens, MONEY_MOST, money_of_text, money_said};
 

@@ -349,9 +349,15 @@ fn conversation(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<A
     let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
     pickers::notices(s, st, ui, chat, acts);
     ui.add_space(4.0);
-    egui::Panel::bottom("assistant-box").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 6))).show(ui, |ui| {
-        composer::show(s, st, ui, acts);
-    });
+    // A helper's chat is read-only: the way back to the chat that started it, and no box.
+    if let Some(c) = chat.filter(|c| c.helper.is_some()) {
+        let t = st.tokens;
+        turns::helpers::back(ui, s, &t, &mut st.assistant, c);
+    } else {
+        egui::Panel::bottom("assistant-box").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 6))).show(ui, |ui| {
+            composer::show(s, st, ui, acts);
+        });
+    }
     egui::CentralPanel::default().frame(egui::Frame::new()).show(ui, |ui| {
         if let Some(id) = browser {
             if let Some(chat) = chat {

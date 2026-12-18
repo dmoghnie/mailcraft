@@ -294,7 +294,9 @@ impl Session {
             self.fitted(&chat, &p, system, tools).map(|f| (p, f)).map_err(|e| (e, TraceEnd::ContextFull))
         });
         let accounts = chat.accounts.clone();
-        let chat_origin = chat.automation_origin.is_some();
+        // An automation's chat, and a helper, are counted apart from the person's own chat (AI
+        // settings › Spending, `helpers/spending.rs`).
+        let purpose = helpers::purpose_of(&chat, PURPOSE);
         let turns = chat.turns.len();
         let shortened = asked.as_ref().map_or(0, |(_, f)| shortened_count(&chat, &f.request));
         if let Ok((p, f)) = &asked {
@@ -316,8 +318,6 @@ impl Session {
                 let estimated = estimate(&c);
                 let now = self.clock.now;
                 self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened, now);
-                // An automation's chat is counted apart from the person's own (AI settings › Spending).
-                let purpose = if chat_origin { crate::session::ai::budget::AUTOMATION_PURPOSE } else { PURPOSE };
                 let q = self.ai_ask_profile(&p, accounts, purpose, c, true);
                 self.ai.assistant.asking.insert(q, id.to_string());
                 self.ai.assistant.estimates.insert(q, estimated);
@@ -391,7 +391,7 @@ impl Session {
         // isn't told it (it can still recall, which counts as reading outside).
         let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
-        let who = if chat.helper.is_some() { self.helper_system(profile) } else { self.assistant_system(profile) };
+        let who = if chat.helper.is_some() { self.helper_system(chat, profile) } else { self.assistant_system(profile) };
         let mut system = format!("{who}{fence}{memory}{told}");
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
@@ -476,9 +476,13 @@ impl Session {
                 }
                 let calling = !a.calls.is_empty();
                 let calls = own_ids(&chat, std::mem::take(&mut a.calls));
-                let reached = self.ai.assistant.traces.answered(&id, estimated, &a, &calls, bounds, now);
-                if chat.helper.is_some() {
-                    self.helper_heard(&chat);
+                // A helper's tokens, time and cost are its parent's reply's (`helpers/spending.rs`).
+                let helper = chat.helper.is_some();
+                let before = if helper { self.ai.assistant.traces.used(&id) } else { None };
+                let bounds = if helper { AnswerBounds { cost_most: None, seconds_most: i64::MAX, ..bounds } } else { bounds };
+                let mut reached = self.ai.assistant.traces.answered(&id, estimated, &a, &calls, bounds, now);
+                if helper {
+                    reached = self.helper_heard(&chat, before).or(reached);
                 }
                 let sources = chat.sources_of(&a.text);
                 // Its thinking goes back with it, unchanged, as the server asks.
@@ -500,7 +504,7 @@ impl Session {
                 match self.make_calls(&mut chat, reached).or(wrapped) {
                     Some(limit) => {
                         self.ai.assistant.wrapping.remove(&id);
-                        chat.error = Some(stopped_at(limit, self.assistant_profile(&chat).ok().as_ref()));
+                        chat.error = Some(stopped_at(&self.limit_said(&chat, limit)));
                         self.ai.assistant.traces.end(&chat, TraceEnd::Limit, Some(limit), now);
                     }
                     None if !calling => self.ai.assistant.traces.end(&chat, TraceEnd::Answered, None, now),
@@ -533,11 +537,11 @@ impl Session {
         let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
         let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
         let profile = self.assistant_profile(chat);
-        let seconds = profile.as_ref().map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds);
+        let stop = limit.map(|l| self.limit_said(chat, l));
         let start = chat.runs.len();
         for (n, call) in super::changes::folders_first(&calls) {
             let outcome = match &profile {
-                _ if let Some(l) = limit => Outcome::failed(&call.name, format!("not run: this reply stopped after {}", l.said(seconds))),
+                _ if let Some(l) = &stop => Outcome::failed(&call.name, format!("not run: this reply stopped after {l}")),
                 _ if n >= CALLS_MOST => Outcome::failed(&call.name, format!("not run: at most {CALLS_MOST} calls at once")),
                 Err(e) => Outcome::failed(&call.name, said(e)),
                 Ok(p) => self.tool_call(chat, p, call),
@@ -589,9 +593,9 @@ impl Session {
         if wrapping {
             return None;
         }
-        if let Some(l) = limit {
+        if let Some(l) = &stop {
             self.ai.assistant.wrapping.remove(&chat.id);
-            chat.error = Some(stopped_at(l, profile.as_ref().ok()));
+            chat.error = Some(stopped_at(l));
         }
         limit
     }
@@ -730,9 +734,8 @@ fn kept_out(compacted: &BTreeMap<String, LeftOut>, profile: &str, left: Option<L
     kept
 }
 
-/// What the person is told of a reply that stopped at `limit` (with `profile`, whose time it
-/// is).
-fn stopped_at(limit: ReplyLimit, profile: Option<&AiProfile>) -> String {
-    let seconds = profile.map_or(REPLY_SECONDS_MOST, AiProfile::reply_seconds);
-    format!("MailCraft's AI stopped after {}: say what to do next to go on", limit.said(seconds))
+/// What the person is told of a reply that stopped at a limit, `said` as
+/// [`Session::limit_said`] says it.
+fn stopped_at(said: &str) -> String {
+    format!("MailCraft's AI stopped after {said}: say what to do next to go on")
 }

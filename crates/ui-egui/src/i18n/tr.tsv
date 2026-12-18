@@ -3813,3 +3813,18 @@ count	occurrences	kez
 	Too large	Çok büyük
 	Choose one	Birini seçin
 	Not what this field takes	Bu alan bunu kabul etmiyor
+	Waiting to start	Başlamayı bekliyor
+	Working…	Çalışıyor…
+	Helper: {title}	Yardımcı: {title}
+	{model} · local	{model} · yerel
+	{model} · cloud	{model} · bulut
+	Its answer	Yanıtı
+	Open helper	Yardımcıyı aç
+	Back to {chat}	{chat} sohbetine dön
+	The chat that started this helper was deleted	Bu yardımcıyı başlatan sohbet silindi
+	A helper's chat is read-only: it answers the chat that started it	Bir yardımcının sohbeti salt okunurdur: onu başlatan sohbete yanıt verir
+	Waiting for the helper…	Yardımcı bekleniyor…
+	Asked a helper	Bir yardımcıya sordu
+	A helper's reply	Bir yardımcının yanıtı
+	Helpers	Yardımcılar
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asistan işinin bir bölümünü bir yardımcıya, ona yanıt veren ayrı bir sohbete devredebilir. Yardımcılar yalnızca sohbetin okuyabildiklerini okur, hiçbir şey gönderemez veya onaylayamaz ve sohbetin yanıtına sayılır

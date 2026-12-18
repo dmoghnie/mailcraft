@@ -3812,3 +3812,18 @@ count	occurrences	ripetizioni
 	Too large	Troppo grande
 	Choose one	Scegline uno
 	Not what this field takes	Non è ciò che accetta questo campo
+	Waiting to start	In attesa di iniziare
+	Working…	Al lavoro…
+	Helper: {title}	Aiutante: {title}
+	{model} · local	{model} · locale
+	{model} · cloud	{model} · cloud
+	Its answer	La sua risposta
+	Open helper	Apri aiutante
+	Back to {chat}	Torna a {chat}
+	The chat that started this helper was deleted	La chat che ha avviato questo aiutante è stata eliminata
+	A helper's chat is read-only: it answers the chat that started it	La chat di un aiutante è di sola lettura: risponde alla chat che l'ha avviato
+	Waiting for the helper…	In attesa dell'aiutante…
+	Asked a helper	Ha chiesto a un aiutante
+	A helper's reply	Risposta di un aiutante
+	Helpers	Aiutanti
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	L'assistente può affidare parte del suo lavoro a un aiutante, una chat a sé che gli risponde. Gli aiutanti leggono solo ciò che la chat può leggere, non possono inviare né approvare nulla e contano nella risposta della chat

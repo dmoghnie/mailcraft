@@ -138,6 +138,11 @@ let in. Proposals are kept only while MailCraft's window is open: with it closed
 answers `gone` and `list_proposals` none, and neither starts MailCraft; `propose_command` starts it
 as a command does.
 
+Helpers, the chats MailCraft's AI starts to hand a part of its work to (`delegate`), are its own:
+no tool or command starts one. An agent reads a helper's chat as it reads any chat
+(`assistant.chat`); `assistant.chats` doesn't list them, and the commands that change a chat
+(`assistant.send`, `edit`, `regenerate`, `retry`, `model`, `branch`, `browser`) refuse one.
+
 An agent's session credential is never kept in MailCraft: the agents' store keeps only its
 digest, and that travels with the store. A data folder copied or restored on another computer,
 its store carried on from its backup there, takes the same credentials: an agent resumes its

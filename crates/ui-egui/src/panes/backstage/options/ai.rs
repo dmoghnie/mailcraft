@@ -4,6 +4,7 @@
 
 mod allowed;
 mod browser;
+mod helpers;
 mod instructions;
 mod library;
 mod memory;
@@ -106,6 +107,7 @@ pub(super) fn assistant(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Act
     card(ui, t, tl!("Chats"), None, |ui| {
         if !ai.profiles.is_empty() {
             style(s, t, ui, acts);
+            helpers::helpers(s, t, ui, acts);
         }
         keep_chats(t, ui, ai.chats_days, acts);
     });

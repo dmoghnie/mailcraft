@@ -37,7 +37,7 @@ pub(super) use spam_start::draw as draw_spam_start;
 
 mod replies;
 pub(super) use replies::draw as draw_replies;
-pub(crate) use replies::reply as reply_shown;
+pub(crate) use replies::{listed as replies_listed, with_helpers as reply_with_helpers};
 
 mod memory;
 pub use memory::MemoryForm;

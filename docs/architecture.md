@@ -395,6 +395,25 @@ and `cargo xtask sizes` enforces them.
   disabling and deleting scripts. A pinned script must be unpinned before deletion. `script.run`
   (`script/agents.rs`) runs one at once for the CLI, reading every account
   (`AiProfile::agent`) and changing nothing.
+- **Helpers** (`assistant/exchange/helpers/`, owner decisions 9 and 13): `delegate`, a deferred
+  tool, hands a self-contained part of a reply to a helper, a chat of its own (`Chat::helper`,
+  `HelperOf`) linked to the call that started it, hidden from the chat list and deleted with its
+  parent. It asks the model for quick decisions unless the chat model names another, along its
+  fallbacks to the first that may have the mail it needs. It reads the accounts its parent may
+  read, narrowed as asked, that its own model may have (`AiProfile::helper_accounts`, checked
+  in `AiPrefs::allows` like a plugin's narrowing), and calls only the tools fixed as it starts:
+  never `delegate` (depth 1), a loop's tools, commands, scripts, skills or writes to memory
+  (`tool_call` refuses any other by name). Two work at once in all chats, six a reply, started
+  from a pump outside the parent's calls while fewer than three questions wait (the network
+  takes four). Its answer comes back to the call cut to 6,000 characters, fenced as mail, with
+  the messages it read, so links open in the parent. What it proposes moves to the parent as
+  part of the call (`helpers/lifting.rs`), where it's approved, always allowed and undone as the
+  parent's own. Its tokens, time and cost count in its parent's reply and are held to that
+  reply's limits (`helpers/spending.rs`); its own limit is 12 steps. Its questions are recorded
+  as `assistant helper` (`automation helper`) and counted in Spending with its parent's
+  feature; each reply's record names its parent and its helpers. Its chat is read-only to the
+  person (`assistant.send`, `edit`, `regenerate`, `retry`, `model`, `branch` and `browser`
+  refuse it). Never offered in a run arriving mail started; `ai.helpers` turns them off.
 - **Skills** (`assistant/skills.rs`, `ai-skills.json`, starting with MailCraft's own, kept in
   English and shown in the window's language): a name, what it does, instructions, its tools
   (every one, or those that read) and its model. `assistant.send {"skill"}` begins a chat with

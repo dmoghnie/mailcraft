@@ -12,6 +12,10 @@ use crate::Session;
 
 /// What a question of a chat an automation began is recorded as being for.
 pub(crate) const AUTOMATION_PURPOSE: &str = "automation";
+/// What a question of a helper is recorded as being for: one the person's chat started, and one
+/// an automation's chat started. Each counts with its parent's feature.
+pub(crate) const HELPER_PURPOSE: &str = "assistant helper";
+pub(crate) const AUTOMATION_HELPER_PURPOSE: &str = "automation helper";
 
 /// How many months back the history goes, this one too.
 pub const HISTORY_MONTHS: i64 = 13;
@@ -64,8 +68,8 @@ impl AiFeature {
     /// The feature a question recorded as being for `purpose` belongs to.
     pub fn of_purpose(purpose: &str) -> AiFeature {
         match purpose {
-            "assistant" => AiFeature::Chat,
-            AUTOMATION_PURPOSE => AiFeature::Automations,
+            "assistant" | HELPER_PURPOSE => AiFeature::Chat,
+            AUTOMATION_PURPOSE | AUTOMATION_HELPER_PURPOSE => AiFeature::Automations,
             "assistant script" => AiFeature::Scripts,
             "needs me" | "triage" => AiFeature::Triage,
             p if p.starts_with("spam check") => AiFeature::SpamSweep,

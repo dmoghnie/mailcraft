@@ -41,7 +41,7 @@ use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
 #[cfg(test)]
 pub(crate) use ai::ElicitTyped;
-pub(crate) use ai::{A_MONDAY, reply_shown, skill_said, suggestion_said, time_shown};
+pub(crate) use ai::{A_MONDAY, replies_listed, reply_with_helpers, skill_said, suggestion_said, time_shown};
 pub use ai::{AiModelForm, AutomationForm, ElicitForm, MemoryForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
 pub(crate) use ai::{elicit_closed, follow_forms};
 pub(crate) use ai::{memory_account_said, memory_kind_said};
