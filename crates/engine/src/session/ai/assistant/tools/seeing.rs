@@ -33,6 +33,9 @@ const QUESTION_CHARS: usize = 2_000;
 const BYTES_MOST: usize = 64 << 20;
 /// The longest answer asked for, in tokens.
 const ANSWER_TOKENS: u32 = 1_500;
+/// About the tokens a model counts one picture it's sent as (one at most 1568 pixels a side,
+/// as `net` sends them): what a look is taken to read where its server doesn't say.
+const PICTURE_TOKENS: u64 = 1_600;
 /// What the record says the question was for.
 const PURPOSE: &str = "assistant pictures";
 /// What's said when the question can't go on.
@@ -60,13 +63,14 @@ pub(in crate::session::ai::assistant) struct Seeing {
     waits: HashMap<u64, Look>,
 }
 
-/// A question waiting: its chat and call, the message looked at, and what's said before the
-/// answer (which files were looked at, and which left out).
+/// A question waiting: its chat and call, the message looked at, what's said before the
+/// answer (which files were looked at, and which left out), and about how many tokens it reads.
 struct Look {
     chat: String,
     call: String,
     message: String,
     said: String,
+    reads: u64,
 }
 
 /// What the call asks: the files' numbers, in order, each once; the PDFs' pages; the question.
@@ -232,6 +236,10 @@ impl Session {
             return Outcome::failed(WHAT, "no model for pictures may have the mail of every account in this chat: AI settings › Accounts".into());
         };
         let text = format!("The files, attached to an email:\n{}\n\nThe question: {}", picked.looked.join("\n"), asked.question);
+        // Its pictures by how many (a PDF's pages each one), never by the size of their files.
+        let pictures: usize = picked.images.iter().map(|i| i.pages.map_or(1, AiPages::count)).sum();
+        let words = u64::try_from(tokens(SYSTEM.len().saturating_add(text.len()))).unwrap_or(u64::MAX);
+        let reads = words.saturating_add(u64::try_from(pictures).unwrap_or(u64::MAX).saturating_mul(PICTURE_TOKENS));
         let mut question = AiChat::ask(SYSTEM, &text, ANSWER_TOKENS);
         if let Some(turn) = question.turns.first_mut() {
             turn.images = std::mem::take(&mut picked.images);
@@ -243,7 +251,7 @@ impl Session {
         if !picked.left_out.is_empty() {
             said.push_str(&format!("\nLeft out:\n{}", picked.left_out.join("\n")));
         }
-        let look = Look { chat: chat.id.clone(), call: call.id.clone(), message: key.to_id(), said };
+        let look = Look { chat: chat.id.clone(), call: call.id.clone(), message: key.to_id(), said, reads };
         self.ai.assistant.seeing.waits.insert(q, look);
         let files = match picked.looked.len() {
             1 => "a file".to_string(),
@@ -253,20 +261,19 @@ impl Session {
     }
 
     /// Question `q`'s answer came, or failed (`result`), if it's one about pictures: its call
-    /// reads it (fenced off as mail when sent), what it read (`asked` bytes, where its server
-    /// didn't count) and `cost` counted with the chat's reply, and the chat goes on. Whether it
-    /// was one.
+    /// reads it (fenced off as mail when sent), what it read (as its server counted, else as
+    /// estimated by its pictures and words) and `cost` counted with the chat's reply, and the
+    /// chat goes on. Whether it was one.
     pub(in crate::session::ai) fn assistant_seeing_came(
         &mut self,
         q: u64,
         result: &Result<mailcraft_model::AiAnswer, String>,
-        asked: usize,
         cost: Option<u64>,
     ) -> bool {
         let Some(look) = self.ai.assistant.seeing.waits.remove(&q) else { return false };
         if let Ok(a) = result {
             let count = |bytes: usize| u64::try_from(tokens(bytes)).unwrap_or(u64::MAX);
-            let read = a.input_tokens.unwrap_or_else(|| count(asked));
+            let read = a.input_tokens.unwrap_or(look.reads);
             let written = a.output_tokens.unwrap_or_else(|| count(a.text.len().saturating_add(a.thinking.len())));
             self.ai.assistant.traces.summed_up(&look.chat, read, written, cost);
         }

@@ -258,3 +258,34 @@ fn a_look_waiting_for_its_message_asks_nothing_once_the_reply_stopped() {
     let run = s.ai.assistant.chat(&c).unwrap().runs.iter().find(|r| r.call == "call_1").cloned().unwrap();
     assert!(run.state == RunState::Failed && run.result.contains("has used what it may"), "{}", run.result);
 }
+
+/// What a look reads, where the server of the model for pictures doesn't count it, is
+/// estimated by its pictures and its words, never by the size of their files: a big photo
+/// counts as one picture with the reply, rather than its bytes taking the reply to its tokens.
+#[test]
+fn a_big_photo_counts_with_the_reply_as_one_picture() {
+    let mut s = ready("ai-look-at-files-estimate");
+    seer(&mut s);
+    let photo = vec![7u8; 6 << 20];
+    let d = mailcraft_mime::Draft {
+        subject: "The site, from the crane".into(),
+        body: "Big one attached.".into(),
+        attachments: vec![mailcraft_mime::OutAttachment { name: "crane.png".into(), mime: "image/png".into(), data: photo, ..Default::default() }],
+        ..Default::default()
+    };
+    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Riley", "riley@studio.example"), NOW, "<crane@x>").unwrap();
+    let key = mailcraft_model::MessageKey { uid: 9400, ..next_key(&s, "sample", "INBOX") };
+    let key = file_whole(&mut s, key, &raw);
+    let index = mailcraft_mime::parse(&raw).unwrap().attachments.iter().find(|a| a.name == "crane.png").map(|a| a.index).unwrap();
+    let c = send(&mut s, None, "What does the crane photo show?");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("look_at_files", json!({"id": key.to_id(), "files": [index], "question": "What's on site?"}))]);
+    let read = s.ai_traces(Some(&c))[0].read;
+    let (seen, _, _) = asked_of(&mut s).pop().expect("the question for pictures");
+    let a = AiAnswer { text: "A crane over a slab.".into(), ..AiAnswer::default() };
+    s.apply(mailcraft_model::Event::Ai { done: mailcraft_model::AiDone::Answered { id: seen, answer: Some(a), error: None } });
+    let more = s.ai_traces(Some(&c))[0].read - read;
+    assert!((1_000..10_000).contains(&more), "about one picture and the question: {more}");
+    let (_, asked) = question(&mut s);
+    assert!(!asked.turns.last().unwrap().results[0].content.contains("No more tools run"), "the reply goes on");
+}
