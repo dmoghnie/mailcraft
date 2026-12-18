@@ -64,7 +64,8 @@ impl AiFeature {
     /// The feature a question recorded as being for `purpose` belongs to.
     pub fn of_purpose(purpose: &str) -> AiFeature {
         match purpose {
-            "assistant" => AiFeature::Chat,
+            // The chat's questions, and those it asks the model for pictures (`tools/seeing.rs`).
+            "assistant" | "assistant pictures" => AiFeature::Chat,
             AUTOMATION_PURPOSE => AiFeature::Automations,
             "assistant script" => AiFeature::Scripts,
             "needs me" | "triage" => AiFeature::Triage,

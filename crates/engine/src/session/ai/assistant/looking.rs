@@ -461,10 +461,13 @@ impl Session {
                     json!(files.iter().map(|a| json!({"file": a.index, "name": a.name, "type": a.mime, "size": a.size})).collect::<Vec<_>>());
                 let mut shown = if text.is_empty() { "(No text: it may be encrypted, or only pictures.)".to_string() } else { body };
                 if !files.is_empty() {
-                    // By number, for read_file.
+                    // By number, for read_file and look_at_files.
                     let rows: Vec<String> =
                         files.iter().map(|a| format!("{} · {} · {} · {}", a.index, a.name, a.mime, super::tools::size_text(a.size))).collect();
-                    shown.push_str(&format!("\n\n[Files (number · name · type · size): read_file reads one]\n{}", rows.join("\n")));
+                    shown.push_str(&format!(
+                        "\n\n[Files (number · name · type · size): read_file reads one, look_at_files looks at pictures and PDFs' pages]\n{}",
+                        rows.join("\n")
+                    ));
                 }
                 let name = message_name(&id);
                 Outcome::ran(&what, vec![id], format!("<message id=\"{name}\">\n{}\n\n{shown}\n</message>", self.message_head(&m)), data)

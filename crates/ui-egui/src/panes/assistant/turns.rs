@@ -335,7 +335,9 @@ pub(super) fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
     let its = |tool: &str| {
         waits(run, tool) || (run.tool == SCRIPT && chat.runs.iter().any(|r| r.part_of.as_deref() == Some(run.call.as_str()) && waits(r, tool)))
     };
-    if its(ASK) {
+    // The model for pictures looking at a message's files (none: their message to download).
+    let looking = run.tool == "look_at_files" && run.state == RunState::Waiting && run.messages.is_empty();
+    if its(ASK) || looking {
         tl!("Waiting for the answer…")
     } else if its(MCP) || its(CALL_MCP) {
         tl!("Waiting for the server…")
@@ -353,6 +355,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "read_message" => tl!("Read a message"),
         "read_thread" => tl!("Read a conversation"),
         "read_file" => tl!("Read a file"),
+        "look_at_files" => tl!("Looked at files"),
         "everything_with" => tl!("Looked at everything with someone"),
         "use_skill" => tl!("Follow a skill"),
         "find_events" => tl!("Searched the calendar"),
@@ -403,6 +406,7 @@ fn tool_icon(tool: &str) -> Icon {
         "list_folders" | "create_folder" => Icon::Folder,
         "find_messages" | "grep_messages" | FIND_TOOLS => Icon::Search,
         "read_message" | "read_thread" | "read_file" | "selected_messages" => Icon::Read,
+        "look_at_files" => Icon::Image,
         "everything_with" => Icon::People,
         "find_events" | "add_event" | "change_event" => Icon::Calendar,
         "find_people" | "add_person" | "change_person" => Icon::People,

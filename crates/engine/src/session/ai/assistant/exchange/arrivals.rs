@@ -53,7 +53,15 @@ impl Session {
                 RunState::Waiting => {
                     run.state = RunState::Failed;
                     let server = run.tool == script::CALL_MCP_TOOL || super::super::tools::is_web_tool(&run.tool);
-                    run.result = if server { "stopped before the server answered" } else { "stopped before the message came" }.into();
+                    let seeing = run.tool == super::super::tools::LOOK_AT_FILES && run.messages.is_empty();
+                    run.result = if server {
+                        "stopped before the server answered"
+                    } else if seeing {
+                        "stopped before the model for pictures answered"
+                    } else {
+                        "stopped before the message came"
+                    }
+                    .into();
                 }
                 RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}
             }
@@ -100,6 +108,11 @@ impl Session {
                     (_, Some(e)) => Outcome::failed(&call.name, format!("the message couldn't be downloaded: {e}")),
                     (Err(e), None) => Outcome::failed(&call.name, said(e)),
                     (Ok(p), None) if call.name == super::super::tools::READ_FILE => match self.tool_read_file(&mut chat, p, &call.input) {
+                        Outcome::Waiting { what, .. } => Outcome::failed(&what, "the message came, but couldn't be read".into()),
+                        o => o,
+                    },
+                    // It asks the model for pictures now: it waits for that answer instead.
+                    (Ok(p), None) if call.name == super::super::tools::LOOK_AT_FILES => match self.tool_look_at_files(&mut chat, p, &call) {
                         Outcome::Waiting { what, .. } => Outcome::failed(&what, "the message came, but couldn't be read".into()),
                         o => o,
                     },

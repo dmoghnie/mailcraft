@@ -3,7 +3,8 @@
 //! chat then). A PDF is read by its pages, each after a `--- page N ---` line, so an answer can
 //! say where it read something; a long text is given a piece at a time (`offset`, and the
 //! `next_offset` it says). The readers are `mailcraft_mime`'s ([`mailcraft_mime::file_text`]),
-//! within the caps MailCraft's AI reads a file with. Pictures and scans have no text: it says so.
+//! within the caps MailCraft's AI reads a file with. Pictures and scans have no text: it says so,
+//! and that `look_at_files` looks at them (`seeing.rs`).
 
 use mailcraft_mime::{FileCaps, FileKind, FileText, Pages};
 use mailcraft_model::{AiTool, Job};
@@ -27,7 +28,7 @@ const PAGES_CHARS: usize = 32;
 pub(in crate::session::ai::assistant) fn read_file_tool() -> AiTool {
     AiTool {
         name: READ_FILE.into(),
-        description: "Read what a file attached to a message says: a text file, a PDF (by its pages, each after a `--- page N ---` line, to say where something is), or a Word, Excel, PowerPoint or OpenDocument file. read_message lists a message's files by their number. A long one comes a piece at a time: call again with the next_offset it gives. Pictures and scanned PDFs have no text to read. Example: {\"id\": \"m0123456789\", \"file\": 1, \"pages\": \"3-7\"}.".into(),
+        description: "Read what a file attached to a message says: a text file, a PDF (by its pages, each after a `--- page N ---` line, to say where something is), or a Word, Excel, PowerPoint or OpenDocument file. read_message lists a message's files by their number. A long one comes a piece at a time: call again with the next_offset it gives. Pictures and scanned PDFs have no text to read: look_at_files looks at them. Example: {\"id\": \"m0123456789\", \"file\": 1, \"pages\": \"3-7\"}.".into(),
         schema: json!({"type": "object", "properties": {
             "id": {"type": "string", "description": "The message's id, as the tools gave it"},
             "file": {"type": "integer", "minimum": 0, "description": "The file's number, as read_message lists it"},
@@ -77,8 +78,8 @@ fn asked(input: &Value) -> Result<Asked, String> {
 fn no_text(f: &FileText) -> Option<String> {
     let pages = f.pages.map(|n| format!(" of {n} page{}", if n == 1 { "" } else { "s" })).unwrap_or_default();
     match f.kind {
-        FileKind::Picture => Some("It's a picture: it has no text to read.".into()),
-        FileKind::Scan => Some(format!("It's a scanned PDF{pages}: its pages are pictures, with no text to read.")),
+        FileKind::Picture => Some("It's a picture: it has no text to read. look_at_files looks at it.".into()),
+        FileKind::Scan => Some(format!("It's a scanned PDF{pages}: its pages are pictures, with no text to read. look_at_files looks at them.")),
         FileKind::Unread => Some(format!("It's too big to read here (over {}).", size_text(FileCaps::TOOL.file_bytes))),
         _ if f.text.trim().is_empty() => Some("It has no text MailCraft can read: an empty file, a kind it doesn't read, or one it couldn't.".into()),
         _ => None,
