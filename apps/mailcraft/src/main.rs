@@ -385,9 +385,13 @@ fn main() -> eframe::Result {
     // anything opens the data folder, its data files or the agents' store: the folders in use go
     // aside first, once no other program (`mailcraft-cli`, an agent's) has them open. Before a
     // move asked for, which it carries over.
-    // A locked backup's password is in the installed copy's keychain; a portable copy keeps none.
-    let restore_keys: Box<dyn Credentials> =
-        if launch.portable.dir.is_some() { Box::new(mailcraft_net::worker::MemoryCredentials::default()) } else { Box::new(Keychain::INSTALLED) };
+    // A locked backup's password is in the installed copy's keychain (the sample's own for the
+    // sample mailbox); a portable copy keeps none.
+    let restore_keys: Box<dyn Credentials> = if launch.portable.dir.is_some() {
+        Box::new(mailcraft_net::worker::MemoryCredentials::default())
+    } else {
+        Box::new(Keychain::of(launch.sample))
+    };
     // A restore sets the data folder aside, the window's lock in it (Windows renames no folder
     // with a file held open in it): the lock is let go for it, and taken again in the folder
     // restored, where work in the background would otherwise find it free.
@@ -435,7 +439,7 @@ fn main() -> eframe::Result {
     // registration is taken here; the session gets it once the window's settings are back.
     let organisation = desktop::organisation::read(launch.portable.dir.as_deref());
     let org_logo = organisation.effective(&[]).logo.as_deref().and_then(desktop::organisation::logo);
-    let made = Made { clock: Clock::new(now, offset), portable: launch.portable.dir.is_some(), build_sha: build_sha.clone() };
+    let made = Made { clock: Clock::new(now, offset), portable: launch.portable.dir.is_some(), sample: launch.sample, build_sha: build_sha.clone() };
     // A notification clicked comes back to this MailCraft (issue #273).
     #[cfg(windows)]
     platform::toast::claim(made.portable);

@@ -199,6 +199,7 @@ pub use remembered::Remembering;
 
 /// Passwords in the system keychain (Windows Credential Manager, macOS Keychain, Secret Service),
 /// under a service of their own.
+#[derive(Debug, PartialEq, Eq)]
 pub struct Keychain {
     service: &'static str,
 }
@@ -210,6 +211,16 @@ impl Keychain {
     /// an installed copy's, whose accounts are numbered the same way (`a1`, `a2`...), so neither
     /// overwrites nor removes the other's.
     pub const PORTABLE: Keychain = Keychain { service: PORTABLE_SERVICE };
+    /// The sample mailbox's (`--sample`): apart from an installed copy's, whose keys are named
+    /// the same way (a model's `ai|p1`, the chats' `ai|chats-lock`), so trying MailCraft out on
+    /// the sample neither reads the person's own keys nor overwrites them.
+    pub const SAMPLE: Keychain = Keychain { service: SAMPLE_SERVICE };
+
+    /// The keychain a copy that isn't portable keeps its keys in: the sample mailbox's own, or
+    /// the installed copy's.
+    pub const fn of(sample: bool) -> Keychain {
+        if sample { Keychain::SAMPLE } else { Keychain::INSTALLED }
+    }
 }
 
 pub const SERVICE: &str = "MailCraft";
@@ -217,6 +228,9 @@ pub const SERVICE: &str = "MailCraft";
 /// The service a portable copy's entries are kept under (Windows names an entry
 /// `<account>|<user>|<server>.MailCraft (portable)`).
 pub const PORTABLE_SERVICE: &str = "MailCraft (portable)";
+
+/// The service the sample mailbox's entries are kept under.
+pub const SAMPLE_SERVICE: &str = "MailCraft (sample)";
 
 /// The keychain entry an account's password or sign-in is kept under.
 fn entry(a: &AccountConfig) -> String {
@@ -265,19 +279,29 @@ impl Credentials for Keychain {
         remove(self.service, &format!("{}|{what}", account.id));
     }
     fn get_key(&self, name: &str) -> Option<String> {
-        load(SERVICE, &key_entry(name))
+        load(self.service, &key_entry(name))
     }
     fn set_key(&self, name: &str, key: &str) -> Result<(), String> {
-        store(SERVICE, &key_entry(name), key)
+        store(self.service, &key_entry(name), key)
     }
     fn delete_key(&self, name: &str) {
-        remove(SERVICE, &key_entry(name));
+        remove(self.service, &key_entry(name));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The sample mailbox's keys are kept apart from an installed copy's and a portable one's:
+    /// named alike (`ai|p1`), the sample's model would have read the person's own key, and
+    /// saving one overwritten it.
+    #[test]
+    fn the_sample_mailboxs_keys_are_apart() {
+        assert_eq!(Keychain::of(false), Keychain::INSTALLED);
+        let sample = Keychain::of(true);
+        assert!(sample != Keychain::INSTALLED && sample != Keychain::PORTABLE, "{sample:?}");
+    }
 
     /// Any length splits into parts under Windows' limit and joins back as it was; too long a one
     /// is refused rather than cut.

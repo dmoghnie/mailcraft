@@ -14,12 +14,15 @@ pub(crate) struct Made {
     pub(crate) clock: Clock,
     /// MailCraft is portable (`portable.rs`): passwords and sign-ins are kept in memory only.
     pub(crate) portable: bool,
+    /// The sample mailbox (`--sample`): its keys in a keychain of their own
+    /// ([`crate::platform::secrets::Keychain::of`]).
+    pub(crate) sample: bool,
     /// A release build's commit, so File › About can tell its test build from a later one.
     pub(crate) build_sha: Option<String>,
 }
 
 /// The session over `store`, as MailCraft opens with it (made on the `data-open` thread).
-pub(crate) fn session(store: Option<Store>, Made { clock, portable, build_sha }: Made) -> Session {
+pub(crate) fn session(store: Option<Store>, Made { clock, portable, build_sha, .. }: Made) -> Session {
     let mut session = Session::open(store, clock);
     session.oauth_available = mailcraft_net::oauth::available();
     // S/MIME signers are trusted through the roots this computer trusts.
