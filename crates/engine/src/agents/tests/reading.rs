@@ -1,0 +1,249 @@
+//! The reading tools' answers against their output schemas, and what design G added to them:
+//! a conversation read whole, a file read, pages by cursor. Each leaves out an account kept from
+//! agents, and takes hostile arguments without failing more than saying so.
+
+use mailcraft_model::MessageKey;
+use serde_json::{Value, json};
+
+use crate::Session;
+use crate::agents::AGENT_TOOLS;
+use crate::tests::{NOW, file_in, sample_session};
+
+fn is(t: &str, v: &Value) -> bool {
+    match t {
+        "string" => v.is_string(),
+        "integer" => v.is_i64() || v.is_u64(),
+        "number" => v.is_number(),
+        "boolean" => v.is_boolean(),
+        "array" => v.is_array(),
+        "object" => v.is_object(),
+        "null" => v.is_null(),
+        _ => false,
+    }
+}
+
+/// Whether `v` is what `schema` says, as far as it says: its type, its required keys, no key it
+/// doesn't list where it says so, its list's items and enums. Why not, else.
+fn conforms(schema: &Value, v: &Value, at: &str) -> Result<(), String> {
+    let types: Vec<&str> = match &schema["type"] {
+        Value::String(t) => vec![t.as_str()],
+        Value::Array(ts) => ts.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    if !types.is_empty() && !types.iter().any(|t| is(t, v)) {
+        return Err(format!("{at}: {v} isn't {types:?}"));
+    }
+    if let Some(allowed) = schema["enum"].as_array()
+        && !allowed.contains(v)
+    {
+        return Err(format!("{at}: {v} isn't one of {allowed:?}"));
+    }
+    if let Some(o) = v.as_object() {
+        for r in schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            if !o.contains_key(r) {
+                return Err(format!("{at}: `{r}` missing"));
+            }
+        }
+        for (k, x) in o {
+            match schema["properties"].get(k) {
+                Some(p) => conforms(p, x, &format!("{at}.{k}"))?,
+                None if schema["additionalProperties"] == json!(false) => return Err(format!("{at}: `{k}` isn't in the schema")),
+                None => {}
+            }
+        }
+    }
+    if let (Some(items), Some(list)) = (schema.get("items"), v.as_array()) {
+        for (i, x) in list.iter().enumerate() {
+            conforms(items, x, &format!("{at}[{i}]"))?;
+        }
+    }
+    Ok(())
+}
+
+fn day(s: &Session, t: i64) -> String {
+    let (y, m, d) = mailcraft_model::dates::civil_from_days(s.clock.local_day(t));
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// A message come into the sample's Inbox, `raw` its source.
+fn arrive(s: &mut Session, raw: &[u8]) -> MessageKey {
+    let store = s.store.clone().unwrap();
+    let st = store.load_folder("sample", "INBOX").unwrap();
+    let uid = st.messages.iter().map(|m| m.key.uid).max().unwrap_or(0) + 1;
+    let key = MessageKey { account: "sample".into(), folder: "INBOX".into(), validity: st.validity, uid };
+    let summary = mailcraft_mime::summary_from_full(raw, key, mailcraft_model::Flags::default(), 0, NOW);
+    file_in(s, summary, Some(raw))
+}
+
+/// A message from Ana with these files attached (name, type, contents).
+fn with_files(s: &mut Session, files: &[(&str, &str, &[u8])]) -> MessageKey {
+    let d = mailcraft_mime::Draft {
+        to: vec![mailcraft_model::EmailAddress::new("Riley", "riley@studio.example")],
+        subject: "The files".into(),
+        body: "Attached.".into(),
+        attachments: files
+            .iter()
+            .map(|(name, mime, data)| mailcraft_mime::OutAttachment {
+                name: (*name).into(),
+                mime: (*mime).into(),
+                data: data.to_vec(),
+                ..Default::default()
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let raw =
+        mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana Lima", "ana@friends.example"), NOW, "<files@friends.example>").unwrap();
+    arrive(s, &raw)
+}
+
+/// The key of the first message a search finds.
+fn key_of(s: &mut Session, query: &str) -> String {
+    let found = s.agent_read("search_mail", &json!({"query": query})).unwrap();
+    found["messages"][0]["key"].as_str().unwrap_or_else(|| panic!("{query}: {found}")).to_string()
+}
+
+#[test]
+fn every_reading_tool_answers_as_its_output_schema_says() {
+    let mut s = sample_session("agents-outputs");
+    let files = with_files(&mut s, &[("notes.txt", "text/plain", b"Bring the rushes."), ("dot.png", "image/png", b"\x89PNG\r\n\x1a\n")]);
+    let mix = key_of(&mut s, "ambience");
+    let (from, to) = (day(&s, NOW), day(&s, NOW + 3 * 86_400));
+    let calls: Vec<(&str, Value)> = vec![
+        ("list_accounts", json!({})),
+        ("list_messages", json!({"limit": 2})),
+        ("search_mail", json!({"query": "ambience"})),
+        ("search_mail", json!({"query": "to:riley", "limit": 1})),
+        ("read_message", json!({"key": mix})),
+        ("list_events", json!({"from": from, "to": to})),
+        ("list_tasks", json!({"done": true})),
+        ("find_people", json!({"query": "zo"})),
+        ("everything_with", json!({"email": "zoe@studio.example"})),
+        ("open_loops", json!({"state": "all"})),
+        ("read_thread", json!({"key": mix})),
+        ("read_attachment", json!({"key": files.to_id(), "index": 0})),
+        ("read_attachment", json!({"key": files.to_id(), "index": 1})),
+    ];
+    for t in AGENT_TOOLS {
+        assert!(calls.iter().any(|(name, _)| *name == t.name), "{} is checked here", t.name);
+        let schema = (t.output)();
+        assert_eq!((&schema["type"], &schema["additionalProperties"]), (&json!("object"), &json!(false)), "{}", t.name);
+    }
+    for (name, args) in calls {
+        let tool = AGENT_TOOLS.iter().find(|t| t.name == name).unwrap();
+        let v = s.agent_read(name, &args).unwrap_or_else(|e| panic!("{name}: {e}"));
+        conforms(&(tool.output)(), &v, name).unwrap_or_else(|e| panic!("{e}\n{v}"));
+    }
+}
+
+#[test]
+fn a_conversation_is_read_whole_oldest_first_within_its_room() {
+    let mut s = sample_session("agents-thread");
+    let mix = key_of(&mut s, "ambience");
+    let thread = s.agent_read("read_thread", &json!({"key": mix})).unwrap();
+    let messages = thread["messages"].as_array().unwrap();
+    assert!(messages.iter().any(|m| m["key"] == json!(mix)), "{thread}");
+    assert!(messages.iter().any(|m| m["text"].as_str().is_some_and(|t| t.contains("rain ambience"))), "{thread}");
+    let dates: Vec<i64> = messages.iter().map(|m| m["date"].as_i64().unwrap()).collect();
+    assert!(dates.windows(2).all(|w| w[0] <= w[1]), "oldest first: {dates:?}");
+    assert_eq!(thread["total"].as_u64(), Some(messages.len() as u64 + thread["leftOut"].as_u64().unwrap()));
+    // Asked for less than the least, the least is given: the newest message, cut.
+    let small = s.agent_read("read_thread", &json!({"key": mix, "maxChars": 1})).unwrap();
+    assert!(!small["messages"].as_array().unwrap().is_empty(), "{small}");
+    for junk in [json!({}), json!({"key": "nope"}), json!({"key": "sample:1:999999:INBOX"}), json!({"key": mix, "maxChars": "lots"})] {
+        let _ = s.agent_read("read_thread", &junk);
+    }
+    assert!(s.agent_read("read_thread", &json!({"key": "sample:1:999999:INBOX"})).is_err());
+}
+
+#[test]
+fn a_file_is_read_as_text_a_picture_or_said_to_be_a_scan() {
+    let mut s = sample_session("agents-files");
+    let scan: &[u8] = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
+    let key = with_files(
+        &mut s,
+        &[
+            ("notes.txt", "text/plain", b"Bring the rushes."),
+            ("dot.png", "image/png", b"\x89PNG\r\n\x1a\n"),
+            ("scan.pdf", "application/pdf", scan),
+            ("frames.zip", "application/zip", b"PK\x03\x04"),
+        ],
+    )
+    .to_id();
+    let read = |s: &mut Session, index: usize| s.agent_read("read_attachment", &json!({"key": key, "index": index}));
+    let text = read(&mut s, 0).unwrap();
+    assert_eq!((text["text"].as_str(), &text["truncated"]), (Some("Bring the rushes."), &json!(false)), "{text}");
+    let picture = read(&mut s, 1).unwrap();
+    assert_eq!(picture["picture"]["mimeType"], "image/png", "{picture}");
+    assert_eq!(mailcraft_mime::decode_base64(picture["picture"]["data"].as_str().unwrap()).as_deref(), Some(&b"\x89PNG\r\n\x1a\n"[..]));
+    let pdf = read(&mut s, 2).unwrap();
+    assert_eq!((&pdf["scan"], pdf.get("text")), (&json!(true), None), "{pdf}");
+    assert!(read(&mut s, 3).is_err(), "a kind it doesn't read");
+    assert!(read(&mut s, 9).is_err(), "no such file");
+    for junk in [json!({"key": key}), json!({"key": key, "index": -1}), json!({"key": key, "index": "0"}), json!({"index": 0})] {
+        assert!(s.agent_read("read_attachment", &junk).is_err(), "{junk}");
+    }
+
+    // An account kept from agents: neither its conversations nor its files.
+    s.prefs.agents_hidden.push("sample".into());
+    assert!(read(&mut s, 0).is_err());
+    assert!(s.agent_read("read_thread", &json!({"key": key})).is_err());
+    let files = s.agent_read("everything_with", &json!({"email": "ana@friends.example"})).unwrap();
+    assert!(files["files"].as_array().unwrap().is_empty(), "{files}");
+}
+
+#[test]
+fn a_files_readability_is_said_with_it() {
+    let mut s = sample_session("agents-readable");
+    with_files(&mut s, &[("notes.txt", "text/plain", b"Bring the rushes."), ("frames.zip", "application/zip", b"PK\x03\x04")]);
+    let ana = s.agent_read("everything_with", &json!({"email": "ana@friends.example"})).unwrap();
+    let readable = |name: &str| ana["files"].as_array().unwrap().iter().find(|f| f["name"] == name).map(|f| f["readable"].clone());
+    assert_eq!((readable("notes.txt"), readable("frames.zip")), (Some(json!(true)), Some(json!(false))), "{ana}");
+}
+
+#[test]
+fn long_lists_come_a_page_at_a_time() {
+    let mut s = sample_session("agents-pages");
+    let all = s.agent_read("list_messages", &json!({"limit": 200})).unwrap();
+    let total = all["messages"].as_array().unwrap().len();
+    assert!(total > 2 && all.get("nextCursor").is_none(), "{all}");
+    let (mut keys, mut cursor) = (Vec::new(), Value::Null);
+    loop {
+        let page = s.agent_read("list_messages", &json!({"limit": 2, "cursor": cursor})).unwrap();
+        keys.extend(page["messages"].as_array().unwrap().iter().map(|m| m["key"].clone()));
+        match page.get("nextCursor") {
+            Some(c) => cursor = c.clone(),
+            None => break,
+        }
+    }
+    assert_eq!(keys, all["messages"].as_array().unwrap().iter().map(|m| m["key"].clone()).collect::<Vec<_>>());
+
+    let first = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1})).unwrap();
+    let next = first["nextCursor"].clone();
+    assert!(next.is_string(), "{first}");
+    let second = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1, "cursor": next})).unwrap();
+    assert_ne!(first["messages"][0]["key"], second["messages"][0]["key"], "{second}");
+    // A cursor is its tool's own.
+    assert!(s.agent_read("list_messages", &json!({"cursor": next})).is_err());
+
+    for (tool, args) in [
+        ("list_messages", json!({})),
+        ("search_mail", json!({"query": "ana"})),
+        ("everything_with", json!({"email": "zoe@studio.example"})),
+        ("list_tasks", json!({})),
+        ("open_loops", json!({})),
+    ] {
+        let long = format!("{tool}:{}", "9".repeat(10_000));
+        for junk in [json!(1), json!(""), json!(":"), json!("x:1"), json!(format!("{tool}:-1")), json!(format!("{tool}:one")), json!(long), json!([])]
+        {
+            let mut a = args.clone();
+            a["cursor"] = junk.clone();
+            assert!(s.agent_read(tool, &a).is_err(), "{tool} {junk}");
+        }
+        // Past the end: an empty page, the last.
+        let mut a = args.clone();
+        a["cursor"] = json!(format!("{tool}:{}", usize::MAX));
+        let past = s.agent_read(tool, &a).unwrap_or_else(|e| panic!("{tool}: {e}"));
+        assert!(past.get("nextCursor").is_none(), "{tool}: {past}");
+    }
+}

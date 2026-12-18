@@ -139,7 +139,7 @@ fn an_account_kept_from_agents_stays_kept_with_mailcraft_closed() {
     let (root, files) = sample("kept");
     settings(&root, json!({"agents": true, "agentsHidden": ["sample"]}));
     let mut tools = MailTools::new(root.clone(), files);
-    assert_eq!(tools.run("list_accounts", &json!({})).unwrap(), json!([]));
+    assert_eq!(tools.run("list_accounts", &json!({})).unwrap(), json!({"accounts": []}));
     assert_eq!(tools.run("search_mail", &json!({"query": "from:ana"})).unwrap()["found"], 0);
     assert!(tools.run("list_messages", &json!({"account": "sample"})).is_err());
     settings(&root, json!({"agents": true}));
@@ -210,7 +210,7 @@ fn an_organisations_agent_domains_are_followed_here() {
     let mut tools = MailTools::new(root.clone(), files);
     let only = |d: &str| mailcraft_engine::policy::Organisation::from_sources(vec![("test".into(), json!({"agents": {"domains": [d]}}), true)]);
     tools.organisation = only("other.example");
-    assert_eq!(tools.run("list_accounts", &json!({})).unwrap(), json!([]));
+    assert_eq!(tools.run("list_accounts", &json!({})).unwrap(), json!({"accounts": []}));
     assert_eq!(tools.run("search_mail", &json!({"query": "from:ana"})).unwrap()["found"], 0);
     assert!(tools.run("list_messages", &json!({"account": "sample"})).is_err());
     // The sample's own domain: read as before.
@@ -556,4 +556,28 @@ fn the_window_tools_that_change_something() {
     for (tool, changes) in [("execute_command", true), ("list_commands", false), ("inspect", false), ("screenshot", false)] {
         assert_eq!(!reads_only(window_request(tool, &json!({})).0), changes, "{tool}");
     }
+}
+
+/// A picture attached to a message goes to the client as a picture, its details beside it, not
+/// as base64 in the text; a file's text as text.
+#[test]
+fn an_attached_picture_is_given_as_a_picture() {
+    let (root, files) = sample("picture");
+    settings(&root, json!({"agents": true}));
+    let mut tools = MailTools::new(root.clone(), files);
+    let found = tools.run("search_mail", &json!({"query": "subject:storyboard"})).unwrap();
+    let with_files = found["messages"].as_array().unwrap().iter().find(|m| m["attachments"] == true);
+    let key = with_files.and_then(|m| m["key"].as_str()).unwrap_or_else(|| panic!("{found}")).to_string();
+    let message = tools.run("read_message", &json!({"key": key})).unwrap();
+    let index =
+        message["attachments"].as_array().unwrap().iter().find(|a| a["name"] == "colour-key.png").unwrap_or_else(|| panic!("{message}"))["index"]
+            .clone();
+
+    let result = tools.call("read_attachment", &json!({"key": key, "index": index}));
+    let content = result["content"].as_array().unwrap();
+    assert_eq!((&content[0]["type"], &content[0]["mimeType"]), (&json!("image"), &json!("image/png")), "{result}");
+    assert!(content[0]["data"].as_str().is_some_and(|d| !d.is_empty()));
+    let details: Value = serde_json::from_str(content[1]["text"].as_str().unwrap()).unwrap();
+    assert_eq!((&details["name"], details.get("picture")), (&json!("colour-key.png"), None), "{details}");
+    let _ = std::fs::remove_dir_all(&root);
 }

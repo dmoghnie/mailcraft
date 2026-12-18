@@ -20,7 +20,7 @@ fn agents_read_without_changing_anything() {
     s.take_jobs();
 
     let accounts = s.agent_read("list_accounts", &json!({})).unwrap();
-    let folders = accounts[0]["folders"].as_array().unwrap();
+    let folders = accounts["accounts"][0]["folders"].as_array().unwrap();
     assert!(folders.iter().any(|f| f["path"] == "INBOX" && f["role"] == "inbox"), "{accounts}");
 
     let inbox = s.agent_read("list_messages", &json!({"limit": 3})).unwrap();
@@ -43,12 +43,12 @@ fn agents_read_without_changing_anything() {
     assert_eq!(message["unread"], true, "still unread");
 
     let people = s.agent_read("find_people", &json!({"query": "zo"})).unwrap();
-    assert_eq!(people[0]["email"], "zoe@studio.example", "{people}");
+    assert_eq!(people["people"][0]["email"], "zoe@studio.example", "{people}");
     let zoe = s.agent_read("everything_with", &json!({"email": "zoe@studio.example"})).unwrap();
     assert!(zoe["messages"].as_u64().unwrap() > 0 && !zoe["conversations"].as_array().unwrap().is_empty(), "{zoe}");
 
     let tasks = s.agent_read("list_tasks", &json!({})).unwrap();
-    assert!(tasks.as_array().unwrap().iter().any(|t| t["title"] == "Book the sound stage"), "{tasks}");
+    assert!(tasks["tasks"].as_array().unwrap().iter().any(|t| t["title"] == "Book the sound stage"), "{tasks}");
     let day = |t: i64| {
         let (y, m, d) = mailcraft_model::dates::civil_from_days(s.clock.local_day(t));
         format!("{y:04}-{m:02}-{d:02}")
@@ -135,7 +135,7 @@ fn an_account_kept_from_agents_is_left_out_of_all_they_read() {
 
     s.run("options.agentsAccount", &json!({"account": "sample", "on": false})).unwrap();
     let accounts = s.agent_read("list_accounts", &json!({})).unwrap();
-    let ids: Vec<&str> = accounts.as_array().unwrap().iter().filter_map(|a| a["account"].as_str()).collect();
+    let ids: Vec<&str> = accounts["accounts"].as_array().unwrap().iter().filter_map(|a| a["account"].as_str()).collect();
     assert_eq!(ids, [other.as_str()]);
     assert!(s.agent_read("list_messages", &json!({"account": "sample"})).unwrap_err().contains("no account"));
     assert!(s.agent_read("search_mail", &json!({"query": "x", "account": "sample"})).is_err());
@@ -144,7 +144,7 @@ fn an_account_kept_from_agents_is_left_out_of_all_they_read() {
         assert_eq!(s.agent_read("search_mail", &json!({"query": q})).unwrap()["found"], 0, "{q}");
     }
     assert!(s.agent_read("list_events", &week).unwrap()["events"].as_array().unwrap().is_empty());
-    assert!(s.agent_read("list_tasks", &json!({"done": true})).unwrap().as_array().unwrap().is_empty());
+    assert!(s.agent_read("list_tasks", &json!({"done": true})).unwrap()["tasks"].as_array().unwrap().is_empty());
     let people = s.agent_read("find_people", &json!({"query": "zo"})).unwrap();
     assert!(!people.to_string().contains("studio.example"), "{people}");
     let zoe = s.agent_read("everything_with", &json!({"email": "zoe@studio.example"})).unwrap();
@@ -244,7 +244,7 @@ fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
 
     // A profile without a list changes nothing.
     s.set_organisation(org(json!({"organisation": "Other"})));
-    assert!(!s.agent_read("list_tasks", &json!({"done": true})).unwrap().as_array().unwrap().is_empty());
+    assert!(!s.agent_read("list_tasks", &json!({"done": true})).unwrap()["tasks"].as_array().unwrap().is_empty());
     assert!(s.agents_kept().is_empty() && s.agent_sees("sample") && s.agent_sees(&other));
 
     // Its domain exactly: the subdomain's account is kept too, the sample's (studio.example) is.
@@ -256,9 +256,7 @@ fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
     assert!(s.prefs.agents_hidden.is_empty(), "the person's own setting isn't changed");
 
     // Left out of all agents read, as an account the person turned off is.
-    let ids: Vec<String> = s
-        .agent_read("list_accounts", &json!({}))
-        .unwrap()
+    let ids: Vec<String> = s.agent_read("list_accounts", &json!({})).unwrap()["accounts"]
         .as_array()
         .unwrap()
         .iter()
@@ -268,7 +266,7 @@ fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
     assert!(s.agent_read("list_messages", &json!({"account": "sample"})).unwrap_err().contains("no account"));
     assert!(s.agent_read("read_message", &json!({"key": key})).is_err());
     assert_eq!(s.agent_read("search_mail", &json!({"query": "from:ana"})).unwrap()["found"], 0);
-    assert!(s.agent_read("list_tasks", &json!({"done": true})).unwrap().as_array().unwrap().is_empty());
+    assert!(s.agent_read("list_tasks", &json!({"done": true})).unwrap()["tasks"].as_array().unwrap().is_empty());
     let (y, m, d) = mailcraft_model::dates::civil_from_days(s.clock.local_day(NOW));
     let (y2, m2, d2) = mailcraft_model::dates::civil_from_days(s.clock.local_day(NOW + 6 * 86_400));
     let week = json!({"from": format!("{y:04}-{m:02}-{d:02}"), "to": format!("{y2:04}-{m2:02}-{d2:02}")});
@@ -294,7 +292,7 @@ fn an_organisation_keeps_accounts_outside_its_domains_from_agents() {
 
     // Within what it allows, the person keeps their own accounts from agents as before.
     s.run("options.agentsAccount", &json!({"account": other, "on": false})).unwrap();
-    assert!(!s.agent_sees(&other) && s.agent_read("list_accounts", &json!({})).unwrap().as_array().unwrap().is_empty());
+    assert!(!s.agent_sees(&other) && s.agent_read("list_accounts", &json!({})).unwrap()["accounts"].as_array().unwrap().is_empty());
     s.run("options.agentsAccount", &json!({"account": other, "on": true})).unwrap();
     assert!(s.agent_sees(&other));
 

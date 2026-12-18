@@ -6,6 +6,16 @@ use mailcraft_model::summary::{MessageKey, Summary};
 
 use super::*;
 
+/// How many tasks `list_tasks` gives a page.
+const TASKS_PAGE: usize = 500;
+/// The most of a conversation's text `read_thread` gives, in characters, when not asked; and the
+/// least and most it may be asked for.
+const THREAD_CHARS: usize = 40_000;
+const THREAD_CHARS_LEAST: usize = 4_000;
+const THREAD_CHARS_MOST: usize = 80_000;
+/// The most messages of a conversation `read_thread` gives, the newest.
+const THREAD_MESSAGES_MOST: usize = 50;
+
 impl Session {
     /// A message's summary as agents read it.
     pub(crate) fn agent_summary(&self, m: &Summary) -> Value {
@@ -71,13 +81,21 @@ impl Session {
             Some(f) => by_path(&account.folders, f).map(|f| f.path.clone()).ok_or_else(|| format!("no folder `{f}` in {id}"))?,
             None => account.folder(mailcraft_model::FolderRole::Inbox).map(|f| f.path.clone()).ok_or("the account has no Inbox")?,
         };
-        let (limit, offset) = (count(args, "limit", 50, MESSAGES_MAX), count(args, "offset", 0, usize::MAX));
+        // A cursor goes on from where the last page ended; else `offset` says.
+        let limit = count(args, "limit", 50, MESSAGES_MAX);
+        let offset =
+            if args.get("cursor").is_some_and(|c| !c.is_null()) { page_at("list_messages", args)? } else { count(args, "offset", 0, usize::MAX) };
         let mut list: Vec<mailcraft_model::summary::SharedSummary> =
             self.folder_state(&id, &folder).messages.iter().filter(|m| !m.flags.deleted).cloned().collect();
         list.sort_by_key(|m| std::cmp::Reverse(m.date));
         let total = list.len();
         let messages: Vec<Value> = list.iter().skip(offset).take(limit).map(|m| self.agent_summary(m)).collect();
-        Ok(json!({"account": id, "folder": folder, "total": total, "messages": messages}))
+        let mut v = json!({"account": id, "folder": folder, "total": total, "messages": messages});
+        let next = offset.saturating_add(limit);
+        if next < total {
+            v["nextCursor"] = json!(cursor_at("list_messages", next));
+        }
+        Ok(v)
     }
 
     pub(super) fn agent_message(&mut self, args: &Value) -> Result<Value, String> {
@@ -94,10 +112,7 @@ impl Session {
             return Ok(v);
         };
         let m = mailcraft_mime::parse(&raw).ok_or("the message couldn't be read")?;
-        let mut body: String = m.text.chars().take(TEXT_MAX).collect();
-        if m.text.chars().nth(TEXT_MAX).is_some() {
-            body.push_str("\n[…]");
-        }
+        let body = cut_text(&m.text, TEXT_MAX);
         Ok(json!({
             "key": key.to_id(),
             "downloaded": true,
@@ -171,13 +186,16 @@ impl Session {
         Ok(json!({"from": from, "to": to, "events": events}))
     }
 
-    pub(super) fn agent_tasks(&self, args: &Value) -> Value {
+    pub(super) fn agent_tasks(&self, args: &Value) -> Result<Value, String> {
         let done = args.get("done").and_then(Value::as_bool).unwrap_or(false);
-        let tasks: Vec<Value> = self
-            .tasks(text(args, "query").unwrap_or(""))
-            .into_iter()
-            .filter(|t| (done || !t.task.is_done()) && self.agent_sees(t.account))
-            .take(500)
+        let offset = page_at("list_tasks", args)?;
+        let shown: Vec<_> =
+            self.tasks(text(args, "query").unwrap_or("")).into_iter().filter(|t| (done || !t.task.is_done()) && self.agent_sees(t.account)).collect();
+        let next = offset.saturating_add(TASKS_PAGE);
+        let tasks: Vec<Value> = shown
+            .iter()
+            .skip(offset)
+            .take(TASKS_PAGE)
             .map(|t| {
                 json!({
                     "uid": t.task.uid,
@@ -190,7 +208,11 @@ impl Session {
                 })
             })
             .collect();
-        json!(tasks)
+        let mut v = json!({"tasks": tasks});
+        if next < shown.len() {
+            v["nextCursor"] = json!(cursor_at("list_tasks", next));
+        }
+        Ok(v)
     }
 
     /// `search_mail`: `indexed`, each account's search index read whole
@@ -220,8 +242,8 @@ impl Session {
         } else {
             (self.agent_search_in(query, &folders), None)
         };
-        let limit = count(args, "limit", 50, MESSAGES_MAX);
-        let messages: Vec<Value> = found.hits.iter().take(limit).map(|m| self.agent_summary(m)).collect();
+        let (limit, offset) = (count(args, "limit", 50, MESSAGES_MAX), page_at("search_mail", args)?);
+        let messages: Vec<Value> = found.hits.iter().skip(offset).take(limit).map(|m| self.agent_summary(m)).collect();
         let mut v = json!({
             "query": query,
             "found": found.hits.len(),
@@ -229,6 +251,10 @@ impl Session {
             "textsRead": found.texts_read,
             "textsNotRead": found.texts_left,
         });
+        let next = offset.saturating_add(limit);
+        if next < found.hits.len() {
+            v["nextCursor"] = json!(cursor_at("search_mail", next));
+        }
         if let Some(used) = index {
             v["searchIndex"] = json!({"read": true, "accountsWithout": used.without, "notIndexed": used.not_indexed});
             if let Some(note) = used.note() {
@@ -243,6 +269,7 @@ impl Session {
         if !mailcraft_model::addr::is_valid_email(email) {
             return Err(format!("`{email}` isn't an address"));
         }
+        let page = page_at("everything_with", args)?;
         // From the accounts agents read alone, before any limit or a message met twice is left out.
         let kept = self.agents_kept();
         let all = self.person_activity_in(email, &|a| !kept.iter().any(|k| k == a));
@@ -250,20 +277,80 @@ impl Session {
             Some(q) => self.person_searched(&all, q),
             None => all,
         };
+        // Page `page` of each list, as many to a page as each gives at once; more of any, a
+        // next page.
+        let at = |size: usize| page.saturating_mul(size);
+        let more = |len: usize, size: usize| len > at(size).saturating_add(size);
         let threads: Vec<Value> = p
             .threads
             .iter()
+            .skip(at(100))
             .take(100)
             .map(|t| json!({"subject": t.subject, "latest": t.latest, "messages": t.messages.iter().take(50).map(|m| self.agent_summary(m)).collect::<Vec<_>>()}))
             .collect();
-        Ok(json!({
+        let mut v = json!({
             "email": email,
             "messages": p.message_count(),
             "conversations": threads,
-            "files": p.files.iter().take(200).map(|f| json!({"name": f.name, "size": f.size, "key": f.key.to_id(), "index": f.index, "date": f.date, "fromThem": f.from_them})).collect::<Vec<_>>(),
-            "links": p.links.iter().take(200).map(|l| json!({"url": l.url, "key": l.key.to_id(), "date": l.date})).collect::<Vec<_>>(),
-            "meetings": p.meetings.iter().take(200).map(|m| json!({"uid": m.uid, "title": m.summary, "start": m.start, "theirs": m.theirs})).collect::<Vec<_>>(),
-            "people": p.people.iter().take(100).map(|x| json!({"name": x.name, "email": x.email})).collect::<Vec<_>>(),
+            "files": p.files.iter().skip(at(200)).take(200).map(|f| json!({
+                "name": f.name, "size": f.size, "key": f.key.to_id(), "index": f.index, "date": f.date, "fromThem": f.from_them,
+                // Whether read_attachment reads it.
+                "readable": crate::ai_reads_file("", &f.name),
+            })).collect::<Vec<_>>(),
+            "links": p.links.iter().skip(at(200)).take(200).map(|l| json!({"url": l.url, "key": l.key.to_id(), "date": l.date})).collect::<Vec<_>>(),
+            "meetings": p.meetings.iter().skip(at(200)).take(200).map(|m| json!({"uid": m.uid, "title": m.summary, "start": m.start, "theirs": m.theirs})).collect::<Vec<_>>(),
+            "people": p.people.iter().skip(at(100)).take(100).map(|x| json!({"name": x.name, "email": x.email})).collect::<Vec<_>>(),
+        });
+        if more(p.threads.len(), 100)
+            || more(p.files.len(), 200)
+            || more(p.links.len(), 200)
+            || more(p.meetings.len(), 200)
+            || more(p.people.len(), 100)
+        {
+            v["nextCursor"] = json!(cursor_at("everything_with", page.saturating_add(1)));
+        }
+        Ok(v)
+    }
+
+    /// `read_thread`: the conversation message `key` is in, as the list groups it, in its own
+    /// account (not Junk or Deleted Items): the newest messages while `maxChars` of their text
+    /// hold them, given oldest first, each with its text.
+    pub(super) fn agent_thread(&mut self, args: &Value) -> Result<Value, String> {
+        let id = text(args, "key").ok_or("say which message (its key)")?;
+        let key = MessageKey::from_id(id).ok_or_else(|| format!("`{id}` isn't a message's key"))?;
+        if !self.agent_sees(&key.account) {
+            return Err(format!("no message `{id}`"));
+        }
+        let room = args
+            .get("maxChars")
+            .and_then(Value::as_u64)
+            .map_or(THREAD_CHARS, |n| usize::try_from(n).unwrap_or(THREAD_CHARS_MOST).clamp(THREAD_CHARS_LEAST, THREAD_CHARS_MOST));
+        let members = self.thread_messages(&key);
+        let subject = members.iter().find(|m| m.key == key).map(|m| m.subject.clone()).ok_or_else(|| format!("no message `{id}`"))?;
+        let (mut given, mut used) = (Vec::new(), 0usize);
+        for m in members.iter().rev().take(THREAD_MESSAGES_MOST) {
+            let parsed = self.body_raw(&m.key).and_then(|raw| mailcraft_mime::parse(&raw));
+            let downloaded = parsed.is_some();
+            let text = parsed.map(|p| p.text).unwrap_or_default();
+            let left = room.saturating_sub(used);
+            // The newest is given cut to the room; an older one only whole.
+            if !given.is_empty() && text.chars().count() > left {
+                break;
+            }
+            let text = cut_text(&text, left);
+            used = used.saturating_add(text.chars().count());
+            let mut v = self.agent_summary(m);
+            v["downloaded"] = json!(downloaded);
+            v["text"] = json!(text);
+            given.push(v);
+        }
+        given.reverse();
+        Ok(json!({
+            "key": key.to_id(),
+            "subject": subject,
+            "total": members.len(),
+            "leftOut": members.len().saturating_sub(given.len()),
+            "messages": given,
         }))
     }
 }

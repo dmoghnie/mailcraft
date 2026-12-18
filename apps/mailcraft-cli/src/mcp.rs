@@ -515,8 +515,10 @@ impl MailTools {
 impl Tools for MailTools {
     fn instructions(&self) -> String {
         "MailCraft is the user's mail, calendar, tasks and people. Read with list_accounts, list_messages, search_mail, \
-         read_message, list_events, list_tasks, find_people, everything_with and open_loops (the work MailCraft's AI does \
-         by mail): they change nothing (a message read isn't marked read). With MailCraft open and AI agents let in \
+         read_message, read_thread (a whole conversation), read_attachment (a file's text, or a picture), list_events, \
+         list_tasks, find_people, everything_with and open_loops (the work MailCraft's AI does by mail): they change \
+         nothing (a message read isn't marked read), and a long list comes a page at a time (nextCursor, given back as \
+         cursor). With MailCraft open and AI agents let in \
          (File › Options › AI agents), list_commands lists what it can do, and execute_command runs one where the user \
          lets agents ask to run commands: MailCraft asks the user in its window first, so a command may wait for their \
          answer, and Deny is an answer to respect. inspect says what its window shows, screenshot shows it. Accounts the \
@@ -537,6 +539,17 @@ impl Tools for MailTools {
                 ]}),
                 None => text_result("the window sent no picture", true),
             },
+            // A picture attached to a message goes as a picture, not as its text in base64.
+            Ok(mut v) if name == "read_attachment" && v.get("picture").is_some() => {
+                let picture = v.get_mut("picture").map(Value::take).unwrap_or_default();
+                if let Some(o) = v.as_object_mut() {
+                    o.remove("picture");
+                }
+                json!({"content": [
+                    {"type": "image", "data": picture["data"], "mimeType": picture["mimeType"]},
+                    {"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()},
+                ]})
+            }
             Ok(v) => text_result(serde_json::to_string_pretty(&v).unwrap_or_default(), false),
             Err(e) => text_result(e, true),
         }

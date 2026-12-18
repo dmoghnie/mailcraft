@@ -1,5 +1,5 @@
 //! What AI agents read here (issue #255): the accounts and their folders, a folder's mail, a
-//! search of it, one message, the calendar, the tasks and the people, everything with one
+//! search of it, one message, its conversation and its files (`files.rs`), the calendar, the tasks and the people, everything with one
 //! person (issue #178), and the open loops (`loops/agents.rs`), each a tool of MailCraft's MCP server. Nothing of it changes anything:
 //! no message is marked read, the window's folder, search and reading pane stay as they are,
 //! and nothing is asked of a server. Changes go through the commands, which the window asks the
@@ -14,6 +14,7 @@ use crate::Session;
 use crate::allowing::reach::hidden_in;
 
 mod arrivals;
+mod files;
 mod reading;
 
 /// The most messages one answer lists.
@@ -119,6 +120,47 @@ fn by_path<'a>(folders: &'a [mailcraft_model::Folder], path: &str) -> Option<&'a
 
 fn text<'a>(args: &'a Value, name: &str) -> Option<&'a str> {
     args.get(name).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// `text`'s first `most` characters, and `[…]` after them when it went on.
+fn cut_text(text: &str, most: usize) -> String {
+    let mut cut: String = text.chars().take(most).collect();
+    if text.chars().nth(most).is_some() {
+        cut.push_str("\n[…]");
+    }
+    cut
+}
+
+/// The longest cursor read: longer is junk.
+const CURSOR_LONGEST: usize = 64;
+/// How many of each list `open_loops` gives a page.
+const LOOPS_PAGE: usize = 100;
+
+/// Where tool `tool`'s answer starts, as the `cursor` it gave as `nextCursor` says (its own
+/// cursor alone: one of another tool's, or made up, is refused), else 0: an offset, or a page's
+/// number, as the tool counts.
+fn page_at(tool: &str, args: &Value) -> Result<usize, String> {
+    let Some(cursor) = args.get("cursor").filter(|c| !c.is_null()) else { return Ok(0) };
+    let refused = || format!("cursor: give back a nextCursor {tool} answered");
+    let cursor = cursor.as_str().filter(|c| c.len() <= CURSOR_LONGEST).ok_or_else(refused)?;
+    match cursor.split_once(':') {
+        Some((named, at)) if named == tool => at.parse().map_err(|_| refused()),
+        _ => Err(refused()),
+    }
+}
+
+/// The cursor of tool `tool`'s answer starting `at`.
+fn cursor_at(tool: &str, at: usize) -> String {
+    format!("{tool}:{at}")
+}
+
+/// Leave page `page` of the list at `pointer` in `v`, `size` to a page: whether it went on.
+fn page_of(v: &mut Value, pointer: &str, page: usize, size: usize) -> bool {
+    let Some(Value::Array(items)) = v.pointer_mut(pointer) else { return false };
+    let start = page.saturating_mul(size);
+    let more = items.len() > start.saturating_add(size);
+    *items = std::mem::take(items).into_iter().skip(start).take(size).collect();
+    more
 }
 
 impl Session {
@@ -257,13 +299,13 @@ impl Session {
                 if let Value::Array(list) = &mut v {
                     list.retain(|a| a["account"].as_str().is_some_and(|id| self.agent_sees(id)));
                 }
-                Ok(v)
+                Ok(json!({"accounts": v}))
             }
             "list_messages" => self.agent_messages(args),
             "search_mail" => self.agent_search(args, false),
             "read_message" => self.agent_message(args),
             "list_events" => self.agent_events(args),
-            "list_tasks" => Ok(self.agent_tasks(args)),
+            "list_tasks" => self.agent_tasks(args),
             "find_people" => {
                 let q = text(args, "query").ok_or("say whom to look for")?;
                 let limit = count(args, "limit", 10, PEOPLE_MAX);
@@ -277,10 +319,27 @@ impl Session {
                     people.retain(|c| known.contains(&c.address.email.trim().to_lowercase()));
                     people.truncate(limit);
                 }
-                Ok(json!(people.iter().map(|c| json!({"name": c.address.name, "email": c.address.email})).collect::<Vec<_>>()))
+                Ok(json!({"people": people.iter().map(|c| json!({"name": c.address.name, "email": c.address.email})).collect::<Vec<_>>()}))
             }
             "everything_with" => self.agent_person(args),
-            "open_loops" => self.agent_loops(args),
+            "open_loops" => {
+                let page = page_at(tool, args)?;
+                let mut v = self.agent_loops(args)?;
+                // One loop asked for is given whole; the lists a page at a time.
+                if v.get("loop").is_none() {
+                    // Every list is paged, whichever goes on.
+                    let more: Vec<bool> = ["/loops", "/waitingOn", "/commitments/mine", "/commitments/theirs"]
+                        .iter()
+                        .map(|list| page_of(&mut v, list, page, LOOPS_PAGE))
+                        .collect();
+                    if more.contains(&true) {
+                        v["nextCursor"] = json!(cursor_at(tool, page.saturating_add(1)));
+                    }
+                }
+                Ok(v)
+            }
+            "read_thread" => self.agent_thread(args),
+            "read_attachment" => self.agent_attachment(args),
             // What came into an Inbox: read by `mailcraft-cli mcp` for its arrival tools, not a
             // tool of its own.
             "mail_arrivals" => self.agent_arrivals(args, true),

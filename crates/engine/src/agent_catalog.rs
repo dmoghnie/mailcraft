@@ -1,12 +1,16 @@
 //! Definitions of the read-only tools offered to agents.
 use serde_json::{Value, json};
 
-/// A tool: its name, title, what it does, and its arguments (a JSON schema).
+mod outputs;
+
+/// A tool: its name, title, what it does, its arguments and its answer (JSON schemas).
 pub struct AgentTool {
     pub name: &'static str,
     pub title: &'static str,
     pub description: &'static str,
     pub schema: fn() -> Value,
+    /// What it answers (MCP's `outputSchema`): always an object.
+    pub output: fn() -> Value,
 }
 
 fn none() -> Value {
@@ -17,6 +21,11 @@ fn object(props: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": props, "required": required, "additionalProperties": false})
 }
 
+/// The `cursor` argument of a tool that answers a page at a time.
+fn cursor() -> Value {
+    json!({"type": "string", "description": "The nextCursor its last answer gave, for the next page."})
+}
+
 /// Every tool agents read with.
 pub const AGENT_TOOLS: &[AgentTool] = &[
     AgentTool {
@@ -24,22 +33,25 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
         title: "Accounts and folders",
         description: "The mail accounts in MailCraft, each with its folders: their paths (to name a folder in other tools), names, roles (inbox, sent, drafts…) and how many messages and unread ones they hold.",
         schema: none,
+        output: outputs::list_accounts,
     },
     AgentTool {
         name: "list_messages",
         title: "Messages in a folder",
-        description: "The messages in one folder, newest first: each one's key (to read it with read_message), date, sender, recipients, subject, the start of its text, and whether it's unread, flagged or has files. Reading them changes nothing.",
+        description: "The messages in one folder, newest first: each one's key (to read it with read_message), date, sender, recipients, subject, the start of its text, and whether it's unread, flagged or has files. Reading them changes nothing. Past one page, nextCursor gives the next.",
         schema: || {
             object(
                 json!({
                     "account": {"type": "string", "description": "The account's id (list_accounts); default: the first account."},
                     "folder": {"type": "string", "description": "The folder's path (list_accounts); default: the account's Inbox."},
                     "limit": {"type": "integer", "description": "How many, at most (default 50, 200 at most)."},
-                    "offset": {"type": "integer", "description": "How many of the newest to skip (default 0)."}
+                    "offset": {"type": "integer", "description": "How many of the newest to skip (default 0)."},
+                    "cursor": cursor()
                 }),
                 &[],
             )
         },
+        output: outputs::list_messages,
     },
     AgentTool {
         name: "search_mail",
@@ -51,17 +63,20 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                     "query": {"type": "string", "description": "What to search for, as typed in MailCraft's search box."},
                     "account": {"type": "string", "description": "Only this account (its id)."},
                     "folder": {"type": "string", "description": "Only this folder (its path; with account)."},
-                    "limit": {"type": "integer", "description": "How many, at most (default 50, 200 at most)."}
+                    "limit": {"type": "integer", "description": "How many, at most (default 50, 200 at most)."},
+                    "cursor": cursor()
                 }),
                 &["query"],
             )
         },
+        output: outputs::search_mail,
     },
     AgentTool {
         name: "read_message",
         title: "Read a message",
         description: "One message by its key (from list_messages or search_mail): its sender, recipients, date, subject, text (HTML mail as text) and the files attached. It isn't marked read. A message whose text isn't downloaded yet says so.",
         schema: || object(json!({"key": {"type": "string", "description": "The message's key."}}), &["key"]),
+        output: outputs::read_message,
     },
     AgentTool {
         name: "list_events",
@@ -76,6 +91,7 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                 &[],
             )
         },
+        output: outputs::list_events,
     },
     AgentTool {
         name: "list_tasks",
@@ -85,11 +101,13 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
             object(
                 json!({
                     "query": {"type": "string", "description": "Words its title or notes have (default: every task)."},
-                    "done": {"type": "boolean", "description": "Done ones too (default false)."}
+                    "done": {"type": "boolean", "description": "Done ones too (default false)."},
+                    "cursor": cursor()
                 }),
                 &[],
             )
         },
+        output: outputs::list_tasks,
     },
     AgentTool {
         name: "find_people",
@@ -104,6 +122,7 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                 &["query"],
             )
         },
+        output: outputs::find_people,
     },
     AgentTool {
         name: "everything_with",
@@ -113,11 +132,13 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
             object(
                 json!({
                     "email": {"type": "string", "description": "Their address."},
-                    "query": {"type": "string", "description": "A search narrowing every part, as search_mail's."}
+                    "query": {"type": "string", "description": "A search narrowing every part, as search_mail's."},
+                    "cursor": cursor()
                 }),
                 &["email"],
             )
         },
+        output: outputs::everything_with,
     },
     AgentTool {
         name: "open_loops",
@@ -128,11 +149,43 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                 json!({
                     "state": {"type": "string", "enum": ["open", "needsYou", "closed", "all"], "description": "Which loops (default open): those that need the person, those done or failed, or every one."},
                     "account": {"type": "string", "description": "Only this account's (its id)."},
-                    "loop": {"type": "string", "description": "One loop, by its id: it alone, with more of what happened to it."}
+                    "loop": {"type": "string", "description": "One loop, by its id: it alone, with more of what happened to it."},
+                    "cursor": cursor()
                 }),
                 &[],
             )
         },
+        output: outputs::open_loops,
+    },
+    AgentTool {
+        name: "read_thread",
+        title: "Read a conversation",
+        description: "The conversation a message is in (by its key), as MailCraft's list groups it, across its account's folders but Junk and Deleted Items: each message's sender, recipients, date, subject and text, oldest first. The newest are given while their text fits in maxChars; leftOut says how many older ones weren't. Nothing is marked read.",
+        schema: || {
+            object(
+                json!({
+                    "key": {"type": "string", "description": "A message's key (from list_messages, search_mail…)."},
+                    "maxChars": {"type": "integer", "description": "The most of the conversation's text given, in characters (default 40,000; 4,000 to 80,000)."}
+                }),
+                &["key"],
+            )
+        },
+        output: outputs::read_thread,
+    },
+    AgentTool {
+        name: "read_attachment",
+        title: "Read a file attached to a message",
+        description: "A file attached to a message, by the message's key and the file's index (as read_message lists them): a text file's text, a PDF's, or a Word, Excel or PowerPoint file's (truncated says when it was cut), or a picture as it is (picture, 5 MB at most). A PDF with no text, as a scan is, answers scan. The message must be downloaded.",
+        schema: || {
+            object(
+                json!({
+                    "key": {"type": "string", "description": "The message's key."},
+                    "index": {"type": "integer", "description": "The file's index, as read_message lists it."}
+                }),
+                &["key", "index"],
+            )
+        },
+        output: outputs::read_attachment,
     },
 ];
 
