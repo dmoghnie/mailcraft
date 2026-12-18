@@ -55,10 +55,10 @@ fn a_question_carries_a_small_core_and_lists_the_rest() {
     let every = bytes(&all.tools);
     let load = bytes(&all.tools[CORE.len() - 1..CORE.len()]);
     eprintln!("core {core} bytes, load_tools {load}, every tool {every}");
-    // Wave 3's loop, commitment, command and review tools brought every tool to about 32 KB,
-    // and `delegate` (helpers) and make_file (with write_message's files) to about 34 KB; the core
+    // Wave 3's loop, commitment, command and review tools, then wave 5's delegate (helpers),
+    // read_file, make_file, web_search and fetch_page, bring every tool to about 36 KB; the core
     // above is what every question carries.
-    assert!(every - load < 34_000, "every tool takes {every} bytes, {load} of them load_tools'");
+    assert!(every - load < 38_000, "every tool takes {every} bytes, {load} of them load_tools'");
     assert!(every > core * 2, "the core is a fraction of them: {core} of {every}");
 }
 
