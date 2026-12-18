@@ -803,8 +803,9 @@ The index lives with the account's mail, under `<account>/search/v1/`
   scans add nothing. Only sources kept on this computer are read, never one downloaded for it;
   capped for hostile files (`FileCaps::INDEX`: 20 MB, 50 pages and 100,000 characters a file, 10
   files and 400,000 characters a message; an Office file's parts unpacked to 96 MB at most). A
-  data file's import keeps the cheap walk, to stay fast; docs without `FILES_READ`, as those and
-  the ones written before, are read again by the next pass when they have files.
+  data file's import keeps the cheap walk, to stay fast, and leaves a folder with such files
+  unmarked; docs without `FILES_READ`, as those and the ones written before, are read again by
+  the next pass when they have files.
 - Building the index is `Job::Index`. It starts after 1.5 seconds of quiet. On the desktop it runs
   on a `mail-index` thread, never during an import; in the browser it runs in small steps.
 - **Search by meaning's vectors** are beside it, under `<account>/meaning/v1/`

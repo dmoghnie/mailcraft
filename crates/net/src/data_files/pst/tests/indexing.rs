@@ -41,8 +41,8 @@ fn plan(store: &Store, account: &str) -> search::Plan {
 
 /// Once imported, on a data file as the app keeps one and in memory, every message is in the
 /// index: its text, its files' names, and how many files it has, found with no message read. A
-/// pass then finds nothing to add and no folder to look at: each was marked as brought up as it
-/// was finished.
+/// pass then reads again only the messages with files, for what their files say (the import
+/// doesn't read them, to stay fast): their folders are left for it to look at, nothing else to add.
 #[test]
 fn an_imported_file_is_searchable_without_reading_it_again() {
     let (dir, pst) = data_file("indexed", PER_FOLDER, false);
@@ -58,8 +58,8 @@ fn an_imported_file_is_searchable_without_reading_it_again() {
         assert_eq!(found(&store, "i1", Field::Names, "chart"), 0, "a picture the text shows is no file");
         assert_eq!(store.reads(), reads, "no message read");
         let p = plan(&store, "i1");
-        assert!(p.is_empty() && p.add.is_empty(), "{p:?}");
-        assert_eq!(p.total, 0, "every folder passed over");
+        assert_eq!(p.add.len(), with_files(), "the messages with files, read again for them");
+        assert!(p.no_source.is_empty() && p.remove.is_empty() && p.retarget.is_empty(), "{p:?}");
         assert_eq!(store.reads(), reads);
     }
 }
@@ -119,7 +119,7 @@ fn an_index_held_elsewhere_is_waited_for_then_left() {
     held::until_found("i5", Writer::open(&store, "i5").unwrap());
     let done = run(&pst, &store, "i5", &lanes(2));
     assert_eq!((done.messages, done.stats.indexed), (MESSAGES, MESSAGES as u64));
-    assert!(plan(&store, "i5").is_empty());
+    assert_eq!(plan(&store, "i5").add.len(), with_files(), "only those with files, for their text");
 
     let store = Store::memory();
     let done = run(&pst, &store, "i6", &ImportOptions { lanes: 2, no_index: true, ..ImportOptions::default() });

@@ -157,6 +157,12 @@ impl Ready {
         Ready { words, blob, bits, files: u16::try_from(doc.files).unwrap_or(u16::MAX) }
     }
 
+    /// It has files whose text wasn't read ([`FILES_READ`]): a pass reads its message again,
+    /// once its folder is looked at.
+    pub fn files_unread(&self) -> bool {
+        self.files > 0 && self.bits & FILES_READ == 0
+    }
+
     /// The bytes it holds.
     pub fn bytes(&self) -> usize {
         self.words.iter().map(|(w, p)| w.len().saturating_add(p.len()).saturating_add(48)).fold(self.blob.len(), usize::saturating_add)

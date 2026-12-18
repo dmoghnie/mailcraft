@@ -60,6 +60,9 @@ pub(super) struct Index {
     common: Arc<Common>,
     /// The words of the messages whose sources wait to be written, in the order they came.
     waiting: Vec<Doc>,
+    /// The last folder told [`Job::Missed`] for a message whose files weren't read, so a folder
+    /// of thousands is told once.
+    files_unread: Option<String>,
 }
 
 impl Index {
@@ -231,17 +234,25 @@ impl Out<'_> {
         let (store, tally, common) = (self.store.clone(), self.tally.clone(), Arc::new(Common::default()));
         let theirs = common.clone();
         match std::thread::Builder::new().name("import-index".into()).spawn(move || run(writer, store, rx, tally, theirs)) {
-            Ok(thread) => self.index = Some(Index { jobs: Some(jobs), thread: Some(thread), common, waiting: Vec::new() }),
+            Ok(thread) => self.index = Some(Index { jobs: Some(jobs), thread: Some(thread), common, waiting: Vec::new(), files_unread: None }),
             Err(e) => log::info!("import: the messages are indexed after it, not as they come in: {e}"),
         }
     }
 
     /// A message's words (none: they couldn't be made), to go into the index once its source is
-    /// written.
+    /// written. One with files, whose text the import doesn't read (to stay fast), leaves its
+    /// folder unmarked: the next pass looks at it and reads those messages again with their files
+    /// (`search::plan`); marked, the folder was passed over and their files never read.
     pub(super) fn index_later(&mut self, key: &MessageKey, msgid_hash: u64, size: u32, doc: Option<Ready>) {
         let Some(ix) = &mut self.index else { return };
         match doc {
-            Some(doc) => ix.waiting.push((key.clone(), msgid_hash, size, doc)),
+            Some(doc) => {
+                if doc.files_unread() && ix.files_unread.as_deref() != Some(key.folder.as_str()) {
+                    ix.files_unread = Some(key.folder.clone());
+                    ix.send(Job::Missed(key.folder.clone()));
+                }
+                ix.waiting.push((key.clone(), msgid_hash, size, doc));
+            }
             None => ix.send(Job::Missed(key.folder.clone())),
         }
     }
