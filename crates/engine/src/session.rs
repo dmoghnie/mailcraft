@@ -66,6 +66,7 @@ pub use ai::{
     browser_internals, facts_from, money_of_text, money_said,
 };
 pub use ai::{AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
+pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
@@ -501,6 +502,8 @@ pub struct Session {
     pub(crate) tidy_waiting: Vec<invite::WaitingTidy>,
     /// New mail to announce (desktop notifications), oldest first.
     pub new_mail: Vec<Summary>,
+    /// New mail in the Inboxes, by key, for outside agents (`mail_arrivals`).
+    pub(crate) arrivals: mailboxes::ArrivalFeed,
     /// Inbox rules, run on mail as it arrives (`rules.json`).
     pub rules: Vec<mailcraft_model::organize::Rule>,
     /// Snoozed messages and when they come back (`snoozes.json`).

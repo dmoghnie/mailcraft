@@ -16,7 +16,7 @@ const ANSWER_TOKENS: u32 = 1_200;
 /// The most of a file's text sent, in characters: a long one is summed up from its start.
 const TEXT_CHARS: usize = 48_000;
 /// The biggest picture sent, in bytes: the most a picture may be for Anthropic's models.
-const PICTURE_MOST: usize = 5 * 1024 * 1024;
+pub(crate) const PICTURE_MOST: usize = 5 * 1024 * 1024;
 /// The biggest scanned PDF sent to have its pages drawn, in bytes.
 const SCAN_MOST: usize = 20 * 1024 * 1024;
 /// The pictures models take, by type and by the names' endings that say them.
@@ -39,14 +39,14 @@ fn is_pdf(mime: &str, name: &str) -> bool {
 }
 
 /// What the model is sent of a file that isn't a picture.
-enum Contents {
+pub(crate) enum Contents {
     Text(String),
     /// A PDF with no text to read, as a scan is: its bytes, sent as pictures of its pages.
     Scan(Vec<u8>),
 }
 
 /// What the model is sent of file `a` of message `raw`.
-fn file_contents(raw: &[u8], a: &mailcraft_mime::AttachmentInfo) -> Result<Contents, CmdError> {
+pub(crate) fn file_contents(raw: &[u8], a: &mailcraft_mime::AttachmentInfo) -> Result<Contents, CmdError> {
     let unread = || CmdError::Failed("the file couldn't be read".into());
     if mailcraft_mime::text_preview_kind(&a.mime, &a.name).is_some() {
         return mailcraft_mime::attachment_text(raw, a.index).map(Contents::Text).ok_or_else(unread);
@@ -59,7 +59,7 @@ fn file_contents(raw: &[u8], a: &mailcraft_mime::AttachmentInfo) -> Result<Conte
 }
 
 /// The type a picture is sent as, from its type or else its name: none for one models don't take.
-fn picture_type(mime: &str, name: &str) -> Option<&'static str> {
+pub(crate) fn picture_type(mime: &str, name: &str) -> Option<&'static str> {
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
     PICTURES.iter().find(|(t, ends)| mime.eq_ignore_ascii_case(t) || ends.contains(&ext.as_str())).map(|(t, _)| *t)
 }

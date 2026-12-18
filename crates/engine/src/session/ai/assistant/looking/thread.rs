@@ -29,7 +29,7 @@ fn norm_id(id: &str) -> String {
 impl Session {
     /// The messages of message `key`'s conversation, oldest first: those of its account (not in
     /// Junk or Deleted Items) the list would group with it. Its account must be readable.
-    fn thread_messages(&mut self, key: &MessageKey) -> Vec<SharedSummary> {
+    pub(crate) fn thread_messages(&mut self, key: &MessageKey) -> Vec<SharedSummary> {
         let Some(target) = self.shared_of(key) else { return Vec::new() };
         let subject = base_subject(&target.subject).to_lowercase();
         let mut ids: HashSet<String> = target.references.iter().map(|r| norm_id(r)).collect();

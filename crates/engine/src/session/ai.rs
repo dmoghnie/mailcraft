@@ -24,6 +24,7 @@ use memory::style;
 
 pub(crate) use about::commands as about_commands;
 pub use about::{AboutKind, AboutMessage, FactAmount, FactEvent, FactTask, FactTracking, Facts, ai_reads_file, facts_from};
+pub(crate) use about::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
 pub use asking::{AI_LOG_KEPT, AiLogEntry, AiState, AiTest, server_of as ai_server};
 pub(crate) use assistant::assistant_commands;
 #[cfg(test)]

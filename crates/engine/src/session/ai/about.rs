@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use mailcraft_model::{AiAnswer, AiChat, MessageKey};
 
 pub use attachment::ai_reads_file;
+pub(crate) use attachment::{Contents as AttachmentContents, PICTURE_MOST, file_contents as attachment_contents, picture_type};
 pub use facts::{FactAmount, FactEvent, FactTask, FactTracking, Facts, facts_from};
 use serde_json::{Value, json};
 
