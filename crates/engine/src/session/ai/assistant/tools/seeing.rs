@@ -275,7 +275,8 @@ impl Session {
             let count = |bytes: usize| u64::try_from(tokens(bytes)).unwrap_or(u64::MAX);
             let read = a.input_tokens.unwrap_or(look.reads);
             let written = a.output_tokens.unwrap_or_else(|| count(a.text.len().saturating_add(a.thinking.len())));
-            self.ai.assistant.traces.summed_up(&look.chat, read, written, cost);
+            // Through the reply, so a helper's counts in its parent's too (`helpers/spending.rs`).
+            self.reply_used(&look.chat, read, written, cost);
         }
         let Ok(mut chat) = self.take_chat(&look.chat) else { return true };
         if let Some(r) = chat.run_mut(&look.call).filter(|r| r.state == RunState::Waiting) {
