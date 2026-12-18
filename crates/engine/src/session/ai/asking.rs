@@ -159,6 +159,11 @@ impl AiState {
         self.waiting.contains_key(&id)
     }
 
+    /// How many questions wait for a model now: the network layer takes only a few at once.
+    pub(crate) fn questions_waiting(&self) -> usize {
+        self.waiting.len()
+    }
+
     /// What came so far of streamed answer `id`, while it waits: its text and its thinking.
     pub fn part(&self, id: u64) -> Option<(&str, &str)> {
         self.parts.get(&id).map(|(text, thinking)| (text.as_str(), thinking.as_str()))

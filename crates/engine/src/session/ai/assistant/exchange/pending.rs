@@ -30,6 +30,8 @@ impl Session {
             skill: chat.skill.clone(),
             accounts: chat.accounts.clone(),
             profile: chat.profile.clone(),
+            // A helper's model, and what it may read.
+            helper: chat.helper.clone(),
             ..Chat::default()
         };
         for item in context {

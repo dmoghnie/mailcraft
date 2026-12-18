@@ -65,7 +65,8 @@ fn gave_outside(s: &Session, tool: &str) -> bool {
     match tool {
         "find_messages" | "grep_messages" | "read_message" | "read_thread" | "selected_messages" | "list_folders" => false,
         super::super::exchange::PLAN_TOOL => false,
-        script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT | script::FIND_TOOLS => true,
+        // A helper's answer may hold anything it read (owner decision 5).
+        script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT | script::FIND_TOOLS | super::super::exchange::DELEGATE => true,
         t if super::super::tools::reads(t) => true,
         t => s.kept_on(t).is_some(),
     }

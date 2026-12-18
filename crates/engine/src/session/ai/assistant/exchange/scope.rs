@@ -114,6 +114,11 @@ impl Session {
         if root.name == script::RUN_SCRIPT {
             return run.script_owner.is_none();
         }
+        // What a helper proposed, moved up to the chat that started it (`helpers/lifting.rs`):
+        // held to that chat's plugin grant, as its own would be.
+        if root.name == super::DELEGATE {
+            return run.script_owner.is_none() && chat.plugin_scope.as_ref().is_none_or(|scope| scope.allows_proposal(self, chat, call));
+        }
         // A legacy named proposal carries no proof of which plugin made it. Ask for a new
         // proposal when a bundle owns that name now or its ownership cannot be read.
         match self.script_owner(&root.name) {
@@ -124,6 +129,10 @@ impl Session {
 
     pub(in crate::session::ai::assistant) fn scoped_profile(&self, chat: &Chat, mut profile: AiProfile) -> Result<AiProfile, CmdError> {
         let denied = || CmdError::Disabled("the plugin grant for this chat changed or was disabled".into());
+        // A helper reads only the accounts it was given (`helpers.rs`).
+        if let Some(h) = &chat.helper {
+            profile.helper_accounts = Some(super::helpers::scope_set(h));
+        }
         let Some(scope) = &chat.plugin_scope else {
             if let Some(name) = &chat.skill
                 && self.plugin_scope(Resources::Skills, name)?.is_some_and(|s| !s.grant.session_permissions)

@@ -55,7 +55,7 @@ impl Session {
     pub(super) fn nearing(&self, chat: &Chat, profile: &AiProfile) -> Option<String> {
         let a = &self.ai.assistant;
         let mut left = Vec::new();
-        let steps = STEPS_MOST.saturating_sub(a.steps.get(&chat.id).copied().unwrap_or(0));
+        let steps = super::helpers::steps_most(chat).saturating_sub(a.steps.get(&chat.id).copied().unwrap_or(0));
         if steps <= STEPS_NEAR {
             left.push(match steps {
                 0 => "no more steps that call tools".to_string(),

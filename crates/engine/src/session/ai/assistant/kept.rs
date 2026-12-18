@@ -31,6 +31,10 @@ const NOT_READ: &str = "MailCraft closed before the message came";
 /// What a script says, read again, when MailCraft closed while it waited.
 const NOT_ENDED: &str = "MailCraft closed before the script ended";
 
+/// What a call that started a helper says, read again, when MailCraft closed before it answered:
+/// helpers aren't begun again, and what they proposed stays to be decided.
+const NOT_HELPED: &str = "MailCraft closed before the helper finished";
+
 /// What a call to an MCP server says, read again, when MailCraft closed before its answer came.
 const NOT_SERVED: &str = "MailCraft closed before the server answered";
 
@@ -64,6 +68,7 @@ fn left_off(chat: Chat) -> Chat {
                     script::RUN_SCRIPT => NOT_ENDED,
                     script::ASK => NOT_ANSWERED,
                     script::MCP | script::CALL_MCP_TOOL => NOT_SERVED,
+                    exchange::DELEGATE => NOT_HELPED,
                     _ if scripts.contains(&r.call) => NOT_ENDED,
                     _ => NOT_READ,
                 };
@@ -83,6 +88,7 @@ fn head_of(id: &str, chat: &Chat) -> Option<ChatHead> {
     (!chat.turns.is_empty()).then(|| ChatHead {
         unread: false,
         automation_origin: origin_of(chat),
+        parent: chat.helper.as_ref().map(|h| h.parent.clone()),
         waits_on_you: Some(chat.waits_on_person()),
         id: id.to_string(),
         title: chat.title.clone(),
@@ -229,6 +235,7 @@ impl Session {
         self.ai.assistant.heads.push(ChatHead {
             unread: false,
             automation_origin: None,
+            parent: None,
             id: id.clone(),
             title: title.clone(),
             created: now,
@@ -315,6 +322,7 @@ impl Session {
                 h.title.clone_from(&c.title);
                 h.waits_on_you = Some(c.waits_on_person());
                 h.automation_origin = origin_of(c);
+                h.parent = c.helper.as_ref().map(|x| x.parent.clone());
                 if std::mem::take(&mut h.blank) {
                     h.created = c.created;
                 }
@@ -352,10 +360,16 @@ impl Session {
     /// as it comes.
     pub(super) fn assistant_delete(&mut self, id: &str) -> Result<(), CmdError> {
         self.assistant_load();
-        let a = &mut self.ai.assistant;
-        if !a.heads.iter().any(|h| h.id == id) {
+        if !self.ai.assistant.heads.iter().any(|h| h.id == id) {
             return Err(CmdError::Params(format!("no chat {id}")));
         }
+        // Its helpers go with it: what they read is the chat's. Let go first, so none is given
+        // back to it as it goes.
+        self.ai.assistant.helpers.forget(id);
+        for helper in self.helpers_of(id) {
+            self.assistant_delete(&helper)?;
+        }
+        let a = &mut self.ai.assistant;
         a.heads.retain(|h| h.id != id);
         a.chats.remove(id);
         a.changed.remove(id);
@@ -377,6 +391,8 @@ impl Session {
             store.remove_doc_later(&chat_doc(id)).map_err(failed)?;
             store.remove_doc(&format!("{}.bad", chat_doc(id))).map_err(failed)?;
         }
+        // A helper at work deleted: the call that started it fails, and its chat goes on.
+        self.helper_check(id);
         Ok(())
     }
 
@@ -393,9 +409,13 @@ impl Session {
         let before = at.saturating_sub(i64::from(days).saturating_mul(86_400));
         let a = &self.ai.assistant;
         // Not a locked one, nor one listed blank while it was: its dates are sealed in it, and
-        // its key may come back.
-        let old: Vec<String> =
-            a.heads().filter(|h| !h.locked && !h.blank && h.updated < before && a.asking(&h.id).is_none()).map(|h| h.id.clone()).collect();
+        // its key may come back. Nor a helper whose parent is kept: it goes with its parent.
+        let orphan = |h: &ChatHead| h.parent.as_ref().is_none_or(|p| !a.heads.iter().any(|x| &x.id == p));
+        let old: Vec<String> = a
+            .heads()
+            .filter(|h| !h.locked && !h.blank && h.updated < before && a.asking(&h.id).is_none() && orphan(h))
+            .map(|h| h.id.clone())
+            .collect();
         old.iter().filter(|id| self.assistant_delete(id).inspect_err(|e| log::warn!("an old chat couldn't be deleted: {e}")).is_ok()).count()
     }
 

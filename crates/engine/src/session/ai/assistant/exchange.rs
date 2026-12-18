@@ -14,8 +14,10 @@ use super::*;
 use crate::session::ai::AiTask;
 use crate::{CmdError, Session};
 
+mod arrivals;
 mod branches;
 mod decisions;
+mod helpers;
 mod learning;
 mod limits;
 pub(super) mod mail_started;
@@ -23,6 +25,8 @@ mod pending;
 mod plan;
 pub(super) mod review;
 mod scope;
+pub use helpers::HelperOf;
+pub(super) use helpers::{DELEGATE, Helpers};
 pub(super) use limits::cut_keeping_note;
 pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub(super) use plan::{PLAN_TOOL, plan_tool};
@@ -73,6 +77,19 @@ impl Session {
                 p.name
             ))
         };
+        // A helper asks the profile it began with, along its fallbacks (`helpers.rs`).
+        if let Some(h) = &chat.helper {
+            let first = ai
+                .profile(&h.profile)
+                .ok_or_else(|| CmdError::Disabled(format!("no model profile {}: the helper's model was removed", h.profile)))?;
+            let spent = self.ai_spent();
+            return ai.allowed_for_all(first, &chat.accounts, &spent).cloned().ok_or_else(|| match spent.get(&first.id) {
+                Some(used) => {
+                    CmdError::Disabled(format!("{} has used its {used}, and no model it falls back to may have this helper's mail", first.name))
+                }
+                None => off(first),
+            });
+        }
         if let Some(id) = &chat.profile {
             let p = ai.profile(id).ok_or_else(|| CmdError::Params(format!("no model profile {id}")))?;
             if let Some(used) = self.ai_budget_used(p) {
@@ -374,7 +391,8 @@ impl Session {
         // isn't told it (it can still recall, which counts as reading outside).
         let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
-        let mut system = format!("{}{fence}{memory}{told}", self.assistant_system(profile));
+        let who = if chat.helper.is_some() { self.helper_system(profile) } else { self.assistant_system(profile) };
+        let mut system = format!("{who}{fence}{memory}{told}");
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
@@ -385,8 +403,11 @@ impl Session {
         if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
-        // The core, and the rest as the chat loads them (`tools/deferred.rs`).
-        (system, told_tools(self.offered_tools(chat, profile), chat))
+        // The core, and the rest as the chat loads them (`tools/deferred.rs`); a helper given its
+        // tools by name, all of them.
+        let offered = self.offered_tools(chat, profile);
+        let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
+        (system, tools)
     }
 
     /// Every tool `profile` may have in `chat`: only its skill's, and only what a plugin lets it.
@@ -394,8 +415,12 @@ impl Session {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
-        let all =
+        let mut all =
             tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile), in_loop);
+        // Told once loaded, so the start of each question stays as it was (`helpers/tool.rs`).
+        if self.delegate_offered(chat) {
+            all.extend(helpers::delegate_tool(&self.prefs.ai));
+        }
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
@@ -403,6 +428,10 @@ impl Session {
         // Kept under a skill that only reads: a call that may change something is refused there.
         tools.extend(script::direct_tools(&self.mcp_server_names(profile)));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name) && (!chat.started_by_mail || mail_started::offered(&tool.name)));
+        // A helper has only the tools it was given (`helpers.rs`).
+        if let Some(h) = &chat.helper {
+            tools.retain(|tool| h.tools.contains(&tool.name));
+        }
         self.store_told(&mut tools);
         tools
     }
@@ -446,6 +475,9 @@ impl Session {
                 let calling = !a.calls.is_empty();
                 let calls = own_ids(&chat, std::mem::take(&mut a.calls));
                 let reached = self.ai.assistant.traces.answered(&id, estimated, &a, &calls, bounds, now);
+                if chat.helper.is_some() {
+                    self.helper_heard(&chat);
+                }
                 let sources = chat.sources_of(&a.text);
                 // Its thinking goes back with it, unchanged, as the server asks.
                 let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new(), thoughts: a.thoughts };
@@ -479,6 +511,8 @@ impl Session {
         if ended {
             self.pending_next(&id);
         }
+        self.helper_check(&id);
+        self.helpers_pump();
     }
 
     /// The open calls of `chat` made: read, failed, waiting for a message, or proposed. Past
@@ -492,7 +526,7 @@ impl Session {
         }
         let steps = self.ai.assistant.steps.entry(chat.id.clone()).or_default();
         *steps = steps.saturating_add(1);
-        let over = if *steps > STEPS_MOST { Some(ReplyLimit::Steps) } else { reached };
+        let over = if *steps > helpers::steps_most(chat) { Some(ReplyLimit::Steps) } else { reached };
         // Summing up, it calls no more tools.
         let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
         let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
@@ -543,8 +577,13 @@ impl Session {
                 r.result = PUT_OFF.into();
             }
         }
-        // What a rule of the person's covers is made now (`changes/allowing.rs`).
-        self.allow_by_policy(chat, start);
+        // What a rule of the person's covers is made now (`changes/allowing.rs`); what a helper
+        // proposes goes to its parent, where its rules are applied (`helpers/lifting.rs`).
+        if chat.helper.is_some() {
+            self.helper_lift(chat, start);
+        } else {
+            self.allow_by_policy(chat, start);
+        }
         if wrapping {
             return None;
         }
@@ -555,8 +594,15 @@ impl Session {
         limit
     }
 
-    /// Chat `id`, its open calls settled, sends what they gave back and asks again.
+    /// Chat `id`, its open calls settled, sends what they gave back and asks again; then the
+    /// helpers waiting to start do, and those that ended are given back.
     pub(super) fn assistant_go_on(&mut self, id: &str) {
+        self.go_on_now(id);
+        self.helper_check(id);
+        self.helpers_pump();
+    }
+
+    fn go_on_now(&mut self, id: &str) {
         let Some(chat) = self.ai.assistant.chats.get(id) else { return };
         let open = chat.open_calls();
         let ids: HashSet<&str> = open.iter().map(|c| c.id.as_str()).collect();
@@ -583,140 +629,6 @@ impl Session {
         if !stopped {
             // Why not is kept with the chat.
             let _ = self.assistant_ask(id);
-        }
-    }
-
-    /// What `chat`'s open calls came to, for the model: one not decided is declined (`declined`
-    /// says why), one waiting is stopped.
-    fn settle_open(&mut self, chat: &mut Chat, declined: &str) -> Vec<AiToolResult> {
-        let calls = chat.open_calls();
-        let not_decided = if declined.is_empty() { "Not decided: nothing changed." } else { declined };
-        let ids: HashSet<&str> = calls.iter().map(|c| c.id.as_str()).collect();
-        let scripts = |r: &ToolRun| r.part_of.as_deref().is_some_and(|p| ids.contains(p));
-        for r in chat.runs.iter_mut().filter(|r| r.state == RunState::Proposed && scripts(r)) {
-            r.state = RunState::Declined;
-            r.result = not_decided.into();
-        }
-        let mut results = Vec::new();
-        let mut loops_declined = Vec::new();
-        let fence = chat.fence_nonce();
-        for c in &calls {
-            // What became of the changes a script proposed comes after what it came to.
-            let proposed = script::decided(chat, &c.id);
-            let scripting = self.ai.assistant.scripts.contains_key(&(chat.id.clone(), c.id.clone()));
-            // It read mail, or a script it ran did (what it printed or came to may quote it).
-            let carries = chat.runs.iter().any(|r| (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str())) && !r.messages.is_empty());
-            let Some(run) = chat.run_mut(&c.id) else {
-                results.push(AiToolResult { id: c.id.clone(), content: "not run".into(), error: true });
-                continue;
-            };
-            match run.state {
-                RunState::Proposed => {
-                    run.state = RunState::Declined;
-                    run.result = not_decided.into();
-                    if run.tool == mailcraft_model::loops::SEND_IN_LOOP {
-                        loops_declined.push(c.id.clone());
-                    }
-                }
-                RunState::Waiting if scripting => {
-                    run.state = RunState::Failed;
-                    run.result = "stopped before the script ended".into();
-                }
-                RunState::Waiting => {
-                    run.state = RunState::Failed;
-                    let server = run.tool == script::CALL_MCP_TOOL;
-                    run.result = if server { "stopped before the server answered" } else { "stopped before the message came" }.into();
-                }
-                RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}
-            }
-            let content = match run.state {
-                RunState::Done if run.by_always => format!("{} {}", super::changes::MADE_BY_ALWAYS, run.result),
-                RunState::Done => format!("Approved. {}", run.result),
-                RunState::Declined => format!("The person declined: nothing changed. {}", run.result),
-                // What carries messages is mail: fenced off as data.
-                RunState::Ran if carries => format!("{}{proposed}", super::looking::fence::fenced(&fence, &run.result)),
-                _ => format!("{}{proposed}", run.result),
-            };
-            results.push(AiToolResult { id: c.id.clone(), content, error: run.state == RunState::Failed });
-            // The model's copy, whole, is the turn's now; the card shows the start of it.
-            if run.state == RunState::Ran {
-                run.result = cut(&run.result, RUN_RESULT_KEPT);
-            }
-        }
-        self.scripts_stopped(chat);
-        // A loop that waited on a message left undecided drafts again.
-        for call in loops_declined {
-            self.loop_send_declined(&chat.id, &call);
-        }
-        results
-    }
-
-    /// A message came, or couldn't: the reads and scripts waiting for it go on.
-    pub(crate) fn assistant_body(&mut self, key: &MessageKey, failed: Option<&str>) {
-        self.script_body(key, failed);
-        let id = key.to_id();
-        let waiting = |c: &Chat| c.runs.iter().any(|r| r.state == RunState::Waiting && r.messages.first() == Some(&id));
-        let chats: Vec<String> = self.ai.assistant.chats.values().filter(|c| waiting(c)).map(|c| c.id.clone()).collect();
-        for chat_id in chats {
-            let Ok(mut chat) = self.take_chat(&chat_id) else { continue };
-            let profile = self.assistant_profile(&chat);
-            for call in chat.open_calls() {
-                if !chat.run(&call.id).is_some_and(|r| r.state == RunState::Waiting && r.messages.first() == Some(&id)) {
-                    continue;
-                }
-                let outcome = match (&profile, failed) {
-                    (_, Some(e)) => Outcome::failed(&call.name, format!("the message couldn't be downloaded: {e}")),
-                    (Err(e), None) => Outcome::failed(&call.name, said(e)),
-                    (Ok(p), None) => match self.tool_read_message(&mut chat, p, &call.input) {
-                        Outcome::Waiting { what, .. } => Outcome::failed(&what, "the message came, but couldn't be read".into()),
-                        o => o,
-                    },
-                };
-                if let Some(r) = chat.run_mut(&call.id) {
-                    *r = run_of(&call, outcome);
-                }
-            }
-            self.put_chat(chat);
-            self.assistant_go_on(&chat_id);
-        }
-    }
-
-    /// What search by meaning's `id` asked for came (a question's vector, or the messages likest
-    /// it), or couldn't: the searches waiting for it are made again (it's kept now, or why it
-    /// isn't), and the scripts.
-    pub(crate) fn assistant_meaning_came(&mut self, id: u64) {
-        self.script_meaning(id);
-        for (chat_id, call_id, waited) in self.ai.assistant.meaning_waits.remove(&id).unwrap_or_default() {
-            let Ok(mut chat) = self.take_chat(&chat_id) else { continue };
-            // Stopped meanwhile: let go.
-            let Some(call) = chat.open_calls().into_iter().find(|c| c.id == call_id && chat.run(&c.id).is_some_and(|r| r.state == RunState::Waiting))
-            else {
-                self.put_chat(chat);
-                continue;
-            };
-            let outcome = match self.assistant_profile(&chat) {
-                Err(e) => Outcome::failed(&call.name, said(&e)),
-                Ok(p) => match self.tool_call(&mut chat, &p, &call) {
-                    // Its question's vector came, and it waits for the messages likest it: a
-                    // second wait, for something else. Never a third, nor for the same again:
-                    // a search mustn't wait in a loop.
-                    Outcome::Meaning { what, id: next } if waited < MEANING_WAITS_MOST && next != id => {
-                        self.ai.assistant.meaning_waits.entry(next).or_default().push((chat_id.clone(), call.id.clone(), waited.saturating_add(1)));
-                        Outcome::Meaning { what, id: next }
-                    }
-                    // Waited its most, or would wait for the same again: by its words alone.
-                    Outcome::Meaning { .. } => match self.by_words_alone(|s| s.tool_call(&mut chat, &p, &call)) {
-                        Outcome::Meaning { what, .. } => Outcome::failed(&what, MEANING_UNUSED.into()),
-                        o => o,
-                    },
-                    o => o,
-                },
-            };
-            if let Some(r) = chat.run_mut(&call.id) {
-                *r = run_of(&call, outcome);
-            }
-            self.put_chat(chat);
-            self.assistant_go_on(&chat_id);
         }
     }
 

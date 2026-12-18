@@ -75,6 +75,15 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"days": days, "deleted": s.assistant_expire(true)}))
         })
         .params(r#"{"days": number (0: kept until deleted; at most 36500)}"#),
+        CommandSpec::new("ai.helpers", "Let MailCraft's AI hand parts of its work to helpers", WHERE, |s, v| {
+            let on = match v.get("on") {
+                None | Some(Value::Null) => s.prefs.ai.helpers_off,
+                Some(b) => b.as_bool().ok_or_else(|| CmdError::Params("`on`: true or false".into()))?,
+            };
+            s.prefs.ai.helpers_off = !on;
+            Ok(json!({"on": on}))
+        })
+        .params(r#"{"on"?: bool (none: switch)} (on until turned off; what a helper spends counts against the chat that started it)"#),
         CommandSpec::new("ai.test", "Test a model", WHERE, |s, v| {
             let id = p::req_str(v, "profile")?.to_string();
             s.ai_test(&id)?;
@@ -310,6 +319,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         scripts,
         agent: false,
         plugin_accounts: None,
+        helper_accounts: None,
     };
     match key {
         Some(k) => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: id.clone(), key: (!k.is_empty()).then(|| Secret(k.to_string())) } }),

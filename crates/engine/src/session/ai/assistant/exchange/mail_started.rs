@@ -19,8 +19,9 @@ pub const MAIL_PROPOSALS_MOST: usize = 10;
 /// The most senders and people kept of the mail that started a run.
 const SENDERS_MOST: usize = 10;
 const PEOPLE_MOST: usize = 100;
-/// The tools a run started by arriving mail isn't given.
-const WITHHELD: [&str; 5] = [RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script"];
+/// The tools a run started by arriving mail isn't given: no helpers either (owner decision 13),
+/// so one message can't start several runs.
+const WITHHELD: [&str; 6] = [RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", super::DELEGATE];
 
 /// The mail that started a chat: who sent it, and everyone on it (senders and recipients),
 /// lowercase addresses.
