@@ -3827,3 +3827,18 @@ count	occurrences	opakovaní
 	Too large	Príliš veľké
 	Choose one	Vyberte jednu možnosť
 	Not what this field takes	Toto pole to neprijíma
+	Waiting to start	Čaká na spustenie
+	Working…	Pracuje…
+	Helper: {title}	Pomocník: {title}
+	{model} · local	{model} · lokálny
+	{model} · cloud	{model} · cloud
+	Its answer	Jeho odpoveď
+	Open helper	Otvoriť pomocníka
+	Back to {chat}	Späť na {chat}
+	The chat that started this helper was deleted	Konverzácia, ktorá spustila tohto pomocníka, bola odstránená
+	A helper's chat is read-only: it answers the chat that started it	Konverzácia pomocníka je iba na čítanie: odpovedá konverzácii, ktorá ho spustila
+	Waiting for the helper…	Čaká sa na pomocníka…
+	Asked a helper	Požiadal pomocníka
+	A helper's reply	Odpoveď pomocníka
+	Helpers	Pomocníci
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asistent môže časť svojej práce odovzdať pomocníkovi, samostatnej konverzácii, ktorá mu odpovedá. Pomocníci čítajú len to, čo smie konverzácia, nemôžu nič odoslať ani schváliť a počítajú sa do odpovede konverzácie

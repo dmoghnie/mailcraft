@@ -172,6 +172,11 @@ fn trail(
     ui.add_space(6.0);
     header.show(ui, |ui| {
         for (call, run) in steps {
+            // A helper's card, with what it proposed that was decided under it.
+            if run.tool == turns::helpers::DELEGATE {
+                turns::helpers::card(ui, s, t, a, chat, (call, run), acts);
+                continue;
+            }
             turns::card(ui, s, t, chat, (run, None), acts);
             let parts = chat.runs.iter().any(|r| r.part_of.as_deref() == Some(call.id.as_str()));
             if run.tool == turns::SCRIPT || run.tool == turns::KEEP || parts {

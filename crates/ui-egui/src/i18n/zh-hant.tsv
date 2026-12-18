@@ -3821,3 +3821,18 @@ count	occurrences	次
 	Too large	太大
 	Choose one	請選擇一項
 	Not what this field takes	此欄位不接受該內容
+	Waiting to start	等待開始
+	Working…	正在工作…
+	Helper: {title}	協助者：{title}
+	{model} · local	{model} · 本機
+	{model} · cloud	{model} · 雲端
+	Its answer	它的回答
+	Open helper	開啟協助者
+	Back to {chat}	返回 {chat}
+	The chat that started this helper was deleted	啟動此協助者的對話已刪除
+	A helper's chat is read-only: it answers the chat that started it	協助者的對話為唯讀：它只回答啟動它的對話
+	Waiting for the helper…	正在等待協助者…
+	Asked a helper	已請協助者處理
+	A helper's reply	協助者的回覆
+	Helpers	協助者
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	助理可以把部分工作交給協助者，即一個回答它的獨立對話。協助者只能讀取該對話可讀取的內容，不能傳送或核准任何內容，其用量計入該對話的回覆

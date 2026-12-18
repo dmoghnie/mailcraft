@@ -13,6 +13,7 @@ mod background;
 mod browser_notices;
 mod chat;
 mod forms;
+mod helpers;
 mod navigation;
 mod notified;
 mod plan;

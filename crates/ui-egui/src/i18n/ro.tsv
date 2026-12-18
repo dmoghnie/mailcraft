@@ -3815,3 +3815,18 @@ count	occurrences	apariții
 	Too large	Prea mare
 	Choose one	Alegeți una
 	Not what this field takes	Nu este ce acceptă acest câmp
+	Waiting to start	Așteaptă să înceapă
+	Working…	Lucrează…
+	Helper: {title}	Ajutor: {title}
+	{model} · local	{model} · local
+	{model} · cloud	{model} · cloud
+	Its answer	Răspunsul său
+	Open helper	Deschide ajutorul
+	Back to {chat}	Înapoi la {chat}
+	The chat that started this helper was deleted	Conversația care a pornit acest ajutor a fost ștearsă
+	A helper's chat is read-only: it answers the chat that started it	Conversația unui ajutor este doar pentru citire: răspunde conversației care l-a pornit
+	Waiting for the helper…	Se așteaptă ajutorul…
+	Asked a helper	A cerut unui ajutor
+	A helper's reply	Răspunsul unui ajutor
+	Helpers	Ajutori
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asistentul poate preda o parte din munca sa unui ajutor, o conversație separată care îi răspunde. Ajutorii citesc doar ce poate citi conversația, nu pot trimite sau aproba nimic și contează în răspunsul conversației

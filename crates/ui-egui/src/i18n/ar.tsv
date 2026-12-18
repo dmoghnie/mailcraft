@@ -3817,3 +3817,18 @@ count	occurrences	مرات
 	Too large	كبير جدًا
 	Choose one	اختر واحدًا
 	Not what this field takes	ليس ما يقبله هذا الحقل
+	Waiting to start	في انتظار البدء
+	Working…	يعمل…
+	Helper: {title}	معاون: {title}
+	{model} · local	محلي · {model}
+	{model} · cloud	سحابي · {model}
+	Its answer	إجابته
+	Open helper	فتح المعاون
+	Back to {chat}	العودة إلى {chat}
+	The chat that started this helper was deleted	حُذفت المحادثة التي بدأت هذا المعاون
+	A helper's chat is read-only: it answers the chat that started it	محادثة المعاون للقراءة فقط: فهو يجيب المحادثة التي بدأته
+	Waiting for the helper…	في انتظار المعاون…
+	Asked a helper	طلب من معاون
+	A helper's reply	رد معاون
+	Helpers	المعاونون
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	يمكن للمساعد أن يسلّم جزءًا من عمله إلى معاون، وهو محادثة مستقلة تجيبه. لا يقرأ المعاونون إلا ما يُسمح للمحادثة بقراءته، ولا يمكنهم إرسال أي شيء أو الموافقة عليه، ويُحتسبون ضمن رد المحادثة

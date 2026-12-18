@@ -3813,3 +3813,18 @@ count	occurrences	előfordulás
 	Too large	Túl nagy
 	Choose one	Válasszon egyet
 	Not what this field takes	Ez a mező ezt nem fogadja el
+	Waiting to start	Indulásra vár
+	Working…	Dolgozik…
+	Helper: {title}	Segítő: {title}
+	{model} · local	{model} · helyi
+	{model} · cloud	{model} · felhő
+	Its answer	A válasza
+	Open helper	Segítő megnyitása
+	Back to {chat}	Vissza ide: {chat}
+	The chat that started this helper was deleted	A segítőt elindító csevegés törölve lett
+	A helper's chat is read-only: it answers the chat that started it	A segítő csevegése csak olvasható: annak a csevegésnek válaszol, amely elindította
+	Waiting for the helper…	Várakozás a segítőre…
+	Asked a helper	Segítőt kért
+	A helper's reply	Egy segítő válasza
+	Helpers	Segítők
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Az asszisztens munkája egy részét átadhatja egy segítőnek, egy saját csevegésnek, amely neki válaszol. A segítők csak azt olvassák, amit a csevegés olvashat, semmit sem küldhetnek vagy hagyhatnak jóvá, és a csevegés válaszába számítanak

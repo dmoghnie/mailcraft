@@ -3808,3 +3808,18 @@ count	occurrences	פעמים
 	Too large	גדול מדי
 	Choose one	בחר אחד
 	Not what this field takes	השדה הזה לא מקבל את זה
+	Waiting to start	ממתין להתחלה
+	Working…	עובד…
+	Helper: {title}	עוזר: {title}
+	{model} · local	מקומי · {model}
+	{model} · cloud	ענן · {model}
+	Its answer	התשובה שלו
+	Open helper	פתח את העוזר
+	Back to {chat}	חזרה אל {chat}
+	The chat that started this helper was deleted	השיחה שהתחילה את העוזר הזה נמחקה
+	A helper's chat is read-only: it answers the chat that started it	השיחה של עוזר היא לקריאה בלבד: הוא עונה לשיחה שהתחילה אותו
+	Waiting for the helper…	ממתין לעוזר…
+	Asked a helper	ביקש מעוזר
+	A helper's reply	תגובה של עוזר
+	Helpers	עוזרים
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	המסייע יכול להעביר חלק מעבודתו לעוזר, שיחה נפרדת שעונה לו. עוזרים קוראים רק מה שהשיחה רשאית, אינם יכולים לשלוח או לאשר דבר, ונספרים בתשובת השיחה

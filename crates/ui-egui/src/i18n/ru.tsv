@@ -3826,3 +3826,18 @@ count	occurrences	повторений
 	Too large	Слишком много
 	Choose one	Выберите вариант
 	Not what this field takes	Это поле такого не принимает
+	Waiting to start	Ожидает запуска
+	Working…	Работает…
+	Helper: {title}	Исполнитель: {title}
+	{model} · local	{model} · локальная
+	{model} · cloud	{model} · облачная
+	Its answer	Его ответ
+	Open helper	Открыть исполнителя
+	Back to {chat}	Назад к {chat}
+	The chat that started this helper was deleted	Чат, запустивший этого исполнителя, удалён
+	A helper's chat is read-only: it answers the chat that started it	Чат исполнителя только для чтения: он отвечает чату, который его запустил
+	Waiting for the helper…	Ожидание исполнителя…
+	Asked a helper	Поручил исполнителю
+	A helper's reply	Ответ исполнителя
+	Helpers	Исполнители
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Помощник может поручить часть работы исполнителю — отдельному чату, который отвечает ему. Исполнители читают только то, что может чат, ничего не могут отправить или одобрить и учитываются в ответе чата

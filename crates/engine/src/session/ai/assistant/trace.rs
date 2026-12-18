@@ -397,6 +397,12 @@ impl Session {
         self.ai.assistant.traces.replies.iter().rev().find(|r| r.chat == chat)
     }
 
+    /// The reply of the helper that call `call` of chat `parent` started, once it began: its
+    /// chat, model, steps and cost (`delegate`'s card in the window).
+    pub fn helper_trace(&self, parent: &str, call: &str) -> Option<&ReplyTrace> {
+        self.ai.assistant.traces.replies.iter().rev().find(|r| r.parent.as_deref() == Some(parent) && r.parent_call.as_deref() == Some(call))
+    }
+
     /// The replies kept, newest first; of chat `chat` alone when named.
     pub fn ai_traces(&self, chat: Option<&str>) -> Vec<ReplyTrace> {
         self.ai.assistant.traces.replies.iter().rev().filter(|r| chat.is_none_or(|c| r.chat == c)).cloned().collect()

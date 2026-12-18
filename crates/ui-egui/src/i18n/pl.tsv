@@ -3826,3 +3826,18 @@ count	occurrences	wystąpieniach
 	Too large	Za duża
 	Choose one	Wybierz jedną opcję
 	Not what this field takes	To pole tego nie przyjmuje
+	Waiting to start	Czeka na rozpoczęcie
+	Working…	Pracuje…
+	Helper: {title}	Pomocnik: {title}
+	{model} · local	{model} · lokalny
+	{model} · cloud	{model} · chmura
+	Its answer	Jego odpowiedź
+	Open helper	Otwórz pomocnika
+	Back to {chat}	Wróć do {chat}
+	The chat that started this helper was deleted	Czat, który uruchomił tego pomocnika, został usunięty
+	A helper's chat is read-only: it answers the chat that started it	Czat pomocnika jest tylko do odczytu: odpowiada czatowi, który go uruchomił
+	Waiting for the helper…	Czeka na pomocnika…
+	Asked a helper	Poprosił pomocnika
+	A helper's reply	Odpowiedź pomocnika
+	Helpers	Pomocnicy
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Asystent może przekazać część pracy pomocnikowi, osobnemu czatowi, który mu odpowiada. Pomocnicy czytają tylko to, co może czat, nie mogą niczego wysłać ani zatwierdzić i wliczają się do odpowiedzi czatu

@@ -11,6 +11,7 @@ use serde_json::json;
 use super::{AssistantUi, markdown, reasoning, trail};
 
 pub(super) mod always;
+pub(super) mod helpers;
 pub(super) mod made;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
@@ -79,12 +80,14 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
         if let Some(e) = &chat.error {
             trouble(ui, &t, e);
         }
-        if asking.is_none() && !summing && chat.can_ask_again() && ui.button(tl!("Try again")).clicked() {
+        // A helper's chat answers the chat that started it alone: nothing asked again here.
+        let helper = chat.helper.is_some();
+        if asking.is_none() && !summing && !helper && chat.can_ask_again() && ui.button(tl!("Try again")).clicked() {
             acts.push(Action::Run("assistant.retry", json!({"chat": chat.id})));
         }
         // An answer that ended, asked for again: the one there kept as a version.
         let ended = chat.turns.last().is_some_and(|t| t.turn.role == AiRole::Assistant && t.turn.calls.is_empty());
-        if asking.is_none() && ended && chat.error.is_none() && ui.small_button(tl!("Regenerate")).clicked() {
+        if asking.is_none() && ended && chat.error.is_none() && !helper && ui.small_button(tl!("Regenerate")).clicked() {
             acts.push(Action::Run("assistant.regenerate", json!({"chat": chat.id})));
         }
         decide_all(ui, &t, chat, acts);
@@ -102,7 +105,7 @@ fn said(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, (i, turn): (u
     ui.horizontal(|ui| {
         versions(ui, t, chat, i, acts);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if !turn.turn.text.trim().is_empty() && ui.small_button(tl!("Edit")).clicked() {
+            if !turn.turn.text.trim().is_empty() && chat.helper.is_none() && ui.small_button(tl!("Edit")).clicked() {
                 a.editing = Some((chat.id.clone(), i));
                 a.draft.clone_from(&turn.turn.text);
                 a.focus = true;
@@ -335,7 +338,9 @@ pub(super) fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
     let its = |tool: &str| {
         waits(run, tool) || (run.tool == SCRIPT && chat.runs.iter().any(|r| r.part_of.as_deref() == Some(run.call.as_str()) && waits(r, tool)))
     };
-    if its(ASK) {
+    if run.tool == helpers::DELEGATE {
+        tl!("Waiting for the helper…")
+    } else if its(ASK) {
         tl!("Waiting for the answer…")
     } else if its(MCP) || its(CALL_MCP) {
         tl!("Waiting for the server…")
@@ -393,6 +398,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         ASK => tl!("Asked the model"),
         FIND_TOOLS => tl!("Looked for tools"),
         "load_tools" => tl!("Loaded tools"),
+        helpers::DELEGATE => tl!("Asked a helper"),
         MCP | CALL_MCP => tl!("MCP tool"),
         other => other,
     }
@@ -416,6 +422,7 @@ fn tool_icon(tool: &str) -> Icon {
         "write_message" => Icon::NewMail,
         "make_file" => Icon::Attach,
         "change_instructions" => Icon::Edit,
+        helpers::DELEGATE => Icon::Sparkle,
         _ => Icon::Steps,
     }
 }

@@ -3813,3 +3813,18 @@ count	occurrences	Terminen
 	Too large	Zu groß
 	Choose one	Eines auswählen
 	Not what this field takes	Passt nicht in dieses Feld
+	Waiting to start	Wartet auf den Start
+	Working…	Arbeitet…
+	Helper: {title}	Helfer: {title}
+	{model} · local	{model} · lokal
+	{model} · cloud	{model} · Cloud
+	Its answer	Seine Antwort
+	Open helper	Helfer öffnen
+	Back to {chat}	Zurück zu {chat}
+	The chat that started this helper was deleted	Der Chat, der diesen Helfer gestartet hat, wurde gelöscht
+	A helper's chat is read-only: it answers the chat that started it	Der Chat eines Helfers ist schreibgeschützt: Er antwortet dem Chat, der ihn gestartet hat
+	Waiting for the helper…	Wartet auf den Helfer…
+	Asked a helper	Einen Helfer beauftragt
+	A helper's reply	Antwort eines Helfers
+	Helpers	Helfer
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	Der Assistent kann einen Teil seiner Arbeit an einen Helfer abgeben, einen eigenen Chat, der ihm antwortet. Helfer lesen nur, was der Chat darf, können nichts senden oder genehmigen und zählen zur Antwort des Chats

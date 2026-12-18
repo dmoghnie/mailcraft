@@ -52,13 +52,14 @@ pub(crate) fn draw(ui: &mut Ui, chat: Option<&str>, s: &Session, t: &Tokens) -> 
     let note = tf!("How each reply of MailCraft's AI went, never what was said: kept on this computer for {days} days", days = TRACE_DAYS);
     ui.add(egui::Label::new(RichText::new(note).color(t.faint).small()).wrap());
     ui.add_space(8.0);
-    let replies = s.ai_traces(chat);
+    let all = s.ai_traces(None);
+    let replies = listed(&all, chat);
     if replies.is_empty() {
         ui.label(RichText::new(tl!("No replies yet")).color(t.faint));
     }
     egui::ScrollArea::vertical().max_height(LIST_HEIGHT).show(ui, |ui| {
-        for r in replies.iter().take(SHOWN_MOST) {
-            reply(ui, r, s, t);
+        for r in replies.into_iter().take(SHOWN_MOST) {
+            with_helpers(ui, r, &all, s, t);
             ui.add_space(8.0);
         }
     });
@@ -70,6 +71,26 @@ pub(crate) fn draw(ui: &mut Ui, chat: Option<&str>, s: &Session, t: &Tokens) -> 
         }
     });
     open
+}
+
+/// The replies of `all` (newest first) listed on their own: those of chat `chat` (none: of every
+/// chat but the helpers' whose reply that started them is there, which are under it).
+pub(crate) fn listed<'a>(all: &'a [ReplyTrace], chat: Option<&str>) -> Vec<&'a ReplyTrace> {
+    let under = |r: &ReplyTrace| r.parent.as_ref().is_some_and(|p| all.iter().any(|x| &x.chat == p && x.helpers.contains(&r.chat)));
+    all.iter().filter(|r| chat.map_or_else(|| !under(r), |c| r.chat == c)).collect()
+}
+
+/// Reply `r`, and under it the replies of the helpers it started, of `all`.
+pub(crate) fn with_helpers(ui: &mut Ui, r: &ReplyTrace, all: &[ReplyTrace], s: &Session, t: &Tokens) {
+    reply(ui, r, s, t);
+    let helpers = all.iter().filter(|h| r.helpers.contains(&h.chat) && h.parent.as_ref() == Some(&r.chat));
+    for h in helpers {
+        ui.add_space(4.0);
+        ui.indent(("reply-helper", &h.chat, h.began), |ui| {
+            ui.label(RichText::new(tl!("A helper's reply")).color(t.dim).small().strong());
+            reply(ui, h, s, t);
+        });
+    }
 }
 
 /// One reply: when and how it ended, its model, its counts and its tools, then its steps.

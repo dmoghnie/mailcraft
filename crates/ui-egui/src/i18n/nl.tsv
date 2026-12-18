@@ -3808,3 +3808,18 @@ count	occurrences	keer
 	Too large	Te groot
 	Choose one	Kies er een
 	Not what this field takes	Dit veld accepteert dit niet
+	Waiting to start	Wacht om te beginnen
+	Working…	Bezig…
+	Helper: {title}	Helper: {title}
+	{model} · local	{model} · lokaal
+	{model} · cloud	{model} · cloud
+	Its answer	Zijn antwoord
+	Open helper	Helper openen
+	Back to {chat}	Terug naar {chat}
+	The chat that started this helper was deleted	De chat die deze helper startte, is verwijderd
+	A helper's chat is read-only: it answers the chat that started it	De chat van een helper is alleen-lezen: hij antwoordt de chat die hem startte
+	Waiting for the helper…	Wacht op de helper…
+	Asked a helper	Een helper gevraagd
+	A helper's reply	Antwoord van een helper
+	Helpers	Helpers
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	De assistent kan een deel van zijn werk aan een helper geven, een eigen chat die hem antwoordt. Helpers lezen alleen wat de chat mag, kunnen niets verzenden of goedkeuren en tellen mee in het antwoord van de chat

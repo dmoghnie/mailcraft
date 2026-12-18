@@ -3813,3 +3813,18 @@ count	occurrences	occurrences
 	Too large	Trop grand
 	Choose one	Choisissez-en un
 	Not what this field takes	Ce champ n'accepte pas cette valeur
+	Waiting to start	En attente de démarrage
+	Working…	En cours…
+	Helper: {title}	Auxiliaire : {title}
+	{model} · local	{model} · local
+	{model} · cloud	{model} · cloud
+	Its answer	Sa réponse
+	Open helper	Ouvrir l’auxiliaire
+	Back to {chat}	Retour à {chat}
+	The chat that started this helper was deleted	La discussion qui a lancé cet auxiliaire a été supprimée
+	A helper's chat is read-only: it answers the chat that started it	La discussion d’un auxiliaire est en lecture seule : il répond à la discussion qui l’a lancé
+	Waiting for the helper…	En attente de l’auxiliaire…
+	Asked a helper	A sollicité un auxiliaire
+	A helper's reply	Réponse d’un auxiliaire
+	Helpers	Auxiliaires
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	L’assistant peut confier une partie de son travail à un auxiliaire, une discussion à part qui lui répond. Les auxiliaires ne lisent que ce que la discussion peut lire, ne peuvent rien envoyer ni approuver, et comptent dans la réponse de la discussion

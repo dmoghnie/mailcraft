@@ -3809,3 +3809,18 @@ count	occurrences	回
 	Too large	大きすぎます
 	Choose one	1 つ選択してください
 	Not what this field takes	このフィールドに入力できる値ではありません
+	Waiting to start	開始を待っています
+	Working…	作業中…
+	Helper: {title}	ヘルパー: {title}
+	{model} · local	{model} · ローカル
+	{model} · cloud	{model} · クラウド
+	Its answer	回答
+	Open helper	ヘルパーを開く
+	Back to {chat}	{chat} に戻る
+	The chat that started this helper was deleted	このヘルパーを開始したチャットは削除されました
+	A helper's chat is read-only: it answers the chat that started it	ヘルパーのチャットは読み取り専用です。開始したチャットに回答します
+	Waiting for the helper…	ヘルパーを待っています…
+	Asked a helper	ヘルパーに依頼しました
+	A helper's reply	ヘルパーの返答
+	Helpers	ヘルパー
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	アシスタントは作業の一部をヘルパーに任せられます。ヘルパーはアシスタントに回答する独自のチャットです。ヘルパーはチャットが読めるものだけを読み、送信や承認はできず、チャットの返答に含めて数えられます

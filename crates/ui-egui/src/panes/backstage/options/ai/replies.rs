@@ -14,13 +14,15 @@ pub(in crate::panes::backstage::options) fn replies(s: &Session, t: &Tokens, ui:
         if finding(ui).is_some() {
             return;
         }
-        let replies = s.ai_traces(None);
+        let all = s.ai_traces(None);
+        // A helper's reply is under the one that started it.
+        let replies = crate::dialogs::replies_listed(&all, None);
         if replies.is_empty() {
             ui.label(RichText::new(tl!("No replies yet")).color(t.faint).small());
             return;
         }
         for r in replies.iter().take(SHOWN) {
-            crate::dialogs::reply_shown(ui, r, s, t);
+            crate::dialogs::reply_with_helpers(ui, r, &all, s, t);
             ui.add_space(8.0);
         }
         if replies.len() > SHOWN && button(ui, tl!("How the replies went"), tl!("All replies…"), true).clicked() {

@@ -3813,3 +3813,18 @@ count	occurrences	ocorrências
 	Too large	Muito grande
 	Choose one	Escolha um
 	Not what this field takes	Não é o que este campo aceita
+	Waiting to start	Aguardando para começar
+	Working…	Trabalhando…
+	Helper: {title}	Ajudante: {title}
+	{model} · local	{model} · local
+	{model} · cloud	{model} · nuvem
+	Its answer	Sua resposta
+	Open helper	Abrir ajudante
+	Back to {chat}	Voltar para {chat}
+	The chat that started this helper was deleted	A conversa que iniciou este ajudante foi excluída
+	A helper's chat is read-only: it answers the chat that started it	A conversa de um ajudante é somente leitura: ele responde à conversa que o iniciou
+	Waiting for the helper…	Aguardando o ajudante…
+	Asked a helper	Pediu a um ajudante
+	A helper's reply	Resposta de um ajudante
+	Helpers	Ajudantes
+	The assistant may hand a part of its work to a helper, a chat of its own that answers it. Helpers read only what the chat may, can't send or approve anything, and count in the chat's reply	O assistente pode passar parte do trabalho a um ajudante, uma conversa própria que responde a ele. Os ajudantes leem apenas o que a conversa pode ler, não podem enviar nem aprovar nada e contam na resposta da conversa
