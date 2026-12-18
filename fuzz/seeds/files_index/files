@@ -1,0 +1,43 @@
+From: Ana <ana@studio.example>
+To: jun@studio.example
+Subject: Plans
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: text/plain; charset=utf-8
+
+The files are attached.
+--mix
+Content-Type: application/pdf; name="invoice.pdf"
+Content-Disposition: attachment; filename="invoice.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUl0gL0NvdW50IDEgPj4KZW5kb2Jq
+CjMgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0
+aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBl
+IC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL0NvbnRlbnRzIDUg
+MCBSIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+ID4+CmVuZG9iago1IDAg
+b2JqCjw8IC9MZW5ndGggOTkgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MDAgVGQgKEludm9p
+Y2UpIFRqIDYwIDAgVGQgKDQ0NzEpIFRqIEVUCkJUIC9GMSAxMiBUZiA3MiA2ODAgVGQgWyhQYSkg
+MCAoaWQpXSBUSiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUg
+ZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAw
+MDAgbiAKMDAwMDAwMDIxMiAwMDAwMCBuIAowMDAwMDAwMzM4IDAwMDAwIG4gCnRyYWlsZXIKPDwg
+L1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDg3CiUlRU9GCg==
+--mix
+Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document; name="plan.docx"
+Content-Disposition: attachment; filename="plan.docx"
+Content-Transfer-Encoding: base64
+
+UEsDBBQAAAAIACGQeV13ENGcTgAAAKEAAAARAAAAd29yZC9kb2N1bWVudC54bWyzKbdKyU8uzU3N
+K7GzKbdKyk+pBNEFIKIIRJTY+RelpBYpmJiYG9rog/ggsghMglWVJOWAKYjqZHTdjth06UNU6kO0
+6UMN0YfZr4/kKABQSwECFAMUAAAACAAhkHlddxDRnE4AAAChAAAAEQAAAAAAAAAAAAAAgAEAAAAA
+d29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAEAAQA/AAAAfQAAAAAA
+--mix
+Content-Type: text/plain; name="notes.txt"
+Content-Disposition: attachment; filename="notes.txt"
+Content-Transfer-Encoding: base64
+
+QnJpbmcgdGhlIHN0b3J5Ym9hcmQ=
+--mix--

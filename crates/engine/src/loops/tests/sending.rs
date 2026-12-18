@@ -276,8 +276,12 @@ fn a_mail_woken_run_that_read_anything_but_mail_is_asked() {
     // Its own conversation, its plan and the folders: it goes.
     let l = dana_loop(2, &account, true);
     s.loop_add(l.clone()).unwrap();
-    let own = s.loop_run_of(&woken(vec![run("read_thread", vec![dana]), run("update_plan", Vec::new()), run("list_folders", Vec::new())]), &l);
+    let own =
+        s.loop_run_of(&woken(vec![run("read_thread", vec![dana.clone()]), run("update_plan", Vec::new()), run("list_folders", Vec::new())]), &l);
     assert_eq!(own, Run { started_by_mail: true, read_outside_thread: false });
+    // A file of its own conversation's mail is weighed by that message, as reading it is.
+    let file = s.loop_run_of(&woken(vec![run("read_thread", vec![dana.clone()]), run("read_file", vec![dana])]), &l);
+    assert_eq!(file, Run { started_by_mail: true, read_outside_thread: false });
 }
 
 /// Loop `n` of `account`, approved, drafting a chaser: it sent Dana a message a day before NOW

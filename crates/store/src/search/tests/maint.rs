@@ -376,12 +376,12 @@ fn docs_removed_before_their_flush_take_their_texts() {
 
 // Plans.
 
-fn summary(folder: &str, uid: u32, id: &str, size: u32, date: i64) -> Summary {
+pub(super) fn summary(folder: &str, uid: u32, id: &str, size: u32, date: i64) -> Summary {
     Summary { key: mk(folder, uid), message_id: id.into(), size, date, ..Summary::default() }
 }
 
 /// An account with these folders and messages, the sources of those `kept`.
-fn mail(s: &Store, lists: &[(&str, Vec<Summary>)], kept: &[(&str, u32)]) {
+pub(super) fn mail(s: &Store, lists: &[(&str, Vec<Summary>)], kept: &[(&str, u32)]) {
     let folders: Vec<Folder> =
         lists.iter().map(|(f, _)| Folder { account: "a1".into(), path: f.to_string(), selectable: true, ..Folder::default() }).collect();
     s.save_folders("a1", &folders).unwrap();
@@ -399,7 +399,7 @@ fn mail(s: &Store, lists: &[(&str, Vec<Summary>)], kept: &[(&str, u32)]) {
 }
 
 /// A plan carried out as the indexer does: what reads nothing, the adds, the marks.
-fn carry_out(s: &Store, w: &mut Writer, plan: &Plan) {
+pub(super) fn carry_out(s: &Store, w: &mut Writer, plan: &Plan) {
     plan.apply(w).unwrap();
     for m in &plan.add {
         w.add(&m.key, m.msgid_hash, m.size, &text(&format!("text of {}", m.key.uid), &[], 0)).unwrap();
@@ -442,7 +442,7 @@ fn a_plan_adds_what_has_a_source_and_records_what_hasnt() {
     assert_eq!(again.marks.iter().map(|(f, _)| f.as_str()).collect::<Vec<_>>(), ["INBOX"], "the other passed over");
 }
 
-fn plan_of(s: &Store, w: &Writer) -> Plan {
+pub(super) fn plan_of(s: &Store, w: &Writer) -> Plan {
     plan(s, w, "a1", &[]).unwrap()
 }
 

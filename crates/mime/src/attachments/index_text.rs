@@ -8,6 +8,7 @@ use mail_parser::{Encoding, MessageParser, MessagePart};
 use mailcraft_model::search::{IndexDoc, MAX_INDEX_CHARS};
 use memchr::memmem::Finder;
 
+use super::files_text::{FileCaps, files_text};
 use super::{HtmlRefs, contents, is_smime, may_be_shown, mime_of, tnef_inline};
 use crate::html_to_text;
 use crate::tnef::{TnefBody, is_tnef, read_tnef};
@@ -41,9 +42,34 @@ pub fn index_doc(raw: &[u8]) -> IndexDoc {
     index_doc_stats(raw).0
 }
 
+/// [`index_doc`], and what its files say after its own text: each file's text the paperclip
+/// counts, read within [`FileCaps::INDEX`] ([`files_text`]), after a `[File: <name>]` line, up to
+/// [`MAX_INDEX_CHARS`] in all. Pictures and scans add nothing. `has_text` is still the message's
+/// own; `files_read` says the files were read. A message without files is read as cheaply as
+/// [`index_doc`] reads it.
+pub fn index_doc_with_files(raw: &[u8]) -> IndexDoc {
+    let mut w = walked(raw);
+    w.doc.files_read = true;
+    if w.doc.files == 0 {
+        return w.doc;
+    }
+    for f in files_text(raw, &FileCaps::INDEX) {
+        if !f.text.trim().is_empty() {
+            w.push_text(&format!("[File: {}]\n{}", f.name, f.text.trim()));
+        }
+    }
+    w.doc
+}
+
 /// [`index_doc`], and what it cost.
 #[doc(hidden)]
 pub fn index_doc_stats(raw: &[u8]) -> (IndexDoc, IndexStats) {
+    let w = walked(raw);
+    (w.doc, w.stats)
+}
+
+/// The walk over `raw` for [`index_doc`].
+fn walked(raw: &[u8]) -> Walk {
     let mut w = Walk::default();
     w.message(raw, 0, true, false);
     if w.doc.text.trim().is_empty() {
@@ -55,7 +81,7 @@ pub fn index_doc_stats(raw: &[u8]) -> (IndexDoc, IndexStats) {
         }
     }
     w.doc.has_text = !w.doc.text.trim().is_empty();
-    (w.doc, w.stats)
+    w
 }
 
 /// One message's parts that wait on its HTML: pictures it may show.

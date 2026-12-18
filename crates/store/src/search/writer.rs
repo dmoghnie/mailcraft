@@ -157,6 +157,12 @@ impl Ready {
         Ready { words, blob, bits, files: u16::try_from(doc.files).unwrap_or(u16::MAX) }
     }
 
+    /// It has files whose text wasn't read ([`FILES_READ`]): a pass reads its message again,
+    /// once its folder is looked at.
+    pub fn files_unread(&self) -> bool {
+        self.files > 0 && self.bits & FILES_READ == 0
+    }
+
     /// The bytes it holds.
     pub fn bytes(&self) -> usize {
         self.words.iter().map(|(w, p)| w.len().saturating_add(p.len()).saturating_add(48)).fold(self.blob.len(), usize::saturating_add)
@@ -417,6 +423,7 @@ impl Writer {
                 size: d.size,
                 source: d.bits & NO_SOURCE == 0,
                 files: d.files_known(),
+                files_read: d.bits & FILES_READ != 0,
             };
             out.entry(folder.clone()).or_default().insert(d.uid, indexed);
         }
@@ -520,6 +527,8 @@ pub struct Indexed {
     pub source: bool,
     /// Whether it carries files, as far as the index knows ([`DocInfo::files_known`]).
     pub files: Option<bool>,
+    /// Its files were read for their text ([`FILES_READ`]).
+    pub files_read: bool,
 }
 
 /// An account's index as committed: its meta and doc table; `None` when it has none.

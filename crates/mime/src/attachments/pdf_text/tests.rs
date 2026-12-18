@@ -4,36 +4,7 @@
 
 use super::*;
 
-/// A PDF of `pages`, each a content stream, in Helvetica (not in the file), its cross-reference
-/// table where it says.
-pub(crate) fn pdf(pages: &[&str]) -> Vec<u8> {
-    let n = pages.len();
-    let mut objects = vec![
-        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
-        format!("<< /Type /Pages /Kids [{}] /Count {n} >>", (0..n).map(|i| format!("{} 0 R", 4 + 2 * i)).collect::<Vec<_>>().join(" ")),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_string(),
-    ];
-    for (i, content) in pages.iter().enumerate() {
-        objects.push(format!(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {} 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
-            5 + 2 * i
-        ));
-        objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
-    }
-    let mut out = b"%PDF-1.4\n".to_vec();
-    let mut at = Vec::new();
-    for (i, o) in objects.iter().enumerate() {
-        at.push(out.len());
-        out.extend(format!("{} 0 obj\n{o}\nendobj\n", i + 1).as_bytes());
-    }
-    let xref = out.len();
-    out.extend(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes());
-    for a in at {
-        out.extend(format!("{a:010} 00000 n \n").as_bytes());
-    }
-    out.extend(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1).as_bytes());
-    out
-}
+use super::fixtures::text as pdf;
 
 #[test]
 fn words_and_lines_from_where_the_glyphs_are() {
@@ -69,4 +40,31 @@ fn the_text_kept_is_capped() {
 #[test]
 fn a_scan_has_no_text() {
     assert_eq!(pdf_text(&super::fixtures::scan(3)), None);
+}
+
+/// Pages read from where asked, as many as asked: each page's text apart, the count of all.
+#[test]
+fn pages_from_where_asked() {
+    let pages: Vec<String> = (1..=6).map(|n| format!("BT /F1 12 Tf 72 700 Td (Page {n}) Tj ET")).collect();
+    let pages: Vec<&str> = pages.iter().map(String::as_str).collect();
+    let file = pdf(&pages);
+    let read = pdf_text_pages(&file, 2, 3, MAX_CHARS).unwrap();
+    assert_eq!(read.pages, ["Page 3", "Page 4", "Page 5"]);
+    assert_eq!(read.total, 6);
+    assert!(read.cut, "page 6 is left");
+    let all = pdf_text_pages(&file, 0, 100, MAX_CHARS).unwrap();
+    assert_eq!((all.pages.len(), all.cut), (6, false));
+    assert!(pdf_text_pages(&file, 10, 3, MAX_CHARS).unwrap().pages.is_empty(), "past the last page");
+}
+
+/// The characters kept are capped across pages; a scan's pages are there, empty.
+#[test]
+fn pages_within_their_caps() {
+    let line = "BT /F1 12 Tf 72 700 Td (0123456789) Tj ET";
+    let read = pdf_text_pages(&pdf(&[line, line, line]), 0, 10, 15).unwrap();
+    assert_eq!(read.pages, ["0123456789", "01234"], "none read past the cap");
+    assert!(read.cut);
+    let scan = pdf_text_pages(&super::fixtures::scan(2), 0, 10, 100).unwrap();
+    assert_eq!((scan.pages, scan.total), (vec![String::new(), String::new()], 2));
+    assert_eq!(pdf_text_pages(b"junk", 0, 10, 100), None);
 }

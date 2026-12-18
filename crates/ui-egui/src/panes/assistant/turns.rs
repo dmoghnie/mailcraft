@@ -351,6 +351,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "grep_messages" => tl!("Searched the mail's text"),
         "read_message" => tl!("Read a message"),
         "read_thread" => tl!("Read a conversation"),
+        "read_file" => tl!("Read a file"),
         "everything_with" => tl!("Looked at everything with someone"),
         "use_skill" => tl!("Follow a skill"),
         "find_events" => tl!("Searched the calendar"),
@@ -399,7 +400,7 @@ fn tool_icon(tool: &str) -> Icon {
     match tool {
         "list_folders" | "create_folder" => Icon::Folder,
         "find_messages" | "grep_messages" | FIND_TOOLS => Icon::Search,
-        "read_message" | "read_thread" | "selected_messages" => Icon::Read,
+        "read_message" | "read_thread" | "read_file" | "selected_messages" => Icon::Read,
         "everything_with" => Icon::People,
         "find_events" | "add_event" | "change_event" => Icon::Calendar,
         "find_people" | "add_person" | "change_person" => Icon::People,

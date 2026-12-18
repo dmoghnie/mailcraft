@@ -10,6 +10,7 @@ use mailcraft_model::{file_name, work};
 pub(super) mod card_picture;
 pub(crate) mod fields;
 pub(super) mod files;
+mod files_text;
 mod index_text;
 pub mod office;
 mod pdf_text;
@@ -20,12 +21,13 @@ pub(super) mod tnef;
 use crate::parts::sent_bytes;
 pub(crate) use crate::parts::{contents, files_of, header_raw, header_top};
 use crate::uuencode;
-pub use index_text::index_doc;
+pub use files_text::{FileCaps, FileKind, FileText, Pages, file_text, files_text};
 #[doc(hidden)]
 pub use index_text::{IndexStats, index_doc_stats};
+pub use index_text::{index_doc, index_doc_with_files};
 #[cfg(any(test, feature = "test-support"))]
 pub use pdf_text::fixtures as pdf_fixtures;
-pub use pdf_text::pdf_text;
+pub use pdf_text::{PdfText, pdf_text, pdf_text_pages};
 pub(crate) use reactions::reaction_of;
 pub use reactions::{REACTIONS, is_reaction_text, reaction};
 pub use text_first::{PendingFile, TEXT_FIRST, is_text_first, part_name, text_first};

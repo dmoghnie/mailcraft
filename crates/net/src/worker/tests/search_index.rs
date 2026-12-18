@@ -46,6 +46,30 @@ fn synced_mail_is_indexed_and_found() {
     pool.submit(Job::Remove { account: "a1".into() });
 }
 
+/// What a message's files say is found as its own text is: the pool's indexer reads them.
+#[test]
+fn a_files_text_is_found() {
+    let st = crate::fake::State::new();
+    let pdf = mailcraft_mime::pdf_fixtures::text(&["BT /F1 12 Tf 72 700 Td (Storyboard approved) Tj ET"]);
+    let file = mailcraft_mime::OutAttachment { name: "notes.pdf".into(), mime: "application/pdf".into(), data: pdf, ..Default::default() };
+    let d = mailcraft_mime::Draft { subject: "Files".into(), body: "See the file.".into(), attachments: vec![file], ..Default::default() };
+    let raw =
+        mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana", "ana@studio.example"), 1_700_000_000, "<f@studio.example>").unwrap();
+    st.lock().unwrap().add_raw("INBOX", raw);
+    let port = crate::fake::serve_tcp(&st);
+    let store = crate::fake::store("indexed-files");
+    crate::fakes::fake_dav::looked_for_today(&store, "a1");
+    let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    pool.submit(Job::Start { account: imap_account("a1", port), password: Some(Secret("pw".into())) });
+    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
+    pool.submit(Job::Index { account: "a1".into(), folders: Vec::new() });
+    until(&pool, "the index finished", |e| matches!(e, Event::Indexed { finished: true, .. }));
+    let mut r = search::Reader::open(&store, "a1").unwrap().unwrap();
+    let found: Vec<u32> = r.word(&store, search::Field::Body, "storyboard").unwrap().ones().filter_map(|d| r.key(d)).map(|k| k.uid).collect();
+    assert_eq!(found, [1], "the word is only in the file");
+    pool.submit(Job::Remove { account: "a1".into() });
+}
+
 /// A pass as the indexer runs it, with this extraction; how it ended.
 fn index_with(s: &Store, stop: &AtomicBool, readers: usize, extract: &(dyn Fn(&[u8]) -> IndexDoc + Sync)) -> Event {
     let mut last = None;

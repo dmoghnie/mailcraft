@@ -18,6 +18,10 @@ use std::io::Read;
 /// Largest archive read, and largest part unpacked from it.
 const MAX_FILE: usize = 64 << 20;
 const MAX_PART: u64 = 32 << 20;
+/// Most bytes unpacked from one archive, its parts together: a small file whose parts each
+/// inflate to [`MAX_PART`] (a zip bomb of 200 slides) is read no further. As OpenDocument's
+/// packages are read (`odf.rs`'s limits).
+const MAX_UNPACKED: u64 = 3 * MAX_PART;
 /// Most paragraphs, table rows, sheet rows and columns, slides shown.
 const MAX_BLOCKS: usize = 4_000;
 const MAX_ROWS: usize = 500;
@@ -154,6 +158,8 @@ struct Entry {
 struct Zip<'a> {
     data: &'a [u8],
     entries: Vec<Entry>,
+    /// Bytes still to unpack ([`MAX_UNPACKED`] at first).
+    left: std::cell::Cell<u64>,
 }
 
 fn u16_at(d: &[u8], at: usize) -> Option<u16> {
@@ -191,7 +197,7 @@ impl<'a> Zip<'a> {
             entries.push(Entry { name, method, compressed, size, local });
             at = at.checked_add(46)?.checked_add(name_len)?.checked_add(extra)?.checked_add(comment)?;
         }
-        Some(Zip { data, entries })
+        Some(Zip { data, entries, left: std::cell::Cell::new(MAX_UNPACKED) })
     }
 
     /// A part by its name (case-insensitive, as Office itself reads them).
@@ -208,15 +214,18 @@ impl<'a> Zip<'a> {
         let extra = usize::from(u16_at(d, e.local.checked_add(28)?)?);
         let start = e.local.checked_add(30)?.checked_add(name_len)?.checked_add(extra)?;
         let raw = d.get(start..start.checked_add(e.compressed)?)?;
-        match e.method {
-            0 => Some(raw.to_vec()),
+        let left = self.left.get();
+        let out = match e.method {
+            0 if u64::try_from(raw.len()).ok()? <= left => raw.to_vec(),
             8 => {
                 let mut out = Vec::new();
-                flate2::read::DeflateDecoder::new(raw).take(MAX_PART).read_to_end(&mut out).ok()?;
-                Some(out)
+                flate2::read::DeflateDecoder::new(raw).take(MAX_PART.min(left)).read_to_end(&mut out).ok()?;
+                out
             }
-            _ => None,
-        }
+            _ => return None,
+        };
+        self.left.set(left.saturating_sub(u64::try_from(out.len()).unwrap_or(u64::MAX)));
+        Some(out)
     }
 
     fn has(&self, name: &str) -> bool {
@@ -670,4 +679,4 @@ fn slides(zip: &Zip<'_>) -> Option<Preview> {
 mod odf;
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

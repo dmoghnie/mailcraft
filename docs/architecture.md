@@ -244,7 +244,7 @@ and `cargo xtask sizes` enforces them.
   `grep_aside` (`aside/grep.rs`): a regular expression (the `regex` crate, whose time grows only
   with the text, its compiled size capped) over each message's subject, people, kept text and
   files' names (the source, read as the index reads it, for one not indexed yet), the newest
-  first, at most 64 MB of text a call, saying where the next goes on from (a `cursor`, how many it looked through, or `before:`). `find_messages` pages the same way, its `cursor` how many it gave before, up to the thousandth (by words and meaning together, only as far as the two are ranked), past which it says to narrow the search. `read_thread` (`looking/thread.rs`) reads the conversation a message is in, oldest first, worked out as the list works one out over its account's mail that could be in it (not Junk or Deleted Items, so the person's replies in Sent Items are in it), the newest messages while 40,000 characters hold them; `everything_with` (`looking/person.rs`) gives what MailCraft's MCP server's tool of that name gives agents (`Session::person_activity_in`), from the accounts the chat's model may read, as capped text. A change is a proposal: made only once the person approves it, checked
+  first, at most 64 MB of text a call, saying where the next goes on from (a `cursor`, how many it looked through, or `before:`). `find_messages` pages the same way, its `cursor` how many it gave before, up to the thousandth (by words and meaning together, only as far as the two are ranked), past which it says to narrow the search. `read_thread` (`looking/thread.rs`) reads the conversation a message is in, oldest first, worked out as the list works one out over its account's mail that could be in it (not Junk or Deleted Items, so the person's replies in Sent Items are in it), the newest messages while 40,000 characters hold them; `read_file` (`tools/files.rs`, loaded when wanted) reads one of a message's files by the number `read_message` lists, through `mime::file_text` (`FileCaps::TOOL`: 64 MB, 300 pages), a PDF by its pages each after a `--- page N ---` line, a long text a piece at a time (`offset`, `next_offset`); it's mail as its message is (the account's setting, the chat holding its account, fenced as data, the message counted for an open loop's own-conversation check), and a picture or a scan says it has no text; `everything_with` (`looking/person.rs`) gives what MailCraft's MCP server's tool of that name gives agents (`Session::person_activity_in`), from the accounts the chat's model may read, as capped text. A change is a proposal: made only once the person approves it, checked
   again then, on the messages it names (never the selection), and undone with Undo; a message it
   writes opens to be sent. One proposed beside a find or a read is put off (`RunState::PutOff`,
   no card), for the model to propose again with the rest, so a request's changes are approved
@@ -795,6 +795,17 @@ The index lives with the account's mail, under `<account>/search/v1/`
   A damaged index is set aside and rebuilt.
 - **Keeping the index current:** `search::plan` compares each folder with the index and adds,
   removes or moves entries. Nothing hooks into each change.
+- **What a message gives the index:** its text and files' names, walked without decoding its
+  files (`mime::index_doc`), then what its files say (`mime::index_doc_with_files`, through
+  `files_text`): a text file's, a PDF's (`pdf_text_pages`) and a Word, Excel, PowerPoint or
+  OpenDocument file's (`office::preview`), each after a `[File: <name>]` line, as the message's
+  own text, so words, phrases, `grep_messages` and search by meaning all find them. Pictures and
+  scans add nothing. Only sources kept on this computer are read, never one downloaded for it;
+  capped for hostile files (`FileCaps::INDEX`: 20 MB, 50 pages and 100,000 characters a file, 10
+  files and 400,000 characters a message; an Office file's parts unpacked to 96 MB at most). A
+  data file's import keeps the cheap walk, to stay fast, and leaves a folder with such files
+  unmarked; docs without `FILES_READ`, as those and the ones written before, are read again by
+  the next pass when they have files.
 - Building the index is `Job::Index`. It starts after 1.5 seconds of quiet. On the desktop it runs
   on a `mail-index` thread, never during an import; in the browser it runs in small steps.
 - **Search by meaning's vectors** are beside it, under `<account>/meaning/v1/`

@@ -27,6 +27,7 @@ fuzz_target!(|data: &[u8]| {
         truncated: data.len() % 2 == 0,
         parts_cut: data.len() % 3 == 0,
         has_text: true,
+        files_read: data.len() % 5 == 0,
     };
     let _ = q.eval(&Doc { summary: &m, summary_text: &st, awaiting: false, files: None, text: &body });
     let _ = q.eval(&Doc { summary: &m, summary_text: &st, awaiting: true, files: Some(true), text: &&*text });

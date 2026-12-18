@@ -12,9 +12,11 @@ use crate::session::ai::memory;
 
 mod contract;
 mod deferred;
+mod files;
 mod loops;
 
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
+pub(super) use files::{READ_FILE, size_text};
 
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
@@ -55,6 +57,7 @@ pub(super) fn tools_for(
     all.extend(if in_loop { mailcraft_model::loops::wake_tools() } else { mailcraft_model::loops::chat_tools() });
     // The model's own checklist: not a script's (it plans the reply, not a script's run).
     all.push(exchange::plan_tool());
+    all.push(files::read_file_tool());
     // The commands Undo puts back, proposed by id (`commands/run_command.rs`).
     all.extend(run_command::tools());
     if hub {
@@ -118,7 +121,7 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         tool(
             "read_message",
-            "Read a message whole: who wrote it to whom and when, its text, and its files' names.",
+            "Read a message whole: who wrote it to whom and when, its text, and its files (by number: read_file reads one).",
             json!({"type": "object", "properties": {"id": {"type": "string"}, "max_chars": {"type": "integer", "minimum": 500, "maximum": 40000}}, "required": ["id"]}),
         ),
         tool(
@@ -325,6 +328,7 @@ pub(super) fn reads(tool: &str) -> bool {
             | "grep_messages"
             | "read_message"
             | "read_thread"
+            | READ_FILE
             | "everything_with"
             | "find_events"
             | "find_people"
@@ -379,6 +383,7 @@ impl Session {
             "grep_messages" => self.tool_grep_messages(chat, profile, &input),
             "read_message" => self.tool_read_message(chat, profile, &input),
             "read_thread" => self.tool_read_thread(chat, profile, &input),
+            READ_FILE => self.tool_read_file(chat, profile, &input),
             "everything_with" => self.tool_everything_with(chat, profile, &input),
             "find_events" => self.tool_find_events(chat, profile, &input),
             "find_people" => self.tool_find_people(chat, profile, &input),

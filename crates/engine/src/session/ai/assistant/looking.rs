@@ -46,12 +46,19 @@ impl Session {
         self.folder_state(&key.account, &key.folder).messages.iter().find(|m| &m.key == key).cloned()
     }
 
-    /// A message's text as it reads, and its files' names, when its source is kept here.
-    fn message_parts(&self, key: &MessageKey) -> Option<(String, Vec<String>)> {
+    /// A message's text as it reads, and its files (those with a name), when its source is kept
+    /// here.
+    fn message_files(&self, key: &MessageKey) -> Option<(String, Vec<mailcraft_mime::AttachmentInfo>)> {
         let raw = self.body_raw(key)?;
         let p = mailcraft_mime::parse(&raw)?;
-        let files = p.attachments.iter().map(|a| a.name.clone()).filter(|n| !n.is_empty()).collect();
+        let files = p.attachments.into_iter().filter(|a| !a.name.is_empty()).collect();
         Some((p.text.trim().to_string(), files))
+    }
+
+    /// A message's text as it reads, and its files' names, when its source is kept here.
+    fn message_parts(&self, key: &MessageKey) -> Option<(String, Vec<String>)> {
+        let (text, files) = self.message_files(key)?;
+        Some((text, files.into_iter().map(|a| a.name).collect()))
     }
 
     /// A message's text as it reads, its files named after it, when its source is kept here.
@@ -443,16 +450,21 @@ impl Session {
             .get("max_chars")
             .and_then(Value::as_u64)
             .map_or(MESSAGE_CHARS, |n| usize::try_from(n).unwrap_or(READ_CHARS_MOST).clamp(500, READ_CHARS_MOST));
-        match self.message_parts(&key) {
+        match self.message_files(&key) {
             Some((text, files)) => {
                 chat.holds(&key.account);
                 let body = cut(&text, chars);
                 let mut data = self.message_data(&m);
                 data["text"] = json!(body);
-                data["files"] = json!(files);
+                data["files"] = json!(files.iter().map(|a| a.name.as_str()).collect::<Vec<_>>());
+                data["attachments"] =
+                    json!(files.iter().map(|a| json!({"file": a.index, "name": a.name, "type": a.mime, "size": a.size})).collect::<Vec<_>>());
                 let mut shown = if text.is_empty() { "(No text: it may be encrypted, or only pictures.)".to_string() } else { body };
                 if !files.is_empty() {
-                    shown.push_str(&format!("\n\n[Files: {}]", files.join(", ")));
+                    // By number, for read_file.
+                    let rows: Vec<String> =
+                        files.iter().map(|a| format!("{} · {} · {} · {}", a.index, a.name, a.mime, super::tools::size_text(a.size))).collect();
+                    shown.push_str(&format!("\n\n[Files (number · name · type · size): read_file reads one]\n{}", rows.join("\n")));
                 }
                 let name = message_name(&id);
                 Outcome::ran(&what, vec![id], format!("<message id=\"{name}\">\n{}\n\n{shown}\n</message>", self.message_head(&m)), data)

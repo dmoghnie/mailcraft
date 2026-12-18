@@ -64,6 +64,7 @@ pub(in crate::session::ai::assistant) fn card_line(out: &LoopOutgoing) -> String
 fn gave_outside(s: &Session, tool: &str) -> bool {
     match tool {
         "find_messages" | "grep_messages" | "read_message" | "read_thread" | "selected_messages" | "list_folders" => false,
+        super::super::tools::READ_FILE => false,
         super::super::exchange::PLAN_TOOL => false,
         // A helper's answer may hold anything it read (owner decision 5).
         script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT | script::FIND_TOOLS | super::super::exchange::DELEGATE => true,
@@ -186,11 +187,12 @@ impl Session {
 /// The tools whose reads are all of mail, each message counted by its id ([`Chat::seen`]), or
 /// that read nothing of the person's: a folder's name and counts, the model's own plan, a script
 /// (each of its calls is counted apart) and a script's question to a model.
-const MAIL_READS: [&str; 9] = [
+const MAIL_READS: [&str; 10] = [
     "find_messages",
     "grep_messages",
     "read_message",
     "read_thread",
+    super::super::tools::READ_FILE,
     "selected_messages",
     "list_folders",
     exchange::PLAN_TOOL,

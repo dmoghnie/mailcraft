@@ -57,9 +57,10 @@ pub use tables::{
 mod trackers;
 mod uuencode;
 pub use attachments::{
-    AttachmentInfo, AttachmentKind, HtmlRefs, MAX_WANTED, PendingFile, TEXT_FIRST, attachment_data, attachment_out, attachment_text,
-    attachments_data, attachments_moved, attachments_out, craft_app_for, data_picture, draft_carries_files, index_doc, is_text_first, kind_of,
-    message_files, part_name, pdf_text, quoted_pictures_given, text_first, text_preview_kind,
+    AttachmentInfo, AttachmentKind, FileCaps, FileKind, FileText, HtmlRefs, MAX_WANTED, Pages, PdfText, PendingFile, TEXT_FIRST, attachment_data,
+    attachment_out, attachment_text, attachments_data, attachments_moved, attachments_out, craft_app_for, data_picture, draft_carries_files,
+    file_text, files_text, index_doc, index_doc_with_files, is_text_first, kind_of, message_files, part_name, pdf_text, pdf_text_pages,
+    quoted_pictures_given, text_first, text_preview_kind,
 };
 #[doc(hidden)]
 pub use attachments::{IndexStats, index_doc_stats};

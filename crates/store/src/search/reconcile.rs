@@ -6,7 +6,9 @@
 //! read). A folder whose list and sources are as they were when it was last brought up
 //! ([`revision`]) is passed over without reading its list. A message whose summary says it
 //! carries files where its doc says otherwise (a `.pst` imported before pictures the text shows
-//! stopped counting) is noted, for its summary to be put right ([`FilesFound`]).
+//! stopped counting) is noted, for its summary to be put right ([`FilesFound`]). A message with
+//! files whose doc was made without reading them ([`FILES_READ`]: an index from before, a data
+//! file's import) is read again, its source being kept.
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::Hasher;
@@ -48,8 +50,9 @@ impl FilesFound {
 
 /// What a folder's list and sources are hashed with besides themselves: a different number
 /// makes every folder's mark from before stale, so each is compared once more. 2: summaries are
-/// checked against the index's files (marks from before never were).
-const REVISION_KIND: u64 = 2;
+/// checked against the index's files (marks from before never were). 3: docs with files are read
+/// again for the files' text ([`FILES_READ`]).
+const REVISION_KIND: u64 = 3;
 
 /// What brings an index up to its mail.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -141,6 +144,8 @@ pub fn plan(store: &Store, w: &Writer, account: &str, folders: &[String]) -> Res
     // Docs going, and messages to add, with their dates (newest added first).
     let mut gone: Vec<Indexed> = Vec::new();
     let mut adds: Vec<(i64, Message, bool)> = Vec::new();
+    // Messages indexed without their files' text, to read again: never taken for a move.
+    let mut again: Vec<(i64, Message)> = Vec::new();
     let mut indexed = w.docs_by_folder();
     for folder in look {
         if !known.contains(&folder) {
@@ -170,6 +175,9 @@ pub fn plan(store: &Store, w: &Writer, account: &str, folders: &[String]) -> Res
                             .entry(folder.clone())
                             .or_insert_with(|| FilesFound { validity: st.validity, ..FilesFound::default() })
                             .note(s.key.uid, files);
+                    }
+                    if i.source && has && i.files == Some(true) && !i.files_read {
+                        again.push((s.date, Message { key: s.key.clone(), msgid_hash: hash, size: s.size, has_files: s.has_attachments }));
                     }
                     continue;
                 }
@@ -215,5 +223,8 @@ pub fn plan(store: &Store, w: &Writer, account: &str, folders: &[String]) -> Res
     for (_, m, has) in adds {
         if has { plan.add.push(m) } else { plan.no_source.push(m) }
     }
+    // After the new mail: what's there already is found as it was meanwhile.
+    again.sort_by_key(|a| std::cmp::Reverse(a.0));
+    plan.add.extend(again.into_iter().map(|(_, m)| m));
     Ok(plan)
 }
