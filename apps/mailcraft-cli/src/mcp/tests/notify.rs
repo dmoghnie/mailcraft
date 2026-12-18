@@ -282,6 +282,7 @@ fn a_proposals_answer_is_pushed_over_the_channel() {
     n.tick();
     assert_eq!(window.proposal_reads(), 0);
     notify::lock(&tools.watch).channel = true;
+    tools.run("propose_command", &json!({"command": "mail.flag"})).unwrap();
     n.tick();
     assert_eq!((window.proposal_reads(), lines.lock().unwrap().len()), (1, 0), "waiting: nothing told");
     window.decides("denied");
@@ -338,4 +339,20 @@ fn a_subscribed_proposal_is_told_of_once_decided() {
         .count();
     assert_eq!(refused, 40 - 32);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Without the channel, a proposal this connection makes is told of to nobody: it isn't kept, so
+/// the proposals it made don't fill the most followed and keep it from subscribing to another.
+#[test]
+fn without_the_channel_proposals_made_dont_fill_what_is_followed() {
+    let watch = notify::Shared::default();
+    for i in 1..=40 {
+        notify::proposed(&watch, &json!({"proposal": format!("p9-{i}"), "state": "waiting"}));
+    }
+    assert!(notify::lock(&watch).proposals.is_empty(), "{:?}", notify::lock(&watch).proposals);
+    assert_eq!(notify::subscribe(&watch, "mailcraft://proposal/p8-1", true), Ok(()));
+    // With the channel on, it is followed.
+    notify::lock(&watch).channel = true;
+    notify::proposed(&watch, &json!({"proposal": "p9-41", "state": "waiting"}));
+    assert_eq!(notify::lock(&watch).proposals.len(), 2);
 }

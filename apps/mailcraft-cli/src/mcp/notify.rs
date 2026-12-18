@@ -126,14 +126,19 @@ pub(super) fn subscribe(watch: &Shared, uri: &str, on: bool) -> Result<(), Strin
     Ok(())
 }
 
-/// Follow the proposal `made` gives (`propose_command`'s answer) while it waits for the person;
-/// past the most followed, one not subscribed to is let go of for it.
+/// Follow the proposal `made` gives (`propose_command`'s answer) while it waits for the person,
+/// with the channel on; past the most followed, one not subscribed to is let go of for it.
 pub(super) fn proposed(watch: &Shared, made: &Value) {
     let (Some(id), Some(state)) = (made["proposal"].as_str(), made["state"].as_str()) else { return };
     if DECIDED.contains(&state) || resources::proposal_named(&format!("mailcraft://proposal/{id}")).as_deref() != Some(id) {
         return;
     }
     let mut w = lock(watch);
+    // Without the channel it's told of to nobody: kept, it would never be asked after, so never
+    // let go of, and would count against the most followed.
+    if !w.channel {
+        return;
+    }
     if !w.proposals.contains_key(id) && w.proposals.len() >= FOLLOWED_MOST {
         // A proposal subscribed to stays; else the first in order of ids goes.
         let unsubscribed = w.proposals.iter().find(|(_, f)| !f.subscribed).map(|(k, _)| k.clone());
