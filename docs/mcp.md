@@ -128,7 +128,9 @@ it, as the MailCraft beside it does: give its full path as the command.
 Every reading tool answers an object. A long list comes a page at a time: the answer's
 `nextCursor`, given back as `cursor` with the same arguments, gives the next page, and the last
 page has none (`everything_with` and `open_loops` page each of their lists together). A cursor is
-its tool's own: one of another tool's, or one made up, is refused.
+its tool's own: one of another tool's, or one made up, is refused. Each reading tool lists the
+shape of its answer (`outputSchema`), and its result carries the answer twice: as JSON text, and
+as `structuredContent` (a picture `read_attachment` gives is a picture beside them).
 
 The reading tools change nothing: a message read isn't marked read, the window's folder, search
 and reading pane stay as they are, and nothing is asked of a server (an organisation's directory
@@ -175,6 +177,27 @@ first. A session's tables are dropped 30 days after it ended, as MailCraft start
 minutes while it runs, and never while it's at work; **Keep this run's tables** there keeps an
 ended run's. Windows and the phones have no scratch
 tables yet, and kept scripts can't reach them.
+
+## Resources and prompts
+
+What the reading tools give can be read as MCP resources too, each read being the tool's own call
+(the same access, the same record in File › Info, the window or the data folder answering):
+
+| Resource | Is |
+|---|---|
+| `mailcraft://accounts` | `list_accounts`'s answer. |
+| `mailcraft://mail/arrivals` | The keys of the messages that came into an Inbox since this connection last read it (the first read gives none, only where it stands), with `reset` when some may be missing. Only while MailCraft or its background agent runs. |
+| `mailcraft://message/{key}` | `read_message`'s answer. |
+| `mailcraft://thread/{key}` | `read_thread`'s answer. |
+| `mailcraft://attachment/{key}/{index}` | `read_attachment`'s answer, or a picture as its own bytes. |
+| `mailcraft://proposal/{id}` | `get_proposal`'s answer. |
+
+A key goes in a URI percent-encoded (every character but letters, digits, `-`, `.`, `_` and `~`);
+one that doesn't decode cleanly names no resource.
+
+Four prompts start common work: `triage_new_mail`, `reply_to` (`key`), `catch_up_with` (`email`)
+and `summarise_thread` (`key`). They hold instructions and links to these resources only, never a
+message's text, so what the assistant reads still goes through the tools.
 
 ## You decide
 

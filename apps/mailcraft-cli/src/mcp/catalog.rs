@@ -5,6 +5,12 @@ use super::*;
 /// Every tool, as `tools/list` gives them.
 pub(super) fn list() -> Vec<Value> {
     let mut tools = mailcraft_engine::agents::agent_tool_list();
+    // What each reading tool answers: its result carries the same as `structuredContent`.
+    for tool in &mut tools {
+        if let Some(t) = AGENT_TOOLS.iter().find(|t| tool["name"] == t.name) {
+            tool["outputSchema"] = (t.output)();
+        }
+    }
     let read = |name: &str, title: &str, desc: &str, schema: Value| {
         json!({"name": name, "title": title, "description": desc, "inputSchema": schema,
                "annotations": {"title": title, "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}})

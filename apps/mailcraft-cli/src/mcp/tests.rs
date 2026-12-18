@@ -583,3 +583,4 @@ fn an_attached_picture_is_given_as_a_picture() {
 }
 
 mod proposals;
+mod resources;

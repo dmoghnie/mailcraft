@@ -16,7 +16,9 @@
 
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod deals;
+mod prompts;
 mod proposals;
+mod resources;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod scripts;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -37,6 +39,7 @@ use craft_control::Effect;
 use craft_control::agents::find_window;
 use craft_control::client::{CallError, Connection, Request, Waits};
 use craft_mcp_server::{Info, Server, Tools, text_result};
+use mailcraft_engine::agents::AGENT_TOOLS;
 use mailcraft_engine::store::Store;
 use mailcraft_engine::{Prefs, Session};
 use mailcraft_net::instance::presence;
@@ -279,6 +282,8 @@ struct MailTools {
     /// The name the client gave itself as it began (`initialize`), sent with each command so the
     /// window can say it: the client's own say, never proof of who it is.
     client: Option<String>,
+    /// Where `mailcraft://mail/arrivals` was last read to: its cursor, and when (Unix seconds).
+    arrivals: Option<(String, i64)>,
 }
 
 impl MailTools {
@@ -291,6 +296,7 @@ impl MailTools {
             organisation: mailcraft_engine::policy::Organisation::default(),
             starting: None,
             client: None,
+            arrivals: None,
         }
     }
 
@@ -554,8 +560,9 @@ impl Tools for MailTools {
          (File › Options › AI agents), list_commands lists what it can do, and execute_command runs one where the user \
          lets agents ask to run commands: MailCraft asks the user in its window first, so a command may wait for their \
          answer, and Deny is an answer to respect. propose_command asks the same without waiting: read what came of it \
-         with get_proposal. inspect says what its window shows, screenshot shows it. Accounts the user keeps from agents \
-         are left out of everything."
+         with get_proposal. inspect says what its window shows, screenshot shows it. The reading tools' answers are \
+         resources too (mailcraft://message/{key} and the like, the key percent-encoded), and mailcraft://mail/arrivals \
+         gives the keys of new mail. Accounts the user keeps from agents are left out of everything."
             .into()
     }
 
@@ -572,21 +579,44 @@ impl Tools for MailTools {
                 ]}),
                 None => text_result("the window sent no picture", true),
             },
-            // A picture attached to a message goes as a picture, not as its text in base64.
-            Ok(mut v) if name == "read_attachment" && v.get("picture").is_some() => {
-                let picture = v.get_mut("picture").map(Value::take).unwrap_or_default();
-                if let Some(o) = v.as_object_mut() {
-                    o.remove("picture");
-                }
-                json!({"content": [
-                    {"type": "image", "data": picture["data"], "mimeType": picture["mimeType"]},
-                    {"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()},
-                ]})
-            }
+            Ok(v) if AGENT_TOOLS.iter().any(|t| t.name == name) => structured(name, v),
             Ok(v) => text_result(serde_json::to_string_pretty(&v).unwrap_or_default(), false),
             Err(e) => text_result(e, true),
         }
     }
+
+    fn resources(&self) -> Vec<Value> {
+        resources::list()
+    }
+
+    fn resource_templates(&self) -> Vec<Value> {
+        resources::templates()
+    }
+
+    fn read_resource(&mut self, uri: &str) -> Option<Result<craft_mcp_server::Contents, String>> {
+        self.resource(uri)
+    }
+
+    fn prompts(&self) -> Vec<Value> {
+        prompts::list()
+    }
+
+    fn get_prompt(&mut self, name: &str, args: &Value) -> Result<Value, String> {
+        prompts::get(name, args)
+    }
+}
+
+/// A reading tool's answer `v` as MCP gives it: its JSON as text, and the same as
+/// `structuredContent`, which the tool's `outputSchema` describes. A picture attached to a message
+/// goes as a picture, not as its bytes in base64 in the text.
+fn structured(name: &str, mut v: Value) -> Value {
+    let picture = if name == "read_attachment" { v.as_object_mut().and_then(|o| o.remove("picture")) } else { None };
+    let text = json!({"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()});
+    let content = match picture {
+        Some(p) => vec![json!({"type": "image", "data": p["data"], "mimeType": p["mimeType"]}), text],
+        None => vec![text],
+    };
+    json!({"content": content, "structuredContent": v})
 }
 
 /// Serve MCP on stdin and stdout until the client closes them. `data`: [`data_option`]'s, for
