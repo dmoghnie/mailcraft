@@ -170,8 +170,9 @@ pub(super) fn tool() -> Value {
 }
 
 impl MailTools {
-    /// `wait_for_mail`: `mail_arrivals` asked again every second till it gives keys, `waitMs`
-    /// passed, the client cancelled, or MailCraft isn't running to tell of any.
+    /// `wait_for_mail`: `mail_arrivals` asked again every second till it gives keys or says some
+    /// may be missing (`reset`), `waitMs` passed, the client cancelled, or MailCraft isn't running
+    /// to tell of any.
     pub(super) fn wait_for_mail(&mut self, args: &Value) -> Result<Value, String> {
         let wait = Duration::from_millis(args.get("waitMs").and_then(Value::as_u64).unwrap_or(0).min(WAIT_MOST));
         let mut ask = json!({});
@@ -185,6 +186,11 @@ impl MailTools {
             let v = self.run("mail_arrivals", &ask)?;
             if gives_keys(&v) {
                 lock(&self.watch).woken = true;
+                return Ok(v);
+            }
+            // Asked again from the cursor it gives, the next answer wouldn't say so: the client
+            // is told at once, to look with `since`.
+            if v["reset"] == true {
                 return Ok(v);
             }
             let waited = start.elapsed() + WAIT_POLL > wait;

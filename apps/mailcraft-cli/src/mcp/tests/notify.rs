@@ -64,7 +64,9 @@ impl FakeWindowFeed {
                         let news = queued.lock().unwrap();
                         let after = req.params["args"]["cursor"].as_str().and_then(|c| c.strip_prefix("9.")).and_then(|n| n.parse().ok());
                         let keys = after.map_or(&[][..], |n: usize| news.get(n..).unwrap_or_default());
-                        json!({"cursor": format!("9.{}", news.len()), "keys": keys, "reset": false, "live": true, "more": false})
+                        // A cursor not of this feed's (`9.`): some may be missing.
+                        let reset = req.params["args"]["cursor"].is_string() && after.is_none();
+                        json!({"cursor": format!("9.{}", news.len()), "keys": keys, "reset": reset, "live": true, "more": false})
                     }
                     ("engine.propose", _) => json!({"proposal": "p9-1", "command": req.params["command"], "state": "waiting"}),
                     ("engine.proposal", _) => json!({"proposal": req.params["proposal"], "state": *now.lock().unwrap()}),
@@ -238,6 +240,12 @@ fn wait_for_mail_waits_for_new_mail_and_wakes_the_client() {
     assert_eq!(def["annotations"]["readOnlyHint"], true);
     let result = tools.call(notify::WAIT, &json!({"cursor": came["cursor"]}));
     craft_mcp_server::check_output(&listed, notify::WAIT, &result).unwrap_or_else(|e| panic!("{e}: {result}"));
+    // A cursor of a MailCraft since closed: said at once, not waited past, so the client knows to
+    // look with `since`.
+    let t = std::time::Instant::now();
+    let reset = tools.wait_for_mail(&json!({"cursor": "8.3", "waitMs": 20_000})).unwrap();
+    assert_eq!(reset["reset"], true, "{reset}");
+    assert!(t.elapsed() < Duration::from_secs(5), "{:?}", t.elapsed());
     // Cancelled, it stops.
     tools.cancelled.store(true, Ordering::Release);
     let t = std::time::Instant::now();
