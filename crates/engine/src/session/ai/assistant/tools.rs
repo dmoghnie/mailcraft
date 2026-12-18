@@ -335,6 +335,8 @@ pub(super) fn reads(tool: &str) -> bool {
             | LIST_COMMANDS
             | pim_changes::FIND_DEALS
             | "recall"
+            // Starting a helper changes nothing: what it proposes is the person's to decide.
+            | exchange::DELEGATE
     )
 }
 
@@ -344,6 +346,11 @@ impl Session {
     pub(super) fn tool_call(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         if !self.plugin_chat_tool(chat, &call.name) {
             return Outcome::failed(&call.name, "this tool is outside the plugin permissions".into());
+        }
+        // A helper calls only its own tools, whatever it names (`exchange/helpers.rs`): its
+        // scripts' calls too.
+        if let Some(why) = self.helper_refuses(chat, &call.name) {
+            return Outcome::failed(&call.name, why);
         }
         // A run arriving mail started gets less (`exchange/mail_started.rs`): its scripts' calls too.
         if let Some(why) = self.mail_started_refuses(chat, &call.name) {

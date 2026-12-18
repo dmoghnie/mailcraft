@@ -17,6 +17,7 @@ use crate::{CmdError, Session};
 mod arrivals;
 mod branches;
 mod decisions;
+mod helpers;
 mod learning;
 mod limits;
 pub(super) mod mail_started;
@@ -24,6 +25,8 @@ mod pending;
 mod plan;
 pub(super) mod review;
 mod scope;
+pub(super) use helpers::DELEGATE;
+pub use helpers::HelperOf;
 pub(super) use limits::cut_keeping_note;
 pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub(super) use plan::{PLAN_TOOL, plan_tool};
@@ -74,6 +77,19 @@ impl Session {
                 p.name
             ))
         };
+        // A helper asks the profile it began with, along its fallbacks (`helpers.rs`).
+        if let Some(h) = &chat.helper {
+            let first = ai
+                .profile(&h.profile)
+                .ok_or_else(|| CmdError::Disabled(format!("no model profile {}: the helper's model was removed", h.profile)))?;
+            let spent = self.ai_spent();
+            return ai.allowed_for_all(first, &chat.accounts, &spent).cloned().ok_or_else(|| match spent.get(&first.id) {
+                Some(used) => {
+                    CmdError::Disabled(format!("{} has used its {used}, and no model it falls back to may have this helper's mail", first.name))
+                }
+                None => off(first),
+            });
+        }
         if let Some(id) = &chat.profile {
             let p = ai.profile(id).ok_or_else(|| CmdError::Params(format!("no model profile {id}")))?;
             if let Some(used) = self.ai_budget_used(p) {
@@ -375,7 +391,8 @@ impl Session {
         // isn't told it (it can still recall, which counts as reading outside).
         let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
-        let mut system = format!("{}{fence}{memory}{told}", self.assistant_system(profile));
+        let who = if chat.helper.is_some() { self.helper_system(profile) } else { self.assistant_system(profile) };
+        let mut system = format!("{who}{fence}{memory}{told}");
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
@@ -386,8 +403,11 @@ impl Session {
         if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
             system.push_str("\nThe person selected a shared Chrome tab. Only named saved scripts can use browser() on it. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the shared origin. The person can pause or disconnect in Chrome. If a connection is missing, ask them to connect their tab in this chat.");
         }
-        // The core, and the rest as the chat loads them (`tools/deferred.rs`).
-        (system, told_tools(self.offered_tools(chat, profile), chat))
+        // The core, and the rest as the chat loads them (`tools/deferred.rs`); a helper given its
+        // tools by name, all of them.
+        let offered = self.offered_tools(chat, profile);
+        let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
+        (system, tools)
     }
 
     /// Every tool `profile` may have in `chat`: only its skill's, and only what a plugin lets it.
@@ -404,6 +424,10 @@ impl Session {
         // Kept under a skill that only reads: a call that may change something is refused there.
         tools.extend(script::direct_tools(&self.mcp_server_names(profile)));
         tools.retain(|tool| self.plugin_chat_tool(chat, &tool.name) && (!chat.started_by_mail || mail_started::offered(&tool.name)));
+        // A helper has only the tools it was given (`helpers.rs`).
+        if let Some(h) = &chat.helper {
+            tools.retain(|tool| h.tools.contains(&tool.name));
+        }
         self.store_told(&mut tools);
         tools
     }
@@ -447,6 +471,9 @@ impl Session {
                 let calling = !a.calls.is_empty();
                 let calls = own_ids(&chat, std::mem::take(&mut a.calls));
                 let reached = self.ai.assistant.traces.answered(&id, estimated, &a, &calls, bounds, now);
+                if chat.helper.is_some() {
+                    self.helper_heard(&chat);
+                }
                 let sources = chat.sources_of(&a.text);
                 // Its thinking goes back with it, unchanged, as the server asks.
                 let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new(), thoughts: a.thoughts };
@@ -480,6 +507,8 @@ impl Session {
         if ended {
             self.pending_next(&id);
         }
+        self.helper_check(&id);
+        self.helpers_pump();
     }
 
     /// The open calls of `chat` made: read, failed, waiting for a message, or proposed. Past
@@ -493,7 +522,7 @@ impl Session {
         }
         let steps = self.ai.assistant.steps.entry(chat.id.clone()).or_default();
         *steps = steps.saturating_add(1);
-        let over = if *steps > STEPS_MOST { Some(ReplyLimit::Steps) } else { reached };
+        let over = if *steps > helpers::steps_most(chat) { Some(ReplyLimit::Steps) } else { reached };
         // Summing up, it calls no more tools.
         let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
         let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
@@ -544,8 +573,13 @@ impl Session {
                 r.result = PUT_OFF.into();
             }
         }
-        // What a rule of the person's covers is made now (`changes/allowing.rs`).
-        self.allow_by_policy(chat, start);
+        // What a rule of the person's covers is made now (`changes/allowing.rs`); what a helper
+        // proposes goes to its parent, where its rules are applied (`helpers/lifting.rs`).
+        if chat.helper.is_some() {
+            self.helper_lift(chat, start);
+        } else {
+            self.allow_by_policy(chat, start);
+        }
         if wrapping {
             return None;
         }
@@ -556,8 +590,15 @@ impl Session {
         limit
     }
 
-    /// Chat `id`, its open calls settled, sends what they gave back and asks again.
+    /// Chat `id`, its open calls settled, sends what they gave back and asks again; then the
+    /// helpers waiting to start do, and those that ended are given back.
     pub(super) fn assistant_go_on(&mut self, id: &str) {
+        self.go_on_now(id);
+        self.helper_check(id);
+        self.helpers_pump();
+    }
+
+    fn go_on_now(&mut self, id: &str) {
         let Some(chat) = self.ai.assistant.chats.get(id) else { return };
         let open = chat.open_calls();
         let ids: HashSet<&str> = open.iter().map(|c| c.id.as_str()).collect();

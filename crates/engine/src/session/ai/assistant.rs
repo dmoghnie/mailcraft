@@ -46,7 +46,7 @@ pub use context::{
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
-pub use exchange::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReviewItem, ReviewOrigin};
+pub use exchange::{HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReviewItem, ReviewOrigin};
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
@@ -117,6 +117,10 @@ pub struct Chat {
     /// The open loop it woke the agent for (`loops/waking.rs`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub loop_id: Option<String>,
+    /// A helper's: the chat and call that started it, and what it may read and call
+    /// (`exchange/helpers.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub helper: Option<exchange::HelperOf>,
     /// The automation it runs, by name (an automation's chat): Always allow's rules for that
     /// automation apply here, never matched by the chat's title.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -426,6 +430,9 @@ pub struct ChatHead {
     pub unread: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub automation_origin: Option<AutomationOrigin>,
+    /// A helper's: the chat that started it, which shows it (`exchange/helpers.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
     pub id: String,
     pub title: String,
     pub created: i64,
@@ -540,9 +547,10 @@ impl Assistant {
     }
 
     /// The chats the chat list shows, newest first: not those the agent was woken in for an
-    /// open loop, which Open loops opens from each loop.
+    /// open loop, which Open loops opens from each loop, nor helpers, which open from the chat
+    /// that started them.
     pub fn listed(&self) -> impl Iterator<Item = &ChatHead> {
-        self.heads().filter(|h| h.automation_origin != Some(AutomationOrigin::Loop))
+        self.heads().filter(|h| h.automation_origin != Some(AutomationOrigin::Loop) && h.parent.is_none())
     }
 
     /// The scripts kept, once read ([`Session::assistant_scripts`] reads them).

@@ -17,6 +17,7 @@ impl Session {
         }
         let mut results = Vec::new();
         let mut loops_declined = Vec::new();
+        let mut helpers_stopped = Vec::new();
         let fence = chat.fence_nonce();
         for c in &calls {
             // What became of the changes a script proposed comes after what it came to.
@@ -35,6 +36,11 @@ impl Session {
                     if run.tool == mailcraft_model::loops::SEND_IN_LOOP {
                         loops_declined.push(c.id.clone());
                     }
+                }
+                RunState::Waiting if run.tool == DELEGATE => {
+                    run.state = RunState::Failed;
+                    run.result = "stopped before the helper finished".into();
+                    helpers_stopped.push(c.id.clone());
                 }
                 RunState::Waiting if scripting => {
                     run.state = RunState::Failed;
@@ -62,6 +68,10 @@ impl Session {
             }
         }
         self.scripts_stopped(chat);
+        // Its helpers at work, or waiting to start, stop with it.
+        for call in helpers_stopped {
+            self.helper_stopped(&chat.id, &call);
+        }
         // A loop that waited on a message left undecided drafts again.
         for call in loops_declined {
             self.loop_send_declined(&chat.id, &call);

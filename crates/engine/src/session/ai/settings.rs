@@ -182,6 +182,10 @@ pub struct AiProfile {
     /// Applies only to the transient profile used while running a scoped plugin.
     #[serde(skip)]
     pub(crate) plugin_accounts: Option<BTreeSet<String>>,
+    /// Applies only to the transient profile a helper chat asks (`assistant/exchange/helpers.rs`):
+    /// the accounts whose mail it may read, never more than its parent's.
+    #[serde(skip)]
+    pub(crate) helper_accounts: Option<BTreeSet<String>>,
 }
 
 impl AiProfile {
@@ -317,6 +321,10 @@ pub struct AiPrefs {
     /// (`loops/commitments.rs`), where their mail may go to it: none until the person turns one on.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub commitments: BTreeSet<String>,
+    /// The assistant may not hand parts of its work to helpers (`delegate`): on by default
+    /// (owner decision 13), their spending counted against the chat that started them.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub helpers_off: bool,
 }
 
 impl AiPrefs {
@@ -412,6 +420,10 @@ impl AiPrefs {
 
     /// Whether `profile` may be asked about mail of `account`.
     pub fn allows(&self, profile: &AiProfile, account: Option<&str>) -> bool {
+        // A helper reads no account beyond its own (a question holding no mail it may ask).
+        if profile.helper_accounts.as_ref().is_some_and(|ids| account.is_some_and(|id| !ids.contains(id))) {
+            return false;
+        }
         if profile.plugin_accounts.as_ref().is_some_and(|ids| account.is_none_or(|id| !ids.contains(id))) {
             return false;
         }
