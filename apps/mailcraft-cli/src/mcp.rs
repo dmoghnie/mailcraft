@@ -540,8 +540,7 @@ impl MailTools {
 
     /// The name the client gives itself in `initialize`'s `clientInfo` (its title, else its
     /// name), kept to send with commands: one line, cut short.
-    fn met(&mut self, initialize: &Value) {
-        let info = &initialize["params"]["clientInfo"];
+    fn met(&mut self, info: &Value) {
         let named = |k: &str| info.get(k).and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty() && !n.chars().any(char::is_control));
         self.client = named("title").or_else(|| named("name")).map(|n| n.chars().take(CLIENT_CHARS).collect());
     }
@@ -568,6 +567,10 @@ impl Tools for MailTools {
 
     fn list(&mut self) -> Vec<Value> {
         catalog::list()
+    }
+
+    fn initialize(&mut self, client_info: &Value, _: &Value) {
+        self.met(client_info);
     }
 
     fn call(&mut self, name: &str, args: &Value) -> Value {

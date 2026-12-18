@@ -32,15 +32,7 @@ pub(super) fn serve(mut server: Server<MailTools>) -> Result<(), String> {
                     server.tools().cancelled = Arc::default();
                 }
                 let reply = match incoming {
-                    Incoming::Line(line) => {
-                        // The client's own name, as it begins, for the window to say who asks.
-                        if let Ok(v) = serde_json::from_str::<Value>(&line)
-                            && v["method"] == "initialize"
-                        {
-                            server.tools().met(&v);
-                        }
-                        server.handle_line(&line)
-                    }
+                    Incoming::Line(line) => server.handle_line(&line),
                     Incoming::Refused(reply) => Some(reply),
                 };
                 if let Some((id, _)) = call {

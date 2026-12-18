@@ -69,8 +69,12 @@ fn a_proposal_answers_at_once_and_get_proposal_waits_for_its_answer() {
     let (root, files) = sample("proposals");
     settings(&root, json!({"agents": true, "agentsRun": true}));
     let seen = proposals_window(&root, 2);
-    let mut tools = MailTools::new(root.clone(), files);
-    tools.met(&json!({"method": "initialize", "params": {"clientInfo": {"name": "claude-code", "title": "Claude Code\u{7}"}}}));
+    let tools = MailTools::new(root.clone(), files);
+    let mut server = Server::new(INFO, tools);
+    let init = json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "claude-code", "title": "Claude Code\u{7}"}}});
+    assert!(server.handle_line(&init.to_string()).is_some());
+    let mut tools = std::mem::replace(server.tools(), MailTools::new(PathBuf::new(), PathBuf::new()));
     assert_eq!(tools.client.as_deref(), Some("claude-code"), "a title with a control character isn't taken");
     let made = tools.run("propose_command", &json!({"command": "mail.flag", "params": {"keys": ["k"]}})).unwrap();
     assert_eq!((made["proposal"].as_str(), made["state"].as_str()), (Some("p5-1"), Some("waiting")), "{made}");
