@@ -12,6 +12,27 @@ use crate::session::{Compose, Undo};
 /// What `write_message` says of a message to keep in Drafts.
 pub(in crate::session::ai::assistant) const SAVE_DRAFTS: &str = "drafts";
 
+/// A message the assistant writes, approved: who it's to and copied to, its subject and text,
+/// the message it answers, the account it's from, and the files it carries.
+pub(in crate::session::ai::assistant) struct Written {
+    pub(super) to: String,
+    pub(super) cc: String,
+    pub(super) subject: String,
+    pub(super) body: String,
+    pub(super) reply_to: Option<MessageKey>,
+    pub(super) account: Option<String>,
+    pub(super) files: Vec<mailcraft_mime::OutAttachment>,
+}
+
+/// What a card says of the files a message carries: ` with 2 files: budget.xlsx, plan.pdf`.
+pub(super) fn with_files(files: &[mailcraft_mime::OutAttachment]) -> String {
+    match files {
+        [] => String::new(),
+        [one] => format!(" with {}", one.name),
+        many => format!(" with {} files: {}", many.len(), many.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")),
+    }
+}
+
 impl Session {
     /// The account a message written is saved in: the one it names, else the one that answers
     /// the message it answers, else the one shown.
@@ -23,15 +44,7 @@ impl Session {
     }
 
     /// The message written, filed in its account's Drafts, with Undo deleting it again.
-    pub(super) fn draft_named(
-        &mut self,
-        to: String,
-        cc: String,
-        subject: String,
-        body: String,
-        reply_to: Option<MessageKey>,
-        account: Option<String>,
-    ) -> Result<String, String> {
+    pub(super) fn draft_named(&mut self, Written { to, cc, subject, body, reply_to, account, files }: Written) -> Result<String, String> {
         let answered = match &reply_to {
             Some(k) => Some(self.shared_of(k).ok_or("the message it answers isn't there any more")?),
             None => None,
@@ -73,6 +86,7 @@ impl Session {
         let text = format!("{}\n", body.trim_end());
         let styles = mailcraft_mime::rich::Styles::plain(&text);
         mailcraft_mime::rich::splice(&mut c.body, &mut c.styles, 0..0, &text, &styles);
+        c.attachments = files;
         let message_id = self.file_draft(&c).map_err(|e| said(&e))?;
         let at = self.clock.now;
         self.remember(Undo::DraftSaved { account, message_id, at });

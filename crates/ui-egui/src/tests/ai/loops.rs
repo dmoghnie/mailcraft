@@ -40,6 +40,8 @@ fn four_loops(a: &mut MailApp) -> String {
         // Long, its last words far past what a line or two holds: the card shows all of it.
         body: format!("Could you sign off the storyboard by Friday? {}Thanks, and see you then.", "The frames are attached. ".repeat(40)),
         why: "the first message of a conversation is always approved by the person".into(),
+        // The files it carries, named: what's approved is what was seen.
+        files: vec!["frames.pdf".into(), "budget.xlsx".into()],
     };
     let first = LoopItem {
         asked: Some(asked),
@@ -91,6 +93,7 @@ fn open_loops_shows_each_loop_and_a_message_to_approve() {
         "Asked because the first message of a conversation is always approved by the person",
         "Subject: Storyboard sign-off",
         "Thanks, and see you then.",
+        "frames.pdf, budget.xlsx",
         "Then up to 3 follow-ups to dana@client.example in this conversation go without asking, for 30 days",
         "30 days",
         "Ask for read receipts",

@@ -734,9 +734,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-cfb"
+version = "0.1.0"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+
+[[package]]
 name = "craft-docpath"
 version = "0.1.0"
 source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+
+[[package]]
+name = "craft-docx"
+version = "0.1.0"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "craft-drawingml",
+ "craft-math",
+ "craft-offcrypto",
+ "craft-opc",
+ "craft-wordmodel",
+ "craft-xml",
+ "log",
+ "quick-xml 0.41.0",
+ "thiserror",
+ "unicode-bidi",
+ "zeroize",
+]
 
 [[package]]
 name = "craft-drawingml"
@@ -751,6 +776,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-math"
+version = "0.1.0"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+dependencies = [
+ "craft-xml",
+ "roxmltree",
+ "serde",
+]
+
+[[package]]
 name = "craft-odf"
 version = "0.1.0"
 source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
@@ -760,6 +795,23 @@ dependencies = [
  "craft-xml",
  "craft-zip",
  "flate2",
+ "getrandom 0.3.4",
+ "hmac 0.13.0",
+ "sha1 0.11.0",
+ "sha2 0.11.3",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "craft-offcrypto"
+version = "0.1.0"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+dependencies = [
+ "aes 0.9.4",
+ "base64 0.23.1",
+ "craft-cfb",
+ "craft-xml",
  "getrandom 0.3.4",
  "hmac 0.13.0",
  "sha1 0.11.0",
@@ -791,6 +843,20 @@ dependencies = [
 name = "craft-sheet"
 version = "0.1.0"
 source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+
+[[package]]
+name = "craft-wordmodel"
+version = "0.1.0"
+source = "git+https://github.com/dmoghnie/craft-libs.git?rev=3a979a4357691210673e04a54cef6ce50bf2103a#3a979a4357691210673e04a54cef6ce50bf2103a"
+dependencies = [
+ "base64 0.23.1",
+ "craft-math",
+ "log",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "unicode-segmentation",
+]
 
 [[package]]
 name = "craft-xlsx"
@@ -1451,7 +1517,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2584,8 +2650,10 @@ dependencies = [
 name = "mailcraft-mime"
 version = "0.46.0"
 dependencies = [
+ "craft-docx",
  "craft-odf",
  "craft-opc",
+ "craft-wordmodel",
  "craft-xlsx",
  "craft-xml",
  "encodify",
@@ -4003,6 +4071,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "roxmltree"
+version = "0.21.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "rsa"
 version = "0.9.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4074,7 +4151,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4142,7 +4219,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4769,7 +4846,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5222,7 +5299,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
-//! A message the model wrote, as a card: who it's to (and copied to), its subject and its
-//! text. Proposed, Open draft approves it (it opens to be checked and sent; nothing is sent) and
+//! A message the model wrote, as a card: who it's to (and copied to), its subject, its text and
+//! the files it carries. Proposed, Open draft approves it (it opens to be checked and sent; nothing is sent) and
 //! Change it… asks in the box what to change, after what's typed there; opened, Open draft
 //! brings it back while it's still being written.
 
@@ -54,10 +54,34 @@ pub(super) fn show(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, ch
         let shown: String = body.chars().take(BODY_SHOWN).collect();
         let more = if body.chars().count() > BODY_SHOWN { "…" } else { "" };
         ui.add(egui::Label::new(RichText::new(format!("{shown}{more}")).color(t.text)).wrap().selectable(true));
+        files(ui, t, chat, input, acts);
         ui.add_space(4.0);
         super::turns::always::asked_why(ui, t, chat, run, a.review.item(&chat.id, &run.call));
         ui.horizontal_wrapped(|ui| buttons(ui, s, t, a, chat, run, (&subject, &body), acts));
     });
+}
+
+/// The files it carries: those made in the chat, each with Open and Save as, and those of
+/// messages it forwards, by name.
+fn files(ui: &mut Ui, t: &Tokens, chat: &Chat, input: &Value, acts: &mut Vec<Action>) {
+    let ids = input.get("files").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    for f in ids.iter().filter_map(Value::as_str).filter_map(|id| chat.files.iter().find(|f| f.id == id.trim())) {
+        ui.add_space(4.0);
+        super::turns::made::chip(ui, t, chat, f, acts);
+    }
+    let forwarded: Vec<&str> = input
+        .get("forward_files")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().filter_map(|f| f.get("name").and_then(Value::as_str)).collect())
+        .unwrap_or_default();
+    if !forwarded.is_empty() {
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+            icons::paint(ui.painter(), r, Icon::Attach, t.dim);
+            ui.add(egui::Label::new(RichText::new(forwarded.join(", ")).small().color(t.dim)).wrap());
+        });
+    }
 }
 
 /// Open draft, Change it…, and (proposed) Decline.

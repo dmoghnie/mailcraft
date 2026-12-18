@@ -3690,6 +3690,7 @@ count	occurrences	回
 	Undone	取り消し済み
 	Looked in memory	記憶を調べました
 	Remembered	記憶しました
+	Made a file	ファイルを作成しました
 	Changed a memory	記憶を変更しました
 	Forgot a memory	記憶を忘れました
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	{accounts} の送信済みメールから学習: そのメールが送られてよいモデルにだけ伝えます

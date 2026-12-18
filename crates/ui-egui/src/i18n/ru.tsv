@@ -3707,6 +3707,7 @@ count	occurrences	повторений
 	Undone	Отменено
 	Looked in memory	Заглянул в память
 	Remembered	Запомнено
+	Made a file	Создан файл
 	Changed a memory	Изменена запись памяти
 	Forgot a memory	Забыта запись памяти
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Выучено из отправленной почты {accounts}: сообщается только модели, к которой может попасть их почта

@@ -3699,6 +3699,7 @@ count	occurrences	次
 	Undone	已撤消
 	Looked in memory	查看了记忆
 	Remembered	已记住
+	Made a file	已创建文件
 	Changed a memory	更改了一条记忆
 	Forgot a memory	忘记了一条记忆
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	从 {accounts} 的已发送邮件中学到：只告知其邮件可以发送到的模型

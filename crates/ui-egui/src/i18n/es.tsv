@@ -3694,6 +3694,7 @@ count	occurrences	repeticiones
 	Undone	Deshecho
 	Looked in memory	Consultó la memoria
 	Remembered	Recordó
+	Made a file	Creó un archivo
 	Changed a memory	Cambió un recuerdo
 	Forgot a memory	Olvidó un recuerdo
 	Learned from the sent mail of {accounts}: told only to a model their mail may go to	Aprendido del correo enviado de {accounts}: solo se dice a un modelo al que puede ir su correo

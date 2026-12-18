@@ -14,9 +14,13 @@ mod contract;
 mod deferred;
 mod files;
 mod loops;
+mod made;
 
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
 pub(super) use files::{READ_FILE, size_text};
+pub(super) use made::MAKE_FILE;
+pub(in crate::session::ai) use made::files_in;
+pub use made::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
 
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
@@ -228,7 +232,7 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         tool(
             "write_message",
-            "Propose writing a message: approved, it opens for the person to check and send, or with save \"drafts\" it's saved in the account's Drafts without opening. You never send it. To answer a message, give its id as reply_to.",
+            "Propose writing a message: approved, it opens for the person to check and send, or with save \"drafts\" it's saved in the account's Drafts without opening. You never send it. To answer a message, give its id as reply_to. It carries the files make_file made (files) and files of messages you read (forward_files).",
             json!({"type": "object", "properties": {
                 "to": {"type": "string", "description": "Who it's to: addresses, `Name <address>`, separated by commas"},
                 "cc": {"type": "string"},
@@ -236,7 +240,10 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "body": {"type": "string", "description": "Its text, as plain text"},
                 "reply_to": {"type": "string", "description": "The id of the message it answers"},
                 "account": {"type": "string", "description": "The account it's sent from (its id)"},
-                "save": {"type": "string", "enum": ["open", "drafts"], "description": "open (when not said): opened for the person; drafts: saved in Drafts, not opened"}}, "required": ["body"]}),
+                "save": {"type": "string", "enum": ["open", "drafts"], "description": "open (when not said): opened for the person; drafts: saved in Drafts, not opened"},
+                "files": {"type": "array", "items": {"type": "string"}, "description": "make_file's ids"},
+                "forward_files": {"type": "array", "maxItems": 20, "description": "Files of messages you read: the message's id, the file's name (and index, if two share it)", "items": {"type": "object", "properties": {
+                    "id": {"type": "string"}, "name": {"type": "string"}, "index": {"type": "integer", "minimum": 0}}, "required": ["id", "name"]}}}, "required": ["body"]}),
         ),
         tool(
             "add_event",
@@ -312,12 +319,13 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "series": {"type": "boolean", "description": "For an event that repeats: every time, not only the one named"}}, "required": ["ids"]}),
         ),
         changes::instructions_tool(),
+        made::tool(),
     ]
 }
 
-/// Whether `tool` only reads (or, `update_plan` and `load_tools`, changes nothing of the
-/// person's: it's never a proposal, and a skill or a plugin that may only read may plan, and
-/// load the tools it may have).
+/// Whether `tool` only reads (or, `update_plan`, `load_tools` and `make_file`, changes nothing of
+/// the person's: it's never a proposal, and a skill or a plugin that may only read may plan, load
+/// the tools it may have, and make a file in its chat).
 pub(super) fn reads(tool: &str) -> bool {
     matches!(
         tool,
@@ -341,6 +349,7 @@ pub(super) fn reads(tool: &str) -> bool {
             | "recall"
             // Starting a helper changes nothing: what it proposes is the person's to decide.
             | exchange::DELEGATE
+            | MAKE_FILE
     )
 }
 
@@ -393,6 +402,7 @@ impl Session {
             exchange::PLAN_TOOL => self.tool_plan(chat, &input),
             LOAD_TOOLS => self.tool_load(chat, profile, &input),
             exchange::DELEGATE => self.tool_delegate(chat, profile, call),
+            MAKE_FILE => self.tool_make_file(chat, call),
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),

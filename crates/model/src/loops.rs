@@ -164,7 +164,13 @@ pub struct Asked {
     pub body: String,
     /// Why the person is asked ([`Why::said`]).
     pub why: String,
+    /// The names of the files it carries ([`LoopOutgoing::files`]), at most [`FILES_NAMED_MOST`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
 }
+
+/// The most files an [`Asked`] names: as many as a message may forward or carry of its chat's.
+pub const FILES_NAMED_MOST: usize = 40;
 
 /// A conversation a loop follows.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,6 +352,23 @@ pub struct LoopOutgoing {
     pub subject: Option<String>,
     /// The message it answers, by its key's id (`account:validity:uid:folder`).
     pub reply_to: Option<String>,
+    /// The files it carries (one the agent made in its chat, or a message's it forwards): with
+    /// any, it's always the person's to approve ([`Why::Attachments`]).
+    pub files: Vec<LoopFile>,
+}
+
+/// A file a loop's message carries: its name, type and bytes.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct LoopFile {
+    pub name: String,
+    pub mime: String,
+    pub data: Vec<u8>,
+}
+
+impl std::fmt::Debug for LoopFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "LoopFile({}, {} bytes)", self.mime, self.data.len())
+    }
 }
 
 /// A loop the agent proposed to start (`start_loop`), as the person approves it: approving it is
@@ -545,6 +568,7 @@ impl Asked {
             subject: cut(&self.subject, LOOP_SUBJECT_MOST),
             body: cut(&self.body, ASKED_BODY_MOST),
             why: cut(&self.why, REASON_MOST),
+            files: self.files.iter().take(FILES_NAMED_MOST).map(|f| cut(f, LOOP_SUBJECT_MOST)).collect(),
         }
     }
 }

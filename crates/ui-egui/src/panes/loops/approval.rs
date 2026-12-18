@@ -10,6 +10,7 @@ use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::loops::{APPROVAL_DAYS_DEFAULT, Asked, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, LoopItem};
 use serde_json::{Value, json};
 
+use crate::icons::{self, Icon};
 use crate::sizes::{BODY, CAPTION, GAP_S, SURFACE_RADIUS};
 use crate::theme::{self, Tokens};
 use crate::{Action, widgets};
@@ -88,6 +89,7 @@ pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &As
             ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.dim)).wrap());
             ui.add_space(GAP_S);
             message(t, ui, &l.id, &asked.subject, &asked.body);
+            files(t, ui, &asked.files);
             ui.add_space(GAP_S);
             recipients(t, ui, &mut c);
             ui.add_space(GAP_S);
@@ -121,6 +123,19 @@ pub(super) fn message(t: &Tokens, ui: &mut Ui, salt: &str, subject: &str, body: 
         egui::ScrollArea::vertical().id_salt(("loop-approval-text", salt)).max_height(BODY_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
             ui.add(egui::Label::new(RichText::new(body).font(theme::regular(CAPTION)).color(t.text)).wrap());
         });
+    });
+}
+
+/// The files it carries, by name: what's approved is what was seen.
+fn files(t: &Tokens, ui: &mut Ui, names: &[String]) {
+    if names.is_empty() {
+        return;
+    }
+    ui.add_space(GAP_S);
+    ui.horizontal_wrapped(|ui| {
+        let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+        icons::paint(ui.painter(), r, Icon::Attach, t.text);
+        ui.add(egui::Label::new(RichText::new(names.join(", ")).font(theme::regular(CAPTION)).color(t.text)).wrap());
     });
 }
 

@@ -6,3 +6,9 @@
 "{\"id\":\"c1\""
 "\"turns\":[]"
 "\"title\":"
+# The files its model made, their bytes in base64.
+"\"files\":["
+"{\"id\":\"f1\""
+"\"data\":\""
+"\"mime\":"
+"=="

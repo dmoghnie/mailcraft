@@ -3,6 +3,7 @@
 //! answers or forwards).
 
 mod follow_up;
+pub mod made;
 pub mod reply;
 
 pub use follow_up::{FOLLOW_UP_HEADER, FollowUpField, draft_follow_up, follow_up_field, read_follow_up};

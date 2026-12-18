@@ -124,7 +124,15 @@ impl Session {
                 if reply_to.is_none() && (to.is_empty() || subject.is_none()) {
                     return Err("a first message needs `to` and `subject`, or `reply_to` to answer a message".into());
                 }
-                Some(LoopOutgoing { loop_id: String::new(), body, to, cc, subject, reply_to: reply_to.as_ref().map(MessageKey::to_id) })
+                Some(LoopOutgoing {
+                    loop_id: String::new(),
+                    body,
+                    to,
+                    cc,
+                    subject,
+                    reply_to: reply_to.as_ref().map(MessageKey::to_id),
+                    files: Vec::new(),
+                })
             }
             None if reply_to.is_some() => None,
             None => return Err("give its first message (`body`), or `reply_to`: the conversation it follows".into()),

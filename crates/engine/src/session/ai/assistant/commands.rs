@@ -183,7 +183,25 @@ fn chats() -> Vec<CommandSpec> {
         CommandSpec::new("assistant.deleteAll", "Delete every chat with MailCraft's AI", WHERE, |s, _| {
             Ok(json!({"deleted": s.assistant_delete_all()?}))
         }),
+        CommandSpec::new("assistant.saveFile", "Save a file MailCraft's AI made", WHERE, save_file)
+            .params(r#"{"chat": string, "file": string (its id in the chat), "path": string, "open"?: bool (saved to be opened by another app: never a file that runs code)}"#)
+            .asks(),
     ]
+}
+
+/// A file the chat's model made, written where the window asked (a command never opens a
+/// dialog), or for another app to open.
+fn save_file(s: &mut Session, v: &Value) -> CmdResult {
+    let chat = p::req_str(v, "chat")?.to_string();
+    let file = p::req_str(v, "file")?.to_string();
+    let path = p::req_str(v, "path")?;
+    if p::bool(v, "open").unwrap_or(false) {
+        crate::cmd::refuse_runnable(path)?;
+    }
+    let (_, data) = s.assistant_file(&chat, &file)?;
+    std::fs::write(path, &data).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    crate::cmd::mark_from_internet(std::path::Path::new(path), &data);
+    Ok(json!({"saved": path, "bytes": data.len()}))
 }
 
 /// A chat as the window shows it: its turns, each call's card, and what's come so far of the
@@ -194,7 +212,12 @@ fn show(s: &mut Session, v: &Value) -> CmdResult {
     let asking = s.ai.assistant.asking(&id);
     let part = asking.and_then(|q| s.ai.part(q)).map(|(text, thinking)| json!({"text": text, "thinking": thinking}));
     let profile = s.assistant_profile(&chat).ok().map(|p| json!({"id": p.id, "name": p.name, "model": p.endpoint.model, "local": p.local()}));
-    Ok(json!({"chat": chat, "asking": asking.is_some(), "part": part, "waitsOnYou": chat.waits_on_person(), "profile": profile}))
+    // Its files by name and size: their bytes are `assistant.saveFile`'s to write.
+    let mut shown = json!(chat);
+    shown["files"] = json!(
+        chat.files.iter().map(|f| json!({"id": f.id, "name": f.name, "mime": f.mime, "bytes": f.data.len(), "made": f.made})).collect::<Vec<_>>()
+    );
+    Ok(json!({"chat": shown, "asking": asking.is_some(), "part": part, "waitsOnYou": chat.waits_on_person(), "profile": profile}))
 }
 
 /// What an answer links to, gone to: a message (Mail, its folder, and it open), or the place of

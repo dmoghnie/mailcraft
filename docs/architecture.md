@@ -172,6 +172,14 @@ and `cargo xtask sizes` enforces them.
   loaded is read from the chat's calls. Loaded tools come after the core, in the order they
   were loaded, so the start of each question stays what a provider cached. `change_rule` is
   loaded with `add_rule`, whose schema says the conditions and actions both take.
+- **Files it makes.** `make_file` (`assistant/tools/made.rs`) writes a CSV file or a workbook
+  from sheets of rows, a Word document or a PDF from a title and blocks (`mime/src/outgoing/made/`;
+  the PDF through `mailcraft-print`, `cmd/printing/made.rs`), within caps on cells, blocks and
+  bytes, and never with a formula from what it's given. It runs at once: the file is kept in the
+  chat (`Chat::files`, base64 in its sealed file, at most 20 files and 20 MB), deleted with it,
+  and leaves only as the person saves it (`assistant.saveFile`) or approves a message carrying it
+  (`write_message`'s `files`; `forward_files` copies a file of mail the chat may read from its
+  source). A loop's message with files is always asked (the gate's `Why::Attachments`).
 - **The record.** Each question is recorded before it goes (`ai-log.json`, saved as the jobs are
   taken): when, what for, which profile and server, whose mail, and its sizes; never what it
   said. The newest 500 are kept.
@@ -855,8 +863,9 @@ MailCraft uses what the other Craft apps share where it fits, so the suite's fix
 | `craft-heif` (craft-libs) | yes: `crates/ui-egui/src/reading/attachments/heif.rs` | HEIF photos (an iPhone's or a Mac's `.heic`) shown and previewed: heic-rs, pure Rust, its panics caught, as FigCraft takes them (9c73a6bf) |
 | `craft-odf` (craft-libs) | yes: `crates/mime/src/attachments/office/odf.rs` | OpenDocument attachments' packages for their preview (#292): the zip, read a part at a time within the preview's limits, its CRCs checked and its manifest read for encryption |
 | `craft-ods` (craft-libs) | not yet | It reads a whole spreadsheet into memory, every cell of every sheet, or refuses one past its limits: on a 20,000-row sheet 360 ms and 200,000 cells kept, where the preview shows 500 rows and reads them in 117 ms. Taken once it can stop after the rows a preview shows |
-| `craft-xlsx` (craft-libs) | yes: `crates/mime/src/attachments/office.rs` | Excel attachments' previews: the workbook and its strings, and a sheet as a stream of rows stopped past the 500 shown, within the preview's limits (`craft-opc`'s and `craft-xml`'s). The same grid as MailCraft's own reader gave; 31 ms for a 20,000-row sheet where that took 14 |
-| `craft-docx`, `craft-pptx` (craft-libs) | no | Each builds the whole document (the word model, or a deck's masters, animations, media and fonts) from every part of the file, under limits a caller can't lower, for the paragraphs or slide text a preview shows; a document whose main part is damaged has no preview. MailCraft's own reader takes just those parts |
+| `craft-xlsx` (craft-libs) | yes: `crates/mime/src/attachments/office.rs`, `crates/mime/src/outgoing/made/xlsx.rs` | The workbooks MailCraft's AI makes, their text as inline strings, never a formula. Excel attachments' previews: the workbook and its strings, and a sheet as a stream of rows stopped past the 500 shown, within the preview's limits (`craft-opc`'s and `craft-xml`'s). The same grid as MailCraft's own reader gave; 31 ms for a 20,000-row sheet where that took 14 |
+| `craft-docx`, `craft-wordmodel` (craft-libs) | to write: `crates/mime/src/outgoing/made/docx.rs` | The Word documents MailCraft's AI makes: a text built on the word model, with Word's built-in styles and a bulleted list's numbering, and written as a package. Not to read: it builds the whole document from every part of the file, under limits a caller can't lower, for the paragraphs a preview shows, and a document whose main part is damaged has no preview. MailCraft's own reader takes just those parts |
+| `craft-pptx` (craft-libs) | no | It builds the whole deck (its masters, animations, media and fonts) for the slide text a preview shows. MailCraft's own reader takes just those parts |
 | `craft-proof` (craft-libs) | yes: `crates/ui-egui/src/rich_edit/spelling.rs` | Spelling as you type (#174), in the text and the subject, and the Spelling window (F7): the words it knows, its suggestions, the user's words. English is SCOWL (American, British, Canadian and Australian), from `craft-i18n`'s `language-data/` embedded at build time from `CRAFT_I18N_DIR` at the commit in `craft-i18n.rev` (CI and `release.yml` check it out and require it); English alone, as `.cargo/config.toml`'s `CRAFT_PROOF_EMBED=en` says, never a language pack. Built without it, English is craft-proof's built-in word list. Other languages are the system's Hunspell dictionaries |
 | craft-fonts, craft-common-actions | yes | The fonts in releases; CI, packaging lint and the FreeBSD and Windows ARM64 builds |
 | Dependabot, `SECURITY.md` | yes | Weekly grouped dependency updates; private vulnerability reports |
