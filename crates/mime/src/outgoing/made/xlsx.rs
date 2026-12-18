@@ -13,6 +13,8 @@ use super::{Cell, Sheet, Table};
 /// The longest sheet name Excel takes, and the characters it refuses in one.
 const NAME_MOST: usize = 31;
 const NAME_REFUSED: [char; 7] = ['[', ']', ':', '*', '?', '/', '\\'];
+/// The name Excel keeps for itself (Track Changes' history sheet), and refuses as a sheet's.
+const NAME_RESERVED: &str = "history";
 /// A column's width, in characters, at the least and at the most.
 const WIDTH_LEAST: usize = 8;
 const WIDTH_MOST: usize = 60;
@@ -128,14 +130,15 @@ fn styles() -> Styles {
 }
 
 /// The sheets' names as Excel takes them: none of the characters it refuses, no apostrophe
-/// first or last, at most 31 characters, none empty, and no two the same (case aside).
+/// first or last, at most 31 characters, none empty, not the one Excel keeps for itself, and no
+/// two the same (case aside).
 pub(super) fn sheet_names(sheets: &[Sheet]) -> Vec<String> {
     let mut names: Vec<String> = Vec::with_capacity(sheets.len());
     for (i, s) in sheets.iter().enumerate() {
         let clean: String = s.name.chars().map(|c| if NAME_REFUSED.contains(&c) || c.is_control() { ' ' } else { c }).collect();
         let clean = clean.trim().trim_matches('\'').trim();
         let base: String = if clean.is_empty() { format!("Sheet{}", i + 1) } else { clean.chars().take(NAME_MOST).collect() };
-        let taken = |n: &str| names.iter().any(|t| t.to_lowercase() == n.to_lowercase());
+        let taken = |n: &str| n.to_lowercase() == NAME_RESERVED || names.iter().any(|t| t.to_lowercase() == n.to_lowercase());
         let mut name = base.clone();
         let mut n = 2usize;
         while taken(&name) {

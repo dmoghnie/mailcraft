@@ -133,12 +133,20 @@ fn a_workbook_reads_back_with_its_sheets_and_types() {
 #[test]
 fn a_sheet_name_is_kept_within_excels_rules() {
     let long = "x".repeat(40);
-    let sheets = vec![sheet(&long, &[], vec![]), sheet(&long, &[], vec![]), sheet("'quoted'", &[], vec![]), sheet("[]", &[], vec![])];
+    let sheets = vec![
+        sheet(&long, &[], vec![]),
+        sheet(&long, &[], vec![]),
+        sheet("'quoted'", &[], vec![]),
+        sheet("[]", &[], vec![]),
+        sheet("HISTORY", &[], vec![]),
+    ];
     let names = xlsx::sheet_names(&sheets);
     assert_eq!(names[0].chars().count(), 31);
     assert_eq!(names[1], format!("{} (2)", "x".repeat(27)));
     assert_eq!(names[2], "quoted");
     assert_eq!(names[3], "Sheet4");
+    // Excel keeps History for itself, and refuses it as a sheet's name.
+    assert_eq!(names[4], "HISTORY (2)");
 }
 
 #[test]
