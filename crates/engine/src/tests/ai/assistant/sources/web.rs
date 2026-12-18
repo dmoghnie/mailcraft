@@ -76,10 +76,27 @@ fn the_web_is_off_until_turned_on_and_its_key_goes_to_the_keychain_alone() {
     s.run("ai.webSearch", &json!({"provider": "brave", "key": "again"})).unwrap();
     s.run("ai.webSearch", &json!({"provider": "off"})).unwrap();
     s.take_jobs();
-    s.run("ai.webSearch", &json!({"provider": "brave", "key": ""})).unwrap_err();
+    s.run("ai.webSearch", &json!({"provider": "brave", "key": ""})).unwrap();
     let forgot = s.take_jobs().into_iter().any(|j| matches!(j, Job::Ai { work: AiWork::SaveKey { name, key: None } } if name == "web-brave"));
     assert!(forgot);
     assert_eq!(s.run("ai.settings", &json!({})).unwrap()["web"]["keys"], json!([]));
+}
+
+/// Forgetting the key of the provider searched through stops searching through it: never a
+/// provider kept picked, its tool offered, with no key to send.
+#[test]
+fn forgetting_the_key_in_use_turns_search_off() {
+    let mut s = ready("web-forget");
+    web_on(&mut s);
+    s.run("ai.webSearch", &json!({"provider": "tavily", "key": "tvly-test"})).unwrap();
+    s.run("ai.webSearch", &json!({"provider": "brave"})).unwrap();
+    // Another provider's key forgotten: still searched through Brave.
+    let v = s.run("ai.webSearch", &json!({"provider": "tavily", "key": ""})).unwrap();
+    assert_eq!(v, json!({"search": "brave", "fetch": true, "keys": ["brave"]}));
+    let v = s.run("ai.webSearch", &json!({"provider": "brave", "key": ""})).unwrap();
+    assert_eq!(v, json!({"search": null, "fetch": true, "keys": []}));
+    let c = send(&mut s, None, "Find a storyboard checklist");
+    assert!(s.assistant_tool(&c, "web_search").is_none(), "not offered without a key");
 }
 
 /// A chat with no mail searches even while only local models may be asked; the results come

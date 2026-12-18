@@ -48,6 +48,11 @@ fn web_search(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(chosen) = provider
         && !s.prefs.ai.web_keys.contains(&chosen)
     {
+        // Its key forgotten: no longer searched through, rather than kept picked with no key.
+        if key.as_deref() == Some("") {
+            s.prefs.ai.web_search = s.prefs.ai.web_search.filter(|p| *p != chosen);
+            return Ok(web_shown(s));
+        }
         return Err(CmdError::Params(format!("add the key {} gave you to search through it", chosen.label())));
     }
     s.prefs.ai.web_search = provider;
