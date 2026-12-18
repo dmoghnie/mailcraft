@@ -2470,6 +2470,16 @@ count	occurrences	kez
 	Allow	İzin ver
 	Always allow	Her zaman izin ver
 	An AI agent asks	Bir yapay zekâ aracısı soruyor
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Geri Al ile geri alınabilen, yapay zekâ ajanlarının belirtilen hesaplarda sormadan yaptığı değişiklikler. Yeni posta onları uyandırdıktan sonra asla
+	Always allowed for AI agents	Yapay zekâ ajanlarına her zaman izin verilenler
+	Changes AI agents proposed, waiting for your answer	Yapay zekâ ajanlarının önerdiği, yanıtınızı bekleyen değişiklikler
+	Proposals waiting	Bekleyen öneriler
+	An AI agent proposes a change	Bir yapay zekâ ajanı bir değişiklik öneriyor
+	An AI agent proposes: {command}	Bir yapay zekâ ajanı öneriyor: {command}
+	Asked after new mail arrived	Yeni posta geldikten sonra istendi
+	Its app says it is {name}	Uygulaması kendini {name} olarak tanıtıyor
+	It stays waiting in File › Options › AI agents	Dosya › Seçenekler › Yapay zekâ ajanları içinde beklemeye devam eder
+	From now on, without asking: {rule}	Bundan sonra sormadan: {rule}
 	An AI agent wants to: {command}	Bir yapay zekâ aracısı şunu istiyor: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Bu bilgisayardaki bir yapay zekâ yardımcısı (Claude Desktop, Claude Code…) MailCraft'ın MCP sunucusu üzerinden postanızı, takviminizi, görevlerinizi ve kişilerinizi okur ve çalıştırmak istediği her komuttan önce burada sorar. Kapalıyken hiçbir şeye ulaşamaz.
 	Commands agents run without asking first	Aracıların önce sormadan çalıştırdığı komutlar

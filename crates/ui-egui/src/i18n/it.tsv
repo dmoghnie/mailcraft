@@ -2469,6 +2469,16 @@ count	occurrences	ripetizioni
 	Allow	Consenti
 	Always allow	Consenti sempre
 	An AI agent asks	Un agente IA chiede
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Modifiche che Annulla ripristina e che gli agenti IA fanno senza chiedere, negli account indicati. Mai dopo che la nuova posta li ha svegliati
+	Always allowed for AI agents	Sempre consentito agli agenti IA
+	Changes AI agents proposed, waiting for your answer	Modifiche proposte dagli agenti IA, in attesa della tua risposta
+	Proposals waiting	Proposte in attesa
+	An AI agent proposes a change	Un agente IA propone una modifica
+	An AI agent proposes: {command}	Un agente IA propone: {command}
+	Asked after new mail arrived	Chiesto dopo l'arrivo di nuova posta
+	Its app says it is {name}	La sua app dice di essere {name}
+	It stays waiting in File › Options › AI agents	Resta in attesa in File › Opzioni › Agenti IA
+	From now on, without asking: {rule}	D'ora in poi, senza chiedere: {rule}
 	An AI agent wants to: {command}	Un agente IA vuole: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Un assistente IA su questo computer (Claude Desktop, Claude Code…) legge la tua posta, il calendario, le attività e i contatti tramite il server MCP di MailCraft, e chiede qui prima di ogni comando che vuole eseguire. Disattivato, non raggiunge nulla.
 	Commands agents run without asking first	Comandi che gli agenti eseguono senza chiedere prima

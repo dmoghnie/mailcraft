@@ -2469,6 +2469,16 @@ count	occurrences	előfordulás
 	Allow	Engedélyezés
 	Always allow	Mindig engedélyez
 	An AI agent asks	Egy MI-ügynök kérdez
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Visszavonható módosítások, amelyeket MI-ügynökök kérdés nélkül végeznek a megnevezett fiókokban. Soha, miután új levél ébresztette őket
+	Always allowed for AI agents	MI-ügynököknek mindig engedélyezve
+	Changes AI agents proposed, waiting for your answer	MI-ügynökök által javasolt módosítások, amelyek a válaszára várnak
+	Proposals waiting	Várakozó javaslatok
+	An AI agent proposes a change	Egy MI-ügynök módosítást javasol
+	An AI agent proposes: {command}	Egy MI-ügynök javasolja: {command}
+	Asked after new mail arrived	Új levél érkezése után kérte
+	Its app says it is {name}	Az alkalmazása szerint ez: {name}
+	It stays waiting in File › Options › AI agents	Tovább vár itt: Fájl › Beállítások › MI-ügynökök
+	From now on, without asking: {rule}	Mostantól kérdés nélkül: {rule}
 	An AI agent wants to: {command}	Egy MI-ügynök ezt szeretné: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Egy MI-asszisztens ezen a számítógépen (Claude Desktop, Claude Code…) a MailCraft MCP-kiszolgálóján keresztül olvassa a leveleit, a naptárát, a feladatait és a partnereit, és itt kérdez minden parancs előtt, amelyet futtatni szeretne. Kikapcsolva semmihez sem fér hozzá.
 	Commands agents run without asking first	Parancsok, amelyeket az ügynökök előzetes kérdés nélkül futtatnak

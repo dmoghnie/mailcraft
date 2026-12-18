@@ -2068,6 +2068,16 @@ count	occurrences	apariții
 	Allow	Permite
 	Always allow	Permite întotdeauna
 	An AI agent asks	Un agent AI întreabă
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Modificări pe care Anulare le readuce, făcute de agenți IA fără a întreba, în conturile numite. Niciodată după ce i-au trezit e-mailuri noi
+	Always allowed for AI agents	Permis întotdeauna agenților IA
+	Changes AI agents proposed, waiting for your answer	Modificări propuse de agenți IA, care așteaptă răspunsul tău
+	Proposals waiting	Propuneri în așteptare
+	An AI agent proposes a change	Un agent IA propune o modificare
+	An AI agent proposes: {command}	Un agent IA propune: {command}
+	Asked after new mail arrived	Cerut după sosirea de e-mailuri noi
+	Its app says it is {name}	Aplicația sa spune că este {name}
+	It stays waiting in File › Options › AI agents	Rămâne în așteptare în Fișier › Opțiuni › Agenți IA
+	From now on, without asking: {rule}	De acum, fără a întreba: {rule}
 	An AI agent wants to: {command}	Un agent AI vrea să: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Un asistent AI de pe acest computer (Claude Desktop, Claude Code…) îți citește mailurile, calendarul, sarcinile și persoanele prin serverul MCP al MailCraft și întreabă aici înainte de fiecare comandă pe care vrea să o ruleze. Dezactivat, nu are acces la nimic.
 	Commands agents run without asking first	Comenzi pe care agenții le rulează fără să întrebe mai întâi

@@ -213,6 +213,9 @@ pub enum Action {
     OpenChat(String),
     /// Show what waits for the person, the review inbox, in the assistant (`ui.review`).
     Review,
+    /// An outside AI agent's proposal waiting under this ticket answered: allowed (`Some(true)`),
+    /// denied (`Some(false)`), or shown in the asking window to decide there (`None`).
+    AgentProposal(u64, Option<bool>),
     ConnectChromeTab(String, mailcraft_engine::model::job::Secret),
     DisconnectChromeTab(String),
     /// Bring the main window to the front (after acting from a message window).
@@ -472,6 +475,8 @@ impl MailApp {
             Action::TryScript(p) => self.try_script(&p),
             Action::OpenChat(chat) => self.open_chat(chat),
             Action::Review => self.open_review(),
+            Action::AgentProposal(ticket, Some(allow)) => self.ui.agents.answered.push((ticket, allow, false)),
+            Action::AgentProposal(ticket, None) => self.proposal_show(ticket),
             Action::ConnectChromeTab(chat, code) => {
                 if let Err(e) = self.session.connect_chrome_tab(&chat, code) {
                     self.session.notice(e.to_string(), true);

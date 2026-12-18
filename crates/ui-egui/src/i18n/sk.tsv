@@ -2483,6 +2483,16 @@ count	occurrences	opakovaní
 	Allow	Povoliť
 	Always allow	Povoliť vždy
 	An AI agent asks	Agent AI sa pýta
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Zmeny, ktoré Späť vráti, robené agentmi AI bez pýtania v uvedených účtoch. Nikdy potom, čo ich zobudila nová pošta
+	Always allowed for AI agents	Vždy povolené pre agentov AI
+	Changes AI agents proposed, waiting for your answer	Zmeny navrhnuté agentmi AI, ktoré čakajú na vašu odpoveď
+	Proposals waiting	Čakajúce návrhy
+	An AI agent proposes a change	Agent AI navrhuje zmenu
+	An AI agent proposes: {command}	Agent AI navrhuje: {command}
+	Asked after new mail arrived	Vyžiadané po príchode novej pošty
+	Its app says it is {name}	Jeho aplikácia uvádza, že je to {name}
+	It stays waiting in File › Options › AI agents	Čaká ďalej v Súbor › Možnosti › Agenti AI
+	From now on, without asking: {rule}	Odteraz bez pýtania: {rule}
 	An AI agent wants to: {command}	Agent AI chce: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	Asistent AI na tomto počítači (Claude Desktop, Claude Code…) číta vašu poštu, kalendár, úlohy a kontakty cez server MCP aplikácie MailCraft a pred každým príkazom, ktorý chce spustiť, sa pýta tu. Vypnutý sa nedostane k ničomu.
 	Commands agents run without asking first	Príkazy, ktoré agenti spúšťajú bez pýtania

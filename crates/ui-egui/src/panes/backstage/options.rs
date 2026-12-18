@@ -124,7 +124,7 @@ fn cards(section: Section) -> &'static [Card] {
                 }
             });
         }],
-        Section::Agents => &[|s, st, ui, acts| agents::agents(s, &st.tokens, ui, acts)],
+        Section::Agents => &[|s, st, ui, acts| agents::agents(s, st, ui, acts)],
     }
 }
 

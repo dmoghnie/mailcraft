@@ -1,13 +1,16 @@
 //! The small window above the rest where the person answers what an agent asks: Allow,
-//! Always allow or Deny, with what it's about in words and the details folded away. What the
-//! assistant's Waiting for you answered is answered here, the same way.
+//! Always allow (a rule for outside agents, where Undo puts the change back) or Deny, with what
+//! it's about in words, the name the agent's client gives itself, and the details folded away.
+//! A proposal (one the agent doesn't wait on) can be put off with Later: it stays waiting in
+//! File › Options › AI agents. What the assistant's Waiting for you answered is answered here,
+//! the same way.
 use super::*;
 
 impl AgentAsk {
-    /// Whether the person may allow it always: a command of MailCraft's, not a change to the
-    /// agents' store, which is asked about each time.
+    /// Whether the person may allow it always: a change Undo puts back, which a rule for outside
+    /// agents can name (`always.rs`); anything else is asked about each time.
     pub(crate) fn offers_always(&self) -> bool {
-        store_action(&self.command).is_none()
+        self.offer.is_some() && store_action(&self.command).is_none()
     }
 
     /// Whether it's read in full here before it's answered: a script (its text is what's
@@ -17,6 +20,33 @@ impl AgentAsk {
         self.open || SCRIPTS.contains(&self.command.as_str())
     }
 }
+
+/// Where an agent's request comes from, as it says (`engine.execute`, `engine.propose`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Origin {
+    /// The agent asked after it heard of arriving mail: never Always allow (owner decision 2).
+    pub(crate) from_mail: bool,
+    /// The name its client gave itself, as it gave it: never taken as proof of who it is.
+    pub(crate) client: Option<String>,
+    /// The proposal this is ([`proposals`]): answered when the agent reads it, not on its
+    /// connection.
+    pub(crate) proposal: Option<String>,
+}
+
+impl Origin {
+    /// What `params` of `engine.execute` or `engine.propose` say of where they come from.
+    pub(super) fn of(params: &Value) -> Origin {
+        let client = params.get("client").and_then(Value::as_str).map(str::trim).filter(|c| !c.is_empty() && !c.chars().any(char::is_control));
+        Origin {
+            from_mail: params.get("fromMail").and_then(Value::as_bool) == Some(true),
+            client: client.map(|c| c.chars().take(CLIENT_CHARS).collect()),
+            proposal: None,
+        }
+    }
+}
+
+/// The most characters of the name a client gives itself that are shown.
+const CLIENT_CHARS: usize = 60;
 
 /// The asks whose details are a script's text.
 const SCRIPTS: [&str; 3] = ["agents.scriptWrite", "agents.scriptPropose", "script.run"];
@@ -45,9 +75,14 @@ impl MailApp {
             let always = always && self.ui.agents.asks.iter().any(|a| a.ticket == ticket && a.offers_always());
             self.agent_decide(ticket, allow, always);
         }
-        let Some(ask) = self.ui.agents.asks.first().cloned() else { return };
+        self.proposals_follow(ctx);
+        let Some(ask) = self.ui.agents.asks.iter().find(|a| !a.later).cloned() else { return };
         // Easy to miss behind the agent's own window (issue #255: calls timed out waiting): each
-        // ask, as it comes up, brings MailCraft forward and is said in a notification.
+        // ask, as it comes up, brings MailCraft forward and is said in a notification. A proposal
+        // was said as it came ([`MailApp::proposals_follow`]): nobody waits on it.
+        if ask.origin.proposal.is_some() {
+            self.ui.agents.announced = ask.ticket;
+        }
         if ask.ticket != self.ui.agents.announced {
             self.ui.agents.announced = ask.ticket;
             if self.ui.in_tray {
@@ -66,6 +101,7 @@ impl MailApp {
         }
         let t = self.ui.tokens;
         let mut decided = None;
+        let mut later = false;
         egui::Window::new(tl!("An AI agent asks"))
             .id(egui::Id::unique("agents-asking"))
             .collapsible(false)
@@ -79,6 +115,9 @@ impl MailApp {
                 for line in &ask.about {
                     ui.add(egui::Label::new(egui::RichText::new(line.as_str()).color(t.text)).wrap());
                 }
+                for line in asked_how(&ask.origin) {
+                    ui.add(egui::Label::new(egui::RichText::new(line).small().color(t.dim)).wrap());
+                }
                 egui::CollapsingHeader::new(tl!("Details")).id_salt(("agent-ask", ask.ticket)).default_open(ask.open || ask.about.is_empty()).show(
                     ui,
                     |ui| {
@@ -90,26 +129,49 @@ impl MailApp {
                         }
                     },
                 );
-                if self.ui.agents.asks.len() > 1 {
-                    ui.label(egui::RichText::new(tf!("{n} more waiting", n = self.ui.agents.asks.len() - 1)).color(t.dim).small());
+                let more = self.ui.agents.asks.iter().filter(|a| !a.later).count();
+                if more > 1 {
+                    ui.label(egui::RichText::new(tf!("{n} more waiting", n = more - 1)).color(t.dim).small());
                 }
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if ui.button(tl!("Allow")).clicked() {
                         decided = Some((true, false));
                     }
-                    if ask.offers_always()
-                        && ui.button(tl!("Always allow")).on_hover_text(tl!("Agents run this command from now on without asking")).clicked()
+                    if let Some(offer) = ask.offer.as_ref().filter(|_| ask.offers_always() && !self.session.prefs.ai.always_paused) {
+                        let rule = crate::panes::assistant::allowed_offer_said(&self.session, offer);
+                        if ui.button(tl!("Always allow")).on_hover_text(tf!("From now on, without asking: {rule}", rule = rule)).clicked() {
+                            decided = Some((true, true));
+                        }
+                    }
+                    if ask.origin.proposal.is_some()
+                        && ui.button(tl!("Later")).on_hover_text(tl!("It stays waiting in File › Options › AI agents")).clicked()
                     {
-                        decided = Some((true, true));
+                        later = true;
                     }
                     if ui.button(tl!("Deny")).clicked() {
                         decided = Some((false, false));
                     }
                 });
             });
+        if later && let Some(a) = self.ui.agents.asks.iter_mut().find(|a| a.ticket == ask.ticket) {
+            a.later = true;
+        }
         if let Some((allow, always)) = decided {
             self.agent_decide(ask.ticket, allow, always);
         }
     }
+}
+
+/// How an ask came, in words: the name the agent's client gives itself (its own say), and that
+/// arriving mail woke it.
+pub(crate) fn asked_how(origin: &Origin) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(client) = &origin.client {
+        lines.push(tf!("Its app says it is {name}", name = client));
+    }
+    if origin.from_mail {
+        lines.push(tl!("Asked after new mail arrived").to_string());
+    }
+    lines
 }

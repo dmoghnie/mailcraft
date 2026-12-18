@@ -2474,6 +2474,16 @@ count	occurrences	مرات
 	Allow	سماح
 	Always allow	السماح دائمًا
 	An AI agent asks	يطلب وكيل ذكاء اصطناعي
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	تغييرات يمكن التراجع عنها يجريها وكلاء الذكاء الاصطناعي دون سؤال، في الحسابات المذكورة. أبدًا بعد أن يوقظهم بريد جديد
+	Always allowed for AI agents	مسموح دائمًا لوكلاء الذكاء الاصطناعي
+	Changes AI agents proposed, waiting for your answer	تغييرات اقترحها وكلاء الذكاء الاصطناعي بانتظار ردك
+	Proposals waiting	اقتراحات في الانتظار
+	An AI agent proposes a change	وكيل ذكاء اصطناعي يقترح تغييرًا
+	An AI agent proposes: {command}	يقترح وكيل ذكاء اصطناعي: {command}
+	Asked after new mail arrived	طُلب بعد وصول بريد جديد
+	Its app says it is {name}	يقول تطبيقه إنه {name}
+	It stays waiting in File › Options › AI agents	يبقى في الانتظار في ملف › خيارات › وكلاء الذكاء الاصطناعي
+	From now on, without asking: {rule}	من الآن، دون سؤال: {rule}
 	An AI agent wants to: {command}	يريد وكيل ذكاء اصطناعي: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	يقرأ مساعد ذكاء اصطناعي على هذا الكمبيوتر (Claude Desktop وClaude Code…) بريدك وتقويمك ومهامك وجهات اتصالك عبر خادم MCP الخاص بـ MailCraft، ويسأل هنا قبل كل أمر يريد تشغيله. عند الإيقاف لا يصل إلى شيء.
 	Commands agents run without asking first	أوامر يشغّلها الوكلاء دون سؤال أولًا

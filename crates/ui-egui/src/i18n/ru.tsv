@@ -2481,6 +2481,16 @@ count	occurrences	повторений
 	Allow	Разрешить
 	Always allow	Разрешать всегда
 	An AI agent asks	ИИ-агент спрашивает
+	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Изменения, которые отменяются кнопкой «Отменить», вносимые ИИ-агентами без вопросов в указанных учётных записях. Никогда после того, как их разбудила новая почта
+	Always allowed for AI agents	Всегда разрешено ИИ-агентам
+	Changes AI agents proposed, waiting for your answer	Изменения, предложенные ИИ-агентами и ожидающие вашего ответа
+	Proposals waiting	Ожидающие предложения
+	An AI agent proposes a change	ИИ-агент предлагает изменение
+	An AI agent proposes: {command}	ИИ-агент предлагает: {command}
+	Asked after new mail arrived	Запрошено после прихода новой почты
+	Its app says it is {name}	Его приложение называет себя {name}
+	It stays waiting in File › Options › AI agents	Остаётся в ожидании в разделе Файл › Параметры › ИИ-агенты
+	From now on, without asking: {rule}	Отныне без вопросов: {rule}
 	An AI agent wants to: {command}	ИИ-агент хочет: {command}
 	An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing.	ИИ-помощник на этом компьютере (Claude Desktop, Claude Code…) читает вашу почту, календарь, задачи и контакты через MCP-сервер MailCraft и спрашивает здесь перед каждой командой, которую хочет выполнить. Когда выключено, он ни к чему не имеет доступа.
 	Commands agents run without asking first	Команды, которые агенты выполняют без вопроса
