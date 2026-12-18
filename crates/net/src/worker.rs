@@ -205,6 +205,8 @@ pub struct Pool {
     mcp: Mutex<HashMap<String, Arc<Mutex<mcp::Slot>>>>,
     /// The pieces of work for MCP servers being done now.
     mcp_busy: Arc<AtomicUsize>,
+    /// What servers asked during calls, waiting for the engine's answers (`mcp.rs`).
+    mcp_asks: Arc<mcp::Asks>,
     /// Where search by meaning's vectors are kept (`ai/meaning.rs`): the files beside the word
     /// index unless the app says otherwise ([`Pool::set_meanings`]).
     meanings: Arc<dyn MeaningVectors>,
@@ -305,6 +307,7 @@ impl Pool {
             stops: Arc::default(),
             mcp: Mutex::default(),
             mcp_busy: Arc::default(),
+            mcp_asks: Arc::default(),
         }
     }
 

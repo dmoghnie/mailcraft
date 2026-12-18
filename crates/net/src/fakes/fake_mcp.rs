@@ -2,20 +2,32 @@
 //! tested without a network: it agrees on a version and gives a session, lists two tools over
 //! two pages (`echo`, read-only, and `file_away`), answers `echo` with what it was given (its
 //! text, and as structured content) and `fail` as a tool that failed, and keeps every request.
-//! When `events`, it answers as server-sent events, a ping of its own asked first.
+//! When `events`, it answers as server-sent events, a ping of its own asked first. Its `ask`
+//! tool asks MailCraft what its args say (`{"method", "params"}`: a model's answer, the
+//! person's) as an event, waits for MailCraft's reply, posted apart, and answers with that reply
+//! (`{"reply": …}`), as a server that samples or elicits does. Connections are served at once,
+//! each on a thread of its own.
 //!
 //! [`McpServer::start_signed`] wants a sign-in (MCP's authorization) and is its own
 //! authorization server on the same port.
 
 use std::collections::HashMap;
-use std::io::BufReader;
+use std::io::{BufReader, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
 /// The session the server gives.
 pub(crate) const SESSION: &str = "s-123";
+
+/// How long the `ask` tool waits for MailCraft's reply.
+const REPLY_WAIT: Duration = Duration::from_secs(30);
+
+/// What the server asked MailCraft, waiting for its reply, by the request's id.
+type Asked = Arc<Mutex<HashMap<String, Sender<Value>>>>;
 
 /// A request the server was sent: its headers and its message.
 #[derive(Clone, Debug)]
@@ -42,27 +54,12 @@ impl McpServer {
         let url = format!("http://127.0.0.1:{}/mcp", l.local_addr().unwrap().port());
         let seen = Arc::new(Mutex::new(Vec::new()));
         let kept = seen.clone();
+        let asked: Asked = Arc::default();
         std::thread::spawn(move || {
             for conn in l.incoming() {
-                let Ok(mut s) = conn else { continue };
-                let Ok(reading) = s.try_clone() else { continue };
-                let Some(r) = super::http::read_request(&mut BufReader::new(reading)) else { continue };
-                let body: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
-                kept.lock().unwrap().push(Seen { headers: r.headers.clone(), body: body.clone() });
-                let Some(answer) = answer(&body) else {
-                    super::http::respond(&mut s, "202 Accepted", &[("Connection", "close".into())], b"");
-                    continue;
-                };
-                let session = ("Mcp-Session-Id", SESSION.to_string());
-                if events {
-                    let ping = json!({"jsonrpc": "2.0", "id": "srv-1", "method": "ping"});
-                    let pieces = [format!("event: message\ndata: {ping}\n\n"), format!("event: message\ndata: {answer}\n\n")];
-                    let headers = [("Content-Type", "text/event-stream".to_string()), session, ("Connection", "close".into())];
-                    super::http::respond_chunked(&mut s, "200 OK", &headers, &pieces, std::time::Duration::ZERO);
-                } else {
-                    let headers = [("Content-Type", "application/json".to_string()), session, ("Connection", "close".into())];
-                    super::http::respond(&mut s, "200 OK", &headers, answer.to_string().as_bytes());
-                }
+                let Ok(s) = conn else { continue };
+                let (kept, asked) = (kept.clone(), asked.clone());
+                std::thread::spawn(move || serve(s, events, &kept, &asked));
             }
         });
         McpServer { url, seen }
@@ -156,6 +153,66 @@ impl McpServer {
         });
         McpServer { url, seen }
     }
+}
+
+/// One request on connection `s`, kept: answered as JSON, or as events when `events`; a reply of
+/// MailCraft's handed to the `ask` waiting for it; the `ask` tool's call answered once its reply
+/// came.
+fn serve(mut s: TcpStream, events: bool, kept: &Mutex<Vec<Seen>>, asked: &Asked) {
+    let Ok(reading) = s.try_clone() else { return };
+    let Some(r) = super::http::read_request(&mut BufReader::new(reading)) else { return };
+    let body: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
+    kept.lock().unwrap().push(Seen { headers: r.headers.clone(), body: body.clone() });
+    let replied = body.get("method").is_none().then(|| body.get("id").and_then(Value::as_str)).flatten();
+    if let Some(waiting) = replied.and_then(|id| asked.lock().unwrap().remove(id)) {
+        let _ = waiting.send(body.clone());
+    }
+    let session = ("Mcp-Session-Id", SESSION.to_string());
+    if body.get("method").and_then(Value::as_str) == Some("tools/call") && body.pointer("/params/name").and_then(Value::as_str) == Some("ask") {
+        return ask_through(&mut s, &body, asked, session);
+    }
+    let Some(answer) = answer(&body) else {
+        super::http::respond(&mut s, "202 Accepted", &[("Connection", "close".into())], b"");
+        return;
+    };
+    if events {
+        let ping = json!({"jsonrpc": "2.0", "id": "srv-1", "method": "ping"});
+        let pieces = [format!("event: message\ndata: {ping}\n\n"), format!("event: message\ndata: {answer}\n\n")];
+        let headers = [("Content-Type", "text/event-stream".to_string()), session, ("Connection", "close".into())];
+        super::http::respond_chunked(&mut s, "200 OK", &headers, &pieces, Duration::ZERO);
+    } else {
+        let headers = [("Content-Type", "application/json".to_string()), session, ("Connection", "close".into())];
+        super::http::respond(&mut s, "200 OK", &headers, answer.to_string().as_bytes());
+    }
+}
+
+/// The `ask` tool's call `call`: what its args say asked of MailCraft as an event, the stream
+/// held open until MailCraft's reply is posted (or it waited too long), then the call answered
+/// with that reply.
+fn ask_through(s: &mut TcpStream, call: &Value, asked: &Asked, session: (&str, String)) {
+    let args = call.pointer("/params/arguments").cloned().unwrap_or(Value::Null);
+    let id = format!("ask-{}", call.get("id").cloned().unwrap_or(Value::Null));
+    let (tx, rx) = channel();
+    asked.lock().unwrap().insert(id.clone(), tx);
+    let request = json!({"jsonrpc": "2.0", "id": id, "method": args["method"], "params": args["params"]});
+    let chunk = |s: &mut TcpStream, m: &Value| {
+        let event = format!("event: message\ndata: {m}\n\n");
+        let _ = s.write_all(format!("{:x}\r\n{event}\r\n", event.len()).as_bytes());
+        let _ = s.flush();
+    };
+    let head = format!(
+        "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: text/event-stream\r\n{}: {}\r\nConnection: close\r\n\r\n",
+        session.0, session.1
+    );
+    let _ = s.write_all(head.as_bytes());
+    chunk(s, &request);
+    let reply = rx.recv_timeout(REPLY_WAIT).unwrap_or_else(|_| json!({"none": "no reply came"}));
+    asked.lock().unwrap().remove(&id);
+    let text = reply.to_string();
+    let answer =
+        json!({"jsonrpc": "2.0", "id": call["id"], "result": {"content": [{"type": "text", "text": text}], "structuredContent": {"reply": reply}}});
+    chunk(s, &answer);
+    let _ = s.write_all(b"0\r\n\r\n");
 }
 
 /// Answer with `body`, as JSON.

@@ -3774,3 +3774,8 @@ count	occurrences	ocorrências
 	Chased in an open loop	Cobrado em um acompanhamento
 	sent by the person	enviada por você
 	the outgoing server doesn't send delivery reports	o servidor de saída não envia relatórios de entrega
+	Models it may ask while its tools run	Modelos que ele pode consultar enquanto suas ferramentas são executadas
+	Models on this computer or its network	Modelos neste computador ou na sua rede
+	Any model the chat's mail may go to	Qualquer modelo para o qual os e-mails do chat podem ir
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Ele vê o que o modelo responde, e isso conta nos orçamentos do modelo. Somente onde os e-mails do chat podem ir
+	It may ask you to fill in a form while its tools run	Ele pode pedir que você preencha um formulário enquanto suas ferramentas são executadas

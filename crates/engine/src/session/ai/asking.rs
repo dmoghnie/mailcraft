@@ -335,6 +335,7 @@ impl Session {
             || self.rule_question_came(id, &result)
             || self.spam_check_came(id, &result)
             || self.commitments_came(id, &result)
+            || self.mcp_sampled(id, &w.profile, &result, w.chat.size(), cost)
         {
             return;
         }
@@ -407,6 +408,7 @@ impl Session {
             if !w.tried.contains(&p.id)
                 && ai.allows_all(p, &w.accounts)
                 && !spent.contains_key(&p.id)
+                && self.mcp_fallback_may(id, p)
                 && let Some(chat) = self.chat_for(id, w, p)
             {
                 return Some((p.clone(), chat));

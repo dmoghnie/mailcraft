@@ -3788,3 +3788,8 @@ count	occurrences	opakovaní
 	Chased in an open loop	Pripomína sa otvorenou slučkou
 	sent by the person	odoslané vami
 	the outgoing server doesn't send delivery reports	server odchádzajúcej pošty neposiela správy o doručení
+	Models it may ask while its tools run	Modely, ktoré sa môže pýtať počas behu svojich nástrojov
+	Models on this computer or its network	Modely na tomto počítači alebo v jeho sieti
+	Any model the chat's mail may go to	Akýkoľvek model, ku ktorému môže ísť pošta z četu
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Vidí, čo model odpovie, a to sa započíta do rozpočtov modelu. Len tam, kam môže ísť pošta z četu
+	It may ask you to fill in a form while its tools run	Môže vás požiadať o vyplnenie formulára počas behu svojich nástrojov

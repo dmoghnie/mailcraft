@@ -3787,3 +3787,8 @@ count	occurrences	повторений
 	Chased in an open loop	Напоминается открытым циклом
 	sent by the person	отправлено вами
 	the outgoing server doesn't send delivery reports	сервер исходящей почты не присылает отчёты о доставке
+	Models it may ask while its tools run	Модели, к которым он может обращаться во время работы своих инструментов
+	Models on this computer or its network	Модели на этом компьютере или в его сети
+	Any model the chat's mail may go to	Любая модель, которой можно передавать почту чата
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Он видит ответ модели, и это учитывается в бюджетах модели. Только там, куда можно передавать почту чата
+	It may ask you to fill in a form while its tools run	Он может попросить вас заполнить форму во время работы своих инструментов

@@ -3787,3 +3787,8 @@ count	occurrences	wystąpieniach
 	Chased in an open loop	Ponaglane w otwartej sprawie
 	sent by the person	wysłane przez Ciebie
 	the outgoing server doesn't send delivery reports	serwer poczty wychodzącej nie wysyła raportów doręczenia
+	Models it may ask while its tools run	Modele, które może pytać podczas działania swoich narzędzi
+	Models on this computer or its network	Modele na tym komputerze lub w jego sieci
+	Any model the chat's mail may go to	Dowolny model, do którego może trafić poczta z czatu
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Widzi, co odpowiada model, a to wlicza się do budżetów modelu. Tylko tam, dokąd może trafić poczta z czatu
+	It may ask you to fill in a form while its tools run	Może poprosić Cię o wypełnienie formularza podczas działania swoich narzędzi

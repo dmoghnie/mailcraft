@@ -3773,3 +3773,8 @@ count	occurrences	회
 	Chased in an open loop	루프로 독촉 중
 	sent by the person	사용자가 보냄
 	the outgoing server doesn't send delivery reports	보내는 서버가 배달 보고서를 보내지 않습니다
+	Models it may ask while its tools run	도구가 실행되는 동안 물어볼 수 있는 모델
+	Models on this computer or its network	이 컴퓨터 또는 그 네트워크의 모델
+	Any model the chat's mail may go to	채팅의 메일이 갈 수 있는 모든 모델
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	모델의 답변을 보게 되며, 이는 모델의 예산에 포함됩니다. 채팅의 메일이 갈 수 있는 곳에서만
+	It may ask you to fill in a form while its tools run	도구가 실행되는 동안 양식 작성을 요청할 수 있습니다

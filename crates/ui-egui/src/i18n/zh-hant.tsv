@@ -3782,3 +3782,8 @@ count	occurrences	次
 	Chased in an open loop	正在跟進催促
 	sent by the person	由你傳送
 	the outgoing server doesn't send delivery reports	外寄伺服器不傳送送達報告
+	Models it may ask while its tools run	其工具執行時可詢問的模型
+	Models on this computer or its network	本電腦或其網路上的模型
+	Any model the chat's mail may go to	聊天中的郵件可傳送到的任何模型
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	它會看到模型的回答，並計入模型的預算。僅限聊天中的郵件可傳送到之處
+	It may ask you to fill in a form while its tools run	其工具執行時可請您填寫表單

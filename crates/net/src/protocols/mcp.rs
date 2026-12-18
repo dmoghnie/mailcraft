@@ -4,24 +4,29 @@
 //! server on the web, spoken to by Streamable HTTP (each message posted, its answer JSON or
 //! server-sent events). JSON-RPC 2.0, as the engine's `mcp` module answers agents:
 //! `initialize`, then `tools/list` and `tools/call`. What a server asks of MailCraft is
-//! answered (`ping`) or refused; its notifications noted (`notifications/tools/list_changed`)
-//! or let go. Its answers are hostile input as every server's: messages, tools and their texts
-//! capped, names checked.
+//! answered (`ping`), handed on while one of its tools runs as far as the person lets it (a
+//! model's answer, the person's: [`asks`]), or refused; its notifications noted
+//! (`notifications/tools/list_changed`) or let go. A server on the web's events are read as
+//! they come, so one that waits for MailCraft's answer before it goes on is answered. Its
+//! answers are hostile input as every server's: messages, tools and their texts capped, names
+//! checked.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::{McpTarget, McpTool};
+use mailcraft_model::{McpAnswer, McpAsk, McpLets, McpTarget, McpTool};
 use serde_json::{Value, json};
 
 use crate::http::{self, Request, Url};
 use crate::{NetError, Result};
 
+pub mod asks;
 mod sign_in;
 #[cfg(test)]
 mod tests;
+mod web;
 
 #[doc(hidden)]
 pub use sign_in::read_sign_in;
@@ -53,6 +58,10 @@ const CALLING: Duration = Duration::from_secs(120);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// Who answers what a server asks while one of its tools runs: given the question, the answer
+/// (waited for as long as it takes, up to its own limit).
+pub type Asker<'a> = &'a mut dyn FnMut(McpAsk) -> McpAnswer;
+
 /// A connection to one server, agreed.
 pub struct McpConn {
     way: Way,
@@ -60,6 +69,19 @@ pub struct McpConn {
     next: u64,
     /// The server said its tools changed since they were last listed.
     pub tools_changed: bool,
+    /// What the server was told it may ask of MailCraft.
+    lets: McpLets,
+}
+
+/// What a message a server sent comes to, as a request waits for its answer.
+enum Heard {
+    /// The answer: its result, or its error.
+    Answer(Result<Value>),
+    /// MailCraft's reply to what the server asked, to send back, and how long it took to have
+    /// (the request's wait is that much longer).
+    Reply(Value, Duration),
+    /// Nothing to do: a notification noted, or a message let go.
+    Nothing,
 }
 
 enum Way {
@@ -76,6 +98,7 @@ struct Program {
 }
 
 /// A server on the web, and what it said to keep: its session, the version agreed.
+#[derive(Clone)]
 struct Web {
     url: String,
     token: Option<String>,
@@ -96,9 +119,10 @@ impl Drop for Program {
 }
 
 impl McpConn {
-    /// Start or reach `target` and agree on the protocol. `key`: the value of the program's
-    /// environment variable, or the web server's token.
-    pub fn connect(target: &McpTarget, key: Option<&str>) -> Result<McpConn> {
+    /// Start or reach `target` and agree on the protocol, telling the server what `lets` allows
+    /// it to ask. `key`: the value of the program's environment variable, or the web server's
+    /// token.
+    pub fn connect(target: &McpTarget, key: Option<&str>, lets: McpLets) -> Result<McpConn> {
         let way = match target {
             McpTarget::Program { command, args, key_env } => {
                 let env = key_env.as_deref().filter(|e| !e.is_empty()).zip(key);
@@ -106,13 +130,13 @@ impl McpConn {
             }
             McpTarget::Web { url, .. } => Way::Web(Web { url: address(url)?, token: key.map(str::to_string), session: None, version: None }),
         };
-        let mut c = McpConn { way, next: 0, tools_changed: false };
+        let mut c = McpConn { way, next: 0, tools_changed: false, lets };
         let hello = json!({
             "protocolVersion": VERSIONS[0],
-            "capabilities": {},
+            "capabilities": asks::capabilities(lets),
             "clientInfo": {"name": "MailCraft", "version": env!("CARGO_PKG_VERSION")},
         });
-        let agreed = c.request("initialize", hello, STARTING)?;
+        let agreed = c.request("initialize", hello, STARTING, None)?;
         let version = agreed
             .get("protocolVersion")
             .and_then(Value::as_str)
@@ -121,8 +145,13 @@ impl McpConn {
         if let Way::Web(w) = &mut c.way {
             w.version = Some(version.to_string());
         }
-        c.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}), STARTING)?;
+        c.notify(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}), STARTING)?;
         Ok(c)
+    }
+
+    /// What the server was told it may ask of MailCraft.
+    pub fn lets(&self) -> McpLets {
+        self.lets
     }
 
     /// The server's tools, every page of them up to [`TOOLS_MOST`]; one whose name or schema
@@ -132,7 +161,7 @@ impl McpConn {
         let mut cursor: Option<String> = None;
         for _ in 0..PAGES_MOST {
             let params = cursor.as_ref().map_or_else(|| json!({}), |c| json!({"cursor": c}));
-            let page = self.request("tools/list", params, CALLING)?;
+            let page = self.request("tools/list", params, CALLING, None)?;
             for t in tools_of(&page) {
                 if !tools.iter().any(|k| k.name == t.name) {
                     tools.push(t);
@@ -149,68 +178,67 @@ impl McpConn {
     }
 
     /// Call `tool` with `args`: its structured answer when it gives one that fits, else its
-    /// text; an error when the tool said it failed.
+    /// text; an error when the tool said it failed. What the server asks meanwhile is refused.
     pub fn call(&mut self, tool: &str, args: &Value) -> Result<Value> {
+        self.call_asking(tool, args, None)
+    }
+
+    /// [`McpConn::call`], what the server asks meanwhile (as far as it was let) handed to `ask`,
+    /// the call's wait made longer by the time each answer took.
+    pub fn call_asking(&mut self, tool: &str, args: &Value, ask: Option<Asker<'_>>) -> Result<Value> {
         let args = if args.is_object() { args.clone() } else { json!({}) };
-        let r = self.request("tools/call", json!({"name": tool, "arguments": args}), CALLING)?;
+        let r = self.request("tools/call", json!({"name": tool, "arguments": args}), CALLING, ask)?;
         result_of(&r)
     }
 
-    /// Ask `method` and wait up to `wait` for its answer, answering what the server asks
-    /// meanwhile.
-    fn request(&mut self, method: &str, params: Value, wait: Duration) -> Result<Value> {
+    /// Ask `method` and wait up to `wait` for its answer (longer by the time MailCraft took to
+    /// answer what the server asked meanwhile).
+    fn request(&mut self, method: &str, params: Value, wait: Duration, mut ask: Option<Asker<'_>>) -> Result<Value> {
         self.next = self.next.saturating_add(1);
         let id = self.next;
-        let came = self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}), wait)?;
-        let until = Instant::now() + wait;
-        let mut came = came.into_iter();
-        loop {
-            let m = match (came.next(), &mut self.way) {
-                (Some(m), _) => m,
-                (None, Way::Program(p)) => p.read(until)?,
-                (None, Way::Web(_)) => return Err(NetError::Protocol(format!("the server didn't answer {method}"))),
-            };
-            if let Some(answer) = self.heard(m, id, wait)? {
-                return answer;
-            }
+        let m = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+        let McpConn { way, tools_changed, lets, .. } = self;
+        let mut hear = |m: Value| hear(&m, id, *lets, &mut ask, tools_changed);
+        match way {
+            Way::Program(p) => p.request(&m, wait, &mut hear),
+            Way::Web(w) => w.request(&m, wait, &mut hear)?.unwrap_or_else(|| Err(NetError::Protocol(format!("the server didn't answer {method}")))),
         }
     }
 
-    /// Send `m`: what came back with it (a web server's answer), else nothing yet.
-    fn send(&mut self, m: &Value, wait: Duration) -> Result<Vec<Value>> {
+    /// Send notification `m`, which has no answer.
+    fn notify(&mut self, m: &Value, wait: Duration) -> Result<()> {
         match &mut self.way {
-            Way::Program(p) => p.write(m).map(|()| Vec::new()),
+            Way::Program(p) => p.write(m),
             Way::Web(w) => w.post(m, wait),
         }
     }
+}
 
-    /// A message the server sent: the answer to request `id` (its result, or its error), or
-    /// none (a request of the server's answered, a notification noted).
-    fn heard(&mut self, m: Value, id: u64, wait: Duration) -> Result<Option<Result<Value>>> {
-        let method = m.get("method").and_then(Value::as_str);
-        match (method, m.get("id")) {
-            (Some(method), Some(asked)) => {
-                let answer = if method == "ping" {
-                    json!({"jsonrpc": "2.0", "id": asked, "result": {}})
-                } else {
-                    json!({"jsonrpc": "2.0", "id": asked, "error": {"code": -32601, "message": "MailCraft doesn't answer that"}})
-                };
-                self.send(&answer, wait)?;
-                Ok(None)
-            }
-            (Some(method), None) => {
-                self.tools_changed |= method == "notifications/tools/list_changed";
-                Ok(None)
-            }
-            (None, Some(v)) if v.as_u64() == Some(id) => Ok(Some(match m.get("error") {
-                Some(e) => {
-                    let said = e.get("message").and_then(Value::as_str).unwrap_or("no reason given");
-                    Err(NetError::No(cut(said, SAID_MOST)))
-                }
-                None => Ok(m.get("result").cloned().unwrap_or(Value::Null)),
-            })),
-            _ => Ok(None),
+/// A message the server sent, as request `id` waits: its answer (its result, or its error);
+/// a request of the server's, replied to (handed to `ask` as far as `lets` allows); or a
+/// notification, noted.
+fn hear(m: &Value, id: u64, lets: McpLets, ask: &mut Option<Asker<'_>>, tools_changed: &mut bool) -> Heard {
+    let method = m.get("method").and_then(Value::as_str);
+    match (method, m.get("id")) {
+        (Some(method), Some(asked)) => {
+            let began = Instant::now();
+            let mut reply = asks::reply(method, m.get("params"), lets, ask.as_deref_mut());
+            reply["jsonrpc"] = json!("2.0");
+            reply["id"] = asked.clone();
+            Heard::Reply(reply, began.elapsed())
         }
+        (Some(method), None) => {
+            *tools_changed |= method == "notifications/tools/list_changed";
+            Heard::Nothing
+        }
+        (None, Some(v)) if v.as_u64() == Some(id) => Heard::Answer(match m.get("error") {
+            Some(e) => {
+                let said = e.get("message").and_then(Value::as_str).unwrap_or("no reason given");
+                Err(NetError::No(cut(said, SAID_MOST)))
+            }
+            None => Ok(m.get("result").cloned().unwrap_or(Value::Null)),
+        }),
+        _ => Heard::Nothing,
     }
 }
 
@@ -246,6 +274,23 @@ impl Program {
         reading.map_err(NetError::Io)?;
         writing.map_err(NetError::Io)?;
         Ok(program)
+    }
+
+    /// Send request `m` and read what comes until its answer, replying to what the program asks
+    /// meanwhile; the wait made longer by the time each reply took to have.
+    fn request(&mut self, m: &Value, wait: Duration, hear: &mut dyn FnMut(Value) -> Heard) -> Result<Value> {
+        self.write(m)?;
+        let mut until = Instant::now() + wait;
+        loop {
+            match hear(self.read(until)?) {
+                Heard::Answer(answer) => return answer,
+                Heard::Reply(reply, took) => {
+                    until += took;
+                    self.write(&reply)?;
+                }
+                Heard::Nothing => {}
+            }
+        }
     }
 
     fn write(&mut self, m: &Value) -> Result<()> {
@@ -301,36 +346,6 @@ fn read_lines(out: impl Read, tx: &SyncSender<std::result::Result<String, String
     }
 }
 
-impl Web {
-    /// Post `m`: the messages that came back (none for a notification or an answer).
-    fn post(&mut self, m: &Value, wait: Duration) -> Result<Vec<Value>> {
-        let body = m.to_string().into_bytes();
-        let mut req = Request::post(&self.url, "application/json", body, MESSAGE_MOST).header("Accept", "application/json, text/event-stream");
-        if let Some(v) = &self.version {
-            req = req.header("MCP-Protocol-Version", v);
-        }
-        if let Some(s) = &self.session {
-            req = req.header("Mcp-Session-Id", s);
-        }
-        if let Some(t) = &self.token {
-            req = req.header("Authorization", &format!("Bearer {t}"));
-        }
-        let resp = http::send_waiting(&req, wait)?;
-        if resp.status == 401 || resp.status == 403 {
-            return Err(NetError::Auth("the server wants a key or token MailCraft wasn't given, or it was refused".into()));
-        }
-        if !resp.ok() {
-            return Err(NetError::Protocol(format!("the server answered {}", resp.status)));
-        }
-        if let Some(s) = resp.header("Mcp-Session-Id").filter(|s| s.len() <= 256 && s.chars().all(|c| c.is_ascii_graphic())) {
-            self.session = Some(s.to_string());
-        }
-        let text = String::from_utf8_lossy(&resp.body);
-        let events = resp.header("Content-Type").is_some_and(|t| t.trim().to_ascii_lowercase().starts_with("text/event-stream"));
-        Ok(if events { from_events(&text) } else { from_json(&text) })
-    }
-}
-
 /// An MCP server's web address: https, or plain http to this computer alone (a token, and what
 /// MailCraft's AI sends, could be read on the way to another).
 fn address(url: &str) -> Result<String> {
@@ -380,7 +395,8 @@ fn result_of(r: &Value) -> Result<Value> {
 }
 
 /// The fuzzer's: what a web server sends, read as MailCraft reads it, as JSON and as events,
-/// each message's tools and a call's answer in it: how many tools could be used.
+/// each message's tools, a call's answer and what it asks of MailCraft in it: how many tools
+/// could be used.
 #[doc(hidden)]
 pub fn read_as_sent(text: &str) -> usize {
     let mut tools = 0usize;
@@ -390,6 +406,9 @@ pub fn read_as_sent(text: &str) -> usize {
             if let Err(e) = result_of(r) {
                 log::debug!("{e}");
             }
+        }
+        if let Some(Err(e)) = m.get("method").and_then(Value::as_str).and_then(|method| asks::question(method, m.get("params"))) {
+            log::debug!("{e}");
         }
     }
     tools

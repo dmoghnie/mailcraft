@@ -1,7 +1,10 @@
 //! Add or change an MCP server MailCraft's AI may use (AI settings): a program
-//! MailCraft starts, or a server on the web; its name, and its key, which goes to the keychain.
+//! MailCraft starts, or a server on the web; its name, and its key, which goes to the keychain;
+//! and what it may ask while its tools run: MailCraft's models (none at first), and the person.
 
-use mailcraft_engine::McpServer;
+use mailcraft_engine::{McpSampling, McpServer};
+
+use crate::menus::Choices as _;
 use mailcraft_engine::model::{McpTarget, Secret};
 
 use super::*;
@@ -25,18 +28,30 @@ pub struct ServerForm {
     pub has_key: bool,
     pub forget_key: bool,
     pub on: bool,
+    /// Which models it may ask for an answer while its tools run.
+    pub sampling: McpSampling,
+    /// It may ask the person to fill in a form while its tools run.
+    pub ask_person: bool,
     pub error: Option<String>,
 }
 
 impl ServerForm {
     /// A new server, on once saved.
     pub fn new() -> ServerForm {
-        ServerForm { on: true, ..ServerForm::default() }
+        ServerForm { on: true, ask_person: true, ..ServerForm::default() }
     }
 
     /// A server, to change.
     pub fn of(m: &McpServer) -> ServerForm {
-        let mut f = ServerForm { id: Some(m.id.clone()), name: m.name.clone(), has_key: m.has_key, on: m.on, ..ServerForm::default() };
+        let mut f = ServerForm {
+            id: Some(m.id.clone()),
+            name: m.name.clone(),
+            has_key: m.has_key,
+            on: m.on,
+            sampling: m.sampling,
+            ask_person: m.ask_person,
+            ..ServerForm::default()
+        };
         match &m.target {
             McpTarget::Program { command, args, key_env } => {
                 f.command = command.clone();
@@ -57,7 +72,7 @@ impl ServerForm {
 
     /// `mcpServer.save`'s params: a key only when one is typed or forgotten, so one kept stays.
     fn params(&self) -> serde_json::Value {
-        let mut p = json!({"name": self.name.trim(), "on": self.on});
+        let mut p = json!({"name": self.name.trim(), "on": self.on, "sampling": self.sampling.code(), "askPerson": self.ask_person});
         if self.web {
             p["url"] = json!(self.url.trim());
         } else {
@@ -121,6 +136,17 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut ServerForm, t: &Tokens, acts: &mut Vec<A
     }
     ui.add_space(6.0);
     ui.checkbox(&mut f.on, tl!("On: MailCraft's AI may use its tools"));
+    field(ui, tl!("Models it may ask while its tools run"));
+    let picked = egui::ComboBox::from_id_salt("server-sampling").width(w).selected_text(sampling_said(f.sampling)).show_choices(ui, |ui| {
+        for m in McpSampling::ALL {
+            ui.selectable_value(&mut f.sampling, m, sampling_said(m));
+        }
+    });
+    crate::widgets::named(ui, &picked.response, tl!("Models it may ask while its tools run"), true, None);
+    crate::drop_down::keys(ui, &picked.response, &mut f.sampling, &McpSampling::ALL);
+    note(ui, tl!("It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go"));
+    ui.add_space(6.0);
+    ui.checkbox(&mut f.ask_person, tl!("It may ask you to fill in a form while its tools run"));
     let warn = if f.web {
         tl!("What MailCraft's AI sends it leaves this computer, unless the address is on this computer or its network")
     } else {
@@ -139,4 +165,13 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut ServerForm, t: &Tokens, acts: &mut Vec<A
         acts.push(Action::Submit("mcpServer.save", f.params()));
     }
     !cancel
+}
+
+/// What a server may ask of MailCraft's models, as the drop-down says it.
+fn sampling_said(m: McpSampling) -> &'static str {
+    match m {
+        McpSampling::Off => tl!("None"),
+        McpSampling::LocalModels => tl!("Models on this computer or its network"),
+        McpSampling::AnyModel => tl!("Any model the chat's mail may go to"),
+    }
 }

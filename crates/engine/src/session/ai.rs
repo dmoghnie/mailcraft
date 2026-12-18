@@ -54,7 +54,7 @@ pub use rewriting::{Rewrite, RewriteHow};
 pub use rule_words::RuleProposal;
 pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
-pub use servers::{McpServer, ServerTools};
+pub use servers::{McpSampling, McpServer, ServerTools};
 pub use settings::{
     AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions, local_url as ai_url_is_local,
 };

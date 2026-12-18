@@ -3773,3 +3773,8 @@ count	occurrences	ripetizioni
 	Chased in an open loop	Sollecitato in un ciclo aperto
 	sent by the person	inviato da te
 	the outgoing server doesn't send delivery reports	il server in uscita non invia rapporti di consegna
+	Models it may ask while its tools run	Modelli che può interpellare mentre i suoi strumenti sono in esecuzione
+	Models on this computer or its network	Modelli su questo computer o nella sua rete
+	Any model the chat's mail may go to	Qualsiasi modello a cui può andare la posta della chat
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Vede ciò che il modello risponde, e questo conta nei budget del modello. Solo dove può andare la posta della chat
+	It may ask you to fill in a form while its tools run	Può chiederti di compilare un modulo mentre i suoi strumenti sono in esecuzione

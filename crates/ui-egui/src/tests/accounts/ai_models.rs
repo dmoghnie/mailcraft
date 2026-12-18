@@ -559,11 +559,19 @@ fn an_mcp_server_is_added_turned_off_and_removed_on_options() {
     let Some(Dialog::Server(f)) = a.ui.dialog.as_mut() else { panic!("the server's dialog: {:?}", a.ui.dialog) };
     (f.name, f.command, f.key_env, f.key) = ("notes".into(), "notes-mcp".into(), "NOTES_KEY".into(), Secret(KEY.into()));
     assert!(!format!("{f:?}").contains(KEY), "the key out of the dialog's Debug");
+    assert_eq!((f.sampling, f.ask_person), (mailcraft_engine::McpSampling::Off, true), "no model at first; asking the person on");
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Models it may ask while its tools run") && has(&texts, "None"), "{texts:?}");
+    if let Some(Dialog::Server(f)) = a.ui.dialog.as_mut() {
+        f.sampling = mailcraft_engine::McpSampling::LocalModels;
+    }
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Save");
     assert!(a.ui.dialog.is_none(), "saved: {:?}", a.ui.dialog);
     let saved = a.session.prefs.ai.mcp.first().expect("added").clone();
     assert!(saved.on && saved.has_key, "{saved:?}");
+    assert_eq!((saved.sampling, saved.ask_person), (mailcraft_engine::McpSampling::LocalModels, true), "{saved:?}");
     assert!(matches!(&saved.target, McpTarget::Program { key_env: Some(e), .. } if e == "NOTES_KEY"), "{saved:?}");
     assert!(!serde_json::to_string(&a.session.prefs).unwrap().contains(KEY), "the key out of the settings");
     let tool = McpTool { name: "find_note".into(), read_only: true, ..McpTool::default() };

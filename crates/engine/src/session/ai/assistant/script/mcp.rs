@@ -12,9 +12,11 @@ use mailcraft_model::McpTool;
 use super::*;
 use crate::session::ai::McpServer;
 
+mod asks;
 mod direct;
 mod found;
 
+pub(in crate::session::ai::assistant) use asks::McpAsks;
 pub(in crate::session::ai::assistant) use direct::{CALL_MCP_TOOL, direct_tools};
 
 /// The functions' names, as a script calls them.

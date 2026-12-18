@@ -1,6 +1,7 @@
 //! What an MCP server on the web sends MailCraft's AI: JSON, one message or a batch, and
-//! server-sent events, each message's tools (names checked, texts and schemas capped) and a
-//! tool call's answer (its text parts cut, its structured content when it fits).
+//! server-sent events, each message's tools (names checked, texts and schemas capped), a
+//! tool call's answer (its text parts cut, its structured content when it fits), and what it
+//! asks of MailCraft (a model's answer, a form for the person: checked and capped).
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;

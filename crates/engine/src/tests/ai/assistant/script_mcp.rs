@@ -245,6 +245,7 @@ fn selected_mcp_browser_is_present_in_the_first_prompt_and_uses_its_server_tools
     assert_eq!(s.browser_mcp_error("devtools"), Some("fixture server stopped"));
 }
 
+mod asks;
 mod continuation;
 mod deferred;
 mod direct;

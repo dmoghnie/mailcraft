@@ -3774,3 +3774,8 @@ count	occurrences	Terminen
 	Chased in an open loop	Wird in einem offenen Vorgang nachgefasst
 	sent by the person	von Ihnen gesendet
 	the outgoing server doesn't send delivery reports	der Postausgangsserver sendet keine Zustellberichte
+	Models it may ask while its tools run	Modelle, die es während seiner Werkzeuge fragen darf
+	Models on this computer or its network	Modelle auf diesem Computer oder in seinem Netzwerk
+	Any model the chat's mail may go to	Jedes Modell, an das die E-Mails des Chats gehen dürfen
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Es sieht, was das Modell antwortet, und das zählt gegen die Budgets des Modells. Nur wohin die E-Mails des Chats gehen dürfen
+	It may ask you to fill in a form while its tools run	Es darf Sie bitten, ein Formular auszufüllen, während seine Werkzeuge laufen

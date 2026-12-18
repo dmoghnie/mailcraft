@@ -3778,3 +3778,8 @@ count	occurrences	مرات
 	Chased in an open loop	تُتابَع في حلقة مفتوحة
 	sent by the person	أرسلتها أنت
 	the outgoing server doesn't send delivery reports	خادم البريد الصادر لا يرسل تقارير التسليم
+	Models it may ask while its tools run	النماذج التي يمكنه سؤالها أثناء عمل أدواته
+	Models on this computer or its network	النماذج على هذا الحاسوب أو شبكته
+	Any model the chat's mail may go to	أي نموذج يمكن أن يصل إليه بريد المحادثة
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	يرى ما يجيب به النموذج، ويُحتسب ذلك من ميزانيات النموذج. فقط حيث يمكن أن يذهب بريد المحادثة
+	It may ask you to fill in a form while its tools run	يمكنه أن يطلب منك ملء نموذج أثناء عمل أدواته

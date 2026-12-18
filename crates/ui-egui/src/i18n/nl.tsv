@@ -3769,3 +3769,8 @@ count	occurrences	keer
 	Chased in an open loop	Opgevolgd in een open lus
 	sent by the person	door u verzonden
 	the outgoing server doesn't send delivery reports	de uitgaande server stuurt geen bezorgrapporten
+	Models it may ask while its tools run	Modellen die het mag vragen terwijl de tools draaien
+	Models on this computer or its network	Modellen op deze computer of het eigen netwerk
+	Any model the chat's mail may go to	Elk model waar de e-mail van de chat naartoe mag
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Het ziet wat het model antwoordt, en dat telt mee voor de budgetten van het model. Alleen waar de e-mail van de chat naartoe mag
+	It may ask you to fill in a form while its tools run	Het mag u vragen een formulier in te vullen terwijl de tools draaien

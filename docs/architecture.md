@@ -164,6 +164,21 @@ and `cargo xtask sizes` enforces them.
   `find_tools` and `call_mcp_tool` are tools of the chat wherever a server may be called, under
   the same rules; a call that changes nothing waits for its server's answer (`mcp_reads`), and
   one that may change something is proposed, never under a skill that only reads.
+  While a tool runs, a server may ask MailCraft in turn, as far as the person lets it
+  (`McpLets`, told to it as the connection is made, so one let nothing hears of neither):
+  `net/src/protocols/mcp/asks.rs` reads what it asks into an `McpAsk` within caps (at most 32
+  text turns and 128 KB, an answer of at most 4096 tokens; a flat form of at most 16 plain
+  fields and a message of 2,000 characters, never one that opens an address) and refuses the
+  rest. A web server's events are read as they come (`mcp/web.rs`), so one that waits for the
+  reply before it answers the call is replied to by a post of its own. The pool sends the
+  question to the engine as `McpDone::Asked` and the call's thread waits for `McpWork::Answer`
+  by the ask's id, outside the server's lock (2 minutes for a model, 10 for the person; then a
+  refusal, or the form put aside), the call's own wait made longer by that time. The engine
+  (`script/mcp/asks.rs`) answers a model's question only for a server let ask (`McpSampling`:
+  off at first, local models, any model), with the model for quick decisions or the first of
+  its fallbacks every account in the chat lets the mail go to, a local one alone for a server
+  let ask those (its fallbacks too); counted against the model's budgets and the chat's reply,
+  recorded as `MCP sampling for <server>` with its sizes, and given back to that server alone.
 - **The tools told.** A question carries a small core of the assistant's tools (finding and
   reading mail, the plan, recall, skills, the MCP servers' own search and scripts) and
   `load_tools`, whose description lists the others by name with a line on each

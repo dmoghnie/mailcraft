@@ -3769,3 +3769,8 @@ count	occurrences	פעמים
 	Chased in an open loop	נמצא במעקב פתוח
 	sent by the person	נשלחה על ידך
 	the outgoing server doesn't send delivery reports	השרת היוצא אינו שולח דוחות מסירה
+	Models it may ask while its tools run	מודלים שהוא רשאי לשאול בזמן שהכלים שלו פועלים
+	Models on this computer or its network	מודלים במחשב זה או ברשת שלו
+	Any model the chat's mail may go to	כל מודל שהדואר של הצ'אט רשאי להגיע אליו
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	הוא רואה מה המודל עונה, וזה נספר בתקציבים של המודל. רק לאן שהדואר של הצ'אט רשאי להגיע
+	It may ask you to fill in a form while its tools run	הוא רשאי לבקש ממך למלא טופס בזמן שהכלים שלו פועלים

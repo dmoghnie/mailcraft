@@ -3774,3 +3774,8 @@ count	occurrences	előfordulás
 	Chased in an open loop	Nyitott ügyként követve
 	sent by the person	Ön küldte el
 	the outgoing server doesn't send delivery reports	a kimenő kiszolgáló nem küld kézbesítési jelentéseket
+	Models it may ask while its tools run	Modellek, amelyeket eszközei futása közben kérdezhet
+	Models on this computer or its network	Modellek ezen a számítógépen vagy a hálózatán
+	Any model the chat's mail may go to	Bármely modell, amelyhez a csevegés levelei eljuthatnak
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Látja, mit válaszol a modell, és ez beleszámít a modell keretébe. Csak oda, ahová a csevegés levelei eljuthatnak
+	It may ask you to fill in a form while its tools run	Eszközei futása közben megkérheti, hogy töltsön ki egy űrlapot

@@ -3776,3 +3776,8 @@ count	occurrences	apariții
 	Chased in an open loop	Urmărit într-o buclă deschisă
 	sent by the person	trimis de dvs.
 	the outgoing server doesn't send delivery reports	serverul de ieșire nu trimite rapoarte de livrare
+	Models it may ask while its tools run	Modele pe care le poate întreba cât timp rulează instrumentele sale
+	Models on this computer or its network	Modele de pe acest computer sau din rețeaua sa
+	Any model the chat's mail may go to	Orice model la care pot ajunge e-mailurile din chat
+	It sees what the model answers, and that counts against the model's budgets. Only where the chat's mail may go	Vede ce răspunde modelul, iar asta se scade din bugetele modelului. Doar unde pot ajunge e-mailurile din chat
+	It may ask you to fill in a form while its tools run	Vă poate cere să completați un formular cât timp rulează instrumentele sale
