@@ -394,7 +394,9 @@ impl MailApp {
     }
 
     /// A command an agent asks to run: at once when the user always allows it
-    /// ([`MailApp::agent_runs_unasked`]), else asked about.
+    /// ([`MailApp::agent_runs_unasked`]), else asked about. Only the agents' store calls it
+    /// (desktop alone): the browser build has none.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     fn agent_execute(&mut self, claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>, command: &str, params: Value) -> AgentAnswer {
         self.agent_execute_as(claim, command, params, Origin::default())
     }
