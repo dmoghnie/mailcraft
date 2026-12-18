@@ -3774,3 +3774,9 @@ count	occurrences	kez
 	Chased in an open loop	Açık döngüyle takip ediliyor
 	sent by the person	sizin tarafınızdan gönderildi
 	the outgoing server doesn't send delivery reports	giden sunucu teslim raporu göndermiyor
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	Asistanın aradığı şey seçtiğiniz sağlayıcıya gider. Gelen postanın başlattığı çalıştırmalarda ve postası yalnızca yerel modellere gidebilen bir hesabın postasını içeren sohbetlerde asla kullanılmaz
+	Web	Web
+	Read web pages by their links	Web sayfalarını bağlantılarından oku
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Yalnızca sohbette zaten bulunan bağlantılardan, HTTPS üzerinden herkese açık sayfalar. Betikler için engellenen alan adları burada da engellenir
+	Search the web	Web'de ara
+	The key the provider gave you	Sağlayıcının size verdiği anahtar

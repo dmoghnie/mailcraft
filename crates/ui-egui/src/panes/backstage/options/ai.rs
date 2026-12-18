@@ -1,5 +1,5 @@
 //! Options' AI cards: the models MailCraft's own AI may ask, how far each account's mail may go
-//! to them, the scripts it keeps, the MCP servers its scripts use, what it remembers, and the record of what went where. Nothing is sent until a model is added and an
+//! to them, the scripts it keeps, the MCP servers its scripts use, the web, what it remembers, and the record of what went where. Nothing is sent until a model is added and an
 //! account's mail let go to it.
 
 mod allowed;
@@ -9,12 +9,14 @@ mod library;
 mod memory;
 mod replies;
 mod spending;
+mod web;
 
 pub(super) use allowed::{allowed, of_automation as allowed_of_automation, rules as allowed_rules};
 pub(super) use instructions::instructions;
 pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;
 pub(super) use spending::report as spending_report;
+pub(super) use web::web;
 
 use super::*;
 use crate::dialogs::{AiModelForm, ScriptForm, ServerForm, SkillForm, skill_said};

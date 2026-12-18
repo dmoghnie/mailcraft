@@ -642,6 +642,7 @@ impl Session {
         self.ai.assistant.scripts.retain(|at, _| !mine(at));
         self.ai.assistant.mcp_approved.retain(|_, at| !mine(at));
         self.ai.assistant.mcp_reads.retain(|_, at| !mine(at));
+        self.web_let_go(id);
         for on in waits {
             match on {
                 Wait::Answer(q) => {

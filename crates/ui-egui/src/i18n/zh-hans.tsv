@@ -3779,3 +3779,9 @@ count	occurrences	次
 	Chased in an open loop	正在跟进催促
 	sent by the person	由你发送
 	the outgoing server doesn't send delivery reports	发件服务器不发送送达报告
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	助手搜索的内容会发送给您选择的提供商。由收到的邮件启动的运行中从不使用，包含只能发送给本地模型的账户邮件的聊天中也不使用
+	Web	网络
+	Read web pages by their links	通过链接阅读网页
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	仅通过 HTTPS 读取公开网页，且只读取聊天中已有的链接。为脚本屏蔽的域名在这里同样被屏蔽
+	Search the web	搜索网络
+	The key the provider gave you	提供商给您的密钥

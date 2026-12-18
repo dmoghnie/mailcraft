@@ -3773,3 +3773,9 @@ count	occurrences	회
 	Chased in an open loop	루프로 독촉 중
 	sent by the person	사용자가 보냄
 	the outgoing server doesn't send delivery reports	보내는 서버가 배달 보고서를 보내지 않습니다
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	어시스턴트가 검색하는 내용은 선택한 공급자에게 전송됩니다. 받은 메일로 시작된 실행에서는 사용되지 않으며, 로컬 모델로만 보낼 수 있는 계정의 메일이 포함된 채팅에서도 사용되지 않습니다
+	Web	웹
+	Read web pages by their links	링크로 웹 페이지 읽기
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	HTTPS를 통한 공개 페이지만, 채팅에 이미 있는 링크로만 읽습니다. 스크립트에 차단된 도메인은 여기서도 차단됩니다
+	Search the web	웹 검색
+	The key the provider gave you	공급자에게서 받은 키

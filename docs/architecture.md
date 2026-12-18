@@ -310,6 +310,22 @@ and `cargo xtask sizes` enforces them.
   or the log. Each tool's contract is tight as the model is told it (`tools/contract.rs`): no
   field past those its schema names, and a call as an example; `run_script` tells of a kept
   script's HTTPS requests and its browser only where the person turned them on.
+- **The web** (owner decision 11): `web_search` and `fetch_page` (`assistant/tools/web.rs`),
+  told once the person turns them on (`ai.webSearch`, `ai.webFetch`, `settings/web.rs`) and
+  loaded when wanted, their descriptions fixed so the cached start of a question changes only
+  with a switch. A search goes to Brave Search or Tavily (`net/src/http/web.rs`), its key read in
+  the worker from the keychain under the provider's own name (`web-brave`, `web-tavily`), so a
+  search never sends another's key; the answer is read as hostile JSON, at most 20 results of
+  1000 characters each, and a key never shows in an error. A page is fetched over HTTPS alone
+  (an `http` link tried as `https`), every hop through `stream::tcp_public` and against the
+  domains blocked for scripts, at most 5 redirects and 5 MB; HTML comes back as text with its
+  links, plain text in its character set, a PDF through `pdf_text`. The engine refuses a call in
+  a run arriving mail started (`mail_started.rs` withholds both), in a chat holding mail of an
+  account not let go to any model (any mail while only local models may be asked; none, it
+  may), for a link not word for word in the chat, and past 10 searches or 20 pages a reply.
+  What comes back is fenced off as data, a page given 20,000 characters at a time (the rest by
+  `offset`, from the last 8 pages kept while MailCraft runs). The record keeps the host,
+  purpose, sizes and outcome, never the query, path or page.
 - **Scripts** (code mode, `session/ai/assistant/script/`): a model the person lets
   (`AiProfile::scripts`) gets `run_script`, a script in Rhai (MIT or Apache-2.0, through a fork
   pinned in `[patch.crates-io]`: `compact_str` in place of `smartstring`, and a limit on how deep

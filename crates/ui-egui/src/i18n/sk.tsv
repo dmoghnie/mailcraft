@@ -3788,3 +3788,9 @@ count	occurrences	opakovaní
 	Chased in an open loop	Pripomína sa otvorenou slučkou
 	sent by the person	odoslané vami
 	the outgoing server doesn't send delivery reports	server odchádzajúcej pošty neposiela správy o doručení
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	To, čo asistent hľadá, ide k poskytovateľovi, ktorého si vyberiete. Nikdy v behoch, ktoré spustila prichádzajúca pošta, ani v chate s poštou účtu, ktorého pošta môže ísť iba do lokálnych modelov
+	Web	Web
+	Read web pages by their links	Čítať webové stránky podľa ich odkazov
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Verejné stránky cez HTTPS, iba podľa odkazov, ktoré už sú v chate. Domény zablokované pre skripty sú zablokované aj tu
+	Search the web	Hľadať na webe
+	The key the provider gave you	Kľúč, ktorý vám dal poskytovateľ

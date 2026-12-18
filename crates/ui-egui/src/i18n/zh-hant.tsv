@@ -3782,3 +3782,9 @@ count	occurrences	次
 	Chased in an open loop	正在跟進催促
 	sent by the person	由你傳送
 	the outgoing server doesn't send delivery reports	外寄伺服器不傳送送達報告
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	助理搜尋的內容會傳送給您選擇的提供者。由收到的郵件啟動的執行中絕不使用，包含只能傳送給本機模型的帳戶郵件的聊天中也不使用
+	Web	網路
+	Read web pages by their links	透過連結閱讀網頁
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	僅透過 HTTPS 讀取公開網頁，且只讀取聊天中已有的連結。為指令碼封鎖的網域在這裡同樣會被封鎖
+	Search the web	搜尋網路
+	The key the provider gave you	提供者給您的金鑰

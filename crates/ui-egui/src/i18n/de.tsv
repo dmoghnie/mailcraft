@@ -3774,3 +3774,9 @@ count	occurrences	Terminen
 	Chased in an open loop	Wird in einem offenen Vorgang nachgefasst
 	sent by the person	von Ihnen gesendet
 	the outgoing server doesn't send delivery reports	der Postausgangsserver sendet keine Zustellberichte
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	Wonach der Assistent sucht, geht an den Anbieter, den Sie wählen. Nie in Abläufen, die eingehende E-Mails gestartet haben, und nie in einem Chat mit E-Mails eines Kontos, dessen E-Mails nur an lokale Modelle gehen dürfen
+	Web	Web
+	Read web pages by their links	Webseiten über ihre Links lesen
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Öffentliche Seiten über HTTPS, nur über Links, die schon im Chat stehen. Die für Skripte gesperrten Domänen sind auch hier gesperrt
+	Search the web	Im Web suchen
+	The key the provider gave you	Der Schlüssel, den Ihnen der Anbieter gegeben hat

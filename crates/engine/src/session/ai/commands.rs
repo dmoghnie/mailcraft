@@ -203,7 +203,7 @@ fn settings(s: &Session) -> Value {
             v
         })
         .collect();
-    json!({"profiles": profiles, "uses": ai.uses, "accounts": ai.accounts, "localOnly": ai.local_only, "scriptWebEnabled": ai.script_web_enabled, "scriptBlockedHosts": ai.script_blocked_hosts, "scriptBrowser": browser_settings(s), "waiting": s.ai.waiting()})
+    json!({"profiles": profiles, "uses": ai.uses, "accounts": ai.accounts, "localOnly": ai.local_only, "scriptWebEnabled": ai.script_web_enabled, "scriptBlockedHosts": ai.script_blocked_hosts, "scriptBrowser": browser_settings(s), "web": super::settings::web_shown(s), "waiting": s.ai.waiting()})
 }
 
 /// `k`'s text trimmed, at most [`TEXT_MOST`] characters, and not empty.

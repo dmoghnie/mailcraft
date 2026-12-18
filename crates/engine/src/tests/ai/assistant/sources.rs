@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod web;
+
 #[test]
 fn an_answer_about_the_sample_mailbox_keeps_the_message_it_cites() {
     let mut s = ready("assistant-sources");

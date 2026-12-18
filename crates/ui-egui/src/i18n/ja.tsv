@@ -3770,3 +3770,9 @@ count	occurrences	回
 	Chased in an open loop	ループで催促中
 	sent by the person	あなたが送信
 	the outgoing server doesn't send delivery reports	送信サーバーは配信レポートを送りません
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	アシスタントが検索する内容は、選択したプロバイダーに送信されます。受信メールによって開始された実行では使用されず、ローカルモデルにのみ送信できるアカウントのメールを含むチャットでも使用されません
+	Web	Web
+	Read web pages by their links	リンクから Web ページを読む
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	HTTPS 経由の公開ページのみで、チャット内にすでにあるリンクからのみ読みます。スクリプトでブロックしたドメインはここでもブロックされます
+	Search the web	Web を検索
+	The key the provider gave you	プロバイダーから発行されたキー

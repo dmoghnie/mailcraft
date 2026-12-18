@@ -3776,3 +3776,9 @@ count	occurrences	apariții
 	Chased in an open loop	Urmărit într-o buclă deschisă
 	sent by the person	trimis de dvs.
 	the outgoing server doesn't send delivery reports	serverul de ieșire nu trimite rapoarte de livrare
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	Ce caută asistentul ajunge la furnizorul pe care îl alegeți. Niciodată în rulările pornite de e-mailuri primite și niciodată într-o conversație cu e-mailuri ale unui cont ale cărui e-mailuri pot merge doar la modele locale
+	Web	Web
+	Read web pages by their links	Citește pagini web după linkurile lor
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Pagini publice prin HTTPS, doar după linkuri aflate deja în conversație. Domeniile blocate pentru scripturi sunt blocate și aici
+	Search the web	Caută pe web
+	The key the provider gave you	Cheia primită de la furnizor

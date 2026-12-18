@@ -3769,3 +3769,9 @@ count	occurrences	keer
 	Chased in an open loop	Opgevolgd in een open lus
 	sent by the person	door u verzonden
 	the outgoing server doesn't send delivery reports	de uitgaande server stuurt geen bezorgrapporten
+	What the assistant searches for goes to the provider you pick. Never in runs that arriving mail started, nor in a chat holding mail of an account whose mail may go only to local models	Waarnaar de assistent zoekt, gaat naar de aanbieder die u kiest. Nooit in uitvoeringen die door binnenkomende e-mail zijn gestart, en nooit in een chat met e-mail van een account waarvan de e-mail alleen naar lokale modellen mag
+	Web	Web
+	Read web pages by their links	Webpagina's lezen via hun links
+	Public pages over HTTPS, only by links already in the chat. The domains blocked for scripts are blocked here too	Openbare pagina's via HTTPS, alleen via links die al in de chat staan. De domeinen die voor scripts zijn geblokkeerd, zijn hier ook geblokkeerd
+	Search the web	Op het web zoeken
+	The key the provider gave you	De sleutel die u van de aanbieder hebt gekregen

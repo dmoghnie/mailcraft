@@ -13,8 +13,10 @@ use crate::session::ai::memory;
 mod contract;
 mod deferred;
 mod loops;
+mod web;
 
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
+pub(super) use web::{FETCH_PAGE, WEB_SEARCH, WebState, is_web_tool, web_tools};
 
 /// How a call went, as soon as it's made.
 pub(super) enum Outcome {
@@ -335,6 +337,8 @@ pub(super) fn reads(tool: &str) -> bool {
             | LIST_COMMANDS
             | pim_changes::FIND_DEALS
             | "recall"
+            | WEB_SEARCH
+            | FETCH_PAGE
     )
 }
 
@@ -383,6 +387,8 @@ impl Session {
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
+            WEB_SEARCH => self.tool_web_search(chat, call),
+            FETCH_PAGE => self.tool_fetch_page(chat, call),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             LIST_COMMANDS => self.tool_list_commands(),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),

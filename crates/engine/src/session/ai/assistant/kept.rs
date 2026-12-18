@@ -369,6 +369,7 @@ impl Session {
             self.assistant_let_go(q);
         }
         self.scripts_let_go(id);
+        self.web_forget(id);
         self.close_browser_pane(id);
         if let Some(store) = &self.store {
             // After any copy of it still to be written; and its copy set aside as damaged too

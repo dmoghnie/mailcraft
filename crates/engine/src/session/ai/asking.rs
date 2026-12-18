@@ -378,7 +378,8 @@ impl Session {
                 }
             }
             AiDone::ScriptHttp { id, result } => self.script_http_came(id, result),
-            AiDone::WebSearched { .. } | AiDone::WebFetched { .. } => log::debug!("a web search or page came for a chat no longer waiting"),
+            AiDone::WebSearched { id, result } => self.web_searched(id, result),
+            AiDone::WebFetched { id, result } => self.web_fetched(id, result),
             AiDone::BrowsersChecked { id, states } => self.browsers_checked(id, states),
             done @ AiDone::Meaning { .. } => self.meaning_came(done),
             AiDone::MeaningNearest { id, hits, counts, error } => self.meaning_nearest_came(id, hits, counts, error),
@@ -387,6 +388,11 @@ impl Session {
                 Some(e) => {
                     if let Some(p) = self.prefs.ai.profiles.iter_mut().find(|p| p.id == name) {
                         p.has_key = false;
+                    }
+                    // A search provider's key that couldn't be kept: not searched through.
+                    if self.prefs.ai.web_keys.iter().any(|p| p.key_name() == name) {
+                        self.prefs.ai.web_keys.retain(|p| p.key_name() != name);
+                        self.prefs.ai.web_search = self.prefs.ai.web_search.filter(|p| p.key_name() != name);
                     }
                     self.ai.key_errors.insert(name, e);
                 }

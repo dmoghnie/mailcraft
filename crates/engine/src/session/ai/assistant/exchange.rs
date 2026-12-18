@@ -394,8 +394,10 @@ impl Session {
         let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
-        let all =
+        let mut all =
             tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile), in_loop);
+        // The web's, once the person turns them on (`tools/web.rs`).
+        all.extend(super::tools::web_tools(self.prefs.ai.web_search.is_some(), self.prefs.ai.web_fetch));
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
@@ -604,8 +606,11 @@ impl Session {
             // What became of the changes a script proposed comes after what it came to.
             let proposed = script::decided(chat, &c.id);
             let scripting = self.ai.assistant.scripts.contains_key(&(chat.id.clone(), c.id.clone()));
-            // It read mail, or a script it ran did (what it printed or came to may quote it).
-            let carries = chat.runs.iter().any(|r| (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str())) && !r.messages.is_empty());
+            // It read mail, or a script it ran did (what it printed or came to may quote it); or
+            // it read the web, which others wrote too.
+            let carries = chat.runs.iter().any(|r| {
+                (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str())) && (!r.messages.is_empty() || super::tools::is_web_tool(&r.tool))
+            });
             let Some(run) = chat.run_mut(&c.id) else {
                 results.push(AiToolResult { id: c.id.clone(), content: "not run".into(), error: true });
                 continue;
@@ -624,7 +629,7 @@ impl Session {
                 }
                 RunState::Waiting => {
                     run.state = RunState::Failed;
-                    let server = run.tool == script::CALL_MCP_TOOL;
+                    let server = run.tool == script::CALL_MCP_TOOL || super::tools::is_web_tool(&run.tool);
                     run.result = if server { "stopped before the server answered" } else { "stopped before the message came" }.into();
                 }
                 RunState::Ran | RunState::Failed | RunState::Done | RunState::Declined | RunState::PutOff => {}
