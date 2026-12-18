@@ -3708,6 +3708,7 @@ count	occurrences	ocorrências
 	Changing tasks	Alterar tarefas
 	Running “{command}”	Executar “{command}”
 	in chats	nas conversas
+	for outside AI agents	para agentes de IA externos
 	in automation “{name}”	na automação “{name}”
 	{change} in {accounts}, {where}	{change} em {accounts}, {where}
 	Always allow this	Permitir isto sempre

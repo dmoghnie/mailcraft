@@ -3707,6 +3707,7 @@ count	occurrences	ripetizioni
 	Changing tasks	Modificare attività
 	Running “{command}”	Eseguire «{command}»
 	in chats	nelle chat
+	for outside AI agents	per gli agenti IA esterni
 	in automation “{name}”	nell'automazione «{name}»
 	{change} in {accounts}, {where}	{change} in {accounts}, {where}
 	Always allow this	Consenti sempre questo

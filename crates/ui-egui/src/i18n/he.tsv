@@ -3703,6 +3703,7 @@ count	occurrences	פעמים
 	Changing tasks	שינוי משימות
 	Running “{command}”	הפעלת „{command}”
 	in chats	בשיחות
+	for outside AI agents	לסוכני בינה מלאכותית חיצוניים
 	in automation “{name}”	באוטומציה „{name}”
 	{change} in {accounts}, {where}	{change} ב־{accounts}, {where}
 	Always allow this	לאפשר זאת תמיד

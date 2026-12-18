@@ -3708,6 +3708,7 @@ count	occurrences	előfordulás
 	Changing tasks	Feladatok módosítása
 	Running “{command}”	„{command}” futtatása
 	in chats	csevegésekben
+	for outside AI agents	külső MI-ügynököknek
 	in automation “{name}”	a(z) „{name}” automatizálásban
 	{change} in {accounts}, {where}	{change}: {accounts}, {where}
 	Always allow this	Ennek mindig engedélyezése

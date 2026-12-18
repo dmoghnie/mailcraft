@@ -33,11 +33,13 @@ pub(crate) fn action_said(s: &Session, action: &Allowable) -> String {
     }
 }
 
-/// Where a rule applies, as it ends its line: in chats, or in one automation.
+/// Where a rule applies, as it ends its line: in chats, in one automation, or for AI agents outside
+/// MailCraft.
 pub(crate) fn source_said(source: &AllowSource) -> String {
     match source {
         AllowSource::Chats => tl!("in chats").to_string(),
         AllowSource::Automation { name } => tf!("in automation “{name}”", name = name),
+        AllowSource::OutsideAgents => tl!("for outside AI agents").to_string(),
     }
 }
 

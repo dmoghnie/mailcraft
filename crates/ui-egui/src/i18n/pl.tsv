@@ -3721,6 +3721,7 @@ count	occurrences	wystąpieniach
 	Changing tasks	Zmienianie zadań
 	Running “{command}”	Uruchamianie „{command}”
 	in chats	w czatach
+	for outside AI agents	dla zewnętrznych agentów AI
 	in automation “{name}”	w automatyzacji „{name}”
 	{change} in {accounts}, {where}	{change} w {accounts}, {where}
 	Always allow this	Zawsze zezwalaj na to

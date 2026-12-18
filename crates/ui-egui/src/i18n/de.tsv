@@ -3708,6 +3708,7 @@ count	occurrences	Terminen
 	Changing tasks	Aufgaben ändern
 	Running “{command}”	„{command}“ ausführen
 	in chats	in Chats
+	for outside AI agents	für KI-Agenten außerhalb von MailCraft
 	in automation “{name}”	in der Automatisierung „{name}“
 	{change} in {accounts}, {where}	{change} in {accounts}, {where}
 	Always allow this	Dies immer zulassen

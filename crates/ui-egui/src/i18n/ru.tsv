@@ -3721,6 +3721,7 @@ count	occurrences	повторений
 	Changing tasks	Изменение задач
 	Running “{command}”	Выполнение «{command}»
 	in chats	в чатах
+	for outside AI agents	для внешних ИИ-агентов
 	in automation “{name}”	в автоматизации «{name}»
 	{change} in {accounts}, {where}	{change} в {accounts}, {where}
 	Always allow this	Всегда разрешать такое

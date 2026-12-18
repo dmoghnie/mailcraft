@@ -3716,6 +3716,7 @@ count	occurrences	次
 	Changing tasks	變更任務
 	Running “{command}”	執行「{command}」
 	in chats	在對話中
+	for outside AI agents	用於外部 AI 代理
 	in automation “{name}”	在自動化「{name}」中
 	{change} in {accounts}, {where}	{change}（{accounts}，{where}）
 	Always allow this	一律允許此操作

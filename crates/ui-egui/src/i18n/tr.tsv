@@ -3708,6 +3708,7 @@ count	occurrences	kez
 	Changing tasks	Görev değiştirme
 	Running “{command}”	“{command}” çalıştırma
 	in chats	sohbetlerde
+	for outside AI agents	dış yapay zekâ ajanları için
 	in automation “{name}”	“{name}” otomasyonunda
 	{change} in {accounts}, {where}	{change}: {accounts}, {where}
 	Always allow this	Buna her zaman izin ver

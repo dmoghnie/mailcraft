@@ -3703,6 +3703,7 @@ count	occurrences	keer
 	Changing tasks	Taken wijzigen
 	Running “{command}”	‘{command}’ uitvoeren
 	in chats	in chats
+	for outside AI agents	voor AI-agents van buiten
 	in automation “{name}”	in automatisering ‘{name}’
 	{change} in {accounts}, {where}	{change} in {accounts}, {where}
 	Always allow this	Dit altijd toestaan

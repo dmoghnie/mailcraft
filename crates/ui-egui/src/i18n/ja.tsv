@@ -3704,6 +3704,7 @@ count	occurrences	回
 	Changing tasks	タスクの変更
 	Running “{command}”	「{command}」の実行
 	in chats	チャットで
+	for outside AI agents	外部の AI エージェント向け
 	in automation “{name}”	自動化「{name}」で
 	{change} in {accounts}, {where}	{change}（{accounts}、{where}）
 	Always allow this	これを常に許可

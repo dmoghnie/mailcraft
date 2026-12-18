@@ -89,12 +89,14 @@ impl Allowable {
     }
 }
 
-/// Where a rule applies: the assistant's chats, or one automation by its name.
+/// Where a rule applies: the assistant's chats, one automation by its name, or AI agents outside
+/// MailCraft (one scope for them all: the name a client gives is its own say).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum AllowSource {
     Chats,
     Automation { name: String },
+    OutsideAgents,
 }
 
 impl AllowSource {
@@ -103,12 +105,13 @@ impl AllowSource {
         match self {
             AllowSource::Chats => "in chats".into(),
             AllowSource::Automation { name } => format!("in automation {name}"),
+            AllowSource::OutsideAgents => "for outside AI agents".into(),
         }
     }
 
     fn sound(&self) -> bool {
         match self {
-            AllowSource::Chats => true,
+            AllowSource::Chats | AllowSource::OutsideAgents => true,
             AllowSource::Automation { name } => named(name),
         }
     }

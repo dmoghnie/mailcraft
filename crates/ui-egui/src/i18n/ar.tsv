@@ -3712,6 +3712,7 @@ count	occurrences	مرات
 	Changing tasks	تغيير المهام
 	Running “{command}”	تشغيل „{command}“
 	in chats	في المحادثات
+	for outside AI agents	لوكلاء الذكاء الاصطناعي خارج MailCraft
 	in automation “{name}”	في الأتمتة „{name}“
 	{change} in {accounts}, {where}	{change} في {accounts}، {where}
 	Always allow this	السماح بهذا دائمًا

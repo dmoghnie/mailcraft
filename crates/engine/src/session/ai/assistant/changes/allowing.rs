@@ -76,7 +76,7 @@ impl Session {
     /// Whether folder `path` of `account` is its Deleted Items or Junk Email, or a folder in
     /// either (a folder deleted goes into Deleted Items whole): what's there can be emptied or
     /// expire for good, so a move there is never made unasked.
-    fn in_bin(&self, account: &str, path: &str) -> bool {
+    pub(crate) fn in_bin(&self, account: &str, path: &str) -> bool {
         let Some(a) = self.account(account) else { return false };
         let delimiter = self.delimiter(account);
         [FolderRole::Trash, FolderRole::Junk]

@@ -3722,6 +3722,7 @@ count	occurrences	opakovaní
 	Changing tasks	Zmena úloh
 	Running “{command}”	Spúšťanie „{command}“
 	in chats	v konverzáciách
+	for outside AI agents	pre externých agentov AI
 	in automation “{name}”	v automatizácii „{name}“
 	{change} in {accounts}, {where}	{change} v {accounts}, {where}
 	Always allow this	Toto vždy povoliť
