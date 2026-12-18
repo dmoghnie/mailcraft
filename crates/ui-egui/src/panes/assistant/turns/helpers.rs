@@ -6,7 +6,7 @@
 
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::model::AiToolCall;
-use mailcraft_engine::{Chat, ReplyTrace, RunState, Session, ToolRun, TraceEnd};
+use mailcraft_engine::{Chat, ChatHead, ReplyTrace, RunState, Session, ToolRun, TraceEnd};
 
 use super::super::{AssistantUi, markdown};
 use crate::icons::{self, Icon};
@@ -164,7 +164,18 @@ pub(in crate::panes::assistant) fn card(
 pub(in crate::panes::assistant) fn back(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Chat) {
     let Some(h) = &chat.helper else { return };
     let parent = s.ai.assistant.heads().find(|x| x.id == h.parent);
-    ui.horizontal_wrapped(|ui| match parent {
+    // One line, the chat's title cut short to fit (all of it to a screen reader): wrapped, its
+    // second line went under the arrow.
+    crate::bidi::horizontal(ui, |ui| {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+        back_line(ui, t, a, parent);
+    });
+    ui.add(egui::Label::new(RichText::new(tl!("A helper's chat is read-only: it answers the chat that started it")).small().color(t.faint)).wrap());
+}
+
+/// The way back to the chat that started a helper, or that it was deleted.
+fn back_line(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, parent: Option<&ChatHead>) {
+    match parent {
         Some(p) => {
             let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover());
             icons::paint(ui.painter(), r, Icon::Back, t.dim);
@@ -175,8 +186,7 @@ pub(in crate::panes::assistant) fn back(ui: &mut Ui, s: &Session, t: &Tokens, a:
         None => {
             ui.label(RichText::new(tl!("The chat that started this helper was deleted")).small().color(t.faint));
         }
-    });
-    ui.add(egui::Label::new(RichText::new(tl!("A helper's chat is read-only: it answers the chat that started it")).small().color(t.faint)).wrap());
+    }
 }
 
 #[cfg(test)]
