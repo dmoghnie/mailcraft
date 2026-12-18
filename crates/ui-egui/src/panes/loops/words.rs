@@ -38,9 +38,10 @@ pub(super) fn next_step(l: &LoopItem, clock: &Clock) -> String {
         LoopState::AwaitingApproval { .. } => tl!("Its message goes once you approve it").to_string(),
         LoopState::Sending { until, .. } => tf!("Goes {when} unless you cancel it", when = when(*until, clock)),
         LoopState::Replied => tl!("MailCraft's AI is reading the reply").to_string(),
-        LoopState::Escalated { why } => reason(why),
+        // A line of its own, so a sentence: the reasons are kept to follow a colon (`event`'s).
+        LoopState::Escalated { why } => crate::i18n::heading(&reason(why)),
         LoopState::Done { summary } if !summary.trim().is_empty() => summary.clone(),
-        LoopState::Failed { why } => reason(why),
+        LoopState::Failed { why } => crate::i18n::heading(&reason(why)),
         LoopState::Done { .. } => String::new(),
         _ => match l.wake {
             Some(w) if w.why == WakeWhy::NoReplyBy => tf!("Waits for a reply until {when}", when = when(w.at, clock)),
@@ -158,5 +159,22 @@ mod tests {
         assert_eq!(reason("550 mailbox unavailable"), "550 mailbox unavailable");
         set_current(Lang::EN);
         assert_eq!(reason(&new), new);
+    }
+
+    /// Why a loop needs the person, or failed, is a line of its own on its card: it starts as a
+    /// sentence does, in English and in German (it read "no reply by the deadline").
+    #[test]
+    fn a_loops_reason_on_its_own_line_starts_with_a_capital() {
+        use mailcraft_engine::loops::reasons::NO_REPLY_BY;
+        use mailcraft_engine::loops::{CreatedBy, LoopItem};
+        let clock = Clock::new(1_780_000_000, 0);
+        let new = LoopItem::new("l1".into(), "Get the proof approved", "sample", "me@sample.example", CreatedBy::Person, clock.now);
+        let escalated = LoopItem { state: LoopState::Escalated { why: NO_REPLY_BY.into() }, ..new.clone() };
+        let failed = LoopItem { state: LoopState::Failed { why: STRANGER.into() }, ..new };
+        assert_eq!(next_step(&escalated, &clock), "No reply by the deadline");
+        assert_eq!(next_step(&failed, &clock), "Someone else wrote");
+        set_current(Lang::from_code("de").unwrap_or(Lang::EN));
+        assert_eq!(next_step(&escalated, &clock), "Keine Antwort bis zur Frist");
+        set_current(Lang::EN);
     }
 }
