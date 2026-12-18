@@ -139,3 +139,18 @@ fn arrives(s: &mut Session, uid: u32, subject: &str) {
     (m.flags.seen, m.flags.answered, m.bulk, m.date) = (false, false, false, s.clock.now);
     file_in(s, m, None);
 }
+
+/// A chat stopped, or deleted, takes its forms with it: each is put aside, the server told so,
+/// so the window doesn't go on asking the person for a chat they stopped.
+#[test]
+fn a_chat_stopped_or_deleted_puts_its_forms_aside() {
+    for (name, command) in [("mcp-form-stop", "assistant.stop"), ("mcp-form-delete", "assistant.delete")] {
+        let (mut s, c, call) = calling(name);
+        s.apply(Event::Mcp { done: McpDone::Asked { id: call, server: "m1".into(), ask: 3, question: form() } });
+        assert_eq!(s.mcp_forms().count(), 1, "{name}");
+        s.take_jobs();
+        s.run(command, &json!({"chat": c})).unwrap();
+        assert_eq!(answered(&mut s), [put_aside(3)], "{name}");
+        assert_eq!(s.mcp_forms().count(), 0, "{name}");
+    }
+}

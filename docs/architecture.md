@@ -187,7 +187,9 @@ and `cargo xtask sizes` enforces them.
   opens it in a dialog as it waits (`dialogs/ai/elicit.rs`, through `dialogs/frame.rs`) and closes
   it once the server stops waiting; Send, Decline and Cancel (or Escape) answer through
   `assistant.mcpAnswer`, the person's alone (`agents::PERSON_ONLY`), which checks what was typed
-  against the form (`mcp_form_checked`) before it goes back to that server.
+  against the form (`mcp_form_checked`) before it goes back to that server. A chat stopped or
+  deleted lets go of both: its forms put aside, its servers' questions to models stopped and
+  refused (`mcp_asks_let_go`).
 - **The tools told.** A question carries a small core of the assistant's tools (finding and
   reading mail, the plan, recall, skills, the MCP servers' own search and scripts) and
   `load_tools`, whose description lists the others by name with a line on each

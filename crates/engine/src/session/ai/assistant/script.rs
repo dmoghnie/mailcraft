@@ -625,7 +625,8 @@ impl Session {
     }
 
     /// Chat `id`'s scripts waiting are let go, and the questions and calls to MCP servers they
-    /// made with them, and the calls approved: their answers are dropped as they come.
+    /// made with them, and the calls approved: their answers are dropped as they come. What the
+    /// servers asked meanwhile is let go too.
     pub(super) fn scripts_let_go(&mut self, id: &str) {
         let mine = |at: &(String, String)| at.0 == id;
         let runs: Vec<_> = self
@@ -643,6 +644,8 @@ impl Session {
         self.ai.assistant.scripts.retain(|at, _| !mine(at));
         self.ai.assistant.mcp_approved.retain(|_, at| !mine(at));
         self.ai.assistant.mcp_reads.retain(|_, at| !mine(at));
+        // What its calls' servers asked meanwhile, of a model or of the person.
+        self.mcp_asks_let_go(id);
         for on in waits {
             match on {
                 Wait::Answer(q) => {

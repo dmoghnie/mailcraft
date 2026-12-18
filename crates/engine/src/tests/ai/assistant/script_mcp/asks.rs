@@ -188,3 +188,22 @@ fn a_server_given_local_only_mail_never_asks_a_cloud_model_from_another_chat() {
     let entry = log["entries"].as_array().and_then(|e| e.iter().rfind(|e| e["purpose"] == "MCP sampling for notes")).cloned();
     assert!(entry.is_some_and(|e| e["account"].as_str().is_some_and(|a| a.contains("sample"))), "{log}");
 }
+
+/// A chat stopped lets go of what its servers asked of a model: the model's answer on its way is
+/// stopped (nothing more spent on it, no fallback asked), the server told no; an answer that
+/// comes anyway goes nowhere.
+#[test]
+fn a_chat_stopped_lets_go_of_its_servers_questions() {
+    let (mut s, c, call) = calling("mcp-sample-stopped");
+    let_sample(&mut s, "anyModel");
+    s.apply(Event::Mcp { done: McpDone::Asked { id: call, server: "m1".into(), ask: 4, question: sample() } });
+    let q = models_asked(&mut s)[0].0;
+    s.run("assistant.stop", &json!({"chat": c})).unwrap();
+    let jobs = s.take_jobs();
+    assert!(jobs.iter().any(|j| matches!(j, Job::Ai { work: mailcraft_model::AiWork::Cancel { id } } if *id == q)), "{jobs:?}");
+    let refused = jobs.iter().any(|j| matches!(j, Job::Mcp { work: McpWork::Answer { ask: 4, answer: McpAnswer::Refused { .. } } }));
+    assert!(refused, "{jobs:?}");
+    let a = AiAnswer { text: "Too late".into(), ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id: q, answer: Some(a), error: None } });
+    assert!(answers(&mut s).is_empty(), "the model's words go to no server once the chat stopped");
+}

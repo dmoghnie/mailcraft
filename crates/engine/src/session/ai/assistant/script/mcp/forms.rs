@@ -217,6 +217,18 @@ impl Session {
         }
     }
 
+    /// Chat `chat` stopped, or was deleted: the forms its calls asked are put aside, the servers
+    /// told so, and the window closes them.
+    pub(super) fn mcp_forms_let_go(&mut self, chat: &str) {
+        let forms = &mut self.ai.assistant.mcp_asks.forms.waiting;
+        let gone: Vec<u64> = forms.values().filter(|f| f.chat == chat).map(|f| f.ask).collect();
+        for ask in gone {
+            forms.remove(&ask);
+            self.jobs
+                .push(Job::Mcp { work: McpWork::Answer { ask, answer: McpAnswer::Elicited { action: McpAction::Cancel, content: Value::Null } } });
+        }
+    }
+
     /// Call `call` ended: the forms it asked go with it (it waited no longer for them).
     pub(in crate::session::ai) fn mcp_forms_end(&mut self, call: u64) {
         self.ai.assistant.mcp_asks.forms.waiting.retain(|_, f| f.call != call);

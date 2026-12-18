@@ -56,6 +56,21 @@ impl Session {
         }
     }
 
+    /// Chat `chat` stopped, or was deleted: what its calls' servers asked is let go, each
+    /// server told so. A model's answer on its way is stopped, nothing more spent on it, and its
+    /// question goes to no fallback; a form is put aside.
+    pub(in crate::session::ai::assistant) fn mcp_asks_let_go(&mut self, chat: &str) {
+        let samples = &mut self.ai.assistant.mcp_asks.samples;
+        let gone: Vec<(u64, u64)> = samples.iter().filter(|(_, s)| s.chat == chat).map(|(q, s)| (*q, s.ask)).collect();
+        for (q, ask) in gone {
+            self.ai.assistant.mcp_asks.samples.remove(&q);
+            self.assistant_let_go(q);
+            let answer = McpAnswer::Refused { why: "the chat it was asked for was stopped".into() };
+            self.jobs.push(Job::Mcp { work: McpWork::Answer { ask, answer } });
+        }
+        self.mcp_forms_let_go(chat);
+    }
+
     /// The chat call `call` to an MCP server was made for, if one waits on it.
     pub(super) fn mcp_call_chat(&self, call: u64) -> Option<&str> {
         let a = &self.ai.assistant;
