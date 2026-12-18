@@ -5,6 +5,7 @@ use super::*;
 use crate::tests::scratch;
 
 mod bits;
+mod files;
 mod lease;
 mod maint;
 mod meaning;
@@ -48,6 +49,8 @@ fn text(t: &str, names: &[&str], files: u32) -> IndexDoc {
         truncated: false,
         parts_cut: false,
         has_text: !t.is_empty(),
+        // As the indexer reads a message now: its files too.
+        files_read: true,
     }
 }
 

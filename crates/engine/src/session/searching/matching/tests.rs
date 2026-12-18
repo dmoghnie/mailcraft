@@ -126,3 +126,21 @@ fn folded_texts_keep_what_the_search_running_uses() {
     kept.retain(|a, f| a != "a1" || f != "INBOX");
     assert_eq!(kept.bytes(), 0);
 }
+
+/// A message the index hasn't read yet is read as the index reads it: a word only in one of its
+/// files is found (it was found only once the index had the message).
+#[test]
+fn a_word_in_a_file_is_found_from_the_source() {
+    let file = mailcraft_mime::OutAttachment {
+        name: "notes.txt".into(),
+        mime: "text/plain".into(),
+        data: b"the storyboard is ready".to_vec(),
+        ..Default::default()
+    };
+    let d = mailcraft_mime::Draft { subject: "Notes".into(), body: "Attached.".into(), attachments: vec![file], ..Default::default() };
+    let raw =
+        mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana", "ana@studio.example"), 1_700_000_000, "<n@studio.example>").unwrap();
+    let atoms = vec![Atom::Word(TextField::Body, "storyboard".into()), Atom::Word(TextField::Body, "budget".into())];
+    let a = from_source(&raw, &atoms);
+    assert_eq!(a.atoms.iter().map(|(_, t)| *t).collect::<Vec<_>>(), [Tri::Yes, Tri::No]);
+}

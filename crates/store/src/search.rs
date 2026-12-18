@@ -266,7 +266,7 @@ pub(crate) struct DocRec {
     pub(crate) text: u32,
     /// Its files (`has:attachment`).
     pub(crate) files: u16,
-    /// [`HAS_TEXT`], [`TRUNCATED`], [`NO_SOURCE`], [`PURGED`], [`WHOLE`].
+    /// [`HAS_TEXT`], [`TRUNCATED`], [`NO_SOURCE`], [`PURGED`], [`WHOLE`], [`FILES_READ`].
     pub(crate) bits: u8,
     /// Its Message-ID's hash and its size: a message moved is known by them.
     pub(crate) msgid_hash: u64,
@@ -288,10 +288,18 @@ pub(crate) const PURGED: u8 = 8;
 /// Every part of it was read: its file count is whole even when its text was cut. Docs written
 /// before it came lack it, so a doc cut somewhere is taken as not knowing its files.
 pub(crate) const WHOLE: u8 = 16;
+/// Its files were read for their text ([`IndexDoc::files_read`](mailcraft_model::search::IndexDoc)):
+/// docs written before, or by a data file's import (which reads no files, to stay fast), lack it,
+/// so a doc with files and its source kept is read again ([`plan`]). No format change: the
+/// files' text is in the doc's text, its words in the body's.
+pub(crate) const FILES_READ: u8 = 32;
 
 /// A doc's flags from what search read of it (`cut`: its text was cut again to fit a page).
 pub(crate) fn doc_bits(doc: &mailcraft_model::search::IndexDoc, cut: bool) -> u8 {
-    (if doc.has_text { HAS_TEXT } else { 0 }) | if doc.truncated || cut { TRUNCATED } else { 0 } | if doc.parts_cut { 0 } else { WHOLE }
+    (if doc.has_text { HAS_TEXT } else { 0 })
+        | if doc.truncated || cut { TRUNCATED } else { 0 }
+        | if doc.parts_cut { 0 } else { WHOLE }
+        | if doc.files_read { FILES_READ } else { 0 }
 }
 
 impl DocRec {
@@ -648,6 +656,7 @@ pub fn exercise_index(store: &Store) {
         truncated: false,
         parts_cut: false,
         has_text: true,
+        files_read: true,
     };
     let look = |r: &mut Reader| {
         for (field, prefix) in [(Field::Body, "c"), (Field::Body, ""), (Field::Names, "a"), (Field::Address, "ana@")] {

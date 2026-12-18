@@ -183,6 +183,10 @@ pub struct IndexDoc {
     pub parts_cut: bool,
     /// The message has text of its own (or a `winmail.dat`'s), not only files.
     pub has_text: bool,
+    /// Its files were read for their text, which follows its own in [`text`](IndexDoc::text),
+    /// each after a `[File: <name>]` line (`mailcraft_mime::index_doc_with_files`). Without it,
+    /// an index made before files were read reads a message with files again.
+    pub files_read: bool,
 }
 
 impl IndexDoc {

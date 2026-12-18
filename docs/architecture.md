@@ -795,6 +795,16 @@ The index lives with the account's mail, under `<account>/search/v1/`
   A damaged index is set aside and rebuilt.
 - **Keeping the index current:** `search::plan` compares each folder with the index and adds,
   removes or moves entries. Nothing hooks into each change.
+- **What a message gives the index:** its text and files' names, walked without decoding its
+  files (`mime::index_doc`), then what its files say (`mime::index_doc_with_files`, through
+  `files_text`): a text file's, a PDF's (`pdf_text_pages`) and a Word, Excel, PowerPoint or
+  OpenDocument file's (`office::preview`), each after a `[File: <name>]` line, as the message's
+  own text, so words, phrases, `grep_messages` and search by meaning all find them. Pictures and
+  scans add nothing. Only sources kept on this computer are read, never one downloaded for it;
+  capped for hostile files (`FileCaps::INDEX`: 20 MB, 50 pages and 100,000 characters a file, 10
+  files and 400,000 characters a message; an Office file's parts unpacked to 96 MB at most). A
+  data file's import keeps the cheap walk, to stay fast; docs without `FILES_READ`, as those and
+  the ones written before, are read again by the next pass when they have files.
 - Building the index is `Job::Index`. It starts after 1.5 seconds of quiet. On the desktop it runs
   on a `mail-index` thread, never during an import; in the browser it runs in small steps.
 - **Search by meaning's vectors** are beside it, under `<account>/meaning/v1/`

@@ -101,7 +101,7 @@ impl Session {
             }
         }
         let raw = self.body_raw(&m.key)?;
-        let doc = mailcraft_mime::index_doc(&raw);
+        let doc = mailcraft_mime::index_doc_with_files(&raw);
         Some((doc.text, doc.names, raw.len()))
     }
 }

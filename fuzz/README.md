@@ -69,7 +69,8 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `vcard` | vCard, written and read back |
 | `ai_facts` | What a language model answered when asked what's to act on in a message: read without a crash, its lists capped |
 | `ai_commitments` | What the model for quick decisions answered when asked for the commitments in a message, or whether later mail fulfils one: read without a crash, at most five kept, each text capped |
-| `file_text` | A PDF, or a Word, Excel or PowerPoint file, read as text for MailCraft's AI: no crash, its text capped |
+| `file_text` | A PDF (whole or by its pages), or a Word, Excel or PowerPoint file, read as text for MailCraft's AI: no crash, its text capped |
+| `files_index` | A message's files read as text for search (within the index's caps), and one read by its pages for MailCraft's AI: no crash, its text capped |
 | `pdf_pages` | A scanned PDF's first pages drawn as JPEG pictures for MailCraft's AI: no crash, no more pages than asked |
 | `ai_script` | A script MailCraft's AI wrote, its calls answered by made-up data: it ends, bounded, without a crash |
 | `ai_script_answer` | A language model's answer to a script's question asked with a JSON Schema, and the schema: read and checked against it without a crash |

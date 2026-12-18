@@ -5,6 +5,7 @@
 use super::*;
 use crate::{Draft, OutAttachment, build, pdf_fixtures};
 use mailcraft_model::EmailAddress;
+use mailcraft_model::search::{IndexDoc, MAX_INDEX_CHARS};
 
 /// A message with these files (name, type, bytes).
 fn with_files(files: &[(&str, &str, Vec<u8>)]) -> Vec<u8> {
@@ -134,4 +135,40 @@ fn pictures_the_text_shows_are_left_out() {
     let raw = build(&d, &EmailAddress::new("Sam", "sam@studio.example"), 1_700_000_000, "<logo@studio.example>").unwrap();
     let files = files_text(&raw, &FileCaps::INDEX);
     assert_eq!(files.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["a.txt"]);
+}
+
+/// Search's text with the files' after the message's own, each after its name; the message's
+/// own text alone says whether it has text.
+#[test]
+fn the_index_reads_the_files_text_after_the_messages() {
+    let raw = with_files(&[
+        ("invoice.pdf", "application/pdf", pdf_fixtures::text(&[&page("Invoice 4471")])),
+        ("plan.docx", "", docx("Launch on Monday")),
+        ("scan.pdf", "application/pdf", pdf_fixtures::scan(1)),
+    ]);
+    let cheap = super::super::index_doc(&raw);
+    let doc = super::super::index_doc_with_files(&raw);
+    assert!(!cheap.files_read && !cheap.text.contains("4471"));
+    assert_eq!(doc.text, format!("{}\n[File: invoice.pdf]\nInvoice 4471\n[File: plan.docx]\nLaunch on Monday", cheap.text));
+    assert!(doc.files_read && doc.has_text && !doc.truncated);
+    assert_eq!((doc.names, doc.files), (cheap.names, cheap.files));
+    // A message without files is read as cheaply, and says so.
+    let plain = b"From: ana@studio.example\r\nSubject: Hi\r\n\r\nJust text";
+    assert_eq!(super::super::index_doc_with_files(plain), IndexDoc { files_read: true, ..super::super::index_doc(plain) });
+}
+
+/// The files' text fits in what search keeps of a message: ten files read at most, 100k
+/// characters of each and 400k of all.
+#[test]
+fn the_files_text_is_capped_with_the_messages() {
+    let doc = |count: usize, words: usize| {
+        let files: Vec<(String, Vec<u8>)> = (0..count).map(|i| (format!("f{i}.txt"), "word ".repeat(words).into_bytes())).collect();
+        let files: Vec<(&str, &str, Vec<u8>)> = files.iter().map(|(n, d)| (n.as_str(), "text/plain", d.clone())).collect();
+        super::super::index_doc_with_files(&with_files(&files))
+    };
+    assert_eq!(doc(12, 10).text.matches("[File: ").count(), 10, "ten files read at most");
+    let long = doc(6, 30_000);
+    assert_eq!(long.text.matches("[File: ").count(), 4, "400k characters in all");
+    assert_eq!(long.text.matches("word").count(), 4 * 20_000, "100k characters of each");
+    assert!(long.text.chars().count() <= MAX_INDEX_CHARS);
 }

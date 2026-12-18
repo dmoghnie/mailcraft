@@ -278,9 +278,10 @@ pub(crate) fn classify(query: &Query, m: &Summary, st: &SummaryText, awaiting: b
     }
 }
 
-/// What `atoms` find in a message's source, read the way the index reads it.
+/// What `atoms` find in a message's source, read the way the index reads it: its files' text
+/// too, so a word only in a file is found before the index has the message as after.
 pub(crate) fn from_source(raw: &[u8], atoms: &[Atom]) -> Answers {
-    let doc = mime::index_doc(raw);
+    let doc = mime::index_doc_with_files(raw);
     // Read once for all the atoms.
     let text = doc.read();
     let atoms = atoms

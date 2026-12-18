@@ -417,6 +417,7 @@ impl Writer {
                 size: d.size,
                 source: d.bits & NO_SOURCE == 0,
                 files: d.files_known(),
+                files_read: d.bits & FILES_READ != 0,
             };
             out.entry(folder.clone()).or_default().insert(d.uid, indexed);
         }
@@ -520,6 +521,8 @@ pub struct Indexed {
     pub source: bool,
     /// Whether it carries files, as far as the index knows ([`DocInfo::files_known`]).
     pub files: Option<bool>,
+    /// Its files were read for their text ([`FILES_READ`]).
+    pub files_read: bool,
 }
 
 /// An account's index as committed: its meta and doc table; `None` when it has none.

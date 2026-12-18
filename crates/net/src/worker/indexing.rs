@@ -255,7 +255,7 @@ fn run(rx: &Receiver<Ask>, store: &Store, sink: &Sink, shared: &Shared) {
                 sink.wake();
             }
         };
-        let result = pass(store, &account, &folders, &stop, readers(), &mailcraft_mime::index_doc, &mut report);
+        let result = pass(store, &account, &folders, &stop, readers(), &mailcraft_mime::index_doc_with_files, &mut report);
         *lock(&shared.running) = None;
         if !matches!(result, Err(StoreError::Busy { .. })) {
             elsewhere.remove(&account);
