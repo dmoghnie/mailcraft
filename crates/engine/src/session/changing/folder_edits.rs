@@ -215,22 +215,63 @@ impl Session {
         Ok(serde_json::json!({ "on": on }))
     }
 
-    /// Add a folder to Favorites or take it off (`on: None` toggles).
+    /// Show All Inboxes or All Sent in Favorites, or take it off, which Undo puts back (`on: None`
+    /// toggles); anything but All Sent is All Inboxes.
+    pub fn set_all_favorite(&mut self, which: Favorite, on: Option<bool>) -> CmdResult {
+        let shown = if which == Favorite::AllSent { &mut self.prefs.all_sent } else { &mut self.prefs.all_inboxes };
+        let was = *shown;
+        *shown = on.unwrap_or(!was);
+        let on = *shown;
+        if was && !on {
+            self.remember(Undo::Favorite(which));
+        } else if on {
+            // Back already: nothing left to undo.
+            self.undo.retain(|u| *u != Undo::Favorite(which.clone()));
+        }
+        Ok(serde_json::json!({ "on": on, "removed": was && !on }))
+    }
+
+    /// What was taken off Favorites put back.
+    pub(super) fn favorite_back(&mut self, what: Favorite) -> CmdResult {
+        match what {
+            Favorite::AllInboxes => self.prefs.all_inboxes = true,
+            Favorite::AllSent => self.prefs.all_sent = true,
+            Favorite::Folder { folder, at } => {
+                if self.folder(&folder.account, &folder.folder).is_none() {
+                    return Err(CmdError::Failed("the folder isn't there any more, so it can't be put back in Favorites".into()));
+                }
+                let mut list = self.favorites();
+                if !list.contains(&folder) {
+                    list.insert(at.min(list.len()), folder);
+                    self.prefs.favorites = Some(list);
+                }
+            }
+        }
+        Ok(serde_json::json!({ "undone": "favorite" }))
+    }
+
+    /// Add a folder to Favorites or take it off, which Undo puts back (`on: None` toggles).
     pub fn set_favorite(&mut self, account: &str, folder: &str, on: Option<bool>) -> CmdResult {
         if self.folder(account, folder).is_none() {
             return Err(CmdError::Params(format!("no folder `{folder}` in account `{account}`")));
         }
         let mut list = self.favorites();
         let r = FolderRef { account: account.to_string(), folder: folder.to_string() };
-        let present = list.contains(&r);
-        let on = on.unwrap_or(!present);
-        if on && !present {
-            list.push(r);
-        } else if !on {
+        let at = list.iter().position(|x| *x == r);
+        let on = on.unwrap_or(at.is_none());
+        let removed = at.filter(|_| !on);
+        if on {
+            // Back already: nothing left to undo.
+            self.undo.retain(|u| !matches!(u, Undo::Favorite(Favorite::Folder { folder, .. }) if *folder == r));
+            if at.is_none() {
+                list.push(r);
+            }
+        } else if let Some(at) = removed {
             list.retain(|x| *x != r);
+            self.remember(Undo::Favorite(Favorite::Folder { folder: r, at }));
         }
         self.prefs.favorites = Some(list);
-        Ok(serde_json::json!({ "on": on }))
+        Ok(serde_json::json!({ "on": on, "removed": removed.is_some() }))
     }
 
     /// Count a local account's folders again (`only` these, or all of them). One whose list
@@ -383,21 +424,28 @@ impl Session {
         // account's mail was moved, and the selection left on it, when the second's was refused).
         let mut plan: Vec<(String, String, Vec<MessageKey>)> = Vec::new();
         for (a, keys) in by_account {
-            let dest = match target {
-                MoveTarget::Folder(f) => Some(f.clone()),
-                MoveTarget::Role(r) => self.account(&a).and_then(|acc| acc.folder(*r)).map(|f| f.path.clone()),
-            };
-            let Some(dest) = dest else {
-                let what = match target {
-                    MoveTarget::Role(r) => r.label().unwrap_or("that folder"),
-                    MoveTarget::Folder(_) => "that folder",
+            // Each message's destination: by role, the one near it ([`Session::role_folder_near`]).
+            let mut dests: BTreeMap<String, Vec<MessageKey>> = BTreeMap::new();
+            for k in keys {
+                let dest = match target {
+                    MoveTarget::Folder(f) => Some(f.clone()),
+                    MoveTarget::Role(r) => self.role_folder_near(&a, &k.folder, *r),
                 };
-                return Err(CmdError::Failed(format!("this account has no {what} folder")));
-            };
-            if self.folder(&a, &dest).is_none() {
-                return Err(CmdError::Params(format!("no folder `{dest}`")));
+                let Some(dest) = dest else {
+                    let what = match target {
+                        MoveTarget::Role(r) => r.label().unwrap_or("that folder"),
+                        MoveTarget::Folder(_) => "that folder",
+                    };
+                    return Err(CmdError::Failed(format!("this account has no {what} folder")));
+                };
+                dests.entry(dest).or_default().push(k);
             }
-            plan.push((a, dest, keys));
+            for (dest, keys) in dests {
+                if self.folder(&a, &dest).is_none() {
+                    return Err(CmdError::Params(format!("no folder `{dest}`")));
+                }
+                plan.push((a.clone(), dest, keys));
+            }
         }
         let mut moves: Vec<(String, String, Vec<(String, String)>)> = Vec::new();
         let done = (|| -> Result<(), CmdError> {
@@ -428,6 +476,32 @@ impl Session {
         Ok(moved)
     }
 
+    /// The folder of role `r` (Deleted Items, say) a message in `folder` goes to. In the account's
+    /// online archive (a mailbox of the account's own address): the archive's own Deleted Items,
+    /// as Outlook's, or none when it isn't known (what's deleted there isn't taken out of the
+    /// archive); for the roles the archive hasn't (Archive, Junk Email), the account's. Elsewhere,
+    /// a shared mailbox's folders too, the account's.
+    pub fn role_folder_near(&self, account: &str, folder: &str, r: FolderRole) -> Option<String> {
+        let acc = self.account(account)?;
+        let own = acc.config.email.as_str();
+        let archive = acc.folders.iter().find(|f| f.path == folder).and_then(|f| f.mailbox.as_deref()).filter(|m| m.eq_ignore_ascii_case(own));
+        if let Some(mb) = archive
+            && let Some(t) = acc.folders.iter().find(|t| t.mailbox_role == r && t.mailbox.as_deref().is_some_and(|m| m.eq_ignore_ascii_case(mb)))
+        {
+            return Some(t.path.clone());
+        }
+        if archive.is_some() && r == FolderRole::Trash {
+            return None;
+        }
+        acc.folder(r).map(|f| f.path.clone())
+    }
+
+    /// Whether message `k` is in the Deleted Items it would be deleted into (the account's, or in
+    /// the online archive the archive's): deleted again, it's deleted for good.
+    pub fn in_deleted_items(&self, k: &MessageKey) -> bool {
+        self.role_folder_near(&k.account, &k.folder, FolderRole::Trash).is_some_and(|t| t == k.folder)
+    }
+
     /// Delete permanently.
     pub fn expunge_selection(&mut self) -> CmdResult {
         let sel = self.selected_shared();
@@ -449,6 +523,18 @@ impl Session {
     }
 
     pub(crate) fn after_removal(&mut self, next: Option<MessageKey>) {
+        // An AI agent's takes nothing from under the user: what they have open stays open, and
+        // nothing is opened for them (found in the twenty-eighth review).
+        if self.for_agent.get() && self.reading.as_ref().is_none_or(|r| self.listed(&r.key)) {
+            self.selection.clear();
+            self.focus = None;
+            return;
+        }
+        // In its own window: the main window goes on as it was ([`Session::stand_back`]).
+        if self.window_acted_on().is_some() {
+            self.selection.clear();
+            return;
+        }
         self.reading = None;
         self.selection.clear();
         self.focus = None;

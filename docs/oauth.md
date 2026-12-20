@@ -38,10 +38,13 @@ program from taking over the sign-in.
    sign-in asking for its own:
    - An account over IMAP: `IMAP.AccessAsUser.All` and `SMTP.Send` at `outlook.office.com`.
    - An account through Microsoft Graph: `Mail.ReadWrite`, `Mail.Send`,
-     `MailboxSettings.ReadWrite`, `Calendars.ReadWrite`, `Calendars.ReadWrite.Shared` and
-     `Contacts.ReadWrite`. With shared mailboxes added to the account, Microsoft's
-     permissions for reading and sending other people's mail through a delegated access are
-     asked too: `Mail.ReadWrite.Shared` and `Mail.Send.Shared`.
+     `MailboxSettings.ReadWrite`, `Calendars.ReadWrite`, `Calendars.ReadWrite.Shared`,
+     `Contacts.ReadWrite` and `Tasks.ReadWrite` (Microsoft To Do, since 0.46: an account signed
+     in before keeps its mail, calendars and contacts, and its tasks come once it signs in
+     again; a sign-in refused `Tasks.ReadWrite` is asked again at once without it). With shared
+     mailboxes added to the account, Microsoft's permissions for reading and sending other
+     people's mail through a delegated access are asked too: `Mail.ReadWrite.Shared` and
+     `Mail.Send.Shared`.
    - Searching a work or school directory, asked the first time someone allows it:
      `User.ReadBasic.All` and `People.Read`.
 
@@ -51,10 +54,11 @@ program from taking over the sign-in.
 
 Two kinds of account need more:
 
-- **Work and school accounts:** many organisations let people approve only apps from a
-  verified publisher. Their people see **Need admin approval** instead of the permissions. The
-  app registered above has no verified publisher until its owner verifies one through
-  Microsoft's partner programme. Until then, see
+- **Work and school accounts:** many organisations leave apps that read mail to an
+  administrator (Microsoft's default), or let people approve only apps from a verified
+  publisher. Their people see **Need admin approval** instead of the permissions. The app
+  registered above has no verified publisher until its owner verifies one through Microsoft's
+  partner programme, and that helps only with the second kind. See
   [Your organisation needs to approve MailCraft](#your-organisation-needs-to-approve-mailcraft).
 - **Personal accounts on another provider's address** (for example Gmail) have a hidden
   `outlook_…@outlook.com` mailbox, and SMTP refuses it with `535 5.7.3`. Make an Outlook.com
@@ -94,6 +98,10 @@ your full address as the user name.
 If Google shows no App passwords page, 2-Step Verification is off, the account is in Advanced
 Protection, or (Google Workspace) your administrator hasn't allowed app passwords. A Workspace
 administrator can also have IMAP turned off for the organisation.
+
+An app password is for mail alone: Google gives no calendar with it. To see the calendar, read-only,
+choose **Show it here…** in the side pane of MailCraft's calendar, and paste the calendar's secret
+address in iCal format, from **Integrate calendar** in Google Calendar's settings.
 
 ### Why the released builds have no Google sign-in
 
@@ -147,18 +155,23 @@ IMAP is turned off for the account, or the browser signed in as a different acco
 3. Sync again.
 
 Or choose **Use Microsoft Graph** instead. It needs no IMAP, and it adds your calendar and
-contacts.
+contacts and Microsoft To Do tasks.
 
 ## Your organisation needs to approve MailCraft
 
-A work or school account may show **Need admin approval** at Microsoft's sign-in: the
-organisation lets people approve only apps it trusts. MailCraft can't get past this. Ask your IT
-department for one of these:
+A work or school account may show **Need admin approval** at Microsoft's sign-in, even with the
+blue badge of a verified publisher beside MailCraft's name, as the released builds have. The
+organisation leaves apps that read mail to its administrator, which is Microsoft's default.
+MailCraft can't get past this. Ask your IT department for one of these:
 
 - **Approve MailCraft for everyone.** An administrator chooses **Have an admin account? Sign in
   with that account** on that page, and approves for the whole organisation. That approves what
   this sign-in asked for. Searching the directory has a sign-in of its own, the first time
-  someone chooses **Allow searching the directory…**, and is approved the same way, once.
+  someone chooses **Allow searching the directory…**, and is approved the same way, once. An
+  organisation that approved MailCraft before 0.46 approves Microsoft To Do's permission the
+  same way, when someone signs in again for their tasks. Until then, mail goes on without them:
+  at **Need admin approval**, choose **Return to the application without granting consent**, and
+  MailCraft asks again without To Do, which the organisation has approved.
 - **Use the organisation's own app**, given to everyone in its profile: see
   [An organisation's own app](#an-organisations-own-app).
 

@@ -34,6 +34,7 @@ pub(super) fn first_shown(filter: &Condition) -> Option<Shown> {
         Condition::Header { name, value, op: TextOp::Contains } => return Some((RuleTest::HeaderContains, value.clone(), name.clone())),
         Condition::Header { name, value, op: TextOp::Is } => return Some((RuleTest::HeaderIs, value.clone(), name.clone())),
         Condition::HeaderExists { name } => return Some((RuleTest::HeaderExists, String::new(), name.clone())),
+        Condition::Every => (RuleTest::Every, String::new()),
         _ => return shown_beside(first),
     };
     Some((test, text, String::new()))
@@ -84,9 +85,12 @@ fn said_at(c: &Condition, depth: usize) -> String {
         };
         tf!("has {field} that {op}", field = field, op = op)
     };
+    // Every message, beside other tests, says nothing: alone, it's said as the rule is
+    // ([`every`]).
+    let others = |of: &[Condition]| of.iter().filter(|c| **c != Condition::Every).map(part).collect::<Vec<_>>();
     match c {
-        Condition::All { of } => of.iter().map(part).collect::<Vec<_>>().join(&format!(" {} ", tl!("and"))),
-        Condition::Any { of } => of.iter().map(part).collect::<Vec<_>>().join(&format!(" {} ", tl!("or"))),
+        Condition::All { of } => others(of).join(&format!(" {} ", tl!("and"))),
+        Condition::Any { of } => others(of).join(&format!(" {} ", tl!("or"))),
         Condition::Not { of } => tf!("not ({condition})", condition = said_at(of, depth + 1)),
         Condition::From { value, op: TextOp::Contains } => tf!("is from “{text}”", text = value),
         Condition::To { value, op: TextOp::Contains } => tf!("is sent to “{text}”", text = value),
@@ -108,5 +112,23 @@ fn said_at(c: &Condition, depth: usize) -> String {
         Condition::Larger { kb } => tf!("is larger than {size} KB", size = kb),
         Condition::Smaller { kb } => tf!("is smaller than {size} KB", size = kb),
         Condition::Asks { question } => tf!("gets a yes from MailCraft's AI to “{question}”", question = question),
+        Condition::Every => tl!("Every message").to_string(),
+    }
+}
+
+/// Whether `c` holds for every message: Every message alone, all of tests that are each that,
+/// or any of tests one of which is (issue #494).
+pub(super) fn every(c: &Condition) -> bool {
+    every_at(c, 0)
+}
+
+/// [`every`], no deeper than [`SAID_DEPTH`] (past it, a damaged file's: not every message).
+fn every_at(c: &Condition, depth: usize) -> bool {
+    match c {
+        _ if depth > SAID_DEPTH => false,
+        Condition::Every => true,
+        Condition::All { of } => !of.is_empty() && of.iter().all(|c| every_at(c, depth + 1)),
+        Condition::Any { of } => of.iter().any(|c| every_at(c, depth + 1)),
+        _ => false,
     }
 }

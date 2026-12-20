@@ -55,7 +55,7 @@ fs4 = "1.1"
 # the window's PDF pictures use, and the JPEG encoder the window's pictures already bring; with
 # the readers of the pictures models take (PNG, GIF, WebP, as the window's), so a picture too big
 # for a model is drawn smaller rather than refused.
-hayro = { version = "0.9", default-features = false }
+hayro = { version = "0.10", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 # NTLM sign-in for on-premises Exchange (EWS): MD4, MD5 and HMAC (RustCrypto, MIT / Apache-2.0).
 md4 = "0.11"
@@ -96,6 +96,8 @@ mailcraft-store = { workspace = true, features = ["cache-metrics", "test-drive"]
 # Data files are read back through flate2 with the backend the app's build turns on (another
 # crate of the app's asks for zlib-rs), so the benches take apart what the app does as fast.
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# A key whose owner's withdrawal comes after false ones, checked on the worker's thread.
+mailcraft-pgp = { workspace = true, features = ["test-support"] }
 # The S/MIME round trip reads the test certificates (PEM).
 der = { version = "0.8", features = ["pem"] }
 proptest = "1"

@@ -7,7 +7,7 @@
 //! no passphrase is used for this page and never kept: on the next visit the session is told it's
 //! gone ([`visit`]). Signing, encrypting and decrypting are the desktop's own code.
 
-use mailcraft_engine::model::{Event, Job, PgpSignature, PgpWork, Private};
+use mailcraft_engine::model::{Event, PgpSignature, PgpWork, Private};
 use mailcraft_engine::{mime, pgp};
 
 use super::{Rcs, Task, emit, enqueue, notice, now, store};
@@ -231,18 +231,21 @@ pub(super) fn work(sh: &Rcs, id: &str, work: PgpWork) {
             };
             Event::Protected { account: id.to_string(), id: msg, raw, error }
         }
-        // Encrypted to the account's own key first, as on the desktop; without it, saved as it is.
-        PgpWork::SealDraft { raw, folder, replaces, .. } => {
+        // Encrypted to the account's own key first, as on the desktop; never saved as it is when
+        // it can't be.
+        PgpWork::SealDraft { raw, folder, replaces, keep } => {
             let sealed = signing_key(sh, id, None).and_then(|k| protect(&raw.0, &k.secret, false, &[k.public], false));
-            let raw = match sealed {
-                Ok(s) => s,
-                Err(e) => {
-                    notice(sh, id, format!("the draft couldn't be encrypted, so it's saved as it is: {e}"));
-                    raw.0
-                }
-            };
-            enqueue(sh, id, Task::Job(Box::new(Job::SaveDraft { account: id.to_string(), raw, folder, replaces })));
+            match sealed {
+                Ok(s) => enqueue(sh, id, Task::Job(Box::new(crate::drafts::sealed(id, s, folder, replaces, keep)))),
+                Err(e) => emit(sh, crate::drafts::unsealed(id, &raw.0, &e, keep)),
+            }
             return;
+        }
+        // Someone's keys the user imported, every withdrawal checked: here, as the page has no
+        // other thread to do it on (the desktop app does it away from the window).
+        PgpWork::CheckKeys { keys, keys_for } => {
+            let keys = keys.iter().filter_map(|k| mailcraft_engine::pgp::own_only_in_full(k).ok()).collect();
+            Event::PgpChecked { account: id.to_string(), keys, keys_for, error: None }
         }
     };
     emit(sh, event);

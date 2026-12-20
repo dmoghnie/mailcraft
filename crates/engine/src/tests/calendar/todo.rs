@@ -139,7 +139,13 @@ fn things_go_under_the_day_they_are_due() {
     let sun = thu + 3;
     assert_eq!(TodoGroup::of(Some(sun + 1), sun, 0), TodoGroup::Tomorrow);
     assert_eq!(TodoGroup::of(Some(sun + 2), sun, 0), TodoGroup::NextWeek);
+    // Weeks from Sunday (issue #444): the Sunday after Thursday starts next week, and on that
+    // Sunday the Saturday after is still this week.
+    assert_eq!(TodoGroup::of(Some(sun), thu, 6), TodoGroup::NextWeek);
+    assert_eq!(TodoGroup::of(Some(sun + 6), sun, 6), TodoGroup::ThisWeek);
+    assert_eq!(TodoGroup::of(Some(sun + 7), sun, 6), TodoGroup::NextWeek);
     // Days no calendar has don't overflow.
+    assert_eq!(TodoGroup::of(Some(i64::MAX), i64::MIN, 0), TodoGroup::Later);
     assert_eq!(TodoGroup::of(Some(i64::MAX), i64::MIN, 6), TodoGroup::Later);
     assert_eq!(TodoGroup::of(Some(i64::MIN), i64::MAX, 6), TodoGroup::Overdue);
 }
@@ -297,6 +303,69 @@ fn the_bars_appointments_are_the_users_own() {
     };
     assert_eq!(names(s.agenda(NOW, NOW + 86_400)), ["Ana's holiday", "Mine", "Sam's review"], "the Calendar's");
     assert_eq!(names(s.todo_appointments(NOW, NOW + 86_400)), ["Mine"], "the bar's");
+}
+
+/// Issue #433: the user's own calendar unticked in the Calendar (to look at colleagues' alone)
+/// emptied the To-Do Bar's appointments; Outlook's bar shows them whatever the Calendar shows.
+/// A calendar subscribed to by its link keeps to its tick: hidden for its noise, it stays out.
+#[test]
+fn the_bars_appointments_dont_follow_the_calendars_ticks() {
+    use mailcraft_model::ical::CalEvent;
+    use mailcraft_model::pim::{CalendarInfo, LOCAL, StoredEvent, web_calendar_id};
+    let mut s = sample_session("todo-unticked");
+    let account = s.accounts[0].config.id.clone();
+    let holidays = web_calendar_id("https://holidays.example/de.ics");
+    let p = s.pim_mut(&account);
+    p.calendars.push(CalendarInfo { id: holidays.clone(), name: "Holidays".into(), read_only: true, ..Default::default() });
+    for (calendar, summary) in [(LOCAL, "Mine"), (holidays.as_str(), "A holiday")] {
+        let event = CalEvent { uid: summary.into(), summary: summary.into(), start: NOW + 3600, end: NOW + 7200, ..Default::default() };
+        p.events.push(StoredEvent { calendar: calendar.into(), event, ..Default::default() });
+    }
+    let bar = |s: &Session| {
+        let mut n: Vec<String> =
+            s.todo_appointments(NOW, NOW + 86_400).into_iter().map(|i| i.summary).filter(|n| n == "Mine" || n == "A holiday").collect();
+        n.sort();
+        n
+    };
+    assert_eq!(bar(&s), ["A holiday", "Mine"]);
+    for calendar in [LOCAL, holidays.as_str()] {
+        s.run("calendar.show", &json!({"account": account, "calendar": calendar, "shown": false})).unwrap();
+    }
+    assert!(!s.agenda(NOW, NOW + 86_400).iter().any(|i| i.summary == "Mine"), "the Calendar hides it");
+    assert_eq!(bar(&s), ["Mine"], "the bar keeps the user's own");
+}
+
+/// Issue #509: an account's other calendars, unticked in the Calendar, came into the To-Do Bar
+/// with the fix for #433. Only the account's main calendar (where new events go) is there whatever
+/// is ticked; the others follow their ticks, whichever of them is the main one.
+#[test]
+fn the_bars_other_calendars_follow_their_ticks() {
+    use mailcraft_model::ical::CalEvent;
+    use mailcraft_model::pim::{CalendarInfo, StoredEvent};
+    let mut s = sample_session("todo-others-unticked");
+    let account = s.accounts[0].config.id.clone();
+    let ids = ["https://dav.example/ann/personal/", "https://dav.example/ann/astronomy/"];
+    let p = s.pim_mut(&account);
+    p.calendars.clear();
+    p.events.clear();
+    for (id, name) in ids.iter().zip(["Personal", "Astronomy"]) {
+        p.calendars.push(CalendarInfo { id: (*id).into(), name: name.into(), ..Default::default() });
+        let event = CalEvent { uid: name.into(), summary: name.into(), start: NOW + 3600, end: NOW + 7200, ..Default::default() };
+        p.events.push(StoredEvent { calendar: (*id).into(), event, ..Default::default() });
+    }
+    let bar = |s: &Session| {
+        let of_account = s.todo_appointments(NOW, NOW + 86_400).into_iter().filter(|i| i.account == account);
+        let mut n: Vec<String> = of_account.map(|i| i.summary).collect();
+        n.sort();
+        n
+    };
+    assert_eq!(bar(&s), ["Astronomy", "Personal"], "both ticked");
+    for id in ids {
+        s.run("calendar.show", &json!({"account": account, "calendar": id, "shown": false})).unwrap();
+    }
+    assert_eq!(bar(&s), ["Personal"], "the main one alone");
+    s.run("calendar.setDefault", &json!({"account": account, "calendar": ids[1]})).unwrap();
+    assert_eq!(bar(&s), ["Astronomy"], "the one the user made the main one");
 }
 
 /// A message marked complete from the bar while its mark is still being written (the store's

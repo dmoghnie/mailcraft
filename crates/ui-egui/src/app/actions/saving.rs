@@ -27,7 +27,7 @@ impl MailApp {
     /// (that's Save as PDF): a copy of MailCraft's own, in its scratch folder.
     pub(super) fn print_with(&mut self, name: &str, id: &str, mut params: Value, to: PrintTo) {
         let title = name.to_string();
-        let name = mailcraft_engine::mime::sanitize_filename(&format!("{name}.pdf"));
+        let name = mailcraft_engine::mime::title_filename(&format!("{name}.pdf"));
         let Some(dir) = crate::scratch_dir("print") else {
             self.session.notice(tl!("There's no folder to put the PDF in for the viewer"), true);
             return;
@@ -162,6 +162,20 @@ impl MailApp {
     }
 
     pub(super) fn open_attachment(&mut self, i: usize) {
+        // A message attached to a message: in a message window of MailCraft's own, as Outlook
+        // opens one (issue #434), not the system's mail app.
+        if self.session.is_attached_message(i) {
+            self.run("attachment.openMessage", json!({"index": i}));
+            return;
+        }
+        // An Outlook message file too, as one opened with MailCraft is (read from a file).
+        if self.session.is_attached_outlook_message(i)
+            && !self.services.downloads()
+            && let Some(path) = self.attachment_to_temp(i, false)
+        {
+            self.open_handed(&path.to_string_lossy());
+            return;
+        }
         if self.services.downloads() {
             self.download_attachment(i);
             return;
@@ -235,7 +249,7 @@ impl MailApp {
     /// A file name for the open message (its subject, made safe).
     pub(crate) fn message_file_name(&self) -> String {
         let subject = self.session.reading.as_ref().and_then(|r| r.parsed.as_ref()).map(|p| p.subject.clone()).unwrap_or_default();
-        let name = mailcraft_engine::mime::sanitize_filename(if subject.trim().is_empty() { "message" } else { &subject });
+        let name = mailcraft_engine::mime::title_filename(if subject.trim().is_empty() { "message" } else { &subject });
         name.chars().take(80).collect()
     }
 

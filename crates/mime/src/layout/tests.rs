@@ -515,8 +515,10 @@ fn outlooks_copy_is_written_again_only_when_the_tree_reads_otherwise() {
     }
 }
 
+mod box_rows;
 mod buttons;
 mod columns;
+mod forms;
 mod lines;
 mod links;
 mod notices;

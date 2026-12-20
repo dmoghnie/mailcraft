@@ -220,6 +220,10 @@ pub struct AccountConfig {
     /// does, and so does sending, or opening a message not downloaded yet.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub check_by_hand: bool,
+    /// Its new messages, replies and forwards start asking for a read receipt (issue #418),
+    /// which each can still turn off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub read_receipt: bool,
     /// Calendars and contacts given by hand (issue #7), for a server MailCraft can't find from the
     /// address on its own, or one that wants a password of its own (an app password).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -249,6 +253,21 @@ pub struct AccountConfig {
     /// only when the organisation's changes, so one the person changed or removed stays so.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub org_signature: String,
+}
+
+/// Where an account's mail comes in from ([`AccountConfig::incoming_server`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IncomingServer<'a> {
+    /// Microsoft Graph, at this address.
+    Graph(&'a str),
+    /// A POP3 server.
+    Pop(&'a ServerConfig),
+    /// Exchange Web Services, at this address (or found with Autodiscover).
+    Ews(&'a str),
+    /// A JMAP session, at this address.
+    Jmap(&'a str),
+    /// An IMAP server.
+    Imap(&'a ServerConfig),
 }
 
 impl AccountConfig {
@@ -281,6 +300,7 @@ impl AccountConfig {
             identities: _,
             details: _,
             org_signature: _,
+            read_receipt: _,
             // Where its folders are shown, and new ones made: the folders listed are the same.
             root_folder: _,
             email,
@@ -553,6 +573,24 @@ impl AccountConfig {
     /// SMTP.
     pub fn is_api(&self) -> bool {
         self.jmap.is_some() || self.graph.is_some() || self.ews.is_some()
+    }
+
+    /// The server its mail comes in from, as it connects and as its settings are checked: the
+    /// one choice both make, and what's said of it (found in the thirteenth review: an agent's
+    /// question named a JMAP address set on a POP account, as it chose JMAP first, while the
+    /// check signed in to the POP server, as it chose POP first).
+    pub fn incoming_server(&self) -> IncomingServer<'_> {
+        if let Some(url) = &self.graph {
+            IncomingServer::Graph(url)
+        } else if let Some(pop) = &self.pop {
+            IncomingServer::Pop(pop)
+        } else if let Some(url) = &self.ews {
+            IncomingServer::Ews(url)
+        } else if let Some(url) = &self.jmap {
+            IncomingServer::Jmap(url)
+        } else {
+            IncomingServer::Imap(&self.imap)
+        }
     }
 
     /// Whether it has a part in Send / Receive as Outlook's window shows it: a POP or IMAP

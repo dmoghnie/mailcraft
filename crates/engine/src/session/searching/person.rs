@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use mailcraft_model::FolderRole;
 use mailcraft_model::pim::signature::{FoundDetails, signature_details};
-use mailcraft_model::search::{Doc, Query, SummaryText, Tri, WholeText};
+use mailcraft_model::search::{Doc, IndexDoc, Query, SummaryText, Tri};
 use mailcraft_model::summary::{MessageKey, SharedSummary};
 
 use super::*;
@@ -115,8 +115,8 @@ pub struct PersonActivity {
     pub not_downloaded: usize,
     /// More messages than are gathered: the oldest left out.
     pub cut_short: bool,
-    /// The text of the messages read (with their files' names), for the search within them.
-    pub texts: Arc<HashMap<MessageKey, String>>,
+    /// The text of the messages read and their files' names, for the search within them.
+    pub texts: Arc<HashMap<MessageKey, IndexDoc>>,
     /// Those of [`PersonActivity::texts`] cut short (at [`TEXT_KEPT`] characters): the rest of
     /// their text is searched by [`PersonSearch`], as the older messages' is.
     pub cut: Arc<HashSet<MessageKey>>,
@@ -130,9 +130,9 @@ impl PersonActivity {
 
     /// What a search narrows it to (issue #178: refined within the results): the mail by the
     /// search's own terms (`subject:`, `from:`, `received:`, words), a word its summary doesn't
-    /// settle looked for in its text where that was read; the rest by words in their names,
-    /// addresses or titles. The rest of their text is searched by [`PersonSearch`]
-    /// ([`PersonActivity::refined_with`]).
+    /// settle looked for in its text where that was read; the files by `attachment:` when it's
+    /// asked; the rest by words in their names, addresses or titles. The rest of their text is
+    /// searched by [`PersonSearch`] ([`PersonActivity::refined_with`]).
     pub fn refined(&self, query: &str) -> PersonActivity {
         self.refined_with(query, None)
     }
@@ -159,7 +159,7 @@ impl PersonActivity {
                     // Cut short: the search through its whole text settles it, once done.
                     Some(text) => match search.filter(|_| self.cut.contains(&m.key)) {
                         Some(s) => s.found(&m.key),
-                        None => q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &WholeText::new(text) }),
+                        None => q.matches(&Doc { summary: m, summary_text: &st, awaiting: false, files: None, text: &text.read() }),
                     },
                     None => search.is_some_and(|s| s.found(&m.key)),
                 },
@@ -173,12 +173,24 @@ impl PersonActivity {
                 out.threads.push(PersonThread { subject: t.subject.clone(), latest: t.latest, messages });
             }
         }
-        out.files.retain(|f| has(&f.name));
+        let by_name = Query { clauses: q.clauses.iter().filter(|c| c.term.asks_names()).cloned().collect(), ..Default::default() };
+        if by_name.is_empty() {
+            out.files.retain(|f| has(&f.name));
+        } else {
+            let mail: HashMap<&MessageKey, &SharedSummary> = self.threads.iter().flat_map(|t| &t.messages).map(|m| (&m.key, m)).collect();
+            out.files.retain(|f| mail.get(&f.key).is_some_and(|m| is_named(&by_name, &f.name, m)));
+        }
         out.links.retain(|l| has(&l.url));
         out.meetings.retain(|m| has(&m.summary));
         out.people.retain(|p| has(&format!("{} {}", p.name, p.email)));
         out
     }
+}
+
+/// Whether a file of this name, in the message `m`, is one `q` (its `attachment:` terms) asks for.
+fn is_named(q: &Query, name: &str, m: &SharedSummary) -> bool {
+    let text = IndexDoc { names: vec![name.to_string()], ..Default::default() };
+    q.matches(&Doc { summary: m, summary_text: &SummaryText::for_query(m, q), awaiting: false, files: None, text: &text })
 }
 
 impl Session {
@@ -313,7 +325,7 @@ impl Session {
 
         // The files and links of the newest messages on this computer, their text, and their
         // signature.
-        let mut texts: HashMap<MessageKey, String> = HashMap::new();
+        let mut texts: HashMap<MessageKey, IndexDoc> = HashMap::new();
         let mut cut: HashSet<MessageKey> = HashSet::new();
         let mut links: HashSet<String> = HashSet::new();
         let (mut looked, mut signatures) = (0, 0);
@@ -343,18 +355,18 @@ impl Session {
                     take_newest(&mut out.found, got);
                 }
             }
-            let mut text: String = match parsed.text.char_indices().nth(TEXT_KEPT) {
+            let text: String = match parsed.text.char_indices().nth(TEXT_KEPT) {
                 Some((i, _)) => {
                     cut.insert(m.key.clone());
                     parsed.text.get(..i).unwrap_or_default().to_string()
                 }
                 None => parsed.text.clone(),
             };
-            for a in &parsed.attachments {
-                text.push('\n');
-                text.push_str(&a.name);
-            }
-            texts.insert(m.key.clone(), text);
+            // Its files by the names they're listed by, and those the search box knows: a forwarded
+            // message's files too. Not a picture the text shows.
+            let mut names = mailcraft_mime::index_doc(&raw).names;
+            names.extend(parsed.attachments.iter().filter(|a| !a.inline).map(|a| a.name.clone()));
+            texts.insert(m.key.clone(), IndexDoc { text, names, ..Default::default() });
         }
         out.texts = Arc::new(texts);
         out.cut = Arc::new(cut);

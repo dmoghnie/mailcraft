@@ -23,6 +23,7 @@ use crate::dates::{civil_from_days, days_from_civil};
 
 mod alarms;
 mod attendees;
+mod availability;
 mod find;
 mod free_busy;
 mod meeting;
@@ -37,6 +38,7 @@ mod zones;
 pub use alarms::*;
 pub use attendees::{Attendee, OPTIONAL, cutype_kept, is_room_type, role_kept};
 use attendees::{mailbox, person};
+pub use availability::{availability_uid, read_availability, write_availability};
 pub use find::*;
 pub use free_busy::{free_busy_request, free_busy_times};
 pub use meeting::*;
@@ -49,7 +51,7 @@ pub use showing::*;
 pub use tasks::TASK_STATUS;
 use tasks::*;
 use zones::*;
-pub use zones::{ZoneChange, ZoneRule, wall_clock, zone_rule};
+pub use zones::{ZoneChange, ZoneRule, wall_clock, year_rule, zone_rule};
 
 /// The most occurrences produced for one event in one expansion (and written, one by one, for a
 /// series a format can't keep as its rule).
@@ -135,6 +137,11 @@ fn is_zero(n: &i64) -> bool {
 }
 
 impl CalEvent {
+    /// Whether it's a series: by a rule, or by dates alone.
+    pub fn repeats(&self) -> bool {
+        self.rrule.is_some() || !self.rdates.is_empty()
+    }
+
     /// The address that joins it online: the server's own, a `CONFERENCE` link, else the first
     /// meeting link in its location or notes (as Outlook's Join finds a Teams or Zoom meeting).
     /// [`CalEvent::join_link_in`] counts the user's own meeting hosts too.

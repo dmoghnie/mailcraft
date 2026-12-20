@@ -3,7 +3,7 @@
 
 use egui::{RichText, Sense, Ui, pos2, vec2};
 use mailcraft_engine::model::pim::{CalendarInfo, ChosenColor, is_server_calendar};
-use mailcraft_engine::{FreeBusyState, LocalEvents, Session};
+use mailcraft_engine::{CalendarWay, FreeBusyState, LocalEvents, Session};
 use serde_json::json;
 
 use super::*;
@@ -12,11 +12,14 @@ use super::*;
 /// side below them while the ribbon, which has them, is hidden.
 pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
+    let tall = ui.available_height();
+    let count = months_shown(s, st, tall);
     egui::ScrollArea::vertical().auto_shrink(false).id_salt("calendar-nav").show(ui, |ui| {
         // From where the interface's text starts: the right in Arabic and Hebrew.
         crate::bidi::vertical(ui, |ui| {
             // New event is the ribbon's (a second, here, was 75 points from it).
-            months(s, st, ui, acts);
+            let month = months(s, st, ui, acts, count);
+            let under = ui.cursor().top();
             ui.add_space(12.0);
             // An event dragged here goes to the calendar it's let go on (gap 23).
             to_calendar::side_pane_at(ui, ui.clip_rect());
@@ -57,7 +60,12 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                     choices: p.calendars.iter().filter(|c| !c.read_only && is_server_calendar(&c.id)).count(),
                 };
                 for (g, shown) in s.calendar_groups(&a.config.id) {
-                    calendar_group_heading(&t, ui, &a.config.id, &g.name, shown, acts);
+                    let folded = s.calendar_group_folded(&a.config.id, &g.name);
+                    calendar_group_heading(&t, ui, (&a.config.id, &g.name), (shown, folded), acts);
+                    // Folded to its heading (issue #435): its calendars shown or hidden as they were.
+                    if folded {
+                        continue;
+                    }
                     for e in &g.members {
                         let id = mailcraft_engine::model::pim::shared_calendar_id(e);
                         if let Some(c) = p.calendars.iter().find(|c| c.id == id) {
@@ -66,8 +74,25 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                     }
                 }
             }
+            for a in &s.accounts {
+                if let Some(way) = s.calendar_way(&a.config.id) {
+                    not_synced(ui, &t, &a.config.id, &a.config.email, way, acts);
+                }
+            }
             more(s, ui, acts);
+            // The grip is over where this starts, and as tall as it's drawn.
+            let room = Some((month, ui.cursor().top() - under + GRIP_H + ui.spacing().item_spacing.y));
+            st.months_room = room;
         });
+        // A calendar more or fewer: drawn over with the months that fit now, before it's shown.
+        // Not when something was clicked, which would count twice.
+        if months_shown(s, st, tall) != count {
+            if acts.is_empty() {
+                ui.ctx().request_discard("the months that fit changed");
+            } else {
+                ui.ctx().request_repaint();
+            }
+        }
     });
 }
 
@@ -97,7 +122,7 @@ fn groups(s: &Session) -> Vec<Group<'_>> {
                     None => owner.is_none_or(|o| !sections.iter().any(|x| x.key == format!("{}|{o}", a.config.id))),
                 }
             };
-            let cals: Vec<_> = p.calendars.iter().filter(in_section).collect();
+            let cals: Vec<_> = p.calendars.iter().filter(in_section).filter(|c| s.calendar_listed(&a.config.id, &c.id)).collect();
             let label = match (&mailbox, sec.mailbox.as_ref().and_then(|path| a.folders.iter().find(|f| &f.path == path))) {
                 (Some(m), Some(top)) => Some(format!("{} ({m})", crate::i18n::folder(top))),
                 (Some(m), None) => Some(m.clone()),
@@ -123,12 +148,21 @@ fn group_heading(ui: &mut Ui, t: &Tokens, a: &mailcraft_engine::AccountState, he
     });
 }
 
-/// A calendar group's heading: ticked when all its calendars are shown (a click shows or hides
-/// them together), its name; right-click to delete it.
-fn calendar_group_heading(t: &Tokens, ui: &mut Ui, account: &str, name: &str, shown: bool, acts: &mut Vec<Action>) {
+/// A calendar group's heading: an arrow that folds it to the heading and unfolds it (issue
+/// #435, kept as the folder pane's folders are), ticked when all its calendars are shown (a
+/// click shows or hides them together), its name; right-click to delete it.
+fn calendar_group_heading(t: &Tokens, ui: &mut Ui, (account, name): (&str, &str), (shown, folded): (bool, bool), acts: &mut Vec<Action>) {
     ui.add_space(4.0);
     let row = ui.horizontal(|ui| {
         ui.set_min_width(ui.available_width());
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let (fr, fold) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::click());
+        crate::widgets::named(ui, &fold, &format!("{name}: {}", tl!(if folded { "Expand" } else { "Collapse" })), true, None);
+        let arrow = if folded { crate::bidi::Mirror::new(fr).closed() } else { Icon::ChevronDown };
+        icons::paint(ui.painter(), fr.shrink(1.0), arrow, if fold.hovered() { t.text } else { t.dim });
+        if fold.clicked() {
+            acts.push(Action::Run("view.collapse", json!({"key": Session::calendar_group_fold_key(account, name), "collapsed": !folded})));
+        }
         let (r, resp) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::click());
         if shown {
             ui.painter().rect_filled(r, 3.0, t.accent);
@@ -266,6 +300,11 @@ fn calendar_row(s: &Session, t: &Tokens, ui: &mut Ui, rows: &Rows<'_>, c: &Calen
                 ui.close();
             }
         }
+        // Which are listed here (issue #496): an account can have more than are ever shown.
+        if shared.is_none() && crate::dialogs::can_choose(s, &a.config.id) && ui.button(tl!("Choose calendars…")).clicked() {
+            acts.push(Action::Dialog(Dialog::ChooseCalendars { account: a.config.id.clone() }));
+            ui.close();
+        }
         // Subscribed to: read again, or removed.
         if web.is_some() {
             ui.separator();
@@ -358,7 +397,13 @@ fn more(s: &Session, ui: &mut Ui, acts: &mut Vec<Action>) {
     if !s.accounts.is_empty() {
         ui.add_space(4.0);
         if ui.link(RichText::new(tl!("Subscribe to a calendar…")).small()).clicked() {
-            acts.push(Action::Dialog(Dialog::SubscribeCalendar { url: String::new(), name: String::new(), error: None }));
+            acts.push(Action::Dialog(Dialog::SubscribeCalendar {
+                url: String::new(),
+                name: String::new(),
+                google: None,
+                account: None,
+                error: None,
+            }));
         }
         // Meetings in the Inbox from before the account came here (issue #237).
         ui.add_space(4.0);
@@ -366,6 +411,28 @@ fn more(s: &Session, ui: &mut Ui, acts: &mut Vec<Action>) {
             acts.push(Action::Dialog(Dialog::WaitingInvites(Box::default())));
         }
     }
+}
+
+/// "The calendar of zoe@gmail.com isn't synced — Show it here… · Hide" (issue #420).
+fn not_synced(ui: &mut Ui, t: &Tokens, account: &str, email: &str, way: CalendarWay, acts: &mut Vec<Action>) {
+    ui.add_space(8.0);
+    egui::Frame::new().fill(t.hover).corner_radius(4.0).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.add(egui::Label::new(RichText::new(tf!("The calendar of {email} isn't synced", email = email)).color(t.dim).small()).wrap());
+        ui.horizontal_wrapped(|ui| {
+            if ui.link(RichText::new(tl!("Show it here…")).small()).clicked() {
+                acts.push(Action::Dialog(match way {
+                    CalendarWay::Graph => Dialog::GraphCalendar { account: account.into(), email: email.into() },
+                    CalendarWay::PrivateAddress => {
+                        Dialog::SubscribeCalendar { url: String::new(), name: email.into(), google: Some(account.into()), account: None, error: None }
+                    }
+                }));
+            }
+            if ui.link(RichText::new(tl!("Hide")).small()).clicked() {
+                acts.push(Action::Run("calendar.keepLocal", json!({"account": account})));
+            }
+        });
+    });
 }
 
 /// "Events kept on this computer only: 3 — Move them to Personal Calendar · Keep them here".

@@ -53,8 +53,8 @@ impl Own {
 
     pub(crate) fn take_within(&mut self, file: &[u8], passphrase: &str, cap: usize) -> Result<(Unlocked, bool), Error> {
         let key = secret_in(file)?;
-        let opened = unlock(key.clone(), passphrase)?;
-        if unlock(key.clone(), "").is_ok() {
+        let opened = unlock(key.clone(), passphrase, false)?;
+        if unlock(key.clone(), "", false).is_ok() {
             return Ok((opened, false));
         }
         let locked = guard(Error::Malformed("the key can't be read"), || {
@@ -84,7 +84,7 @@ impl Own {
 
     /// Every kept key `passphrase` opens, the one in use first. Those it doesn't stay locked.
     pub fn unlock(&self, passphrase: &str) -> Vec<Unlocked> {
-        self.keys.iter().filter_map(|k| secret_in(k).ok().and_then(|s| unlock(s, passphrase).ok())).collect()
+        self.keys.iter().filter_map(|k| secret_in(k).ok().and_then(|s| unlock(s, passphrase, false).ok())).collect()
     }
 
     /// Key `fingerprint` signs and decrypts again, the one in use kept to decrypt; whether it's

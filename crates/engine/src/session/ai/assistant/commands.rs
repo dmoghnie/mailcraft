@@ -83,7 +83,7 @@ fn chats() -> Vec<CommandSpec> {
             .params(r#"{"chat"?: string (its replies alone)} (newest first: when, the model, questions and steps, the tools called and how each went, the tokens read and written, and how it ended)"#),
         CommandSpec::new("assistant.open", "Open what an answer of MailCraft's AI links to", WHERE, open).params(r#"{"chat": string, "link": string (as the answer has it: mailcraft:m0123456789)} (an event or a person: gives {"event": {"uid", "occurrence"}} or {"person": uid} for the window to open)"#),
         CommandSpec::new("assistant.send", "Say something to MailCraft's AI", WHERE, send).params(
-            r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; "": the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
+            r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; empty: the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step)}"#,
         ),
         CommandSpec::new("assistant.edit", "Change what you said to MailCraft's AI and send it again", WHERE, |s, v| {
             not_a_helper(s, v)?;
@@ -188,7 +188,7 @@ fn chats() -> Vec<CommandSpec> {
             s.assistant_changed(&chat);
             Ok(json!({"profile": profile}))
         })
-        .params(r#"{"chat": string, "profile": string ("": the one chat work goes to)}"#),
+        .params(r#"{"chat": string, "profile": string (empty: the one chat work goes to)}"#),
         CommandSpec::new("assistant.delete", "Delete a chat with MailCraft's AI", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             s.assistant_delete(&chat)?;
@@ -200,7 +200,7 @@ fn chats() -> Vec<CommandSpec> {
         }),
         CommandSpec::new("assistant.saveFile", "Save a file MailCraft's AI made", WHERE, save_file)
             .params(r#"{"chat": string, "file": string (its id in the chat), "path": string, "open"?: bool (saved to be opened by another app: never a file that runs code)}"#)
-            .asks(),
+            .asks().ai_asks(),
     ]
 }
 

@@ -13,6 +13,7 @@ mod compacting;
 mod data_files;
 mod half_done;
 mod importing;
+mod read_receipts;
 mod reconnecting;
 mod send_receive;
 mod sign_in;
@@ -445,6 +446,49 @@ fn collapsing_in_the_folder_pane_is_kept() {
     assert!(s.run("view.collapse", &json!({"key": ""})).is_err());
 }
 
+/// Issue #408: what's taken off Favorites comes back with Undo, a folder in its place; put back
+/// by hand, there's nothing left to undo.
+#[test]
+fn undo_puts_back_what_left_favorites() {
+    let mut s = sample_session("favorites-undo");
+    let before = s.favorites();
+    let second = json!({"account": before[1].account, "folder": before[1].folder, "on": false});
+    assert_eq!(s.run("folder.favorite", &second).unwrap()["removed"], json!(true));
+    assert_eq!(s.run("folder.favorite", &second).unwrap()["removed"], json!(false), "off already");
+    assert_eq!(s.undo.len(), 1);
+    s.run("view.allSent", &json!({"on": false})).unwrap();
+    s.run("view.allInboxes", &json!({})).unwrap();
+    assert!(!s.prefs.all_sent && !s.prefs.all_inboxes);
+    s.run("edit.undo", &json!({})).unwrap();
+    assert!(!s.prefs.all_sent && s.prefs.all_inboxes, "the last first");
+    s.run("view.allSent", &json!({"on": true})).unwrap();
+    assert_eq!(s.undo.len(), 1, "All Sent is back already");
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.favorites(), before, "in its place");
+    assert!(s.undo.is_empty());
+    // A folder gone since isn't put back.
+    s.run("folder.create", &json!({"name": "Clients"})).unwrap();
+    s.run("folder.favorite", &json!({"folder": "Clients", "on": true})).unwrap();
+    s.run("folder.favorite", &json!({"folder": "Clients", "on": false})).unwrap();
+    s.run("folder.rename", &json!({"folder": "Clients", "name": "Customers"})).unwrap();
+    assert!(s.run("edit.undo", &json!({})).is_err());
+    assert_eq!(s.favorites(), before);
+}
+
+/// Issue #408: Favorites shown (View › Favorites) is open, with what's in it. Collapsed when it
+/// was hidden, only its heading came back, and the button seemed to do nothing.
+#[test]
+fn favorites_shown_again_is_open() {
+    let mut s = sample_session("favorites-open");
+    s.run("view.collapse", &json!({"key": "favorites"})).unwrap();
+    s.run("view.collapse", &json!({"key": "account:sample"})).unwrap();
+    s.run("view.favorites", &json!({})).unwrap();
+    assert!(!s.prefs.show_favorites && s.prefs.collapsed.contains("favorites"), "hidden");
+    s.run("view.favorites", &json!({})).unwrap();
+    assert!(s.prefs.show_favorites && !s.prefs.collapsed.contains("favorites"), "shown, open");
+    assert!(s.prefs.collapsed.contains("account:sample"), "the rest as it was");
+}
+
 /// Issue #2: a Hotmail account added with a password (which Microsoft refuses) switches to Sign
 /// in with Microsoft in place, and keeps its mail.
 #[test]
@@ -508,6 +552,10 @@ fn a_microsoft_account_moves_to_graph() {
         .to_string();
     let last = s.run("account.add", &json!({"email": "bo@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.run("account.setSignature", &json!({"account": id, "signature": "Zoe x"})).unwrap();
+    s.run("account.setSignature", &json!({"account": id, "name": "Formal", "signature": "Zoe Park"})).unwrap();
+    s.run("account.signatureDefaults", &json!({"account": id, "new": "Formal"})).unwrap();
+    s.run("account.setAddress", &json!({"account": id, "address": "shop@hotmail.com"})).unwrap();
+    let before = s.account(&id).unwrap().config.clone();
     s.take_jobs();
     let closed = format!("{}. Turn on IMAP", mailcraft_model::MICROSOFT_IMAP_CLOSED);
     s.apply(Event::Status { account: id.clone(), status: SyncStatus::Error { error: closed, kind: FailureKind::MicrosoftImapClosed } });
@@ -518,10 +566,13 @@ fn a_microsoft_account_moves_to_graph() {
     assert_eq!(order, [first.as_str(), new.as_str(), last.as_str()]);
     let c = &s.account(&new).unwrap().config;
     assert_eq!((c.email.as_str(), c.name.as_str()), ("zoe@hotmail.com", "Zoe"));
-    assert_eq!(c.default_signature(true).map(|g| g.text.as_str()), Some("Zoe x"), "its signature goes with it");
+    let signature = |reply| c.default_signature(reply).map(|g| g.text.as_str());
+    assert_eq!((signature(false), signature(true)), (Some("Zoe Park"), Some("Zoe x")), "its signatures go with it");
+    assert_eq!((&c.signatures, &c.signature_new, &c.signature_reply), (&before.signatures, &before.signature_new, &before.signature_reply));
+    assert_eq!(c.identities.iter().map(|i| i.email.as_str()).collect::<Vec<_>>(), ["shop@hotmail.com"], "its other addresses too");
     assert_eq!((c.graph.as_deref(), c.oauth.as_deref()), (Some(mailcraft_model::GRAPH_URL), Some("microsoft")));
     let jobs = s.take_jobs();
-    assert!(jobs.iter().any(|j| matches!(j, Job::Remove { account } if *account == id)));
+    assert!(jobs.iter().any(|j| matches!(j, Job::StartOver { account } if *account == id)));
     assert!(jobs.iter().any(|j| matches!(j, Job::SignIn { account } if account.id == new && account.graph.is_some())));
     assert!(s.run("account.useGraph", &json!({"account": new})).is_err(), "already on Graph");
 }
@@ -535,12 +586,23 @@ fn how_much_mail_is_kept_is_a_setting() {
     s.jobs_push_for_test(Job::SyncAll { account: "sample".into() });
     s.run("account.keepMail", &json!({"messages": 0, "offline": 200})).unwrap();
     let jobs = s.take_jobs();
-    assert!(matches!(jobs.first(), Some(Job::SetSync { messages: 0, offline: 200 })), "{jobs:?}");
+    assert!(matches!(jobs.first(), Some(Job::SetSync { messages: 0, offline: 200, offline_mb: 20 })), "{jobs:?}");
     s.run("account.keepMail", &json!({"messages": 5000})).unwrap();
     s.run("account.keepMail", &json!({"messages": 20000})).unwrap();
     let jobs = s.take_jobs();
     assert_eq!(jobs.iter().filter(|j| matches!(j, Job::SetSync { .. })).count(), 1, "the last one only");
-    assert!(matches!(jobs.first(), Some(Job::SetSync { messages: 20000, offline: 200 })));
+    assert!(matches!(jobs.first(), Some(Job::SetSync { messages: 20000, offline: 200, offline_mb: 20 })));
+
+    // Every message downloaded ahead, and the largest so downloaded: 0 is no size cap, more than
+    // a source may be is that much. `"offline": 0` stays none ahead (an account kept online).
+    assert_eq!(s.run("account.keepMail", &json!({"offline": "all"})).unwrap()["offline"], "all");
+    assert_eq!(s.run("account.offlineSizeLimit", &json!({"mb": 5})).unwrap()["mb"], 5);
+    let jobs = s.take_jobs();
+    assert!(matches!(jobs.first(), Some(Job::SetSync { offline: mailcraft_model::OFFLINE_ALL, offline_mb: 5, .. })), "{jobs:?}");
+    assert_eq!(s.run("account.offlineSizeLimit", &json!({"mb": 0})).unwrap()["mb"], 0);
+    assert_eq!(s.run("account.offlineSizeLimit", &json!({"mb": 500})).unwrap()["mb"], 64);
+    assert_eq!(s.run("account.keepMail", &json!({"offline": 0})).unwrap()["offline"], 0);
+    assert_eq!(s.run("account.offlineSizeLimit", &json!({"mb": 5.0})).unwrap()["mb"], 5, "as the commands take numbers");
 }
 
 /// Looking through a big mailbox (the address book reads every folder) keeps only so many

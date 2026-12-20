@@ -364,7 +364,7 @@ fn down_steps_during_an_import() {
 /// an action changes nothing.
 #[test]
 fn a_rows_own_archive_moves_that_message_alone() {
-    let mut s = sample_session("row-archive");
+    let mut s = sample_session("row-archive-marks");
     s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
     let (chosen, other) = (s.list[0].key.clone(), s.list[1].clone());
     s.run("list.select", &json!({"key": chosen.to_id()})).unwrap();

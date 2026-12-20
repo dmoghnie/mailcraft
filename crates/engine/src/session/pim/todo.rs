@@ -67,7 +67,7 @@ pub enum TodoGroup {
 
 impl TodoGroup {
     /// The group of something due on `day` (a local day), seen on `today`, weeks beginning on
-    /// `first_day` (0 Monday … 6 Sunday, [`Session::first_day`]).
+    /// the weekday `first_day` (0 Monday … 6 Sunday, issue #444, [`Session::first_day`]).
     pub fn of(day: Option<i64>, today: i64, first_day: u32) -> TodoGroup {
         let Some(day) = day else { return TodoGroup::NoDate };
         let week_end = mailcraft_model::dates::week_start(today, first_day).saturating_add(7);
@@ -266,14 +266,21 @@ impl Session {
         out
     }
 
-    /// The To-Do Bar's appointments overlapping `[from, to)`, by start: the shown calendars' as
-    /// [`Session::agenda`] has them, of the user's own calendars only (issue #205). A colleague's
-    /// calendar opened here, or listed with the user's as someone else's, and their free/busy
-    /// time stay in the Calendar: a colleague's holiday was listed under Today as if it were the
-    /// user's own. Outlook's bar shows the user's calendar too.
+    /// The To-Do Bar's appointments overlapping `[from, to)`, by start, as [`Session::agenda`]
+    /// has them, of the user's own calendars only (issue #205). A colleague's calendar opened
+    /// here, or listed with the user's as someone else's, and their free/busy time stay in the
+    /// Calendar: a colleague's holiday was listed under Today as if it were the user's own.
+    ///
+    /// Each account's main calendar (where its new events go) whether it's ticked in the Calendar
+    /// or not, as Outlook's bar shows it (issue #433): unticked there to look at colleagues'
+    /// alone, it emptied the bar. The account's other calendars, and one subscribed to by its
+    /// link (holidays), as they're ticked: one hidden for its noise stays hidden (issue #509).
     pub fn todo_appointments(&self, from: i64, to: i64) -> Vec<AgendaItem> {
         let mut out = self.agenda_where(from, to, |account, cal| {
-            !cal.foreign && mailcraft_model::pim::shared_calendar_owner(&cal.id).is_none() && self.calendar_shown(account, &cal.id)
+            !cal.foreign
+                && mailcraft_model::pim::shared_calendar_owner(&cal.id).is_none()
+                && (self.calendar_shown(account, &cal.id)
+                    || self.pim.get(account).and_then(|p| p.default_calendar()).is_some_and(|main| main.id == cal.id))
         });
         out.sort_by(|a, b| (b.all_day, a.start, &a.summary).cmp(&(a.all_day, b.start, &b.summary)));
         out

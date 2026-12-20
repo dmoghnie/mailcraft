@@ -4,8 +4,10 @@ use pgp::ser::Serialize as _;
 
 use super::*;
 
+mod checks;
 mod gnupg;
 mod hostile;
+mod room;
 mod v6;
 
 const NOW: i64 = 1_800_000_000;

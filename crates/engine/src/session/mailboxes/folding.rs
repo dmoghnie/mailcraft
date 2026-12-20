@@ -283,8 +283,7 @@ impl Session {
         } else {
             let date = thread.map_or(m.when(), |t| t.latest);
             let today = self.clock.local_day(self.clock.now);
-            let first_day = self.first_day();
-            let label = |date: i64| DateGroup::of_day(self.clock.local_day(date), today, first_day).label();
+            let label = |date: i64| DateGroup::of_day(self.clock.local_day(date), today, self.clock.first_day).label();
             super::rows::heading_of(self.prefs.arrange, Some(m), self, date, label)
         };
         self.nav.rows.iter().position(|row| *row == heading)

@@ -27,6 +27,8 @@ pub struct Photos {
     known: HashMap<String, Known>,
     /// The contacts' photos, by address, as read at `cards_at` ([`Session::pim_revision`]).
     cards: HashMap<String, Arc<[u8]>>,
+    /// The same photos by contact (its uid): one with no address has only this (issue #421).
+    people: HashMap<String, Arc<[u8]>>,
     cards_at: Option<u64>,
     /// Bumped whenever a photo comes or goes: what the window drew from may have changed.
     pub rev: u64,
@@ -64,6 +66,11 @@ impl Session {
             Some(Known::Have(p)) => Some(p.clone()),
             _ => None,
         }
+    }
+
+    /// The contact `uid`'s own photo, whether it has an address or not.
+    pub fn contact_photo(&self, uid: &str) -> Option<Arc<[u8]>> {
+        self.photos.people.get(uid).cloned()
     }
 
     /// The people shown now: their contacts' photos read (when the address books changed), and
@@ -138,17 +145,19 @@ impl Session {
             .map(|a| a.config.id.clone())
     }
 
-    /// Every contact's photo, by each of its addresses (the first card with one wins).
+    /// Every contact's photo, by the contact and by each of its addresses (the first card with
+    /// one wins).
     fn read_card_photos(&mut self) {
         let mut cards: HashMap<String, Arc<[u8]>> = HashMap::new();
+        let mut people: HashMap<String, Arc<[u8]>> = HashMap::new();
         for p in self.pim.values() {
             for c in &p.cards {
                 let emails: Vec<String> = c.card.emails.iter().map(|e| key(&e.value)).filter(|e| !cards.contains_key(e)).collect();
-                if emails.is_empty() {
-                    continue;
-                }
                 let Some(photo) = card_photo(&c.card) else { continue };
                 let photo: Arc<[u8]> = photo.into();
+                if people.len() < MAX_KNOWN {
+                    people.entry(c.card.uid.clone()).or_insert_with(|| photo.clone());
+                }
                 for e in emails {
                     if cards.len() < MAX_KNOWN {
                         cards.insert(e, photo.clone());
@@ -158,6 +167,7 @@ impl Session {
         }
         self.photos.rev = self.photos.rev.wrapping_add(1);
         self.photos.cards = cards;
+        self.photos.people = people;
         self.photos.cards_at = Some(self.pim_revision);
     }
 }

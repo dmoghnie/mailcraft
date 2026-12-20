@@ -104,6 +104,29 @@ impl MailApp {
         let t = self.ui.tokens;
         let mut decided = None;
         let mut later = false;
+        // Asked again, changed: Allow waits a moment.
+        let now = ctx.input(|i| i.time);
+        if self.ui.agents.front != ask.ticket {
+            (self.ui.agents.front, self.ui.agents.front_since) = (ask.ticket, now);
+        }
+        let new_in_front = now - self.ui.agents.front_since < ALLOW_HOLD;
+        let held = new_in_front
+            || (ask.changed
+                && self
+                    .ui
+                    .agents
+                    .asks
+                    .iter_mut()
+                    .find(|a| a.ticket == ask.ticket)
+                    .is_some_and(|a| now - *a.held_from.get_or_insert(now) < ALLOW_HOLD));
+        if held {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(ALLOW_HOLD));
+        }
+        let changed_text = if ask.command == "compose.send" {
+            tl!("The message changed after you were asked. This is what Send sends now:")
+        } else {
+            tl!("What it acts on changed after you were asked. This is what it does now:")
+        };
         egui::Window::new(tl!("An AI agent asks"))
             .id(egui::Id::unique("agents-asking"))
             .collapsible(false)
@@ -113,10 +136,16 @@ impl MailApp {
             .show(ctx, |ui| {
                 ui.set_max_width(420.0);
                 ui.label(egui::RichText::new(tf!("An AI agent wants to: {command}", command = tl!(ask.label))).strong());
-                // What it's about, in words; the command and its params as sent, folded away.
-                for line in &ask.about {
-                    ui.add(egui::Label::new(egui::RichText::new(line.as_str()).color(t.text)).wrap());
+                if ask.changed {
+                    ui.add(egui::Label::new(egui::RichText::new(changed_text).color(t.warn)).wrap());
                 }
+                // What it's about, in words, scrolled where it's long (Allow stays in sight); the
+                // command and its params as sent, folded away.
+                egui::ScrollArea::vertical().id_salt(("agent-ask-about", ask.ticket)).max_height(crate::sizes::SCROLLED_MAX_H).show(ui, |ui| {
+                    for line in &ask.about {
+                        ui.add(egui::Label::new(egui::RichText::new(line.as_str()).color(t.text)).wrap());
+                    }
+                });
                 for line in asked_how(&ask.origin) {
                     ui.add(egui::Label::new(egui::RichText::new(line).small().color(t.dim)).wrap());
                 }
@@ -125,7 +154,7 @@ impl MailApp {
                     |ui| {
                         ui.label(egui::RichText::new(ask.command.as_str()).monospace().color(t.dim));
                         if ask.params.as_object().is_some_and(|o| !o.is_empty()) {
-                            egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                            egui::ScrollArea::vertical().max_height(crate::sizes::SCROLLED_MAX_H).show(ui, |ui| {
                                 ui.label(egui::RichText::new(ask.shown.as_str()).monospace().small());
                             });
                         }
@@ -137,12 +166,16 @@ impl MailApp {
                 }
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    if ui.button(tl!("Allow")).clicked() {
+                    if ui.add_enabled(!held, egui::Button::new(tl!("Allow"))).clicked() {
                         decided = Some((true, false));
                     }
                     if let Some(offer) = ask.offer.as_ref().filter(|_| ask.offers_always() && !self.session.prefs.ai.always_paused) {
                         let rule = crate::panes::assistant::allowed_offer_said(&self.session, offer);
-                        if ui.button(tl!("Always allow")).on_hover_text(tf!("From now on, without asking: {rule}", rule = rule)).clicked() {
+                        if ui
+                            .add_enabled(!held, egui::Button::new(tl!("Always allow")))
+                            .on_hover_text(tf!("From now on, without asking: {rule}", rule = rule))
+                            .clicked()
+                        {
                             decided = Some((true, true));
                         }
                     }

@@ -235,6 +235,7 @@ fn tests() -> Vec<Value> {
              other test can say it, and at most one in a rule.",
             &[("question", json!({"type": "string", "description": "The question, answered yes or no about one message."}))],
         ),
+        tagged("if", "every", "Any message: a rule for all mail, with nothing else to look at.", &[]),
     ]
 }
 
@@ -349,6 +350,7 @@ mod tests {
             Condition::Larger { kb: 500 },
             Condition::Smaller { kb: 20 },
             Condition::Asks { question: "Is it a contract to sign?".into() },
+            Condition::Every,
         ];
         for t in &tests {
             match t {
@@ -361,7 +363,7 @@ mod tests {
                 | Condition::Header { .. }
                 | Condition::HeaderExists { .. } => {}
                 Condition::HasAttachment | Condition::Bulk | Condition::Importance { .. } | Condition::Larger { .. } | Condition::Smaller { .. } => {}
-                Condition::Asks { .. } => {}
+                Condition::Asks { .. } | Condition::Every => {}
                 Condition::All { .. } | Condition::Any { .. } | Condition::Not { .. } => panic!("a test, not a combination"),
             }
         }
@@ -538,7 +540,7 @@ mod tests {
             Value::Object(o)
         };
         let tests = s["$defs"]["test"]["anyOf"].as_array().unwrap();
-        assert_eq!(tests.len(), 14, "a branch for each kind of test, upstream's mailing list and headers too");
+        assert_eq!(tests.len(), 15, "a branch for each kind of test, upstream's mailing list, headers and every message too");
         for t in tests {
             let c: Condition = serde_json::from_value(filled(t)).unwrap();
             assert!(c.simple().is_some());

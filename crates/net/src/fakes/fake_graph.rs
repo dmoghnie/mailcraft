@@ -109,6 +109,10 @@ impl SharedMailBox {
 pub struct Data {
     pub folders: Vec<Fo>,
     pub messages: Vec<Msg>,
+    /// Another computer's copy of the next message put here, beside it: when it was made.
+    pub twin: Option<String>,
+    /// The twin's computer takes its own out too, as this one's is.
+    pub both_go: bool,
     /// MIME sources handed to `sendMail`.
     pub sent: Vec<Vec<u8>>,
     /// The shared mailboxes the account has opened ([`Data::shared`]). Their mail answers only
@@ -116,6 +120,9 @@ pub struct Data {
     /// `/me/…`.
     pub shared: Vec<SharedMailBox>,
     pub replies: Value,
+    /// The mailbox's own `workingHours`; Graph's first ones (Monday to Friday, 08:00 to 17:00,
+    /// UTC) while null.
+    pub own_hours: Value,
     /// Calendars (id, name), events (with a `calendar` field) and contacts, as Graph has them.
     pub calendars: Vec<(String, String)>,
     /// Calendars' `hexColor`s (issue #337), by id; empty for one the user never gave a colour.
@@ -127,6 +134,16 @@ pub struct Data {
     /// The Inbox's rules, as Graph gives them (gap 26), and how many changes were made to them.
     pub rules: Vec<Value>,
     pub rule_updates: u32,
+    /// Microsoft To Do task lists (id, name) and their tasks (each with a `list` field).
+    pub task_lists: Vec<(String, String)>,
+    /// The lists To Do makes itself, by their `wellknownListName` (`defaultList`,
+    /// `flaggedEmails`): (list id, that name). Any other is `none`.
+    pub well_known_lists: Vec<(String, String)>,
+    pub tasks: Vec<Value>,
+    /// Microsoft refuses the To Do endpoints because the token lacks `Tasks.ReadWrite`.
+    pub tasks_forbidden: bool,
+    /// Calendar discovery fails before To Do writes can be acknowledged.
+    pub calendars_forbidden: bool,
     /// Every request, as `METHOD path`.
     pub calls: Vec<String>,
     /// The signed-in Microsoft account has no mailbox.
@@ -138,8 +155,17 @@ pub struct Data {
     pub others: Vec<(String, bool)>,
     /// Messages whose source can't be had (the server fails on it).
     pub unreadable: Vec<String>,
+    /// A listing's first page has this many entries with no id, which MailCraft can't keep: its
+    /// list comes that many short of the part asked for (a real mailbox's 16,000 came 15,991).
+    pub short_first_page: usize,
     /// A message's change (its read state, flag…) fails on the server.
     pub unchangeable: bool,
+    /// So many changes to messages are answered 412, as when the message is being changed there
+    /// too.
+    pub patch_conflicts: u32,
+    /// A file's `contentId` asked of the attachments by its type's cast
+    /// (`microsoft.graph.fileAttachment/contentId`) is refused as well as asked plainly.
+    pub no_cast_select: bool,
     /// A received message's subject isn't changed, answered with this status: 403 without a
     /// permission an administrator grants (Mail-Advanced.ReadWrite, from 31 December 2026), 400
     /// as Microsoft's reference has it ("updatable only if isDraft = true").
@@ -159,6 +185,10 @@ pub struct Data {
     pub schedule_asks: Vec<Value>,
     /// Per-batch concurrency cap: entries past this index get a 429 with Retry-After.
     pub at_once: Option<usize>,
+    /// A `$batch` asking for this message fails whole (the server down for a moment).
+    pub batch_down: Option<String>,
+    /// Within a `$batch`, what's asked of this message is refused (403).
+    pub refused_in_batch: Option<String>,
     /// Number of upcoming top-level requests to refuse with 429.
     pub throttle: u32,
     /// The one bearer token taken, when not [`TOKEN`] (a test renews it as tokens expire).
@@ -201,6 +231,19 @@ pub struct Data {
     /// What the client did that the fake checks it never does, each answered 400: the test
     /// fails on any left here when the server is dropped (see [`Server`]'s `Drop`).
     pub violations: Vec<String>,
+    /// Each listing of a folder's messages answered this much later (a big mailbox's full sync,
+    /// issue #460), a delta round's pages too.
+    pub mail_slow: Option<std::time::Duration>,
+    /// Delta queries ([`delta`]): what each round saw, by its token; the pages of rounds being
+    /// read. The next delta link asked is answered 410 Gone (Graph forgot it), once; every delta
+    /// query is refused (a server without them).
+    delta_seen: Vec<delta::Seen>,
+    delta_pages: Vec<(Vec<Value>, String)>,
+    pub delta_gone: bool,
+    /// The status that forgotten link is answered with, when not 410 (another 40X, as
+    /// Microsoft's documentation allows).
+    pub delta_gone_status: Option<u16>,
+    pub delta_refused: bool,
     /// The bearer token and headers of the request being answered.
     bearer: String,
     headers: Vec<(String, String)>,
@@ -306,6 +349,7 @@ impl Data {
             "toRecipients": p.as_ref().map(|p| p.to.iter().map(addr).collect::<Vec<_>>()),
             "ccRecipients": [],
             "receivedDateTime": m.received,
+            "createdDateTime": m.received,
             "bodyPreview": p.as_ref().map(|p| p.text.chars().take(60).collect::<String>()),
             "hasAttachments": p.as_ref().is_some_and(|p| !p.attachments.is_empty()),
             "internetMessageId": p.as_ref().map(|p| format!("<{}>", p.message_id)),
@@ -372,7 +416,7 @@ impl Data {
             ("GET" | "POST" | "PATCH" | "DELETE", ["users", who, ..]) => self.on_others(method, who, &parts, &input),
             ("POST", ["me", "calendar", "getSchedule"]) => self.schedule(&input),
             (_, ["me", "contacts", id, "photo", "$value"]) => self.contact_photo(method, id, body),
-            (_, ["me", "calendars" | "events" | "contacts", ..]) => self.on_pim(method, &parts, &input, query),
+            (_, ["me", "calendars" | "events" | "contacts" | "todo", ..]) => self.on_pim(method, &parts, &input, (path, query, base)),
             _ => not_found(),
         }
     }
@@ -584,6 +628,10 @@ pub fn serve(data: Data) -> Server {
             if let Some(held) = held {
                 held.wait();
             }
+            let slow = shared.lock().unwrap().mail_slow.filter(|_| r.target.contains("/messages?") || r.target.contains("/messages/delta?"));
+            if let Some(slow) = slow {
+                std::thread::sleep(slow);
+            }
             let (bearer, directory_bearer) = {
                 let d = shared.lock().unwrap();
                 (format!("Bearer {}", d.token.clone().unwrap_or_else(|| TOKEN.into())), d.directory_token.clone().map(|t| format!("Bearer {t}")))
@@ -596,7 +644,8 @@ pub fn serve(data: Data) -> Server {
             };
             let immutable = r.headers_named("prefer").any(asks_immutable);
             let directory = r.target.starts_with("/v1.0/users?") || r.target.starts_with("/v1.0/me/people?");
-            if !immutable && !directory {
+            let todo = r.target.split('?').next().unwrap_or_default().contains("/todo/");
+            if !immutable && !directory && !todo {
                 let (status, out, kind) =
                     shared.lock().unwrap().refuse(format!("ids not asked for in their immutable form: {} {}", r.method, r.target));
                 respond(&mut s, status, &out, kind);
@@ -628,6 +677,7 @@ pub fn serve(data: Data) -> Server {
 
 mod calendars;
 mod contacts;
+mod delta;
 mod directory;
 mod mail;
 mod rules;

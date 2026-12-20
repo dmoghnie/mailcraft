@@ -185,6 +185,9 @@ pub struct Profile {
     pub templates: Vec<OrgTemplate>,
     /// The accounts AI agents may reach: those of these domains (none named: every account).
     pub agents: Option<AgentDomains>,
+    /// The account the site serving MailCraft in the browser signs people in to (issue #457):
+    /// the web app's alone, in the profile for everyone.
+    pub site: Option<SiteAccount>,
 }
 
 /// The mail domains whose accounts AI agents may reach (`agents` in a profile): any other
@@ -204,6 +207,30 @@ impl AgentDomains {
         let d = domain_of(email);
         !d.is_empty() && self.domains.iter().any(|x| d == *x || self.subdomains && d.strip_suffix(x.as_str()).is_some_and(|rest| rest.ends_with('.')))
     }
+}
+
+/// The account the site that serves MailCraft in the browser signs people in to (issue #457),
+/// set up there with nothing to type: the site's own sign-in (an identity provider in front of
+/// it) is the account's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SiteAccount {
+    /// Its JMAP session address.
+    pub jmap: String,
+    /// Where the page asks who signed in (an answer of `{"email", "name"}`); without it, the
+    /// JMAP session's user name.
+    pub user: Option<String>,
+    pub auth: SiteAuth,
+}
+
+/// How the site's account signs in to its JMAP server.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SiteAuth {
+    /// The site's own sign-in goes with each request (its cookies, to the addresses the profile
+    /// names), and no password: what's in front of the server knows who it is.
+    Session,
+    /// An access token from this address (an answer of `{"access_token", "expires_in"}`, asked
+    /// with the site's sign-in), sent as a bearer token and asked again when it runs out.
+    Bearer(String),
 }
 
 /// An organisation's profile as read: the top, those for some domains, where it came from and

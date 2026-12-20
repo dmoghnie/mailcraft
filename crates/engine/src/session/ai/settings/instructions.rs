@@ -174,6 +174,6 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             s.standing_set(p::str(v, "account"), text)?;
             Ok(s.standing_shown())
         })
-        .params(r#"{"text": string ("": none), "account"?: string (an account's id: for its mail alone; none: for every account)} (told first to MailCraft's AI in every chat, automation and message it writes; one account's only to models allowed its mail)"#),
+        .params(r#"{"text": string (empty: none), "account"?: string (an account's id: for its mail alone; none: for every account)} (told first to MailCraft's AI in every chat, automation and message it writes; one account's only to models allowed its mail)"#),
     ]
 }

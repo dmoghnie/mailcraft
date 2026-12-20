@@ -14,6 +14,7 @@ mod many;
 mod notices;
 mod quick_forward;
 mod row_buttons;
+mod rule_copies;
 mod sent_rules;
 mod server_rules;
 mod sweep;

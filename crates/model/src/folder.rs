@@ -139,7 +139,8 @@ pub struct Folder {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// Another mailbox's folder (an Exchange shared mailbox the account opens): that mailbox's
-    /// address. Its top folder is shown as a mailbox of its own, beside the account.
+    /// address; the account's own address for its online archive. Its top folder is shown as a
+    /// mailbox of its own, beside the account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mailbox: Option<String>,
     /// In another mailbox, the role the folder has there: its icon and place follow it, while
@@ -184,7 +185,8 @@ impl Folder {
     }
 
     /// A folder that can't be renamed, moved or deleted: the Inbox and the other special
-    /// folders, and in a shared mailbox its top folder and its special folders too.
+    /// folders, and in another mailbox (a shared one, the online archive) its top folder and its
+    /// special folders too.
     pub fn is_fixed(&self) -> bool {
         self.role != FolderRole::Other
             || self.path.eq_ignore_ascii_case("INBOX")
@@ -202,6 +204,13 @@ impl Folder {
             Some(d) if !self.path.eq_ignore_ascii_case("INBOX") => self.tree_path().matches(d).count(),
             _ => 0,
         }
+    }
+
+    /// The folders it's inside (`A/B/C` → `A`, `A/B`), as the starts of its own path. Not the
+    /// account's root folder (issue #353): `INBOX.Sent` is beside the Inbox, not in it.
+    pub fn ancestors(&self) -> impl Iterator<Item = &str> {
+        let d = self.delimiter.unwrap_or('/');
+        self.path.char_indices().filter(move |&(i, c)| c == d && i >= self.root).filter_map(|(i, _)| self.path.get(..i))
     }
 
     /// Its path below the account's root folder ([`Folder::root`]): `Projects.2026` of

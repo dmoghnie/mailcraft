@@ -370,7 +370,8 @@ fn a_task_list_is_made_from_the_tasks_pane() {
     frame(&ctx, &mut a, vec![]);
     let at = drawn_text(&ctx, &mut a, size).into_iter().find(|d| d.text == "New task list…").map(|d| d.rect).expect("the button");
     click(&ctx, &mut a, at.center());
-    let Some(Dialog::TaskListName { name, .. }) = a.ui.dialog.as_mut() else { panic!("its dialog: {:?}", a.ui.dialog.is_some()) };
+    let Some(Dialog::TaskListName { name, account, .. }) = a.ui.dialog.as_mut() else { panic!("its dialog: {:?}", a.ui.dialog.is_some()) };
+    assert_eq!(account.as_deref(), Some(id.as_str()), "the account it's made in, whichever is shown by then");
     *name = "Errands".into();
     a.act(crate::Action::Submit("task.newList", json!({"name": "Errands"})));
     assert!(a.ui.dialog.is_none(), "closed");
@@ -534,4 +535,27 @@ fn tasks_under_headings_with_subtasks_further_in() {
         }
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
+}
+
+/// The task picked is the one row lit.
+#[test]
+fn only_the_picked_task_is_lit() {
+    let (mut a, _) = app("tasks-picked");
+    let ctx = egui::Context::default();
+    a.run("view.module", json!({"name": "tasks"}));
+    let picked = a.session.tasks("").into_iter().find(|t| t.task.title == "Book the sound stage").map(|t| t.task.uid.clone());
+    a.ui.task = picked;
+    let size = egui::vec2(1280.0, 800.0);
+    for _ in 0..3 {
+        sized_frame(&ctx, &mut a, size, vec![]);
+    }
+    let out = sized_frame(&ctx, &mut a, size, vec![]);
+    let lit = |y: f32| {
+        out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.fill == a.ui.tokens.accent_soft && r.rect.y_range().contains(y) && r.rect.width() > 300.0))
+    };
+    let texts = texts_in(&out.shapes);
+    for (title, want) in [("Book the sound stage", true), ("Renew the font licences", false), ("Send the grading notes to the client", false)] {
+        let row = texts.iter().find(|d| d.text == title).map(|d| d.rect.center().y).unwrap();
+        assert_eq!(lit(row), want, "{title}");
+    }
 }

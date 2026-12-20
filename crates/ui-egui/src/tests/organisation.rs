@@ -179,9 +179,12 @@ fn an_account_the_organisation_keeps_from_agents_is_off_and_locked() {
     // A script an agent runs reads as script.run does; what it gives isn't given them.
     let other = a.session.accounts[1].config.id.clone();
     a.session.open_view(mailcraft_engine::View::Folder { account: other, folder: "INBOX".into() });
-    a.run("options.agentsAlways", json!({"allow": "script.run"}));
+    // Asked about every time (not a command marked safe): allowed.
     let answer = a.agent_request("engine.execute", &json!({"command": "script.run", "params": {"code": "40 + 2"}}));
-    let crate::AgentAnswer::Now(Ok(ran)) = answer else { panic!("ran at once: {answer:?}") };
+    let crate::AgentAnswer::Asking(ticket) = answer else { panic!("asked: {answer:?}") };
+    a.agent_decide(ticket, true, false);
+    let decided = a.agent_decisions();
+    let [(_, Ok(ran))] = decided.as_slice() else { panic!("ran: {decided:?}") };
     assert!(ran["result"].as_str().is_some_and(|r| r.contains("kept from AI agents")) && ran.get("value").is_none(), "{ran}");
 }
 
@@ -197,9 +200,12 @@ fn a_failing_command_tells_agents_nothing_of_a_kept_account() {
     a.set_organisation(org(json!({"agents": {"domains": ["other.example"]}})), None);
     let other = a.session.accounts[1].config.id.clone();
     a.session.open_view(mailcraft_engine::View::Folder { account: other, folder: "INBOX".into() });
-    a.run("options.agentsAlways", json!({"allow": "script.run"}));
     let code = "let r = find_messages(#{query: \"\", limit: 5}); print(r); throw \"stopped\"";
+    // Asked about every time (not a command marked safe): allowed.
     let answer = a.agent_request("engine.execute", &json!({"command": "script.run", "params": {"code": code}}));
-    let crate::AgentAnswer::Now(Err(e)) = answer else { panic!("failed at once: {answer:?}") };
+    let crate::AgentAnswer::Asking(ticket) = answer else { panic!("asked: {answer:?}") };
+    a.agent_decide(ticket, true, false);
+    let decided = a.agent_decisions();
+    let [(_, Err(e))] = decided.as_slice() else { panic!("failed: {decided:?}") };
     assert!(e.contains("kept from AI agents") && !e.contains("Storyboard") && !e.contains("stopped"), "{e}");
 }

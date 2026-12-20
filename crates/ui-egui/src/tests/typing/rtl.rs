@@ -455,7 +455,8 @@ fn a_menus_items_start_from_the_right_in_hebrew() {
         let first = crate::i18n::tr(crate::i18n::current(), "Open in new window");
         let start = drawn.iter().rposition(|d| d.text == first).expect("the message row menu is open");
         let menu = &drawn[start..];
-        let items: Vec<egui::Rect> = ["Reply", "Follow up", "Move to…", "Junk", "Delete", "Find related"]
+        // (Reply and Delete are icons in a row over them, issue #439.)
+        let items: Vec<egui::Rect> = ["Quick print", "Follow up", "Move to…", "Junk", "Report junk", "Find related"]
             .iter()
             .map(|label| {
                 let said = crate::i18n::tr(crate::i18n::current(), label);

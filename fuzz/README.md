@@ -90,7 +90,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `jmap` | JMAP sign-in, sync, push events and URLs |
 | `mcp` | What an MCP server on the web sends MailCraft's AI, as JSON or events: its tools, a tool call's answer, and what it asks of MailCraft (a model's answer, the person's) |
 | `mcp_sign_in` | What an MCP server on the web and its sign-in server say of signing in: a 401's challenge, and their metadata |
-| `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules (their exceptions and forwards too), read, written and read back, what MailCraft doesn't show of them kept; colleagues' free/busy times; which folders changed |
+| `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules (their exceptions and forwards too), read, written and read back, what MailCraft doesn't show of them kept; colleagues' free/busy times; which folders changed; the work time Outlook keeps for a mailbox (and Microsoft Graph's), read and written back |
 | `graph_rules` | Microsoft Graph's Inbox rules: read, written and read back, their exceptions and forwards too, what MailCraft doesn't show of them kept |
 | `login_items` | What a Mac's `sfltool dumpbtm` prints of the items that start at sign-in, read for whether Login Items allow MailCraft's launch agent |
 | `window_backup` | What MailCraft's window answers `mailcraft-cli backup` over its socket, and the backup a request asks for: no crash, an answer's texts and lists capped and read back the same, an ask only for a full path |
@@ -112,7 +112,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `pst_pim_text` | Contact and task text, exported and read back |
 | `sieve` | Another program's Sieve script, read for the automatic reply it sends |
 | `signature` | A signature as HTML code or a saved web page |
-| `signature_details` | A message's text read for the phone numbers and web addresses in its signature |
+| `signature_details` | A message's text read for the phone numbers and web addresses in its signature, and for the addresses the reading pane makes links of |
 | `tls_hello` | A server's answer to the hello asking what older encryption it takes: records, its hello, certificates, a DHE key |
 | `tnef` | `winmail.dat` (TNEF): files, body, attached messages, compressed RTF |
 | `uuencode` | Files written into a message's text with uuencode, alone and as a message's text |

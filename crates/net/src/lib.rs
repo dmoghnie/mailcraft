@@ -37,7 +37,7 @@ mod xml;
 use data_files::pst_pim;
 pub use data_files::{msg, pst, pst_export, space};
 use exchange::ews_pim;
-pub use exchange::{ews, graph, graph_pim, kerberos, ntlm, rules as exchange_rules};
+pub use exchange::{ews, graph, graph_pim, kerberos, ntlm, rules as exchange_rules, work_time};
 #[cfg(test)]
 use fakes::{fake, fake_graph, waiting};
 pub use protocols::{ai, answering, dav, imap, jmap, mcp, pop, sieve, smtp, web_calendar};

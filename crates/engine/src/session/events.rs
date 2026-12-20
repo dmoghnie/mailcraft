@@ -54,6 +54,7 @@ impl Session {
             | Event::Revocation { .. }
             | Event::HeldKeys { .. }
             | Event::PgpKeys { .. }
+            | Event::PgpChecked { .. }
             | Event::PgpDecrypted { .. }) => self.apply_smime(e),
             Event::Status { account, status } => self.status_changed(account, status),
             Event::Transfer { account, transfer } => self.transfer_went(&account, transfer),
@@ -101,7 +102,11 @@ impl Session {
                     self.refresh_list();
                 }
             }
-            Event::DavSynced { account, sync } => self.apply_dav(&account, &sync),
+            Event::DavSynced { account, sync } => {
+                self.apply_dav(&account, &sync);
+                // With its calendar, the work time its mailbox keeps (once an hour at most).
+                self.read_mailbox_work(&account, false);
+            }
             Event::ImportProgress { account, progress } => self.import_progress(&account, &progress),
             Event::ImportPlanned { account, folders } => self.import_planned(&account, folders),
             Event::ImportKept { account, error } => self.import_kept(&account, error),
@@ -151,6 +156,7 @@ impl Session {
                 }
             }
             Event::Vacation { account, vacation, error } => self.vacation_read(&account, vacation, error),
+            Event::WorkTime { account, request, work, error, written } => self.mailbox_work_read(&account, request, work, error, written),
             Event::ServerRules { account, rules, error } => self.server_rules_read(&account, rules, error),
             Event::FreeBusy { account, from, to, answers } => self.free_busy_answered(&account, from, to, answers),
             Event::Rooms { account, rooms, error } => self.rooms_answered(&account, rooms, error),
@@ -193,6 +199,11 @@ impl Session {
             }
             Event::Sent { account, id } => {
                 self.loops_sent(&account, id);
+                // Its account moved as it was going, the Outbox had it again (found in the
+                // thirty-fourth review).
+                if let Some(Err(e)) = self.store.as_ref().map(|s| s.outbox_remove(&account, id)) {
+                    log::warn!("{account}: message {id} was sent, and is still in the Outbox: {e}");
+                }
                 if let Some(c) = self.compose_by_id(id) {
                     self.finish_sent(&c, true, "Message sent".into());
                 } else {
@@ -270,6 +281,7 @@ impl Session {
                 self.pictures.insert(url, p);
             }
             Event::DraftSaved { account, message_id, error } => self.draft_saved(&account, &message_id, error),
+            Event::DraftKept { account, message_id, error } => self.draft_kept(&account, &message_id, error),
             Event::Notice { account, message } => {
                 // A change that failed among them: what the account says changed next is read.
                 self.forget_echoes(&account);
@@ -342,6 +354,7 @@ impl Session {
         }
         // Its own details, from its organisation's directory (issue #245), once it can be asked.
         if online {
+            self.rule_copies_resume(&account);
             self.ask_own_details();
             // Its automatic replies, once it's connected (issue #330): while they're on, the
             // window says so, as Outlook does for Exchange. Exchange and JMAP: asked through the
@@ -425,21 +438,26 @@ impl Session {
     /// A message of `account`'s couldn't be sent ([`Event::SendFailed`]).
     fn send_failed(&mut self, account: &str, id: u64, error: String) {
         self.offer_graph(account, &error);
-        // Closed while it was being sent: open again, to be sent or kept.
-        if let Some(at) = self.sent_away.iter().position(|c| c.id == id) {
-            let mut c = self.sent_away.remove(at);
-            c.window = true;
-            self.open_compose(c);
-        }
+        self.open_sent_away(id);
         let mut error = error;
         if let Some(c) = self.compose.iter_mut().chain(self.composes.iter_mut()).find(|c| c.id == id) {
             c.sending = false;
+            // The user sent it: theirs from then, whoever wrote it.
+            c.reopened = true;
+            // Sent, it's something written, though nothing was added to what it was made as.
+            if c.draft_id.is_empty() {
+                c.kept_nowhere();
+            }
             // From another of the account's addresses (issue #81): a server that
             // refuses it says so in words of its own, which don't name the cause.
             if !c.from.is_empty() {
                 error = format!("{error} (It was written from {}: the mail server may not allow sending from that address.)", c.from);
             }
             c.error = Some(error.clone());
+            // Its account gone: from one that can send.
+            if self.account(account).is_none() {
+                self.move_to_sending_account();
+            }
         }
         self.notice(format!("Not sent: {error}"), true);
         self.after_outbox_change();

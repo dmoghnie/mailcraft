@@ -148,9 +148,13 @@ fn a_contacts_picture_is_added_changed_and_taken_away() {
     s.run("contact.update", &json!({"uid": uid, "photo": uri("jpeg", &jpeg_b64)})).unwrap();
     assert_eq!(shown(&mut s).as_deref(), Some(jpeg));
     assert_eq!(lines(&s).len(), 1);
-    // Taken away.
+    // Taken away, and with it the one an Exchange contact has on the server (not kept then).
+    let p = s.pim_mut("sample");
+    p.cards.iter_mut().find(|c| c.card.uid == uid).unwrap().card.extra.push(mailcraft_model::pim::PICTURE_ON_SERVER.into());
+    s.pim_revision += 1;
     s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap();
     assert!(shown(&mut s).is_none() && lines(&s).is_empty());
+    assert!(!s.find_person(&uid).unwrap().card.extra.iter().any(|l| l == mailcraft_model::pim::PICTURE_ON_SERVER));
 
     // A vCard 3.0 card (as Google's CardDAV keeps them) takes 3.0's form.
     let p = s.pim_mut("sample");
@@ -171,9 +175,25 @@ fn a_contacts_picture_is_added_changed_and_taken_away() {
     }
     assert_eq!(lines(&s), [format!("PHOTO;ENCODING=b;TYPE=PNG:{PNG_B64}")]);
 
-    // An Exchange account's contacts keep one (gap 12): added and changed on premises and
-    // online, taken away on premises; Exchange Online has no way to take one away, so that's
-    // refused there, the card as it was.
+    // An Exchange account's contacts keep one (gap 12): added and changed on premises (as the
+    // file attached to the contact) and online, taken away on premises; Exchange Online has no
+    // way to take one away, so that's refused there, the card as it was.
+    let p = s.pim_mut("sample");
+    p.carddav_home = Some("ews".into());
+    if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
+        c.book = "ews:contacts".into();
+    }
+    assert!(s.removes_contact_picture(Some(&uid)) && s.removes_contact_picture(None));
+    // Taken away there, the card says so (the server's is kept otherwise), through another change
+    // and a second removal too; a picture chosen again, it doesn't.
+    let removed = |s: &Session| s.find_person(&uid).unwrap().card.extra.iter().filter(|l| *l == mailcraft_model::pim::PICTURE_REMOVED).count();
+    assert_eq!(removed(&s), 0);
+    for change in [json!({"uid": uid, "photo": ""}), json!({"uid": uid, "title": "Editor"}), json!({"uid": uid, "photo": ""})] {
+        s.run("contact.update", &change).unwrap();
+        assert_eq!(removed(&s), 1, "{change}");
+    }
+    s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap();
+    assert!(removed(&s) == 0 && lines(&s).len() == 1);
     let p = s.pim_mut("sample");
     p.carddav_home = Some("ews".into());
     if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
@@ -192,4 +212,36 @@ fn a_contacts_picture_is_added_changed_and_taken_away() {
     let e = s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap_err().to_string();
     assert!(e.contains("Outlook"), "{e}");
     assert_eq!(lines(&s).len(), 1, "kept");
+}
+
+/// A contact made again on the server as the connection was lost: the copy left there is deleted
+/// at the next sync (asked for once, however often it's told), and isn't shown beside it.
+#[test]
+fn a_contacts_copy_left_on_the_server_is_deleted_and_not_shown() {
+    let mut s = sample_session("photos-left-behind");
+    let stored = |id: &str, title: &str| {
+        let mut k = card(id, "ana@x.example", "X-KEPT:1");
+        (k.book, k.href) = ("contacts".into(), format!("contact:{id}"));
+        k.card.title = title.into();
+        k
+    };
+    let sync = mailcraft_model::pim::DavSync {
+        carddav_home: Some("ews".into()),
+        books: Some(vec![mailcraft_model::pim::BookInfo { id: "contacts".into(), name: "Contacts".into(), ..Default::default() }]),
+        synced_books: vec!["contacts".into()],
+        cards: vec![stored("old", ""), stored("new", "Editor")],
+        left_behind: vec!["contact:old".into()],
+        ..Default::default()
+    };
+    for _ in 0..2 {
+        s.apply_dav("sample", &sync);
+        let p = s.pim_mut("sample");
+        let shown: Vec<&str> = p.cards.iter().filter(|k| k.book == "contacts").map(|k| k.card.uid.as_str()).collect();
+        assert_eq!(shown, ["new"]);
+        assert_eq!(p.deleted.iter().filter(|t| t.href == "contact:old").count(), 1);
+    }
+    let done =
+        mailcraft_model::pim::DavSync { deleted: vec!["contact:old".into()], left_behind: Vec::new(), cards: vec![stored("new", "Editor")], ..sync };
+    s.apply_dav("sample", &done);
+    assert!(s.pim_mut("sample").deleted.iter().all(|t| t.href != "contact:old"));
 }

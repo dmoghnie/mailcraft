@@ -7,6 +7,14 @@ impl Data {
     /// concurrency cap a 429.
     pub(super) fn batch(&mut self, input: &Value, base: &str) -> Answer {
         let mut out = Vec::new();
+        let asks = |r: &Value, id: &Option<String>| {
+            id.as_ref().is_some_and(|id| {
+                r["url"].as_str().and_then(|u| u.split('?').next()).is_some_and(|u| u.split('/').any(|part| crate::oauth::unpct(part) == *id))
+            })
+        };
+        if input["requests"].as_array().is_some_and(|all| all.iter().any(|r| asks(r, &self.batch_down))) {
+            return error(500, "InternalServerError", "");
+        }
         for (i, r) in input["requests"].as_array().cloned().unwrap_or_default().into_iter().enumerate() {
             if self.at_once.is_some_and(|n| i >= n) {
                 let mut refused = serde_json::Map::new();
@@ -15,6 +23,10 @@ impl Data {
                 refused.insert("headers".into(), json!({ "retry-after": 1 }));
                 refused.insert("body".into(), json!({"error": {"code": "TooManyRequests"}}));
                 out.push(Value::Object(refused));
+                continue;
+            }
+            if asks(&r, &self.refused_in_batch) {
+                out.push(json!({"id": r["id"], "status": 403, "body": {"error": {"code": "ErrorAccessDenied"}}}));
                 continue;
             }
             // Graph reads Prefer from each batch entry's own headers.
@@ -86,6 +98,7 @@ impl Data {
                 }
             }
             ("GET", ["me", "mailFolders", id, "messages"]) => self.messages_in(id, path, query, base),
+            ("GET", ["me", "mailFolders", id, "messages", "delta"]) => self.delta(id, path, query, base),
             _ => not_found(),
         }
     }
@@ -115,6 +128,10 @@ impl Data {
                     "flag/flagStatus eq 'flagged'" => list.retain(|m| m.flagged),
                     "flag/flagStatus ne 'flagged'" => list.retain(|m| !m.flagged),
                     "hasAttachments eq true" => list.clear(),
+                    c if c.starts_with("internetMessageId eq ") => {
+                        let id = c.trim_start_matches("internetMessageId eq ").trim_matches('\'').to_string();
+                        list.retain(|m| format!("<{}>", mailcraft_mime::written_message_id(&m.raw)) == id);
+                    }
                     // When it came (issue #179): its time as Graph writes it compares as text.
                     c if c.starts_with("receivedDateTime ge ") => {
                         let at = c.trim_start_matches("receivedDateTime ge ");
@@ -133,7 +150,11 @@ impl Data {
         let top: usize = param(query, "$top").and_then(|t| t.parse().ok()).unwrap_or(10);
         let skip: usize = param(query, "$skip").and_then(|s| s.parse().ok()).unwrap_or(0);
         let more = list.len() > skip.saturating_add(top);
-        let list: Vec<Value> = list.into_iter().skip(skip).take(top).map(|m| self.message_json(m)).collect();
+        let short = if skip == 0 { self.short_first_page } else { 0 };
+        let mut list: Vec<Value> = list.into_iter().skip(skip).take(top).map(|m| self.message_json(m)).collect();
+        for m in list.iter_mut().rev().take(short) {
+            m["id"] = Value::Null;
+        }
         let mut v = json!({ "value": list });
         if more {
             let rest: String = query.split('&').filter(|kv| !kv.starts_with("$skip=")).collect::<Vec<_>>().join("&");
@@ -156,8 +177,21 @@ impl Data {
                 ok(json!({ "id": id, "parentFolderId": drafts }))
             }
             // With its body and files' list (a message's text first, issue #24).
+            // As Graph: `contentId` is a file's own, not every attachment's.
+            ("GET", ["me", "messages", _])
+                if query.contains("$expand=attachments")
+                    && query.split([',', '(', ')', '&']).any(|f| f == "contentId" || (self.no_cast_select && f.ends_with("/contentId"))) =>
+            {
+                error(
+                    400,
+                    "BadRequest",
+                    "Parsing OData Select and Expand failed: Could not find a property named 'contentId' on type 'microsoft.graph.attachment'.",
+                )
+            }
             ("GET", ["me", "messages", id]) if query.contains("$expand=attachments") => match self.message(id) {
                 Some(m) => {
+                    // A file's `contentId` only when it's asked for, as Graph gives what's selected.
+                    let content_id = query.contains("fileAttachment/contentId");
                     let mut v = self.message_json(m);
                     let p = mailcraft_mime::parse(&m.raw);
                     v["body"] = json!({"contentType": "text", "content": p.as_ref().map(|p| p.text.clone())});
@@ -165,7 +199,7 @@ impl Data {
                         .map(|p| p
                             .attachments
                             .iter()
-                            .map(|a| json!({"@odata.type": "#microsoft.graph.fileAttachment", "name": a.name, "contentType": a.mime, "size": a.size, "isInline": a.inline, "contentId": a.content_id}))
+                            .map(|a| json!({"@odata.type": "#microsoft.graph.fileAttachment", "name": a.name, "contentType": a.mime, "size": a.size, "isInline": a.inline, "contentId": a.content_id.as_ref().filter(|_| content_id)}))
                             .collect::<Vec<_>>())
                         .unwrap_or_default());
                     ok(v)
@@ -174,6 +208,14 @@ impl Data {
             },
             ("GET", ["me", "messages", id]) => self.message(id).map_or_else(not_found, |m| ok(self.message_json(m))),
             ("PATCH", ["me", "messages", _]) if self.unchangeable => error(500, "ErrorInternalServerError", "can't change it"),
+            ("PATCH", ["me", "messages", _]) if self.patch_conflicts > 0 => {
+                self.patch_conflicts -= 1;
+                error(
+                    412,
+                    "ErrorIrresolvableConflict",
+                    "The send or update operation could not be performed because the change key passed in the request does not match the current change key for the item.",
+                )
+            }
             ("PATCH", ["me", "messages", _]) if input.get("subject").is_some() && self.subject_refused == Some(403) => {
                 error(403, "ErrorAccessDenied", "Access is denied. Check credentials and try again.")
             }
@@ -210,7 +252,8 @@ impl Data {
             },
             ("DELETE", ["me", "messages", id]) => {
                 let id = plain_id(id).to_string();
-                self.messages.retain(|m| m.id != id);
+                let both = std::mem::take(&mut self.both_go);
+                self.messages.retain(|m| m.id != id && !both);
                 (204, Vec::new(), "text/plain")
             }
             ("POST", ["me", "messages", id, "move"]) => {
@@ -218,6 +261,11 @@ impl Data {
                 match (dest, self.messages.iter_mut().find(|m| m.id == plain_id(id))) {
                     (Some(d), Some(m)) => {
                         m.folder = d;
+                        let like = m.clone();
+                        if let Some(received) = self.twin.take() {
+                            let id = self.id("M");
+                            self.messages.push(Msg { id, received, ..like });
+                        }
                         ok(json!({ "id": id }))
                     }
                     _ => not_found(),
@@ -251,10 +299,44 @@ impl Data {
         (202, Vec::new(), "text/plain")
     }
 
-    /// `/me/mailboxSettings…`: the automatic replies, read and set.
+    /// The mailbox's own `workingHours`, as Graph gives them.
+    fn own_working_hours(&self) -> Value {
+        if self.own_hours.is_null() {
+            return json!({
+                "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+                "startTime": "08:00:00.0000000",
+                "endTime": "17:00:00.0000000",
+                "timeZone": {"name": "UTC"}
+            });
+        }
+        self.own_hours.clone()
+    }
+
+    /// `/me/mailboxSettings…`: the automatic replies and the work time, read and set.
     pub(super) fn on_mailbox_settings(&mut self, method: &str, parts: &[&str], input: &Value) -> Answer {
         match (method, parts) {
             ("GET", ["me", "mailboxSettings", "automaticRepliesSetting"]) => ok(self.replies.clone()),
+            ("GET", ["me", "mailboxSettings", "workingHours"]) => ok(self.own_working_hours()),
+            ("PATCH", ["me", "mailboxSettings"]) if input.get("workingHours").is_some() => {
+                // What's given replaces what was, as Graph does; an end before the start refused.
+                let mut w = self.own_working_hours();
+                for (k, v) in input["workingHours"].as_object().into_iter().flatten() {
+                    w[k.as_str()] = v.clone();
+                }
+                // A time of day, as Graph's `Edm.TimeOfDay` is: 24:00 isn't one.
+                if ["startTime", "endTime"].iter().any(|k| w[*k].as_str().is_none_or(|t| t.get(..2).is_none_or(|h| h > "23"))) {
+                    return error(400, "ErrorInvalidRequest", "Cannot convert the literal to the expected type 'Edm.TimeOfDay'.");
+                }
+                if w["startTime"].as_str() >= w["endTime"].as_str() {
+                    return error(400, "ErrorInvalidTimeSettings", "Start time should occur before end time.");
+                }
+                // Days come back in lower case, as Graph gives them.
+                let days: Vec<Value> =
+                    w["daysOfWeek"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|d| json!(d.to_ascii_lowercase())).collect();
+                w["daysOfWeek"] = json!(days);
+                self.own_hours = w;
+                ok(json!({}))
+            }
             ("PATCH", ["me", "mailboxSettings"]) => {
                 let r = input["automaticRepliesSetting"].clone();
                 if r["internalReplyMessage"].as_str() == Some("refuse") {

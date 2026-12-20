@@ -131,7 +131,8 @@ impl ListColumn {
     /// Arrange by); none for those the list isn't arranged by.
     pub fn arrange(self) -> Option<Arrange> {
         match self {
-            ListColumn::Select | ListColumn::Importance | ListColumn::Categories => None,
+            ListColumn::Select | ListColumn::Importance => None,
+            ListColumn::Categories => Some(Arrange::Categories),
             ListColumn::Sent => Some(Arrange::Sent),
             ListColumn::DueDate => Some(Arrange::DueDate),
             ListColumn::Mailbox => Some(Arrange::Mailbox),

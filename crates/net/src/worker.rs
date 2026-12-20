@@ -26,13 +26,15 @@ use crate::{NetError, Result, smtp};
 /// Sends events and wakes the UI.
 #[derive(Clone)]
 struct Sink {
-    tx: Sender<Event>,
+    tx: Sender<(Event, Option<lives::Life>)>,
     wake: Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>,
+    /// The account it's for, where what's said is only for it as it is now ([`Pool::sink_of`]).
+    life: Option<lives::Life>,
 }
 
 impl Sink {
     fn emit(&self, e: Event) {
-        let _ = self.tx.send(e);
+        let _ = self.tx.send((e, self.life.clone()));
         self.wake();
     }
 
@@ -98,8 +100,15 @@ struct Shared {
     search: Arc<AtomicU64>,
     order: changes::Order,
     filing: Arc<changes::Filing>,
+    outbox_taken: OutboxTaken,
     sieve_port: u16,
 }
+
+/// The Outbox's messages that aren't to be sent, by account: each being sent now, by any of the
+/// pool's connections; those sent; and those refused for good that the Outbox couldn't be told of.
+/// A connection started again, or the one after a move, leaves them (found in the thirty-fourth
+/// review: it sent the one still being sent by the old connection again).
+type OutboxTaken = Arc<Mutex<std::collections::HashSet<(String, u64)>>>;
 
 /// What an account signs in with, shared by its connections: the password or refresh token, and
 /// the current access token (refreshed by one, used by both).
@@ -163,8 +172,12 @@ pub struct Pool {
     store: Store,
     creds: Arc<dyn Credentials>,
     sink: Sink,
-    rx: Receiver<Event>,
+    rx: Receiver<(Event, Option<lives::Life>)>,
     workers: HashMap<String, Handle>,
+    /// Set as an account's next worker takes over the numbers given its messages from the one
+    /// before ([`State::until`](mailcraft_jmap::State::until)), by account; kept past a stop, as
+    /// the thread stopped may go on a while.
+    numbering: HashMap<String, Arc<AtomicBool>>,
     configs: HashMap<String, AccountConfig>,
     pub opts: SyncOptions,
     /// Where ManageSieve listens on IMAP hosts (automatic replies); tests change it.
@@ -216,6 +229,12 @@ pub struct Pool {
     /// Search by meaning's passes going now: an account removed stops its own, which then let
     /// its vectors go (`ai/meaning.rs`).
     meaning_passes: Arc<ai::MeaningPasses>,
+    /// The Outbox's messages sent or being sent, shared with every worker.
+    outbox_taken: OutboxTaken,
+    /// The accounts removed, for the jobs about their keys still running (`keys.rs`).
+    removed: Arc<keys::Removed>,
+    /// Each account as it is now, until it's removed or starts over (`lives.rs`).
+    lives: HashMap<String, lives::Life>,
 }
 
 use changes::{DraftOrder, keep_draft};
@@ -283,9 +302,10 @@ impl Pool {
             meaning_passes: Arc::default(),
             store,
             creds,
-            sink: Sink { tx, wake: Arc::new(Mutex::new(None)) },
+            sink: Sink { tx, wake: Arc::new(Mutex::new(None)), life: None },
             rx,
             workers: HashMap::new(),
+            numbering: HashMap::new(),
             configs: HashMap::new(),
             opts: SyncOptions::default(),
             sieve_port: crate::sieve::PORT,
@@ -308,6 +328,9 @@ impl Pool {
             mcp: Mutex::default(),
             mcp_busy: Arc::default(),
             mcp_asks: Arc::default(),
+            outbox_taken: OutboxTaken::default(),
+            removed: Arc::default(),
+            lives: HashMap::new(),
         }
     }
 
@@ -322,7 +345,7 @@ impl Pool {
     /// newest for each account). Jobs held while a compaction had a data file to itself go on.
     pub fn poll(&mut self) -> Vec<Event> {
         self.release_compacted();
-        let mut events: Vec<Event> = self.rx.try_iter().collect();
+        let mut events: Vec<Event> = self.rx.try_iter().filter_map(|said| lives::still_for(&self.store, said)).collect();
         self.forget_unstarted();
         events.extend(self.indexer.latest());
         events
@@ -338,7 +361,10 @@ impl Pool {
             // The indexer's news isn't sent on the channel: looked at between slices.
             let left = end.saturating_duration_since(Instant::now());
             match self.rx.recv_timeout(left.min(Duration::from_millis(50))) {
-                Ok(e) => return Some(e),
+                Ok(said) => match lives::still_for(&self.store, said) {
+                    Some(e) => return Some(e),
+                    None => continue,
+                },
                 Err(RecvTimeoutError::Timeout) if !left.is_zero() => {}
                 Err(_) => return None,
             }
@@ -356,31 +382,40 @@ impl Pool {
         }
     }
 
-    /// What an account's connections share with the pool.
-    fn shared(&self) -> Shared {
+    /// What `account`'s connections share with the pool.
+    fn shared(&mut self, account: &str) -> Shared {
         Shared {
             store: self.store.clone(),
-            sink: self.sink.clone(),
+            sink: self.sink_of(account),
             opts: self.opts,
             creds: Some(self.creds.clone()),
             search: self.search.clone(),
             order: self.order.clone(),
             filing: self.filing.clone(),
+            outbox_taken: self.outbox_taken.clone(),
             sieve_port: self.sieve_port,
         }
     }
 
     fn start(&mut self, account: AccountConfig, password: Option<Secret>) {
         self.stop(&account.id);
+        // The worker before it, if it's still ending its sync, keeps none of the account's
+        // numbers from here on; a save of them on its way is waited for, then read below.
+        let taken_over = Arc::new(AtomicBool::new(false));
+        if let Some(before) = self.numbering.insert(account.id.clone(), taken_over.clone()) {
+            before.store(true, Ordering::Release);
+            self.store.settle();
+        }
         let (tx, rx) = mpsc::channel();
         // The password is kept in the keychain, or read from it, by the account's own thread
         // (`credentials.rs`): the keychain may ask the user first (macOS, after an update), and
         // the window keeps drawing meanwhile.
-        let mut w = Worker::main_connection(account.clone(), self.shared(), password.map(|p| p.0));
+        let mut w = Worker::main_connection(account.clone(), self.shared(&account.id), password.map(|p| p.0));
+        w.jstate.until(taken_over);
         // No mail server (issue #61): its calendars and contacts are all its thread does.
         let calendars_only = account.is_calendar_only();
         if !calendars_only {
-            let q = w.second_connection(tx.clone(), self.shared());
+            let q = w.second_connection(tx.clone(), self.shared(&account.id));
             w.pair(q);
         }
         let handle = Handle::of(&w, tx);
@@ -441,6 +476,7 @@ mod data_files;
 mod edits;
 mod indexing;
 mod keys;
+mod lives;
 mod mcp;
 mod routing;
 mod sign_in;
@@ -516,6 +552,8 @@ struct Worker {
     /// are, the latest last: a change queued before the window heard names the message as it was.
     replaced: Vec<(mailcraft_model::MessageKey, mailcraft_model::MessageKey)>,
     folders: Vec<Folder>,
+    /// The folders a full sync ([`Worker::sync_all`]) has still to sync after the one it's on.
+    sync_left: Vec<String>,
     queue: VecDeque<Job>,
     /// Messages whose text went first (issue #24), the whole of each still to come: downloaded
     /// when nothing else waits, so the next one opened shows its text without waiting on them.
@@ -595,9 +633,9 @@ struct Worker {
     watch_refused: Option<Instant>,
     /// When that subscription was last asked what changed (or made).
     asked: Option<Instant>,
-    /// It said the calendars or contacts changed since their last pass began (issue #388): one
-    /// is due.
-    pim_changed: bool,
+    /// The mailbox's own folders it said changed since their last pass began (issue #388): a pass
+    /// of those is due, or the one under way reads them again.
+    pim_changed: Vec<crate::ews::PimFolder>,
     /// Exchange: colleagues whose calendars were found shared for their free/busy time alone, by
     /// address, and when (issue #208: asked again at every pass, a second each).
     times_alone: HashMap<String, Instant>,
@@ -607,10 +645,19 @@ struct Worker {
     /// Folders asked to keep more than the setting (Show more on the server, issue #4): how
     /// many of each (`windows.json` with the account).
     windows: HashMap<String, usize>,
+    /// Folders whose list is whole and which are synced again only for the next downloads ahead,
+    /// with the window their list is whole for: their next sync with that window lists only the
+    /// newest ([`SyncOptions::newest_only`]). A wider one (Show more) lists the folder again.
+    ahead_only: HashMap<String, usize>,
+    /// Folders with more to download ahead, or to list, than their last sync took: synced again
+    /// once nothing else waits ([`Worker::go_on_ahead`]).
+    more_ahead: VecDeque<String>,
     /// The server search still wanted (the pool's).
     search: Arc<AtomicU64>,
     /// The calendar server's Digest challenge, answered from the next sync's first request.
     dav_digest: Option<crate::dav::digest::Challenge>,
+    /// The calendar server refused to keep a work time (SOGo): not set again while this runs.
+    work_time_refused: bool,
     /// Why the calendars and contacts couldn't be read, as last said: said once, not at every
     /// sync.
     dav_said: Option<String>,
@@ -624,12 +671,11 @@ struct Worker {
     /// ([`Worker::password_taken`]): one refused leaves the one kept as it was.
     unkept: Option<String>,
     /// The second connection, started once the password is known.
-    quick_start: Option<Box<dyn FnOnce() + Send>>,
+    quick_start: Option<Box<dyn FnOnce(bool) + Send>>,
     /// Set when the keychain had no password ([`Handle::no_password`]).
     no_password: Arc<AtomicBool>,
-    /// Outbox messages sent, or refused for good, that the Outbox couldn't be told of (its files
-    /// couldn't be changed): not sent again while this runs.
-    outbox_done: std::collections::HashSet<u64>,
+    /// The Outbox's messages not to be sent by this connection.
+    outbox_taken: OutboxTaken,
 }
 
 /// Where an account keeps its folders' own windows.
@@ -649,6 +695,7 @@ impl Worker {
             search: Arc::default(),
             order: changes::Order::default(),
             filing: Arc::default(),
+            outbox_taken: OutboxTaken::default(),
             sieve_port: crate::sieve::PORT,
         };
         Worker::with(acc, auth, shared)
@@ -679,11 +726,20 @@ impl Worker {
     }
 
     /// The main connection's second one, `q`: started once the password is known (what's for it
-    /// waits in its queue till then).
+    /// waits in its queue till then), or, `false` given, handing over what's for it till the pool
+    /// lets go of the account.
     fn pair(&mut self, q: Worker) {
         let (qtx, qrx) = mpsc::channel();
         let name = format!("mail-{}-quick", self.acc.id);
-        self.quick_start = Some(Box::new(move || {
+        self.quick_start = Some(Box::new(move |signs_in| {
+            if !signs_in {
+                for job in qrx {
+                    if let Some(main) = &q.main {
+                        let _ = main.send(job);
+                    }
+                }
+                return;
+            }
             if let Err(e) = std::thread::Builder::new().name(name).spawn(move || q.run_quick(qrx)) {
                 log::warn!("the account's second connection didn't start: {e}");
             }
@@ -693,7 +749,7 @@ impl Worker {
 
     /// A connection of `acc`'s, signing in with `auth`, with what it shares with the pool.
     fn with(acc: AccountConfig, auth: Arc<Mutex<Auth>>, shared: Shared) -> Worker {
-        let Shared { store, sink, opts, creds, search, order, filing, sieve_port } = shared;
+        let Shared { store, sink, opts, creds, search, order, filing, outbox_taken, sieve_port } = shared;
         let folders = store.load_folders(&acc.id).unwrap_or_default();
         let jstate = if acc.is_api() { jmap::State::load(&store, &acc.id) } else { jmap::State::default() };
         // Online only (issue #4): nothing downloaded in full ahead of reading; a message comes
@@ -714,6 +770,9 @@ impl Worker {
             replaced: Vec::new(),
             folders,
             windows,
+            ahead_only: HashMap::new(),
+            sync_left: Vec::new(),
+            more_ahead: VecDeque::new(),
             queue: VecDeque::new(),
             rest: VecDeque::new(),
             quick: Arc::default(),
@@ -749,18 +808,19 @@ impl Worker {
             ews_watch: None,
             watch_refused: None,
             asked: None,
-            pim_changed: false,
+            pim_changed: Vec::new(),
             times_alone: HashMap::new(),
             in_pim: false,
             search,
             dav_digest: None,
+            work_time_refused: false,
             dav_said: None,
             dav_sent: (0, None),
             keychain: None,
             unkept: None,
             quick_start: None,
             no_password: Arc::default(),
-            outbox_done: std::collections::HashSet::new(),
+            outbox_taken,
         }
     }
 
@@ -803,6 +863,13 @@ impl Worker {
         let _ending = self.main.is_none().then(|| connect::ended::Ending(self.store.root().to_path_buf(), self.acc.id.clone()));
         self.status(SyncStatus::Connecting);
         if !self.settle_password() {
+            // Mail sent meanwhile is answered, once no more can come (found in the thirty-third
+            // review: dropped, a message closed while it was being sent was lost).
+            if let Some(hand_over) = self.quick_start.take() {
+                hand_over(false);
+            }
+            self.queue.extend(&rx);
+            self.keep_unsaved_drafts(&rx);
             return;
         }
         while !self.closed {
@@ -863,9 +930,15 @@ impl Worker {
                 self.sync_all(&rx);
                 continue;
             }
-            // Exchange said its calendar changed (issue #388): read now, not at the full sync.
-            if std::mem::take(&mut self.pim_changed) {
-                self.sync_dav(Some(&rx));
+            // Exchange said its calendar changed (issue #388): that folder read now, not at the
+            // full sync.
+            if !self.pim_changed.is_empty() && matches!(self.conn, Some(Conn::Ews(_))) {
+                let changed = std::mem::take(&mut self.pim_changed);
+                self.ews_pass(Some(&rx), Some(&changed));
+                continue;
+            }
+            if let Some(folder) = self.more_ahead.pop_front() {
+                self.go_on_ahead(&folder);
                 continue;
             }
             self.wait_for_mail(&rx);

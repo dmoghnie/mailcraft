@@ -55,13 +55,6 @@ fn folder_key(account: &str, path: &str) -> String {
     format!("folder:{account}/{path}")
 }
 
-/// The folders a folder is inside (`A/B/C` → `A`, `A/B`), as the starts of its own path. Not the
-/// account's root folder (issue #353): `INBOX.Sent` is beside the Inbox, not in it.
-fn ancestors(f: &Folder) -> impl Iterator<Item = &str> {
-    let d = f.delimiter.unwrap_or('/');
-    f.path.char_indices().filter(move |&(i, c)| c == d && i >= f.root).filter_map(|(i, _)| f.path.get(..i))
-}
-
 /// An account's folder tree as the pane shows it this frame: which folders have folders in them
 /// and which of those are collapsed, read from slices of the folders' paths (no string is made
 /// for a folder or its ancestors).
@@ -81,12 +74,12 @@ impl<'a> Tree<'a> {
             .iter()
             .filter_map(|k| k.strip_prefix("folder:").and_then(|k| k.strip_prefix(id)).and_then(|k| k.strip_prefix('/')))
             .collect();
-        Tree { parents: a.folders.iter().flat_map(ancestors).collect(), collapsed }
+        Tree { parents: a.folders.iter().flat_map(Folder::ancestors).collect(), collapsed }
     }
 
     /// Whether a folder is inside a collapsed one.
     fn hidden(&self, f: &Folder) -> bool {
-        !self.collapsed.is_empty() && ancestors(f).any(|up| self.collapsed.contains(up))
+        !self.collapsed.is_empty() && f.ancestors().any(|up| self.collapsed.contains(up))
     }
 
     /// For a folder with folders in it, whether it's collapsed.
@@ -126,6 +119,17 @@ pub(crate) fn current_row(ctx: &egui::Context) -> Option<egui::Id> {
     ctx.data(|d| d.get_temp(egui::Id::unique(CURRENT_ROW)))
 }
 
+/// The folder open was stepped to with a key (issue #414): its row is brought into view, in its
+/// mailbox, not in Favorites.
+pub(crate) fn stepped(ctx: &egui::Context) {
+    ctx.data_mut(|d| {
+        d.remove::<(String, String)>(folder_rows::favorite_pick_id());
+        d.insert_temp(egui::Id::unique(STEPPED), true);
+    });
+}
+
+const STEPPED: &str = "folder pane stepped";
+
 /// The folder pane; `minimize`, with Minimize at the end of its first row.
 pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec<Action>) {
     let ctx = ui.ctx().clone();
@@ -146,18 +150,13 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
         });
         // Hidden altogether (View › Favorites), or collapsed to its heading.
         let favorites_open = s.prefs.show_favorites && !s.prefs.collapsed.contains("favorites");
-        if s.prefs.show_favorites && section_header(ui, t, "Favorites", favorites_open).clicked() {
-            acts.push(Action::Run("view.collapse", json!({"key": "favorites"})));
-        }
-        if favorites_open && several_mailboxes(s) {
-            let unread: u32 = s.accounts.iter().filter_map(|a| a.folder(FolderRole::Inbox)).map(|f| f.unread).sum();
-            let sel = s.view == View::Unified { role: FolderRole::Inbox } && s.search.is_none();
-            if row(ui, t, Icon::Inbox, tl!("All Inboxes"), Count::Unread(unread), 0, RowIs::selected(sel)).clicked() {
-                acts.push(Action::Run("folder.unified", json!({"role": "inbox"})));
+        if s.prefs.show_favorites {
+            let heading = section_header(ui, t, "Favorites", favorites_open);
+            if heading.clicked() {
+                acts.push(Action::Run("view.collapse", json!({"key": "favorites"})));
             }
-            let sel = s.view == View::Unified { role: FolderRole::Sent } && s.search.is_none();
-            if row(ui, t, Icon::Sent, tl!("All Sent"), Count::Unread(0), 0, RowIs::selected(sel)).clicked() {
-                acts.push(Action::Run("folder.unified", json!({"role": "sent"})));
+            if several_mailboxes(s) {
+                all_accounts(s, t, ui, acts, &heading, favorites_open);
             }
         }
         // The VIPs' mail from every account, once there are VIPs.
@@ -225,7 +224,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             let size = rows::sizes(ui);
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), size.row), Sense::click_and_drag());
             let inset = corner_inset(ui, rect);
-            if resp.hovered() || resp.dragged() {
+            if crate::menus::lit(&resp) || resp.dragged() {
                 ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), t.hover_row);
             }
             section_drag(ui, t, &resp, rect, &sections, at, acts);
@@ -382,6 +381,41 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
         && let Some(now) = current_row(&ctx).filter(|now| Some(*now) != was)
     {
         ctx.memory_mut(|m| m.request_focus(now));
+    }
+}
+
+/// All Inboxes and All Sent, in Favorites with several accounts: each comes off with its
+/// right-click menu, and back with the heading's (issue #408).
+fn all_accounts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>, heading: &egui::Response, open: bool) {
+    let rows = [
+        (s.prefs.all_inboxes, "view.allInboxes", "All Inboxes", Icon::Inbox, FolderRole::Inbox, "inbox"),
+        (s.prefs.all_sent, "view.allSent", "All Sent", Icon::Sent, FolderRole::Sent, "sent"),
+    ];
+    // Held by the organisation: greyed.
+    let free = |id: &str| s.command_locked(id).is_none();
+    crate::menus::right_click(heading, |ui| {
+        for (shown, id, name, ..) in rows {
+            let mut on = shown;
+            if ui.add_enabled(free(id), egui::Checkbox::new(&mut on, tl!(name))).changed() {
+                acts.push(Action::Run(id, json!({"on": on})));
+                ui.close();
+            }
+        }
+    });
+    for (_, id, name, icon, role, param) in rows.into_iter().filter(|r| open && r.0) {
+        // Mail sent isn't counted as unread.
+        let unread = if role == FolderRole::Inbox { s.accounts.iter().filter_map(|a| a.folder(role)).map(|f| f.unread).sum() } else { 0 };
+        let selected = s.view == View::Unified { role } && s.search.is_none();
+        let r = row(ui, t, icon, tl!(name), Count::Unread(unread), 0, RowIs::selected(selected));
+        if r.clicked() {
+            acts.push(Action::Run("folder.unified", json!({"role": param})));
+        }
+        crate::menus::right_click(&r, |ui| {
+            if ui.add_enabled(free(id), egui::Button::new(tl!("Remove from Favorites"))).clicked() {
+                acts.push(Action::Run(id, json!({"on": false})));
+                ui.close();
+            }
+        });
     }
 }
 

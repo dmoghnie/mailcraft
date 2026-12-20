@@ -1,8 +1,9 @@
 //! OpenPGP as it arrives: armor and packets read as keys (public, secret, Autocrypt's, and one's
-//! own as the browser's storage gives them back), a message decrypted with a test key and its
-//! signature checked, signatures detached and cleartext, and PGP/MIME and inline PGP found in a
-//! message (in a plain text, base64 or not, an HTML one, or both versions of one, alone or beside
-//! attachments, and what it held put back in its place).
+//! own as the browser's storage gives them back) and merged into one kept (a copy of it, or the
+//! test key), a message decrypted with a test key and its signature checked, signatures detached
+//! and cleartext, and PGP/MIME and inline PGP found in a message (in a plain text, base64 or not,
+//! an HTML one, or both versions of one, alone or beside attachments, and what it held put back
+//! in its place).
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -28,6 +29,11 @@ fuzz_target!(|input: &[u8]| {
         for k in keys.iter().take(4) {
             let _ = pgp::info(k);
             let _ = pgp::minimal(k, "ana@posteo.example");
+            let _ = pgp::merge(k, k);
+            if let Some(ana) = ana() {
+                let _ = pgp::merge(&ana.public, k);
+                let _ = pgp::merge(k, &ana.public);
+            }
         }
     }
     let _ = pgp::info(input);

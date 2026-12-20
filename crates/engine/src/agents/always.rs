@@ -86,8 +86,14 @@ impl Session {
     pub fn outside_change(&self, command: &str, params: &Value) -> Result<OutsideChange, Why> {
         let registry = self.registry();
         let spec = registry.get(command).ok_or(Why::NotReversible)?;
-        // Never one only the person runs, nor one an agent may not ask for at all.
-        if self.agent_command(command).is_err() || spec.asks.is_some_and(|asks| asks(self, params)) {
+        // Never one only the person runs, nor one an agent may not ask for at all, nor one whose
+        // own question is asked whatever is always allowed (GHSA-j6hp-9m89-5m2c), nor one that
+        // leaves an encrypted message's text in clear (upstream's twenty-ninth review).
+        if self.agent_command(command).is_err()
+            || spec.must_ask
+            || spec.asks.is_some_and(|asks| asks(self, params))
+            || self.agents_text_in_clear(command, params)
+        {
             return Err(Why::NotReversible);
         }
         let keyed = |action: Allowable| {

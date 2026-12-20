@@ -27,8 +27,9 @@ pub struct Clock {
     /// How dates and times are written (issue #46).
     #[serde(skip)]
     pub style: DateStyle,
-    /// The day weeks start on (0 Monday … 6 Sunday): the message list's headings by week and
-    /// search's `this week` and `last week` count from it.
+    /// The weekday weeks start on (issue #444, Outlook's First day of week): 0 Monday … 6
+    /// Sunday. The message list's headings by week and search's `this week` and `last week` count
+    /// from it.
     #[serde(skip)]
     pub first_day: u32,
 }
@@ -110,10 +111,15 @@ impl Clock {
         Clock { now, offset: offset.clamp(-14 * 3600, 14 * 3600), zone: None, style: DateStyle::default(), first_day: week::MONDAY }
     }
 
-    /// The same clock, its weeks starting on `first_day` (0 Monday … 6 Sunday; a larger number
-    /// is taken as its weekday).
+    /// The same clock, its weeks starting on `first_day` (0 Monday … 6 Sunday; another number:
+    /// Monday).
     pub fn weeks_from(self, first_day: u32) -> Clock {
-        Clock { first_day: first_day % 7, ..self }
+        Clock { first_day: if first_day < 7 { first_day } else { week::MONDAY }, ..self }
+    }
+
+    /// The first day of the week the local `day` is in, as this clock's weeks start.
+    pub fn week_of(&self, day: i64) -> i64 {
+        week_start(day, self.first_day)
     }
 
     /// The same clock in a time zone.
@@ -241,6 +247,28 @@ pub fn weekday_long(day: i64) -> &'static str {
     WEEKDAYS_LONG.get(weekday_index(day) as usize).copied().unwrap_or("")
 }
 
+/// The weekdays (0 Monday … 6 Sunday) in a week's order, from `first` (another number: Monday).
+pub fn week_days(first: u32) -> [u32; 7] {
+    let first = if first < 7 { first } else { 0 };
+    std::array::from_fn(|i| (first + i as u32) % 7)
+}
+
+/// The ISO-8601 week number of a row of seven days starting on `first_day`: that of the week most
+/// of them are in, which holds the row's middle day (the row's own when it starts on Monday).
+pub fn row_week(first_day: i64) -> u32 {
+    iso_week(first_day.saturating_add(3))
+}
+
+/// A date's ISO-8601 week number: weeks start on Monday and week 1 contains 4 January.
+pub fn iso_week(day: i64) -> u32 {
+    let thursday = day.saturating_sub(i64::from(weekday_index(day))).saturating_add(3);
+    let year = civil_from_days(thursday).0;
+    let jan4 = days_from_civil(year, 1, 4);
+    let first_monday = jan4.saturating_sub(i64::from(weekday_index(jan4)));
+    let week = thursday.saturating_sub(first_monday).div_euclid(7).saturating_add(1);
+    u32::try_from(week.clamp(1, 53)).unwrap_or(1)
+}
+
 /// A month's short English name (1 = `Jan`); nothing for a month no calendar has.
 pub fn month_short(month: u32) -> &'static str {
     month.checked_sub(1).and_then(|i| MONTHS.get(i as usize)).copied().unwrap_or("")
@@ -261,7 +289,7 @@ pub enum DateGroup {
     Future,
     Today,
     Yesterday,
-    /// Earlier this week (from the first day of the week); the weekday 0 Monday … 6 Sunday.
+    /// Earlier this week (as the clock's weeks start, issue #444); the weekday 0–6.
     ThisWeek(u32),
     LastWeek,
     TwoWeeksAgo,
@@ -278,7 +306,7 @@ impl DateGroup {
     }
 
     /// The group of the local day `day` ([`Clock::local_day`]), `today` being today's, weeks
-    /// starting on `first_day` (0 Monday … 6 Sunday).
+    /// starting on the weekday `first_day` (0 Monday … 6 Sunday).
     pub fn of_day(day: i64, today: i64, first_day: u32) -> DateGroup {
         let diff = today - day;
         if diff < 0 {
@@ -570,6 +598,20 @@ mod tests {
     }
 
     #[test]
+    fn iso_week_numbers_follow_the_year_boundary() {
+        let week = |y, m, d| iso_week(days_from_civil(y, m, d));
+        assert_eq!(week(2015, 12, 31), 53);
+        assert_eq!(week(2016, 1, 1), 53);
+        assert_eq!(week(2016, 1, 4), 1);
+        assert_eq!(week(2020, 12, 31), 53);
+        assert_eq!(week(2021, 1, 1), 53);
+        assert_eq!(week(2021, 1, 4), 1);
+        assert_eq!(week(2021, 12, 31), 52);
+        assert_eq!(week(2022, 1, 3), 1);
+        assert_eq!(week(2024, 12, 30), 1);
+    }
+
+    #[test]
     fn groups() {
         let clock = Clock::new(NOW, 0);
         let day = 86_400;
@@ -606,8 +648,36 @@ mod tests {
         assert_eq!(DateGroup::of(NOW - 11 * day, &clock), DateGroup::TwoWeeksAgo);
         assert_eq!(DateGroup::of(NOW - 10 * day, &clock.weeks_from(week::SUNDAY)), DateGroup::LastWeek);
         assert_eq!(DateGroup::of(NOW - 10 * day, &clock), DateGroup::TwoWeeksAgo);
-        // A first day out of range is taken as its weekday.
-        assert_eq!(clock.weeks_from(13).first_day, week::SUNDAY);
+        // A first day out of range is taken as Monday.
+        assert_eq!(clock.weeks_from(13).first_day, week::MONDAY);
+    }
+
+    /// Issue #444: weeks from another day than Monday (Sunday, as the USA's calendars start).
+    #[test]
+    fn weeks_start_on_the_first_day_chosen() {
+        // Wednesday 4 November 2026; the Sunday before it, the 1st, and the Monday, the 2nd.
+        let wednesday = days_from_civil(2026, 11, 4);
+        let (sunday, monday) = (wednesday - 3, wednesday - 2);
+        assert_eq!(week_start(wednesday, 0), monday);
+        assert_eq!(week_start(wednesday, 6), sunday);
+        assert_eq!(week_start(sunday, 0), sunday - 6, "Monday first: Sunday ends a week");
+        assert_eq!(week_start(sunday, 6), sunday, "Sunday first: it starts one");
+        assert_eq!(week_start(wednesday, 5), sunday - 1, "Saturday first");
+        assert_eq!(week_start(wednesday, 99), monday, "a weekday no week has: Monday");
+        assert_eq!(week_days(6), [6, 0, 1, 2, 3, 4, 5]);
+        assert_eq!(week_days(0), [0, 1, 2, 3, 4, 5, 6]);
+        // The mail list's weeks: that Sunday is this week's with Sunday first, last week's else.
+        assert_eq!(DateGroup::of_day(sunday, wednesday, 0), DateGroup::LastWeek);
+        assert_eq!(DateGroup::of_day(sunday, wednesday, 6), DateGroup::ThisWeek(6));
+        assert_eq!(DateGroup::of_day(sunday - 1, wednesday, 6), DateGroup::LastWeek);
+        let clock = Clock::new(wednesday * 86_400 + 43_200, 0).weeks_from(6);
+        assert_eq!(DateGroup::of(sunday * 86_400 + 3600, &clock), DateGroup::ThisWeek(6));
+        assert_eq!(clock.week_of(wednesday), sunday);
+        // A row's week number is the ISO week most of its days are in: Sunday 3 January 2021 to
+        // Saturday the 9th is week 1 (Monday the 4th to Sunday the 10th), not 53.
+        assert_eq!(row_week(days_from_civil(2021, 1, 3)), 1);
+        assert_eq!(row_week(days_from_civil(2021, 1, 4)), 1, "a Monday's row is its own week");
+        assert_eq!(row_week(days_from_civil(2020, 12, 27)), 53);
     }
 
     /// Issue #46: dates written day first, month first or with dots, on a 12-hour clock, and the

@@ -74,11 +74,13 @@ fn real_sieve_rules() {
     );
     // One mailing list, by its List-Id (issue #288).
     let debian = rule("Debian", vec![Condition::list_id("debian-devel.lists.debian.org")], vec![RuleAction::MarkRead]);
-    let (got, error) = rules(&mut pool, set(vec![shop, lists, debian]));
+    // Every message, a copy kept (issue #494).
+    let keep = rule("Keep", vec![Condition::Every], vec![RuleAction::CopyTo { account: None, folder: "Shop".into() }]);
+    let (got, error) = rules(&mut pool, set(vec![shop, lists, debian, keep]));
     let got = got.unwrap_or_else(|| panic!("{error:?}"));
     assert_eq!(error, None);
     let names: Vec<&str> = got.rules.iter().map(|r| r.name.as_str()).collect();
-    assert_eq!(names, ["Shop", "Lists", "Debian"]);
+    assert_eq!(names, ["Shop", "Lists", "Debian", "Keep"]);
     assert!(!got.not_running);
     // The automatic replies on with them, then off: the rules stay.
     let away = Vacation { enabled: true, subject: "Away".into(), text: "Back soon".into(), ..Default::default() };
@@ -87,6 +89,6 @@ fn real_sieve_rules() {
     pool.submit(Job::SetVacation { account: "s1".into(), vacation: Vacation { enabled: false, ..away } });
     crate::waiting::until(&pool, "replies off", |e| matches!(e, Event::Vacation { vacation: Some(v), error: None, .. } if !v.enabled));
     let (got, _) = rules(&mut pool, Job::GetServerRules { account: "s1".into() });
-    assert_eq!(got.map(|g| g.rules.len()), Some(3), "kept with the replies");
-    eprintln!("three rules on the server, compiled by it; left there to deliver mail through");
+    assert_eq!(got.map(|g| g.rules.len()), Some(4), "kept with the replies");
+    eprintln!("four rules on the server, compiled by it; left there to deliver mail through");
 }
