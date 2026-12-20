@@ -4433,3 +4433,164 @@ which	{n} messages	{n} üzenet
 	Ask where an opened calendar file goes	Kérdezze meg, hová kerüljön a megnyitott naptárfájl
 	Off, its events go to the default calendar of the account you're in.	Kikapcsolva az események a megnyitott fiók alapértelmezett naptárába kerülnek.
 	As many months as fit	Amennyi hónap elfér
+	Add or change a model MailCraft's AI may ask	A MailCraft MI-je által megkérdezhető modell hozzáadása vagy módosítása
+	Add or change an MCP server	MCP-kiszolgáló hozzáadása vagy módosítása
+	Add the rule written from my words	A szavaimból írt szabály hozzáadása
+	Add to contact group	Hozzáadás névjegycsoporthoz
+	Allow approved scripts to use public HTTPS	Nyilvános HTTPS engedélyezése a jóváhagyott szkripteknek
+	Always allow a change by MailCraft's AI	A MailCraft MI-je által végzett módosítás mindig engedélyezése
+	Answer a form an MCP server asks you to fill in	Válasz egy űrlapra, amelynek kitöltését egy MCP-kiszolgáló kéri
+	Apply suggestions	Javaslatok alkalmazása
+	Approve an open loop MailCraft's AI proposed	A MailCraft MI-je által javasolt nyitott ügy jóváhagyása
+	Approve and send a loop's message	Egy ügy üzenetének jóváhagyása és elküldése
+	Approve or decline what MailCraft's AI proposed	A MailCraft MI-je által javasoltak jóváhagyása vagy elutasítása
+	Approve or turn off a plugin revision	Beépülő modul változatának jóváhagyása vagy kikapcsolása
+	Archive old read mail	Régi olvasott levelek archiválása
+	Ask MailCraft's AI about an account's mail	Kérdés a MailCraft MI-jéhez egy fiók leveleiről
+	Ask MailCraft's AI again in a chat, as it is	A MailCraft MI-jének újbóli megkérdezése egy csevegésben, változatlanul
+	Ask MailCraft's AI for its last answer again	A MailCraft MI-je utolsó válaszának újbóli kérése
+	Backup schedule	Biztonsági mentés ütemezése
+	Backup status	Biztonsági mentés állapota
+	Cancel a loop's held message	Egy ügy visszatartott üzenetének elvetése
+	Cancel the restore	A visszaállítás megszakítása
+	Change my writing style	Az írásstílusom módosítása
+	Change table	Táblázat módosítása
+	Change the standing instructions for MailCraft's AI	A MailCraft MI-jének szóló állandó utasítások módosítása
+	Change what you said to MailCraft's AI and send it again	A MailCraft MI-jének mondottak módosítása és újbóli elküldése
+	Chase a commitment	Vállalás sürgetése
+	Check whether each local browser is ready	Annak ellenőrzése, hogy minden helyi böngésző készen áll-e
+	Choose a configured browser for this chat	Beállított böngésző kiválasztása ehhez a csevegéshez
+	Choose domains to block for approved scripts	A jóváhagyott szkriptek elől letiltandó tartományok kiválasztása
+	Choose how MailCraft's AI searches the web	Annak kiválasztása, hogyan keressen a MailCraft MI-je a weben
+	Choose how far an account's mail may go to a model	Annak kiválasztása, milyen modellekhez juthat el egy fiók levele
+	Choose how long chats with MailCraft's AI are kept	Annak kiválasztása, meddig maradjanak meg a MailCraft MI-jével folytatott csevegések
+	Choose the model a chat asks	A csevegés által megkérdezett modell kiválasztása
+	Choose the model for a kind of work	Modell kiválasztása egy munkatípushoz
+	Choose when the digest is made	Az összefoglaló elkészítési idejének kiválasztása
+	Configure a local browser for approved scripts	Helyi böngésző beállítása a jóváhagyott szkriptekhez
+	Confirm a commitment	Vállalás megerősítése
+	Contact group members	Névjegycsoport tagjai
+	Days before sent mail nobody answered comes back	Napok száma, mielőtt a megválaszolatlan elküldött levél visszatér
+	Decline a loop's message	Egy ügy üzenetének elutasítása
+	Delete a chat with MailCraft's AI	A MailCraft MI-jével folytatott csevegés törlése
+	Delete a folder set aside	Félretett mappa törlése
+	Delete a kept script	Megtartott szkript törlése
+	Delete a loop	Ügy törlése
+	Delete a memory	Emlék törlése
+	Delete a skill	Készség törlése
+	Delete an automation	Automatizálás törlése
+	Delete contact group	Névjegycsoport törlése
+	Delete every chat with MailCraft's AI	A MailCraft MI-jével folytatott összes csevegés törlése
+	Delete task list	Feladatlista törlése
+	Dismiss a commitment	Vállalás elvetése
+	Dismiss suggestions	Javaslatok elvetése
+	Draft replies to mail that needs me	Válaszpiszkozatok írása az engem váró levelekre
+	Export a plugin revision	Beépülő modul változatának exportálása
+	Export a plugin to a file or folder	Beépülő modul exportálása fájlba vagy mappába
+	Find commitments in an account's mail	Vállalások keresése egy fiók leveleiben
+	Hold the AI's messages before they go	Az MI üzeneteinek visszatartása elküldés előtt
+	How MailCraft's AI's replies went	Hogyan sikerültek a MailCraft MI-jének válaszai
+	Import a plugin for review	Beépülő modul importálása ellenőrzésre
+	Import a plugin from a file or folder	Beépülő modul importálása fájlból vagy mappából
+	Install the pinned script reviewer	A rögzített verziójú szkriptellenőrző telepítése
+	Keep a script for MailCraft's AI	Szkript megtartása a MailCraft MI-je számára
+	Keep a skill for MailCraft's AI	Készség megtartása a MailCraft MI-je számára
+	Keep an automation for MailCraft's AI	Automatizálás megtartása a MailCraft MI-je számára
+	Keep or delete a memory to review	Átnézendő emlék megtartása vagy törlése
+	Learn my writing style from my sent mail	Az írásstílusom megtanulása az elküldött leveleimből
+	Let MailCraft's AI hand parts of its work to helpers	Annak engedélyezése, hogy a MailCraft MI-je munkája egyes részeit segítőknek adja át
+	Let MailCraft's AI read web pages by their links	Annak engedélyezése, hogy a MailCraft MI-je weboldalakat olvasson a hivatkozásuk alapján
+	Let the rule written from my words go	A szavaimból írt szabály elvetése
+	List an MCP server's tools again	Egy MCP-kiszolgáló eszközeinek újbóli listázása
+	List commitments	Vállalások listázása
+	List files	Fájlok listázása
+	List open loops	Nyitott ügyek listázása
+	List sent mail nobody answered	Megválaszolatlan elküldött levelek listázása
+	List the MCP servers MailCraft's AI may use, and their tools	A MailCraft MI-je által használható MCP-kiszolgálók és eszközeik listázása
+	List the automations of MailCraft's AI	A MailCraft MI-je automatizálásainak listázása
+	List the chats with MailCraft's AI	A MailCraft MI-jével folytatott csevegések listázása
+	List the plugin library	A beépülőmodul-könyvtár listázása
+	List the scripts MailCraft's AI keeps	A MailCraft MI-je által megtartott szkriptek listázása
+	List the skills of MailCraft's AI	A MailCraft MI-je készségeinek listázása
+	Mail, Calendar, People, Tasks, Notes or Files	Levelezés, Naptár, Személyek, Feladatok, Jegyzetek vagy Fájlok
+	Mark a commitment done	Vállalás megjelölése késznek
+	Mark a loop done	Ügy megjelölése késznek
+	Mark read, archive or delete what a notification told of	Egy értesítésben jelzett elem megjelölése olvasottként, archiválása vagy törlése
+	Move what looks like spam to Junk, or say it isn't	A spamnek tűnő levelek áthelyezése a Levélszemét mappába, vagy annak jelzése, hogy nem spam
+	Open a commitment again	Vállalás újranyitása
+	Open what a deal links to	Egy üzlethez kapcsolt elem megnyitása
+	Open what a notification told of, to answer it	Egy értesítésben jelzett elem megnyitása megválaszolásra
+	Open what an answer of MailCraft's AI links to	A MailCraft MI-je egy válaszában hivatkozott elem megnyitása
+	Pause a loop	Ügy szüneteltetése
+	Pause or go on with the spam check	A levélszemét-ellenőrzés szüneteltetése vagy folytatása
+	Pause sending by MailCraft's AI	A MailCraft MI-je általi küldés szüneteltetése
+	Pin or unpin a kept script	Megtartott szkript kitűzése vagy kitűzésének megszüntetése
+	Preview file	Fájl előnézete
+	Put the rewrite in the message	Az átírás beillesztése az üzenetbe
+	Record whether a saved script solved its task	Annak rögzítése, hogy egy mentett szkript megoldotta-e a feladatát
+	Remove a model and forget its key	Modell eltávolítása és kulcsának elfelejtése
+	Remove an MCP server and forget its key	MCP-kiszolgáló eltávolítása és kulcsának elfelejtése
+	Remove from contact group	Eltávolítás a névjegycsoportból
+	Reopen a loop	Ügy újranyitása
+	Restore a backup	Mentés visszaállítása
+	Restore a plugin revision	Beépülő modul változatának visszaállítása
+	Resume a loop	Ügy folytatása
+	Retire a saved script	Mentett szkript kivezetése
+	Rewrite the message with MailCraft's AI	Az üzenet átírása a MailCraft MI-jével
+	Run a script MailCraft's AI keeps, or one of your own, to read	A MailCraft MI-je által megtartott vagy saját szkript futtatása olvasásra
+	Run an automation now	Automatizálás futtatása most
+	Save a deal	Üzlet mentése
+	Save a file MailCraft's AI made	A MailCraft MI-je által készített fájl mentése
+	Save file	Fájl mentése
+	Say now what waits to be said to MailCraft's AI	A MailCraft MI-jének szánt, várakozó üzenet elküldése most
+	Say something to MailCraft's AI	Üzenet a MailCraft MI-jének
+	Show MailCraft's AI settings	A MailCraft MI-beállításainak megjelenítése
+	Show a chat with MailCraft's AI	A MailCraft MI-jével folytatott csevegés megjelenítése
+	Show a loop	Ügy megjelenítése
+	Show a loop's report in the Inbox	Egy ügy jelentésének megjelenítése a Beérkezett üzenetek mappában
+	Show a message's translation by MailCraft's AI	Egy üzenet a MailCraft MI-je által készített fordításának megjelenítése
+	Show another version of a chat with MailCraft's AI	A MailCraft MI-jével folytatott csevegés egy másik változatának megjelenítése
+	Show files	Fájlok megjelenítése
+	Show my writing style	Az írásstílusom megjelenítése
+	Show the digest	Az összefoglaló megjelenítése
+	Show the latest changes to memory	A memória legutóbbi változásainak megjelenítése
+	Show the rewrite of the message being written	Az írás alatt álló üzenet átírásának megjelenítése
+	Show the rule written from my words	A szavaimból írt szabály megjelenítése
+	Show the spam check	A levélszemét-ellenőrzés megjelenítése
+	Show the standing instructions for MailCraft's AI	A MailCraft MI-jének szóló állandó utasítások megjelenítése
+	Show the summary of a conversation by MailCraft's AI	Egy beszélgetés a MailCraft MI-je által készített összefoglalójának megjelenítése
+	Show what MailCraft's AI may do without asking	Annak megjelenítése, mit tehet a MailCraft MI-je kérdés nélkül
+	Show what MailCraft's AI remembers	Annak megjelenítése, mire emlékszik a MailCraft MI-je
+	Show what MailCraft's AI sent where	Annak megjelenítése, mit hová küldött a MailCraft MI-je
+	Show what MailCraft's AI used and cost	Annak megjelenítése, mit használt fel és mennyibe került a MailCraft MI-je
+	Show what was found in a message	Egy üzenetben talált elemek megjelenítése
+	Show what's written about a file	Egy fájlról írtak megjelenítése
+	Sign in to an MCP server on the web, in the browser	Bejelentkezés egy webes MCP-kiszolgálóra a böngészőben
+	Sign-in checked	Bejelentkezés ellenőrizve
+	Stop MailCraft's AI in a chat	A MailCraft MI-jének leállítása egy csevegésben
+	Stop the backup	A biztonsági mentés leállítása
+	Stop the spam check	A levélszemét-ellenőrzés leállítása
+	Suggest searches	Keresések javaslása
+	Summarize a file with AI	Fájl összefoglalása MI-vel
+	Summarize the conversation with MailCraft's AI	A beszélgetés összefoglalása a MailCraft MI-jével
+	Take back a loop's approval to send	Egy ügy küldési jóváhagyásának visszavonása
+	Take back what waits to be said to MailCraft's AI	A MailCraft MI-jének szánt, várakozó üzenet visszavonása
+	Take the answer to a question asked	Válasz fogadása egy feltett kérdésre
+	Test a model	Modell tesztelése
+	Translate the message with MailCraft's AI	Az üzenet lefordítása a MailCraft MI-jével
+	Turn a kept script on or off	Megtartott szkript be- vagy kikapcsolása
+	Turn a skill on or off	Készség be- vagy kikapcsolása
+	Turn an MCP server on or off	MCP-kiszolgáló be- vagy kikapcsolása
+	Turn an automation on or off	Automatizálás be- vagy kikapcsolása
+	Undo a change MailCraft's AI made	A MailCraft MI-je által végzett módosítás visszavonása
+	Undo a change to memory	Memóriamódosítás visszavonása
+	Undo all a reply of MailCraft's AI made	A MailCraft MI-je egy válasza által végzett összes módosítás visszavonása
+	Undo the rewrite put in the message	Az üzenetbe beillesztett átírás visszavonása
+	Undo what MailCraft's AI wrote to memory	A MailCraft MI-je által a memóriába írtak visszavonása
+	Use Chrome in this chat instead of the chat holding it	A Chrome használata ebben a csevegésben az azt most használó csevegés helyett
+	Use the browser pane for this chat	A böngészőpanel használata ehhez a csevegéshez
+	VIPs	VIP-ek
+	What MailCraft's AI proposed that waits for you	A MailCraft MI-je által javasolt, rád váró elemek
+	Whether a message needs me	Engem vár-e egy üzenet
+	Write a rule from my words	Szabály írása a szavaimból
+	Write the message from a few words with MailCraft's AI	Az üzenet megírása néhány szóból a MailCraft MI-jével

@@ -4446,3 +4446,164 @@ which	{n} messages	письма ({n})
 	Ask where an opened calendar file goes	Спрашивать, куда добавить открытый файл календаря
 	Off, its events go to the default calendar of the account you're in.	Если выключено, события попадают в календарь по умолчанию открытой учётной записи.
 	As many months as fit	Сколько месяцев поместится
+	Add or change a model MailCraft's AI may ask	Добавить или изменить модель, к которой может обращаться ИИ MailCraft
+	Add or change an MCP server	Добавить или изменить сервер MCP
+	Add the rule written from my words	Добавить правило, написанное по моим словам
+	Add to contact group	Добавить в группу контактов
+	Allow approved scripts to use public HTTPS	Разрешить одобренным скриптам использовать публичный HTTPS
+	Always allow a change by MailCraft's AI	Всегда разрешать изменение от ИИ MailCraft
+	Answer a form an MCP server asks you to fill in	Ответить на форму, которую сервер MCP просит заполнить
+	Apply suggestions	Применить предложения
+	Approve an open loop MailCraft's AI proposed	Одобрить открытый цикл, предложенный ИИ MailCraft
+	Approve and send a loop's message	Одобрить и отправить сообщение цикла
+	Approve or decline what MailCraft's AI proposed	Одобрить или отклонить предложенное ИИ MailCraft
+	Approve or turn off a plugin revision	Одобрить или отключить версию плагина
+	Archive old read mail	Архивировать старые прочитанные письма
+	Ask MailCraft's AI about an account's mail	Спросить ИИ MailCraft о почте учётной записи
+	Ask MailCraft's AI again in a chat, as it is	Спросить ИИ MailCraft в чате ещё раз, без изменений
+	Ask MailCraft's AI for its last answer again	Попросить ИИ MailCraft заново дать последний ответ
+	Backup schedule	Расписание резервного копирования
+	Backup status	Состояние резервного копирования
+	Cancel a loop's held message	Отменить задержанное сообщение цикла
+	Cancel the restore	Отменить восстановление
+	Change my writing style	Изменить мой стиль письма
+	Change table	Изменить таблицу
+	Change the standing instructions for MailCraft's AI	Изменить постоянные инструкции для ИИ MailCraft
+	Change what you said to MailCraft's AI and send it again	Изменить своё сообщение ИИ MailCraft и отправить его снова
+	Chase a commitment	Напомнить об обязательстве
+	Check whether each local browser is ready	Проверить, готов ли каждый локальный браузер
+	Choose a configured browser for this chat	Выбрать настроенный браузер для этого чата
+	Choose domains to block for approved scripts	Выбрать домены, блокируемые для одобренных скриптов
+	Choose how MailCraft's AI searches the web	Выбрать, как ИИ MailCraft ищет в интернете
+	Choose how far an account's mail may go to a model	Выбрать, каким моделям можно передавать почту учётной записи
+	Choose how long chats with MailCraft's AI are kept	Выбрать, сколько хранить чаты с ИИ MailCraft
+	Choose the model a chat asks	Выбрать модель, к которой обращается чат
+	Choose the model for a kind of work	Выбрать модель для вида работы
+	Choose when the digest is made	Выбрать, когда составляется сводка
+	Configure a local browser for approved scripts	Настроить локальный браузер для одобренных скриптов
+	Confirm a commitment	Подтвердить обязательство
+	Contact group members	Участники группы контактов
+	Days before sent mail nobody answered comes back	Через сколько дней возвращать отправленные письма без ответа
+	Decline a loop's message	Отклонить сообщение цикла
+	Delete a chat with MailCraft's AI	Удалить чат с ИИ MailCraft
+	Delete a folder set aside	Удалить отложенную папку
+	Delete a kept script	Удалить сохранённый скрипт
+	Delete a loop	Удалить цикл
+	Delete a memory	Удалить запись памяти
+	Delete a skill	Удалить навык
+	Delete an automation	Удалить автоматизацию
+	Delete contact group	Удалить группу контактов
+	Delete every chat with MailCraft's AI	Удалить все чаты с ИИ MailCraft
+	Delete task list	Удалить список задач
+	Dismiss a commitment	Отклонить обязательство
+	Dismiss suggestions	Отклонить предложения
+	Draft replies to mail that needs me	Готовить черновики ответов на письма, которые ждут меня
+	Export a plugin revision	Экспортировать версию плагина
+	Export a plugin to a file or folder	Экспортировать плагин в файл или папку
+	Find commitments in an account's mail	Найти обязательства в почте учётной записи
+	Hold the AI's messages before they go	Задерживать сообщения ИИ перед отправкой
+	How MailCraft's AI's replies went	Результаты ответов ИИ MailCraft
+	Import a plugin for review	Импортировать плагин для проверки
+	Import a plugin from a file or folder	Импортировать плагин из файла или папки
+	Install the pinned script reviewer	Установить закреплённую версию средства проверки скриптов
+	Keep a script for MailCraft's AI	Сохранить скрипт для ИИ MailCraft
+	Keep a skill for MailCraft's AI	Сохранить навык для ИИ MailCraft
+	Keep an automation for MailCraft's AI	Сохранить автоматизацию для ИИ MailCraft
+	Keep or delete a memory to review	Сохранить или удалить запись памяти на проверке
+	Learn my writing style from my sent mail	Изучить мой стиль письма по моей отправленной почте
+	Let MailCraft's AI hand parts of its work to helpers	Разрешить ИИ MailCraft передавать части работы исполнителям
+	Let MailCraft's AI read web pages by their links	Разрешить ИИ MailCraft читать веб-страницы по ссылкам
+	Let the rule written from my words go	Отказаться от правила, написанного по моим словам
+	List an MCP server's tools again	Заново получить список инструментов сервера MCP
+	List commitments	Показать список обязательств
+	List files	Показать список файлов
+	List open loops	Показать список открытых циклов
+	List sent mail nobody answered	Показать список отправленных писем без ответа
+	List the MCP servers MailCraft's AI may use, and their tools	Показать список серверов MCP, доступных ИИ MailCraft, и их инструментов
+	List the automations of MailCraft's AI	Показать список автоматизаций ИИ MailCraft
+	List the chats with MailCraft's AI	Показать список чатов с ИИ MailCraft
+	List the plugin library	Показать библиотеку плагинов
+	List the scripts MailCraft's AI keeps	Показать список скриптов, сохранённых ИИ MailCraft
+	List the skills of MailCraft's AI	Показать список навыков ИИ MailCraft
+	Mail, Calendar, People, Tasks, Notes or Files	Почта, Календарь, Люди, Задачи, Заметки или Файлы
+	Mark a commitment done	Отметить обязательство как выполненное
+	Mark a loop done	Отметить цикл как завершённый
+	Mark read, archive or delete what a notification told of	Отметить как прочитанное, архивировать или удалить то, о чём сообщило уведомление
+	Move what looks like spam to Junk, or say it isn't	Переместить похожее на спам в «Нежелательную почту» или отметить, что это не спам
+	Open a commitment again	Снова открыть обязательство
+	Open what a deal links to	Открыть то, с чем связана сделка
+	Open what a notification told of, to answer it	Открыть то, о чём сообщило уведомление, чтобы ответить
+	Open what an answer of MailCraft's AI links to	Открыть то, на что ссылается ответ ИИ MailCraft
+	Pause a loop	Приостановить цикл
+	Pause or go on with the spam check	Приостановить или продолжить проверку на спам
+	Pause sending by MailCraft's AI	Приостановить отправку ИИ MailCraft
+	Pin or unpin a kept script	Закрепить или открепить сохранённый скрипт
+	Preview file	Предпросмотр файла
+	Put the rewrite in the message	Вставить переписанный текст в письмо
+	Record whether a saved script solved its task	Отметить, решил ли сохранённый скрипт свою задачу
+	Remove a model and forget its key	Удалить модель и забыть её ключ
+	Remove an MCP server and forget its key	Удалить сервер MCP и забыть его ключ
+	Remove from contact group	Удалить из группы контактов
+	Reopen a loop	Снова открыть цикл
+	Restore a backup	Восстановить резервную копию
+	Restore a plugin revision	Восстановить версию плагина
+	Resume a loop	Возобновить цикл
+	Retire a saved script	Вывести из употребления сохранённый скрипт
+	Rewrite the message with MailCraft's AI	Переписать письмо с помощью ИИ MailCraft
+	Run a script MailCraft's AI keeps, or one of your own, to read	Запустить скрипт, сохранённый ИИ MailCraft, или свой собственный в режиме чтения
+	Run an automation now	Запустить автоматизацию сейчас
+	Save a deal	Сохранить сделку
+	Save a file MailCraft's AI made	Сохранить файл, созданный ИИ MailCraft
+	Save file	Сохранить файл
+	Say now what waits to be said to MailCraft's AI	Отправить ИИ MailCraft сейчас сообщение из очереди
+	Say something to MailCraft's AI	Написать ИИ MailCraft
+	Show MailCraft's AI settings	Показать настройки ИИ MailCraft
+	Show a chat with MailCraft's AI	Показать чат с ИИ MailCraft
+	Show a loop	Показать цикл
+	Show a loop's report in the Inbox	Показать отчёт цикла во «Входящих»
+	Show a message's translation by MailCraft's AI	Показать перевод письма от ИИ MailCraft
+	Show another version of a chat with MailCraft's AI	Показать другую версию чата с ИИ MailCraft
+	Show files	Показать файлы
+	Show my writing style	Показать мой стиль письма
+	Show the digest	Показать сводку
+	Show the latest changes to memory	Показать последние изменения памяти
+	Show the rewrite of the message being written	Показать переписанный текст создаваемого письма
+	Show the rule written from my words	Показать правило, написанное по моим словам
+	Show the spam check	Показать проверку на спам
+	Show the standing instructions for MailCraft's AI	Показать постоянные инструкции для ИИ MailCraft
+	Show the summary of a conversation by MailCraft's AI	Показать сводку беседы от ИИ MailCraft
+	Show what MailCraft's AI may do without asking	Показать, что ИИ MailCraft может делать без вопроса
+	Show what MailCraft's AI remembers	Показать, что помнит ИИ MailCraft
+	Show what MailCraft's AI sent where	Показать, что и куда отправил ИИ MailCraft
+	Show what MailCraft's AI used and cost	Показать, сколько использовал и стоил ИИ MailCraft
+	Show what was found in a message	Показать, что найдено в письме
+	Show what's written about a file	Показать, что написано о файле
+	Sign in to an MCP server on the web, in the browser	Войти на сервер MCP в интернете через браузер
+	Sign-in checked	Вход проверен
+	Stop MailCraft's AI in a chat	Остановить ИИ MailCraft в чате
+	Stop the backup	Остановить резервное копирование
+	Stop the spam check	Остановить проверку на спам
+	Suggest searches	Предложить поисковые запросы
+	Summarize a file with AI	Составить сводку файла с помощью ИИ
+	Summarize the conversation with MailCraft's AI	Составить сводку беседы с помощью ИИ MailCraft
+	Take back a loop's approval to send	Отозвать одобрение отправки для цикла
+	Take back what waits to be said to MailCraft's AI	Отозвать сообщение ИИ MailCraft из очереди
+	Take the answer to a question asked	Принять ответ на заданный вопрос
+	Test a model	Проверить модель
+	Translate the message with MailCraft's AI	Перевести письмо с помощью ИИ MailCraft
+	Turn a kept script on or off	Включить или выключить сохранённый скрипт
+	Turn a skill on or off	Включить или выключить навык
+	Turn an MCP server on or off	Включить или выключить сервер MCP
+	Turn an automation on or off	Включить или выключить автоматизацию
+	Undo a change MailCraft's AI made	Отменить изменение, сделанное ИИ MailCraft
+	Undo a change to memory	Отменить изменение памяти
+	Undo all a reply of MailCraft's AI made	Отменить всё, что сделал ответ ИИ MailCraft
+	Undo the rewrite put in the message	Отменить вставку переписанного текста в письмо
+	Undo what MailCraft's AI wrote to memory	Отменить то, что ИИ MailCraft записал в память
+	Use Chrome in this chat instead of the chat holding it	Использовать Chrome в этом чате вместо чата, где он сейчас
+	Use the browser pane for this chat	Использовать панель браузера в этом чате
+	VIPs	VIP
+	What MailCraft's AI proposed that waits for you	Предложения ИИ MailCraft, ожидающие вас
+	Whether a message needs me	Ждёт ли письмо меня
+	Write a rule from my words	Написать правило по моим словам
+	Write the message from a few words with MailCraft's AI	Написать письмо по нескольким словам с помощью ИИ MailCraft

@@ -4433,3 +4433,164 @@ which	{n} messages	{n} mensajes
 	Ask where an opened calendar file goes	Preguntar dónde va un archivo de calendario abierto
 	Off, its events go to the default calendar of the account you're in.	Si está desactivado, sus eventos van al calendario predeterminado de la cuenta en la que está.
 	As many months as fit	Tantos meses como quepan
+	Add or change a model MailCraft's AI may ask	Añadir o cambiar un modelo al que la IA de MailCraft puede preguntar
+	Add or change an MCP server	Añadir o cambiar un servidor MCP
+	Add the rule written from my words	Añadir la regla escrita a partir de mis palabras
+	Add to contact group	Añadir al grupo de contactos
+	Allow approved scripts to use public HTTPS	Permitir que los scripts aprobados usen HTTPS público
+	Always allow a change by MailCraft's AI	Permitir siempre un cambio de la IA de MailCraft
+	Answer a form an MCP server asks you to fill in	Rellenar un formulario que pide un servidor MCP
+	Apply suggestions	Aplicar las sugerencias
+	Approve an open loop MailCraft's AI proposed	Aprobar un seguimiento abierto que propuso la IA de MailCraft
+	Approve and send a loop's message	Aprobar y enviar el mensaje de un seguimiento
+	Approve or decline what MailCraft's AI proposed	Aprobar o rechazar lo que propuso la IA de MailCraft
+	Approve or turn off a plugin revision	Aprobar o desactivar una revisión de un plugin
+	Archive old read mail	Archivar el correo leído antiguo
+	Ask MailCraft's AI about an account's mail	Preguntar a la IA de MailCraft sobre el correo de una cuenta
+	Ask MailCraft's AI again in a chat, as it is	Volver a preguntar a la IA de MailCraft en un chat, sin cambios
+	Ask MailCraft's AI for its last answer again	Volver a pedir a la IA de MailCraft su última respuesta
+	Backup schedule	Programación de las copias de seguridad
+	Backup status	Estado de la copia de seguridad
+	Cancel a loop's held message	Cancelar el mensaje retenido de un seguimiento
+	Cancel the restore	Cancelar la restauración
+	Change my writing style	Cambiar mi estilo de escritura
+	Change table	Cambiar la tabla
+	Change the standing instructions for MailCraft's AI	Cambiar las instrucciones permanentes de la IA de MailCraft
+	Change what you said to MailCraft's AI and send it again	Cambiar lo que dijiste a la IA de MailCraft y enviarlo de nuevo
+	Chase a commitment	Reclamar un compromiso
+	Check whether each local browser is ready	Comprobar si cada navegador local está listo
+	Choose a configured browser for this chat	Elegir un navegador configurado para este chat
+	Choose domains to block for approved scripts	Elegir los dominios que se bloquean para los scripts aprobados
+	Choose how MailCraft's AI searches the web	Elegir cómo busca la IA de MailCraft en la web
+	Choose how far an account's mail may go to a model	Elegir hasta dónde puede llegar el correo de una cuenta a un modelo
+	Choose how long chats with MailCraft's AI are kept	Elegir cuánto tiempo se conservan los chats con la IA de MailCraft
+	Choose the model a chat asks	Elegir el modelo al que pregunta un chat
+	Choose the model for a kind of work	Elegir el modelo para un tipo de trabajo
+	Choose when the digest is made	Elegir cuándo se hace el resumen
+	Configure a local browser for approved scripts	Configurar un navegador local para los scripts aprobados
+	Confirm a commitment	Confirmar un compromiso
+	Contact group members	Miembros del grupo de contactos
+	Days before sent mail nobody answered comes back	Días antes de que vuelva el correo enviado sin respuesta
+	Decline a loop's message	Rechazar el mensaje de un seguimiento
+	Delete a chat with MailCraft's AI	Eliminar un chat con la IA de MailCraft
+	Delete a folder set aside	Eliminar una carpeta apartada
+	Delete a kept script	Eliminar un script guardado
+	Delete a loop	Eliminar un seguimiento
+	Delete a memory	Eliminar un recuerdo
+	Delete a skill	Eliminar una habilidad
+	Delete an automation	Eliminar una automatización
+	Delete contact group	Eliminar el grupo de contactos
+	Delete every chat with MailCraft's AI	Eliminar todos los chats con la IA de MailCraft
+	Delete task list	Eliminar la lista de tareas
+	Dismiss a commitment	Descartar un compromiso
+	Dismiss suggestions	Descartar las sugerencias
+	Draft replies to mail that needs me	Redactar respuestas al correo que me necesita
+	Export a plugin revision	Exportar una revisión de un plugin
+	Export a plugin to a file or folder	Exportar un plugin a un archivo o una carpeta
+	Find commitments in an account's mail	Buscar compromisos en el correo de una cuenta
+	Hold the AI's messages before they go	Retener los mensajes de la IA antes de que se envíen
+	How MailCraft's AI's replies went	Cómo fueron las respuestas de la IA de MailCraft
+	Import a plugin for review	Importar un plugin para revisarlo
+	Import a plugin from a file or folder	Importar un plugin desde un archivo o una carpeta
+	Install the pinned script reviewer	Instalar el revisor de scripts fijado
+	Keep a script for MailCraft's AI	Guardar un script para la IA de MailCraft
+	Keep a skill for MailCraft's AI	Guardar una habilidad para la IA de MailCraft
+	Keep an automation for MailCraft's AI	Guardar una automatización para la IA de MailCraft
+	Keep or delete a memory to review	Conservar o eliminar un recuerdo pendiente de revisar
+	Learn my writing style from my sent mail	Aprender mi estilo de escritura de mi correo enviado
+	Let MailCraft's AI hand parts of its work to helpers	Dejar que la IA de MailCraft pase partes de su trabajo a ayudantes
+	Let MailCraft's AI read web pages by their links	Dejar que la IA de MailCraft lea páginas web por sus enlaces
+	Let the rule written from my words go	Descartar la regla escrita a partir de mis palabras
+	List an MCP server's tools again	Listar de nuevo las herramientas de un servidor MCP
+	List commitments	Listar los compromisos
+	List files	Listar los archivos
+	List open loops	Listar los seguimientos abiertos
+	List sent mail nobody answered	Listar el correo enviado sin respuesta
+	List the MCP servers MailCraft's AI may use, and their tools	Listar los servidores MCP que puede usar la IA de MailCraft, y sus herramientas
+	List the automations of MailCraft's AI	Listar las automatizaciones de la IA de MailCraft
+	List the chats with MailCraft's AI	Listar los chats con la IA de MailCraft
+	List the plugin library	Listar la biblioteca de plugins
+	List the scripts MailCraft's AI keeps	Listar los scripts que guarda la IA de MailCraft
+	List the skills of MailCraft's AI	Listar las habilidades de la IA de MailCraft
+	Mail, Calendar, People, Tasks, Notes or Files	Correo, Calendario, Personas, Tareas, Notas o Archivos
+	Mark a commitment done	Marcar un compromiso como hecho
+	Mark a loop done	Marcar un seguimiento como hecho
+	Mark read, archive or delete what a notification told of	Marcar como leído, archivar o eliminar lo que anunció una notificación
+	Move what looks like spam to Junk, or say it isn't	Mover lo que parece spam a Correo no deseado, o indicar que no lo es
+	Open a commitment again	Volver a abrir un compromiso
+	Open what a deal links to	Abrir lo que enlaza un negocio
+	Open what a notification told of, to answer it	Abrir lo que anunció una notificación, para responderlo
+	Open what an answer of MailCraft's AI links to	Abrir lo que enlaza una respuesta de la IA de MailCraft
+	Pause a loop	Pausar un seguimiento
+	Pause or go on with the spam check	Pausar o continuar la comprobación de spam
+	Pause sending by MailCraft's AI	Pausar los envíos de la IA de MailCraft
+	Pin or unpin a kept script	Anclar o desanclar un script guardado
+	Preview file	Vista previa del archivo
+	Put the rewrite in the message	Poner la reescritura en el mensaje
+	Record whether a saved script solved its task	Registrar si un script guardado resolvió su tarea
+	Remove a model and forget its key	Quitar un modelo y olvidar su clave
+	Remove an MCP server and forget its key	Quitar un servidor MCP y olvidar su clave
+	Remove from contact group	Quitar del grupo de contactos
+	Reopen a loop	Reabrir un seguimiento
+	Restore a backup	Restaurar una copia de seguridad
+	Restore a plugin revision	Restaurar una revisión de un plugin
+	Resume a loop	Reanudar un seguimiento
+	Retire a saved script	Retirar un script guardado
+	Rewrite the message with MailCraft's AI	Reescribir el mensaje con la IA de MailCraft
+	Run a script MailCraft's AI keeps, or one of your own, to read	Ejecutar un script que guarda la IA de MailCraft, o uno propio, para leer
+	Run an automation now	Ejecutar una automatización ahora
+	Save a deal	Guardar un negocio
+	Save a file MailCraft's AI made	Guardar un archivo que creó la IA de MailCraft
+	Save file	Guardar archivo
+	Say now what waits to be said to MailCraft's AI	Decir ahora lo que espera para decirse a la IA de MailCraft
+	Say something to MailCraft's AI	Decir algo a la IA de MailCraft
+	Show MailCraft's AI settings	Mostrar la configuración de la IA de MailCraft
+	Show a chat with MailCraft's AI	Mostrar un chat con la IA de MailCraft
+	Show a loop	Mostrar un seguimiento
+	Show a loop's report in the Inbox	Mostrar el informe de un seguimiento en la Bandeja de entrada
+	Show a message's translation by MailCraft's AI	Mostrar la traducción de un mensaje hecha por la IA de MailCraft
+	Show another version of a chat with MailCraft's AI	Mostrar otra versión de un chat con la IA de MailCraft
+	Show files	Mostrar los archivos
+	Show my writing style	Mostrar mi estilo de escritura
+	Show the digest	Mostrar el resumen
+	Show the latest changes to memory	Mostrar los últimos cambios en la memoria
+	Show the rewrite of the message being written	Mostrar la reescritura del mensaje que se está escribiendo
+	Show the rule written from my words	Mostrar la regla escrita a partir de mis palabras
+	Show the spam check	Mostrar la comprobación de spam
+	Show the standing instructions for MailCraft's AI	Mostrar las instrucciones permanentes de la IA de MailCraft
+	Show the summary of a conversation by MailCraft's AI	Mostrar el resumen de una conversación hecho por la IA de MailCraft
+	Show what MailCraft's AI may do without asking	Mostrar lo que la IA de MailCraft puede hacer sin preguntar
+	Show what MailCraft's AI remembers	Mostrar lo que recuerda la IA de MailCraft
+	Show what MailCraft's AI sent where	Mostrar qué envió la IA de MailCraft y adónde
+	Show what MailCraft's AI used and cost	Mostrar lo que usó y costó la IA de MailCraft
+	Show what was found in a message	Mostrar lo que se encontró en un mensaje
+	Show what's written about a file	Mostrar lo que hay escrito sobre un archivo
+	Sign in to an MCP server on the web, in the browser	Iniciar sesión en un servidor MCP en la web, en el navegador
+	Sign-in checked	Inicio de sesión comprobado
+	Stop MailCraft's AI in a chat	Detener la IA de MailCraft en un chat
+	Stop the backup	Detener la copia de seguridad
+	Stop the spam check	Detener la comprobación de spam
+	Suggest searches	Sugerir búsquedas
+	Summarize a file with AI	Resumir un archivo con IA
+	Summarize the conversation with MailCraft's AI	Resumir la conversación con la IA de MailCraft
+	Take back a loop's approval to send	Retirar la aprobación de envío de un seguimiento
+	Take back what waits to be said to MailCraft's AI	Retirar lo que espera para decirse a la IA de MailCraft
+	Take the answer to a question asked	Tomar la respuesta a una pregunta hecha
+	Test a model	Probar un modelo
+	Translate the message with MailCraft's AI	Traducir el mensaje con la IA de MailCraft
+	Turn a kept script on or off	Activar o desactivar un script guardado
+	Turn a skill on or off	Activar o desactivar una habilidad
+	Turn an MCP server on or off	Activar o desactivar un servidor MCP
+	Turn an automation on or off	Activar o desactivar una automatización
+	Undo a change MailCraft's AI made	Deshacer un cambio que hizo la IA de MailCraft
+	Undo a change to memory	Deshacer un cambio en la memoria
+	Undo all a reply of MailCraft's AI made	Deshacer todo lo que hizo una respuesta de la IA de MailCraft
+	Undo the rewrite put in the message	Deshacer la reescritura puesta en el mensaje
+	Undo what MailCraft's AI wrote to memory	Deshacer lo que la IA de MailCraft escribió en la memoria
+	Use Chrome in this chat instead of the chat holding it	Usar Chrome en este chat en lugar del chat que lo tiene
+	Use the browser pane for this chat	Usar el panel del navegador para este chat
+	VIPs	VIP
+	What MailCraft's AI proposed that waits for you	Lo que propuso la IA de MailCraft y te espera
+	Whether a message needs me	Si un mensaje me necesita
+	Write a rule from my words	Escribir una regla a partir de mis palabras
+	Write the message from a few words with MailCraft's AI	Escribir el mensaje a partir de unas pocas palabras con la IA de MailCraft

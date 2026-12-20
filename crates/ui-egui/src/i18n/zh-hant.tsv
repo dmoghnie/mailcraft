@@ -4441,3 +4441,164 @@ which	{n} messages	{n} 封郵件
 	Ask where an opened calendar file goes	開啟行事曆檔案時詢問要新增到哪裡
 	Off, its events go to the default calendar of the account you're in.	關閉時，其活動會新增到目前帳戶的預設行事曆。
 	As many months as fit	盡可能多的月份
+	Add or change a model MailCraft's AI may ask	新增或變更 MailCraft 的 AI 可詢問的模型
+	Add or change an MCP server	新增或變更 MCP 伺服器
+	Add the rule written from my words	新增根據我的話寫出的規則
+	Add to contact group	新增至聯絡人群組
+	Allow approved scripts to use public HTTPS	允許已核准的指令碼使用公開 HTTPS
+	Always allow a change by MailCraft's AI	一律允許 MailCraft 的 AI 進行某項變更
+	Answer a form an MCP server asks you to fill in	填寫 MCP 伺服器請你填寫的表單
+	Apply suggestions	套用建議
+	Approve an open loop MailCraft's AI proposed	核准 MailCraft 的 AI 提議的跟進
+	Approve and send a loop's message	核准並傳送跟進的郵件
+	Approve or decline what MailCraft's AI proposed	核准或拒絕 MailCraft 的 AI 的提議
+	Approve or turn off a plugin revision	核准或關閉外掛程式的修訂版本
+	Archive old read mail	封存已讀的舊郵件
+	Ask MailCraft's AI about an account's mail	就某個帳戶的郵件詢問 MailCraft 的 AI
+	Ask MailCraft's AI again in a chat, as it is	依對話現狀再次詢問 MailCraft 的 AI
+	Ask MailCraft's AI for its last answer again	請 MailCraft 的 AI 重新給出上一個回答
+	Backup schedule	備份排程
+	Backup status	備份狀態
+	Cancel a loop's held message	取消跟進中暫緩的郵件
+	Cancel the restore	取消還原
+	Change my writing style	變更我的寫作風格
+	Change table	變更表格
+	Change the standing instructions for MailCraft's AI	變更 MailCraft 的 AI 的常駐指示
+	Change what you said to MailCraft's AI and send it again	變更你對 MailCraft 的 AI 說的話並重新傳送
+	Chase a commitment	催促承諾
+	Check whether each local browser is ready	檢查每個本機瀏覽器是否就緒
+	Choose a configured browser for this chat	為此對話選擇已設定的瀏覽器
+	Choose domains to block for approved scripts	選擇已核准的指令碼禁止存取的網域
+	Choose how MailCraft's AI searches the web	選擇 MailCraft 的 AI 搜尋網路的方式
+	Choose how far an account's mail may go to a model	選擇帳戶的郵件可以傳送給哪些模型
+	Choose how long chats with MailCraft's AI are kept	選擇與 MailCraft 的 AI 的對話保留多久
+	Choose the model a chat asks	選擇對話所詢問的模型
+	Choose the model for a kind of work	為某類工作選擇模型
+	Choose when the digest is made	選擇何時產生摘要
+	Configure a local browser for approved scripts	為已核准的指令碼設定本機瀏覽器
+	Confirm a commitment	確認承諾
+	Contact group members	聯絡人群組成員
+	Days before sent mail nobody answered comes back	無人回覆的寄件重新顯示前的天數
+	Decline a loop's message	拒絕跟進的郵件
+	Delete a chat with MailCraft's AI	刪除與 MailCraft 的 AI 的對話
+	Delete a folder set aside	刪除移到旁邊保留的資料夾
+	Delete a kept script	刪除已保留的指令碼
+	Delete a loop	刪除跟進
+	Delete a memory	刪除記憶
+	Delete a skill	刪除技能
+	Delete an automation	刪除自動化
+	Delete contact group	刪除聯絡人群組
+	Delete every chat with MailCraft's AI	刪除與 MailCraft 的 AI 的所有對話
+	Delete task list	刪除任務清單
+	Dismiss a commitment	略過承諾
+	Dismiss suggestions	關閉建議
+	Draft replies to mail that needs me	為需要我處理的郵件草擬回覆
+	Export a plugin revision	匯出外掛程式的修訂版本
+	Export a plugin to a file or folder	將外掛程式匯出到檔案或資料夾
+	Find commitments in an account's mail	在帳戶的郵件中尋找承諾
+	Hold the AI's messages before they go	在 AI 的郵件送出前暫緩
+	How MailCraft's AI's replies went	MailCraft 的 AI 的回答效果
+	Import a plugin for review	匯入外掛程式以供審查
+	Import a plugin from a file or folder	從檔案或資料夾匯入外掛程式
+	Install the pinned script reviewer	安裝固定版本的指令碼審查工具
+	Keep a script for MailCraft's AI	為 MailCraft 的 AI 保留指令碼
+	Keep a skill for MailCraft's AI	為 MailCraft 的 AI 保留技能
+	Keep an automation for MailCraft's AI	為 MailCraft 的 AI 保留自動化
+	Keep or delete a memory to review	保留或刪除待審閱的記憶
+	Learn my writing style from my sent mail	從我的寄件備份中學習我的寫作風格
+	Let MailCraft's AI hand parts of its work to helpers	允許 MailCraft 的 AI 將部分工作交給協助者
+	Let MailCraft's AI read web pages by their links	允許 MailCraft 的 AI 透過連結閱讀網頁
+	Let the rule written from my words go	放棄根據我的話寫出的規則
+	List an MCP server's tools again	重新列出 MCP 伺服器的工具
+	List commitments	列出承諾
+	List files	列出檔案
+	List open loops	列出進行中的跟進
+	List sent mail nobody answered	列出無人回覆的寄件
+	List the MCP servers MailCraft's AI may use, and their tools	列出 MailCraft 的 AI 可使用的 MCP 伺服器及其工具
+	List the automations of MailCraft's AI	列出 MailCraft 的 AI 的自動化
+	List the chats with MailCraft's AI	列出與 MailCraft 的 AI 的對話
+	List the plugin library	列出外掛程式庫
+	List the scripts MailCraft's AI keeps	列出 MailCraft 的 AI 保留的指令碼
+	List the skills of MailCraft's AI	列出 MailCraft 的 AI 的技能
+	Mail, Calendar, People, Tasks, Notes or Files	郵件、行事曆、連絡人、任務、附註或檔案
+	Mark a commitment done	將承諾標示為已完成
+	Mark a loop done	將跟進標示為已完成
+	Mark read, archive or delete what a notification told of	將通知所提到的內容標示為已讀、封存或刪除
+	Move what looks like spam to Junk, or say it isn't	將看起來是垃圾郵件的郵件移到垃圾郵件，或表明它不是
+	Open a commitment again	重新開啟承諾
+	Open what a deal links to	開啟商機所連結的內容
+	Open what a notification told of, to answer it	開啟通知所提到的內容以便回覆
+	Open what an answer of MailCraft's AI links to	開啟 MailCraft 的 AI 的回答所連結的內容
+	Pause a loop	暫停跟進
+	Pause or go on with the spam check	暫停或繼續垃圾郵件檢查
+	Pause sending by MailCraft's AI	暫停 MailCraft 的 AI 傳送郵件
+	Pin or unpin a kept script	釘選或取消釘選已保留的指令碼
+	Preview file	預覽檔案
+	Put the rewrite in the message	將改寫內容放入郵件
+	Record whether a saved script solved its task	記錄已儲存的指令碼是否完成了任務
+	Remove a model and forget its key	移除模型並刪除其金鑰
+	Remove an MCP server and forget its key	移除 MCP 伺服器並刪除其金鑰
+	Remove from contact group	從聯絡人群組中移除
+	Reopen a loop	重新開啟跟進
+	Restore a backup	還原備份
+	Restore a plugin revision	還原外掛程式的修訂版本
+	Resume a loop	繼續跟進
+	Retire a saved script	停用已儲存的指令碼
+	Rewrite the message with MailCraft's AI	用 MailCraft 的 AI 改寫郵件
+	Run a script MailCraft's AI keeps, or one of your own, to read	以唯讀方式執行 MailCraft 的 AI 保留的指令碼或你自己的指令碼
+	Run an automation now	立即執行自動化
+	Save a deal	儲存商機
+	Save a file MailCraft's AI made	儲存 MailCraft 的 AI 產生的檔案
+	Save file	儲存檔案
+	Say now what waits to be said to MailCraft's AI	立即對 MailCraft 的 AI 說出排隊等候的內容
+	Say something to MailCraft's AI	對 MailCraft 的 AI 說些什麼
+	Show MailCraft's AI settings	顯示 MailCraft 的 AI 設定
+	Show a chat with MailCraft's AI	顯示與 MailCraft 的 AI 的對話
+	Show a loop	顯示跟進
+	Show a loop's report in the Inbox	在收件匣中顯示跟進的報告
+	Show a message's translation by MailCraft's AI	顯示 MailCraft 的 AI 對郵件的翻譯
+	Show another version of a chat with MailCraft's AI	顯示與 MailCraft 的 AI 的對話的另一個版本
+	Show files	顯示檔案
+	Show my writing style	顯示我的寫作風格
+	Show the digest	顯示摘要
+	Show the latest changes to memory	顯示記憶的最新變更
+	Show the rewrite of the message being written	顯示正在撰寫的郵件的改寫
+	Show the rule written from my words	顯示根據我的話寫出的規則
+	Show the spam check	顯示垃圾郵件檢查
+	Show the standing instructions for MailCraft's AI	顯示 MailCraft 的 AI 的常駐指示
+	Show the summary of a conversation by MailCraft's AI	顯示 MailCraft 的 AI 對交談的摘要
+	Show what MailCraft's AI may do without asking	顯示 MailCraft 的 AI 不需詢問即可執行的操作
+	Show what MailCraft's AI remembers	顯示 MailCraft 的 AI 記住的內容
+	Show what MailCraft's AI sent where	顯示 MailCraft 的 AI 將什麼傳送到了哪裡
+	Show what MailCraft's AI used and cost	顯示 MailCraft 的 AI 的用量與花費
+	Show what was found in a message	顯示在郵件中找到的內容
+	Show what's written about a file	顯示關於檔案所寫的內容
+	Sign in to an MCP server on the web, in the browser	在瀏覽器中登入網路上的 MCP 伺服器
+	Sign-in checked	已檢查登入
+	Stop MailCraft's AI in a chat	在對話中停止 MailCraft 的 AI
+	Stop the backup	停止備份
+	Stop the spam check	停止垃圾郵件檢查
+	Suggest searches	建議搜尋
+	Summarize a file with AI	用 AI 摘要檔案
+	Summarize the conversation with MailCraft's AI	用 MailCraft 的 AI 摘要交談
+	Take back a loop's approval to send	撤回跟進的傳送核准
+	Take back what waits to be said to MailCraft's AI	撤回排隊等候對 MailCraft 的 AI 說的內容
+	Take the answer to a question asked	接收所提問題的答案
+	Test a model	測試模型
+	Translate the message with MailCraft's AI	用 MailCraft 的 AI 翻譯郵件
+	Turn a kept script on or off	開啟或關閉已保留的指令碼
+	Turn a skill on or off	開啟或關閉技能
+	Turn an MCP server on or off	開啟或關閉 MCP 伺服器
+	Turn an automation on or off	開啟或關閉自動化
+	Undo a change MailCraft's AI made	復原 MailCraft 的 AI 所做的變更
+	Undo a change to memory	復原對記憶的變更
+	Undo all a reply of MailCraft's AI made	復原 MailCraft 的 AI 的一次回答所做的全部變更
+	Undo the rewrite put in the message	復原放入郵件的改寫
+	Undo what MailCraft's AI wrote to memory	復原 MailCraft 的 AI 寫入記憶的內容
+	Use Chrome in this chat instead of the chat holding it	在此對話中使用 Chrome，而不是在佔用它的對話中
+	Use the browser pane for this chat	在此對話中使用瀏覽器窗格
+	VIPs	VIP
+	What MailCraft's AI proposed that waits for you	MailCraft 的 AI 提議的、等待你處理的內容
+	Whether a message needs me	郵件是否需要我處理
+	Write a rule from my words	根據我的話寫出規則
+	Write the message from a few words with MailCraft's AI	用 MailCraft 的 AI 根據幾句話寫出郵件

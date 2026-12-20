@@ -4435,3 +4435,164 @@ which	{n} messages	mesajele ({n})
 	Ask where an opened calendar file goes	Întreabă unde merge un fișier de calendar deschis
 	Off, its events go to the default calendar of the account you're in.	Dezactivat, evenimentele merg în calendarul implicit al contului deschis.
 	As many months as fit	Câte luni încap
+	Add or change a model MailCraft's AI may ask	Adaugă sau modifică un model pe care AI-ul MailCraft îl poate întreba
+	Add or change an MCP server	Adaugă sau modifică un server MCP
+	Add the rule written from my words	Adaugă regula scrisă din cuvintele mele
+	Add to contact group	Adaugă la grupul de contacte
+	Allow approved scripts to use public HTTPS	Permite scripturilor aprobate să folosească HTTPS public
+	Always allow a change by MailCraft's AI	Permite întotdeauna o modificare făcută de AI-ul MailCraft
+	Answer a form an MCP server asks you to fill in	Răspunde la un formular pe care un server MCP îți cere să-l completezi
+	Apply suggestions	Aplică sugestiile
+	Approve an open loop MailCraft's AI proposed	Aprobă o buclă deschisă propusă de AI-ul MailCraft
+	Approve and send a loop's message	Aprobă și trimite mesajul unei bucle
+	Approve or decline what MailCraft's AI proposed	Aprobă sau refuză ce a propus AI-ul MailCraft
+	Approve or turn off a plugin revision	Aprobă sau dezactivează o revizie a unui plugin
+	Archive old read mail	Arhivează mailurile vechi citite
+	Ask MailCraft's AI about an account's mail	Întreabă AI-ul MailCraft despre mailurile unui cont
+	Ask MailCraft's AI again in a chat, as it is	Întreabă din nou AI-ul MailCraft într-o conversație, neschimbat
+	Ask MailCraft's AI for its last answer again	Cere din nou AI-ului MailCraft ultimul său răspuns
+	Backup schedule	Programul backupurilor
+	Backup status	Starea backupului
+	Cancel a loop's held message	Anulează mesajul reținut al unei bucle
+	Cancel the restore	Anulează restaurarea
+	Change my writing style	Modifică stilul meu de scriere
+	Change table	Modifică tabelul
+	Change the standing instructions for MailCraft's AI	Modifică instrucțiunile permanente pentru AI-ul MailCraft
+	Change what you said to MailCraft's AI and send it again	Modifică ce i-ai spus AI-ului MailCraft și trimite din nou
+	Chase a commitment	Urgentează un angajament
+	Check whether each local browser is ready	Verifică dacă fiecare browser local este pregătit
+	Choose a configured browser for this chat	Alege un browser configurat pentru această conversație
+	Choose domains to block for approved scripts	Alege domeniile de blocat pentru scripturile aprobate
+	Choose how MailCraft's AI searches the web	Alege cum caută AI-ul MailCraft pe web
+	Choose how far an account's mail may go to a model	Alege cât de departe pot ajunge mailurile unui cont către un model
+	Choose how long chats with MailCraft's AI are kept	Alege cât timp sunt păstrate conversațiile cu AI-ul MailCraft
+	Choose the model a chat asks	Alege modelul pe care îl întreabă o conversație
+	Choose the model for a kind of work	Alege modelul pentru un tip de lucru
+	Choose when the digest is made	Alege când se face rezumatul zilnic
+	Configure a local browser for approved scripts	Configurează un browser local pentru scripturile aprobate
+	Confirm a commitment	Confirmă un angajament
+	Contact group members	Membrii grupului de contacte
+	Days before sent mail nobody answered comes back	Zile până când revin e-mailurile trimise la care nu a răspuns nimeni
+	Decline a loop's message	Refuză mesajul unei bucle
+	Delete a chat with MailCraft's AI	Șterge o conversație cu AI-ul MailCraft
+	Delete a folder set aside	Șterge un folder pus deoparte
+	Delete a kept script	Șterge un script păstrat
+	Delete a loop	Șterge o buclă
+	Delete a memory	Șterge o amintire
+	Delete a skill	Șterge o abilitate
+	Delete an automation	Șterge o automatizare
+	Delete contact group	Șterge grupul de contacte
+	Delete every chat with MailCraft's AI	Șterge toate conversațiile cu AI-ul MailCraft
+	Delete task list	Șterge lista de sarcini
+	Dismiss a commitment	Respinge un angajament
+	Dismiss suggestions	Închide sugestiile
+	Draft replies to mail that needs me	Scrie ciorne de răspuns la e-mailurile care au nevoie de mine
+	Export a plugin revision	Exportă o revizie a unui plugin
+	Export a plugin to a file or folder	Exportă un plugin într-un fișier sau folder
+	Find commitments in an account's mail	Găsește angajamente în mailurile unui cont
+	Hold the AI's messages before they go	Reține mesajele AI-ului înainte să plece
+	How MailCraft's AI's replies went	Cum au decurs răspunsurile AI-ului MailCraft
+	Import a plugin for review	Importă un plugin pentru evaluare
+	Import a plugin from a file or folder	Importă un plugin dintr-un fișier sau folder
+	Install the pinned script reviewer	Instalează evaluatorul de scripturi cu versiune fixată
+	Keep a script for MailCraft's AI	Păstrează un script pentru AI-ul MailCraft
+	Keep a skill for MailCraft's AI	Păstrează o abilitate pentru AI-ul MailCraft
+	Keep an automation for MailCraft's AI	Păstrează o automatizare pentru AI-ul MailCraft
+	Keep or delete a memory to review	Păstrează sau șterge o amintire de revizuit
+	Learn my writing style from my sent mail	Învață stilul meu de scriere din e-mailurile mele trimise
+	Let MailCraft's AI hand parts of its work to helpers	Permite AI-ului MailCraft să dea părți din munca sa unor ajutori
+	Let MailCraft's AI read web pages by their links	Permite AI-ului MailCraft să citească pagini web după linkurile lor
+	Let the rule written from my words go	Renunță la regula scrisă din cuvintele mele
+	List an MCP server's tools again	Listează din nou instrumentele unui server MCP
+	List commitments	Listează angajamentele
+	List files	Listează fișierele
+	List open loops	Listează buclele deschise
+	List sent mail nobody answered	Listează e-mailurile trimise la care nu a răspuns nimeni
+	List the MCP servers MailCraft's AI may use, and their tools	Listează serverele MCP pe care AI-ul MailCraft le poate folosi și instrumentele lor
+	List the automations of MailCraft's AI	Listează automatizările AI-ului MailCraft
+	List the chats with MailCraft's AI	Listează conversațiile cu AI-ul MailCraft
+	List the plugin library	Listează biblioteca de pluginuri
+	List the scripts MailCraft's AI keeps	Listează scripturile pe care le păstrează AI-ul MailCraft
+	List the skills of MailCraft's AI	Listează abilitățile AI-ului MailCraft
+	Mail, Calendar, People, Tasks, Notes or Files	Mail, Calendar, Persoane, Sarcini, Note sau Fișiere
+	Mark a commitment done	Marchează un angajament ca terminat
+	Mark a loop done	Marchează o buclă ca terminată
+	Mark read, archive or delete what a notification told of	Marchează ca citit, arhivează sau șterge ce a anunțat o notificare
+	Move what looks like spam to Junk, or say it isn't	Mută ce pare spam în Mailuri nedorite sau spune că nu este spam
+	Open a commitment again	Redeschide un angajament
+	Open what a deal links to	Deschide ce este legat de o oportunitate
+	Open what a notification told of, to answer it	Deschide ce a anunțat o notificare, pentru a răspunde
+	Open what an answer of MailCraft's AI links to	Deschide ce indică un răspuns al AI-ului MailCraft
+	Pause a loop	Pune o buclă pe pauză
+	Pause or go on with the spam check	Pune pe pauză sau continuă verificarea spam
+	Pause sending by MailCraft's AI	Pune pe pauză trimiterea de către AI-ul MailCraft
+	Pin or unpin a kept script	Fixează sau anulează fixarea unui script păstrat
+	Preview file	Previzualizează fișierul
+	Put the rewrite in the message	Pune rescrierea în mesaj
+	Record whether a saved script solved its task	Înregistrează dacă un script salvat și-a rezolvat sarcina
+	Remove a model and forget its key	Elimină un model și uită-i cheia
+	Remove an MCP server and forget its key	Elimină un server MCP și uită-i cheia
+	Remove from contact group	Elimină din grupul de contacte
+	Reopen a loop	Redeschide o buclă
+	Restore a backup	Restaurează un backup
+	Restore a plugin revision	Restaurează o revizie a unui plugin
+	Resume a loop	Reia o buclă
+	Retire a saved script	Retrage un script salvat
+	Rewrite the message with MailCraft's AI	Rescrie mesajul cu AI-ul MailCraft
+	Run a script MailCraft's AI keeps, or one of your own, to read	Rulează un script păstrat de AI-ul MailCraft sau unul propriu, pentru citire
+	Run an automation now	Rulează o automatizare acum
+	Save a deal	Salvează o oportunitate
+	Save a file MailCraft's AI made	Salvează un fișier creat de AI-ul MailCraft
+	Save file	Salvează fișierul
+	Say now what waits to be said to MailCraft's AI	Spune acum ce așteaptă să-i fie spus AI-ului MailCraft
+	Say something to MailCraft's AI	Spune ceva AI-ului MailCraft
+	Show MailCraft's AI settings	Afișează setările AI-ului MailCraft
+	Show a chat with MailCraft's AI	Afișează o conversație cu AI-ul MailCraft
+	Show a loop	Afișează o buclă
+	Show a loop's report in the Inbox	Afișează raportul unei bucle în Inbox
+	Show a message's translation by MailCraft's AI	Afișează traducerea unui mesaj făcută de AI-ul MailCraft
+	Show another version of a chat with MailCraft's AI	Afișează altă versiune a unei conversații cu AI-ul MailCraft
+	Show files	Afișează fișierele
+	Show my writing style	Afișează stilul meu de scriere
+	Show the digest	Afișează rezumatul zilnic
+	Show the latest changes to memory	Afișează ultimele modificări ale memoriei
+	Show the rewrite of the message being written	Afișează rescrierea mesajului în curs de scriere
+	Show the rule written from my words	Afișează regula scrisă din cuvintele mele
+	Show the spam check	Afișează verificarea spam
+	Show the standing instructions for MailCraft's AI	Afișează instrucțiunile permanente pentru AI-ul MailCraft
+	Show the summary of a conversation by MailCraft's AI	Afișează rezumatul unei conversații făcut de AI-ul MailCraft
+	Show what MailCraft's AI may do without asking	Afișează ce poate face AI-ul MailCraft fără să întrebe
+	Show what MailCraft's AI remembers	Afișează ce își amintește AI-ul MailCraft
+	Show what MailCraft's AI sent where	Afișează ce a trimis AI-ul MailCraft și unde
+	Show what MailCraft's AI used and cost	Afișează ce a folosit și cât a costat AI-ul MailCraft
+	Show what was found in a message	Afișează ce s-a găsit într-un mesaj
+	Show what's written about a file	Afișează ce s-a scris despre un fișier
+	Sign in to an MCP server on the web, in the browser	Autentifică-te la un server MCP de pe web, în browser
+	Sign-in checked	Autentificare verificată
+	Stop MailCraft's AI in a chat	Oprește AI-ul MailCraft într-o conversație
+	Stop the backup	Oprește backupul
+	Stop the spam check	Oprește verificarea spam
+	Suggest searches	Sugerează căutări
+	Summarize a file with AI	Rezumă un fișier cu AI
+	Summarize the conversation with MailCraft's AI	Rezumă conversația cu AI-ul MailCraft
+	Take back a loop's approval to send	Retrage aprobarea de trimitere a unei bucle
+	Take back what waits to be said to MailCraft's AI	Retrage ce așteaptă să-i fie spus AI-ului MailCraft
+	Take the answer to a question asked	Primește răspunsul la o întrebare pusă
+	Test a model	Testează un model
+	Translate the message with MailCraft's AI	Tradu mesajul cu AI-ul MailCraft
+	Turn a kept script on or off	Activează sau dezactivează un script păstrat
+	Turn a skill on or off	Activează sau dezactivează o abilitate
+	Turn an MCP server on or off	Activează sau dezactivează un server MCP
+	Turn an automation on or off	Activează sau dezactivează o automatizare
+	Undo a change MailCraft's AI made	Anulează o modificare făcută de AI-ul MailCraft
+	Undo a change to memory	Anulează o modificare a memoriei
+	Undo all a reply of MailCraft's AI made	Anulează tot ce a făcut un răspuns al AI-ului MailCraft
+	Undo the rewrite put in the message	Anulează rescrierea pusă în mesaj
+	Undo what MailCraft's AI wrote to memory	Anulează ce a scris AI-ul MailCraft în memorie
+	Use Chrome in this chat instead of the chat holding it	Folosește Chrome în această conversație în locul conversației care îl ține
+	Use the browser pane for this chat	Folosește panoul de browser pentru această conversație
+	VIPs	VIP-uri
+	What MailCraft's AI proposed that waits for you	Ce a propus AI-ul MailCraft și te așteaptă
+	Whether a message needs me	Dacă un mesaj are nevoie de mine
+	Write a rule from my words	Scrie o regulă din cuvintele mele
+	Write the message from a few words with MailCraft's AI	Scrie mesajul din câteva cuvinte cu AI-ul MailCraft

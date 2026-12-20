@@ -4429,3 +4429,164 @@ which	{n} messages	{n} 件のメッセージ
 	Ask where an opened calendar file goes	開いた予定表ファイルの追加先を確認する
 	Off, its events go to the default calendar of the account you're in.	オフの場合、予定は現在のアカウントの既定の予定表に追加されます。
 	As many months as fit	収まるだけの月数
+	Add or change a model MailCraft's AI may ask	MailCraft の AI が問い合わせできるモデルを追加または変更
+	Add or change an MCP server	MCP サーバーを追加または変更
+	Add the rule written from my words	私の言葉から作成したルールを追加
+	Add to contact group	連絡先グループに追加
+	Allow approved scripts to use public HTTPS	承認済みのスクリプトに公開 HTTPS の使用を許可
+	Always allow a change by MailCraft's AI	MailCraft の AI による変更を常に許可
+	Answer a form an MCP server asks you to fill in	MCP サーバーから入力を求められたフォームに回答
+	Apply suggestions	提案を適用
+	Approve an open loop MailCraft's AI proposed	MailCraft の AI が提案したループを承認
+	Approve and send a loop's message	ループのメッセージを承認して送信
+	Approve or decline what MailCraft's AI proposed	MailCraft の AI の提案を承認または拒否
+	Approve or turn off a plugin revision	プラグインのリビジョンを承認またはオフにする
+	Archive old read mail	古い既読メールをアーカイブ
+	Ask MailCraft's AI about an account's mail	アカウントのメールについて MailCraft の AI に質問
+	Ask MailCraft's AI again in a chat, as it is	チャットをそのままにして MailCraft の AI にもう一度尋ねる
+	Ask MailCraft's AI for its last answer again	MailCraft の AI に最後の回答をもう一度求める
+	Backup schedule	バックアップのスケジュール
+	Backup status	バックアップの状態
+	Cancel a loop's held message	ループの保留中のメッセージを取り消す
+	Cancel the restore	復元を取り消す
+	Change my writing style	文体を変更
+	Change table	表を変更
+	Change the standing instructions for MailCraft's AI	MailCraft の AI への常設の指示を変更
+	Change what you said to MailCraft's AI and send it again	MailCraft の AI に伝えた内容を変更して再送信
+	Chase a commitment	約束を催促
+	Check whether each local browser is ready	各ローカルブラウザーの準備ができているか確認
+	Choose a configured browser for this chat	このチャットで使う設定済みのブラウザーを選択
+	Choose domains to block for approved scripts	承認済みのスクリプトでブロックするドメインを選択
+	Choose how MailCraft's AI searches the web	MailCraft の AI の Web 検索方法を選択
+	Choose how far an account's mail may go to a model	アカウントのメールをどこまでモデルに送れるかを選択
+	Choose how long chats with MailCraft's AI are kept	MailCraft の AI とのチャットの保存期間を選択
+	Choose the model a chat asks	チャットが問い合わせるモデルを選択
+	Choose the model for a kind of work	作業の種類ごとのモデルを選択
+	Choose when the digest is made	ダイジェストを作成するタイミングを選択
+	Configure a local browser for approved scripts	承認済みのスクリプト用にローカルブラウザーを設定
+	Confirm a commitment	約束を確認
+	Contact group members	連絡先グループのメンバー
+	Days before sent mail nobody answered comes back	返信のない送信済みメールを再表示するまでの日数
+	Decline a loop's message	ループのメッセージを拒否
+	Delete a chat with MailCraft's AI	MailCraft の AI とのチャットを削除
+	Delete a folder set aside	退避したフォルダーを削除
+	Delete a kept script	保存済みのスクリプトを削除
+	Delete a loop	ループを削除
+	Delete a memory	記憶を削除
+	Delete a skill	スキルを削除
+	Delete an automation	自動化を削除
+	Delete contact group	連絡先グループを削除
+	Delete every chat with MailCraft's AI	MailCraft の AI とのチャットをすべて削除
+	Delete task list	タスク リストを削除
+	Dismiss a commitment	約束を無視
+	Dismiss suggestions	提案を閉じる
+	Draft replies to mail that needs me	要対応のメールに返信の下書きを作成
+	Export a plugin revision	プラグインのリビジョンをエクスポート
+	Export a plugin to a file or folder	プラグインをファイルまたはフォルダーにエクスポート
+	Find commitments in an account's mail	アカウントのメールから約束を探す
+	Hold the AI's messages before they go	AI のメッセージを送信前に保留
+	How MailCraft's AI's replies went	MailCraft の AI の返答の結果
+	Import a plugin for review	レビューのためにプラグインを取り込む
+	Import a plugin from a file or folder	ファイルまたはフォルダーからプラグインを取り込む
+	Install the pinned script reviewer	固定バージョンのスクリプト レビュー機能をインストール
+	Keep a script for MailCraft's AI	MailCraft の AI 用にスクリプトを保存
+	Keep a skill for MailCraft's AI	MailCraft の AI 用にスキルを保存
+	Keep an automation for MailCraft's AI	MailCraft の AI 用に自動化を保存
+	Keep or delete a memory to review	確認待ちの記憶を残すか削除
+	Learn my writing style from my sent mail	送信済みメールから文体を学習
+	Let MailCraft's AI hand parts of its work to helpers	MailCraft の AI に作業の一部をヘルパーに任せさせる
+	Let MailCraft's AI read web pages by their links	MailCraft の AI にリンクから Web ページを読ませる
+	Let the rule written from my words go	私の言葉から作成したルールを破棄
+	List an MCP server's tools again	MCP サーバーのツールを再度一覧表示
+	List commitments	約束を一覧表示
+	List files	ファイルを一覧表示
+	List open loops	進行中のループを一覧表示
+	List sent mail nobody answered	返信のない送信済みメールを一覧表示
+	List the MCP servers MailCraft's AI may use, and their tools	MailCraft の AI が使える MCP サーバーとそのツールを一覧表示
+	List the automations of MailCraft's AI	MailCraft の AI の自動化を一覧表示
+	List the chats with MailCraft's AI	MailCraft の AI とのチャットを一覧表示
+	List the plugin library	プラグイン ライブラリを一覧表示
+	List the scripts MailCraft's AI keeps	MailCraft の AI が保存しているスクリプトを一覧表示
+	List the skills of MailCraft's AI	MailCraft の AI のスキルを一覧表示
+	Mail, Calendar, People, Tasks, Notes or Files	メール、予定表、連絡先、タスク、メモ、ファイルのいずれか
+	Mark a commitment done	約束を完了にする
+	Mark a loop done	ループを完了にする
+	Mark read, archive or delete what a notification told of	通知された内容を既読にする、アーカイブする、または削除する
+	Move what looks like spam to Junk, or say it isn't	スパムらしいものを迷惑メールに移動するか、スパムではないと伝える
+	Open a commitment again	約束を再び開く
+	Open what a deal links to	商談のリンク先を開く
+	Open what a notification told of, to answer it	通知された内容を開いて返信する
+	Open what an answer of MailCraft's AI links to	MailCraft の AI の回答のリンク先を開く
+	Pause a loop	ループを一時停止
+	Pause or go on with the spam check	迷惑メールチェックを一時停止または続行
+	Pause sending by MailCraft's AI	MailCraft の AI による送信を一時停止
+	Pin or unpin a kept script	保存済みのスクリプトをピン留めまたはピン留めを外す
+	Preview file	ファイルをプレビュー
+	Put the rewrite in the message	書き直しをメッセージに反映
+	Record whether a saved script solved its task	保存済みのスクリプトがタスクを解決したかを記録
+	Remove a model and forget its key	モデルを削除してキーを破棄
+	Remove an MCP server and forget its key	MCP サーバーを削除してキーを破棄
+	Remove from contact group	連絡先グループから削除
+	Reopen a loop	ループを再び開く
+	Restore a backup	バックアップを復元
+	Restore a plugin revision	プラグインのリビジョンを復元
+	Resume a loop	ループを再開
+	Retire a saved script	保存済みのスクリプトを廃止
+	Rewrite the message with MailCraft's AI	MailCraft の AI でメッセージを書き直す
+	Run a script MailCraft's AI keeps, or one of your own, to read	MailCraft の AI が保存しているスクリプトか自分のスクリプトを読み取り専用で実行
+	Run an automation now	自動化を今すぐ実行
+	Save a deal	商談を保存
+	Save a file MailCraft's AI made	MailCraft の AI が作成したファイルを保存
+	Save file	ファイルを保存
+	Say now what waits to be said to MailCraft's AI	MailCraft の AI に伝える待機中の内容を今すぐ伝える
+	Say something to MailCraft's AI	MailCraft の AI に話しかける
+	Show MailCraft's AI settings	MailCraft の AI の設定を表示
+	Show a chat with MailCraft's AI	MailCraft の AI とのチャットを表示
+	Show a loop	ループを表示
+	Show a loop's report in the Inbox	ループの報告を受信トレイに表示
+	Show a message's translation by MailCraft's AI	MailCraft の AI によるメッセージの翻訳を表示
+	Show another version of a chat with MailCraft's AI	MailCraft の AI とのチャットの別のバージョンを表示
+	Show files	ファイルを表示
+	Show my writing style	文体を表示
+	Show the digest	ダイジェストを表示
+	Show the latest changes to memory	記憶への最新の変更を表示
+	Show the rewrite of the message being written	作成中のメッセージの書き直しを表示
+	Show the rule written from my words	私の言葉から作成したルールを表示
+	Show the spam check	迷惑メールチェックを表示
+	Show the standing instructions for MailCraft's AI	MailCraft の AI への常設の指示を表示
+	Show the summary of a conversation by MailCraft's AI	MailCraft の AI によるスレッドの要約を表示
+	Show what MailCraft's AI may do without asking	MailCraft の AI が確認なしで行えることを表示
+	Show what MailCraft's AI remembers	MailCraft の AI が記憶している内容を表示
+	Show what MailCraft's AI sent where	MailCraft の AI が何をどこに送ったかを表示
+	Show what MailCraft's AI used and cost	MailCraft の AI が使った量と費用を表示
+	Show what was found in a message	メッセージで見つかったものを表示
+	Show what's written about a file	ファイルについて書かれた内容を表示
+	Sign in to an MCP server on the web, in the browser	ブラウザーで Web 上の MCP サーバーにサインイン
+	Sign-in checked	サインインを確認済み
+	Stop MailCraft's AI in a chat	チャットで MailCraft の AI を停止
+	Stop the backup	バックアップを停止
+	Stop the spam check	迷惑メールチェックを停止
+	Suggest searches	検索の候補を表示
+	Summarize a file with AI	AI でファイルを要約
+	Summarize the conversation with MailCraft's AI	MailCraft の AI でスレッドを要約
+	Take back a loop's approval to send	ループの送信承認を取り消す
+	Take back what waits to be said to MailCraft's AI	MailCraft の AI に伝える待機中の内容を取り下げる
+	Take the answer to a question asked	尋ねた質問への回答を受け取る
+	Test a model	モデルをテスト
+	Translate the message with MailCraft's AI	MailCraft の AI でメッセージを翻訳
+	Turn a kept script on or off	保存済みのスクリプトをオンまたはオフ
+	Turn a skill on or off	スキルをオンまたはオフ
+	Turn an MCP server on or off	MCP サーバーをオンまたはオフ
+	Turn an automation on or off	自動化をオンまたはオフ
+	Undo a change MailCraft's AI made	MailCraft の AI が行った変更を取り消す
+	Undo a change to memory	記憶への変更を取り消す
+	Undo all a reply of MailCraft's AI made	MailCraft の AI の 1 回の返答による変更をすべて取り消す
+	Undo the rewrite put in the message	メッセージに反映した書き直しを取り消す
+	Undo what MailCraft's AI wrote to memory	MailCraft の AI が記憶に書き込んだ内容を取り消す
+	Use Chrome in this chat instead of the chat holding it	Chrome を使用中の別のチャットではなく、このチャットで使う
+	Use the browser pane for this chat	このチャットでブラウザー ウィンドウを使う
+	VIPs	VIP
+	What MailCraft's AI proposed that waits for you	MailCraft の AI が提案し、あなたを待っているもの
+	Whether a message needs me	メッセージが要対応かどうか
+	Write a rule from my words	私の言葉からルールを作成
+	Write the message from a few words with MailCraft's AI	MailCraft の AI で短い言葉からメッセージを作成

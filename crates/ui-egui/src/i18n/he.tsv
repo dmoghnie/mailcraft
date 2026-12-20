@@ -4428,3 +4428,164 @@ which	{n} messages	{n} הודעות
 	Ask where an opened calendar file goes	לשאול לאן הולך קובץ לוח שנה שנפתח
 	Off, its events go to the default calendar of the account you're in.	כשכבוי, האירועים הולכים ללוח ברירת המחדל של החשבון שבו אתם נמצאים.
 	As many months as fit	כמה חודשים שנכנסים
+	Add or change a model MailCraft's AI may ask	הוספה או שינוי של מודל שהבינה המלאכותית של MailCraft רשאית לשאול
+	Add or change an MCP server	הוספה או שינוי של שרת MCP
+	Add the rule written from my words	הוספת הכלל שנכתב מהמילים שלי
+	Add to contact group	הוספה לקבוצת אנשי קשר
+	Allow approved scripts to use public HTTPS	התרת HTTPS ציבורי לסקריפטים מאושרים
+	Always allow a change by MailCraft's AI	לאפשר תמיד שינוי של הבינה המלאכותית של MailCraft
+	Answer a form an MCP server asks you to fill in	מענה לטופס ששרת MCP מבקש למלא
+	Apply suggestions	החלת ההצעות
+	Approve an open loop MailCraft's AI proposed	אישור מעקב פתוח שהבינה המלאכותית של MailCraft הציעה
+	Approve and send a loop's message	אישור ושליחה של הודעת מעקב
+	Approve or decline what MailCraft's AI proposed	אישור או דחייה של מה שהבינה המלאכותית של MailCraft הציעה
+	Approve or turn off a plugin revision	אישור או כיבוי של גרסת תוסף
+	Archive old read mail	העברה לארכיון של דואר ישן שנקרא
+	Ask MailCraft's AI about an account's mail	לשאול את הבינה המלאכותית של MailCraft על הדואר של חשבון
+	Ask MailCraft's AI again in a chat, as it is	לשאול שוב את הבינה המלאכותית של MailCraft בשיחה, כמו שהיא
+	Ask MailCraft's AI for its last answer again	לבקש שוב מהבינה המלאכותית של MailCraft את התשובה האחרונה שלה
+	Backup schedule	לוח זמנים לגיבוי
+	Backup status	מצב הגיבוי
+	Cancel a loop's held message	ביטול הודעה מעוכבת של מעקב
+	Cancel the restore	ביטול השחזור
+	Change my writing style	שינוי סגנון הכתיבה שלי
+	Change table	שינוי טבלה
+	Change the standing instructions for MailCraft's AI	שינוי ההוראות הקבועות לבינה המלאכותית של MailCraft
+	Change what you said to MailCraft's AI and send it again	שינוי מה שאמרת לבינה המלאכותית של MailCraft ושליחה מחדש
+	Chase a commitment	תזכורת על התחייבות
+	Check whether each local browser is ready	בדיקה אם כל דפדפן מקומי מוכן
+	Choose a configured browser for this chat	בחירת דפדפן מוגדר לשיחה הזו
+	Choose domains to block for approved scripts	בחירת דומיינים לחסימה עבור סקריפטים מאושרים
+	Choose how MailCraft's AI searches the web	בחירת האופן שבו הבינה המלאכותית של MailCraft מחפשת באינטרנט
+	Choose how far an account's mail may go to a model	בחירה עד היכן דואר של חשבון רשאי להגיע למודל
+	Choose how long chats with MailCraft's AI are kept	בחירת משך השמירה של שיחות עם הבינה המלאכותית של MailCraft
+	Choose the model a chat asks	בחירת המודל ששיחה שואלת
+	Choose the model for a kind of work	בחירת המודל לסוג עבודה
+	Choose when the digest is made	בחירת המועד שבו נוצר התקציר
+	Configure a local browser for approved scripts	הגדרת דפדפן מקומי לסקריפטים מאושרים
+	Confirm a commitment	אישור התחייבות
+	Contact group members	חברי קבוצת אנשי הקשר
+	Days before sent mail nobody answered comes back	ימים עד שדואר שנשלח ולא נענה חוזר
+	Decline a loop's message	דחיית הודעת מעקב
+	Delete a chat with MailCraft's AI	מחיקת שיחה עם הבינה המלאכותית של MailCraft
+	Delete a folder set aside	מחיקת תיקייה שהועברה הצידה
+	Delete a kept script	מחיקת סקריפט שמור
+	Delete a loop	מחיקת מעקב
+	Delete a memory	מחיקת זיכרון
+	Delete a skill	מחיקת מיומנות
+	Delete an automation	מחיקת אוטומציה
+	Delete contact group	מחיקת קבוצת אנשי קשר
+	Delete every chat with MailCraft's AI	מחיקת כל השיחות עם הבינה המלאכותית של MailCraft
+	Delete task list	מחיקת רשימת משימות
+	Dismiss a commitment	התעלמות מהתחייבות
+	Dismiss suggestions	התעלמות מההצעות
+	Draft replies to mail that needs me	ניסוח טיוטות תשובה לדואר שזקוק לי
+	Export a plugin revision	ייצוא גרסת תוסף
+	Export a plugin to a file or folder	ייצוא תוסף לקובץ או לתיקייה
+	Find commitments in an account's mail	חיפוש התחייבויות בדואר של חשבון
+	Hold the AI's messages before they go	עיכוב ההודעות של הבינה המלאכותית לפני שהן יוצאות
+	How MailCraft's AI's replies went	איך הלכו התשובות של הבינה המלאכותית של MailCraft
+	Import a plugin for review	ייבוא תוסף לבדיקה
+	Import a plugin from a file or folder	ייבוא תוסף מקובץ או מתיקייה
+	Install the pinned script reviewer	התקנת בודק הסקריפטים בגרסה הקבועה
+	Keep a script for MailCraft's AI	שמירת סקריפט עבור הבינה המלאכותית של MailCraft
+	Keep a skill for MailCraft's AI	שמירת מיומנות עבור הבינה המלאכותית של MailCraft
+	Keep an automation for MailCraft's AI	שמירת אוטומציה עבור הבינה המלאכותית של MailCraft
+	Keep or delete a memory to review	שמירה או מחיקה של זיכרון לבדיקה
+	Learn my writing style from my sent mail	למידת סגנון הכתיבה שלי מהדואר ששלחתי
+	Let MailCraft's AI hand parts of its work to helpers	לאפשר לבינה המלאכותית של MailCraft להעביר חלקים מעבודתה לעוזרים
+	Let MailCraft's AI read web pages by their links	לאפשר לבינה המלאכותית של MailCraft לקרוא דפי אינטרנט לפי הקישורים שלהם
+	Let the rule written from my words go	ויתור על הכלל שנכתב מהמילים שלי
+	List an MCP server's tools again	הצגת הכלים של שרת MCP מחדש
+	List commitments	הצגת ההתחייבויות
+	List files	הצגת הקבצים
+	List open loops	הצגת המעקבים הפתוחים
+	List sent mail nobody answered	הצגת דואר שנשלח ואיש לא ענה עליו
+	List the MCP servers MailCraft's AI may use, and their tools	הצגת שרתי ה-MCP שהבינה המלאכותית של MailCraft רשאית להשתמש בהם, והכלים שלהם
+	List the automations of MailCraft's AI	הצגת האוטומציות של הבינה המלאכותית של MailCraft
+	List the chats with MailCraft's AI	הצגת השיחות עם הבינה המלאכותית של MailCraft
+	List the plugin library	הצגת ספריית התוספים
+	List the scripts MailCraft's AI keeps	הצגת הסקריפטים שהבינה המלאכותית של MailCraft שומרת
+	List the skills of MailCraft's AI	הצגת המיומנויות של הבינה המלאכותית של MailCraft
+	Mail, Calendar, People, Tasks, Notes or Files	דואר, לוח שנה, אנשים, משימות, הערות או קבצים
+	Mark a commitment done	סימון התחייבות כבוצעה
+	Mark a loop done	סימון מעקב כהושלם
+	Mark read, archive or delete what a notification told of	סימון כנקרא, העברה לארכיון או מחיקה של מה שהתראה הודיעה עליו
+	Move what looks like spam to Junk, or say it isn't	העברת מה שנראה כמו ספאם לדואר זבל, או ציון שאינו ספאם
+	Open a commitment again	פתיחה מחדש של התחייבות
+	Open what a deal links to	פתיחת מה שעסקה מקושרת אליו
+	Open what a notification told of, to answer it	פתיחת מה שהתראה הודיעה עליו, כדי לענות
+	Open what an answer of MailCraft's AI links to	פתיחת מה שתשובה של הבינה המלאכותית של MailCraft מקשרת אליו
+	Pause a loop	השהיית מעקב
+	Pause or go on with the spam check	השהיה או המשך של בדיקת דואר הזבל
+	Pause sending by MailCraft's AI	השהיית השליחה על ידי הבינה המלאכותית של MailCraft
+	Pin or unpin a kept script	הצמדה או ביטול הצמדה של סקריפט שמור
+	Preview file	תצוגה מקדימה של קובץ
+	Put the rewrite in the message	הכנסת השכתוב להודעה
+	Record whether a saved script solved its task	תיעוד אם סקריפט שמור פתר את המשימה שלו
+	Remove a model and forget its key	הסרת מודל ושכחת המפתח שלו
+	Remove an MCP server and forget its key	הסרת שרת MCP ושכחת המפתח שלו
+	Remove from contact group	הסרה מקבוצת אנשי קשר
+	Reopen a loop	פתיחה מחדש של מעקב
+	Restore a backup	שחזור גיבוי
+	Restore a plugin revision	שחזור גרסת תוסף
+	Resume a loop	המשך מעקב
+	Retire a saved script	הוצאה משימוש של סקריפט שמור
+	Rewrite the message with MailCraft's AI	שכתוב ההודעה עם הבינה המלאכותית של MailCraft
+	Run a script MailCraft's AI keeps, or one of your own, to read	הרצת סקריפט שהבינה המלאכותית של MailCraft שומרת, או סקריפט משלך, לקריאה
+	Run an automation now	הרצת אוטומציה עכשיו
+	Save a deal	שמירת עסקה
+	Save a file MailCraft's AI made	שמירת קובץ שהבינה המלאכותית של MailCraft יצרה
+	Save file	שמירת קובץ
+	Say now what waits to be said to MailCraft's AI	לומר עכשיו את מה שממתין להיאמר לבינה המלאכותית של MailCraft
+	Say something to MailCraft's AI	לומר משהו לבינה המלאכותית של MailCraft
+	Show MailCraft's AI settings	הצגת ההגדרות של הבינה המלאכותית של MailCraft
+	Show a chat with MailCraft's AI	הצגת שיחה עם הבינה המלאכותית של MailCraft
+	Show a loop	הצגת מעקב
+	Show a loop's report in the Inbox	הצגת הדוח של מעקב בדואר הנכנס
+	Show a message's translation by MailCraft's AI	הצגת התרגום של הודעה על ידי הבינה המלאכותית של MailCraft
+	Show another version of a chat with MailCraft's AI	הצגת גרסה אחרת של שיחה עם הבינה המלאכותית של MailCraft
+	Show files	הצגת קבצים
+	Show my writing style	הצגת סגנון הכתיבה שלי
+	Show the digest	הצגת התקציר
+	Show the latest changes to memory	הצגת השינויים האחרונים בזיכרון
+	Show the rewrite of the message being written	הצגת השכתוב של ההודעה שנכתבת
+	Show the rule written from my words	הצגת הכלל שנכתב מהמילים שלי
+	Show the spam check	הצגת בדיקת דואר הזבל
+	Show the standing instructions for MailCraft's AI	הצגת ההוראות הקבועות לבינה המלאכותית של MailCraft
+	Show the summary of a conversation by MailCraft's AI	הצגת הסיכום של שיחה על ידי הבינה המלאכותית של MailCraft
+	Show what MailCraft's AI may do without asking	הצגת מה שהבינה המלאכותית של MailCraft רשאית לעשות בלי לשאול
+	Show what MailCraft's AI remembers	הצגת מה שהבינה המלאכותית של MailCraft זוכרת
+	Show what MailCraft's AI sent where	הצגת מה שהבינה המלאכותית של MailCraft שלחה ולאן
+	Show what MailCraft's AI used and cost	הצגת השימוש והעלות של הבינה המלאכותית של MailCraft
+	Show what was found in a message	הצגת מה שנמצא בהודעה
+	Show what's written about a file	הצגת מה שנכתב על קובץ
+	Sign in to an MCP server on the web, in the browser	התחברות לשרת MCP באינטרנט, בדפדפן
+	Sign-in checked	ההתחברות נבדקה
+	Stop MailCraft's AI in a chat	עצירת הבינה המלאכותית של MailCraft בשיחה
+	Stop the backup	עצירת הגיבוי
+	Stop the spam check	עצירת בדיקת דואר הזבל
+	Suggest searches	הצעת חיפושים
+	Summarize a file with AI	סיכום קובץ עם בינה מלאכותית
+	Summarize the conversation with MailCraft's AI	סיכום השיחה עם הבינה המלאכותית של MailCraft
+	Take back a loop's approval to send	ביטול אישור השליחה של מעקב
+	Take back what waits to be said to MailCraft's AI	ביטול מה שממתין להיאמר לבינה המלאכותית של MailCraft
+	Take the answer to a question asked	קבלת התשובה לשאלה שנשאלה
+	Test a model	בדיקת מודל
+	Translate the message with MailCraft's AI	תרגום ההודעה עם הבינה המלאכותית של MailCraft
+	Turn a kept script on or off	הפעלה או כיבוי של סקריפט שמור
+	Turn a skill on or off	הפעלה או כיבוי של מיומנות
+	Turn an MCP server on or off	הפעלה או כיבוי של שרת MCP
+	Turn an automation on or off	הפעלה או כיבוי של אוטומציה
+	Undo a change MailCraft's AI made	ביטול שינוי שהבינה המלאכותית של MailCraft עשתה
+	Undo a change to memory	ביטול שינוי בזיכרון
+	Undo all a reply of MailCraft's AI made	ביטול כל מה שתשובה של הבינה המלאכותית של MailCraft עשתה
+	Undo the rewrite put in the message	ביטול השכתוב שהוכנס להודעה
+	Undo what MailCraft's AI wrote to memory	ביטול מה שהבינה המלאכותית של MailCraft כתבה בזיכרון
+	Use Chrome in this chat instead of the chat holding it	שימוש ב-Chrome בשיחה הזו במקום בשיחה שמחזיקה אותו
+	Use the browser pane for this chat	שימוש בחלונית הדפדפן לשיחה הזו
+	VIPs	אנשי VIP
+	What MailCraft's AI proposed that waits for you	מה שהבינה המלאכותית של MailCraft הציעה וממתין לך
+	Whether a message needs me	האם הודעה זקוקה לי
+	Write a rule from my words	כתיבת כלל מהמילים שלי
+	Write the message from a few words with MailCraft's AI	כתיבת ההודעה מכמה מילים עם הבינה המלאכותית של MailCraft

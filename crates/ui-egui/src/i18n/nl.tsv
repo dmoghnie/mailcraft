@@ -4428,3 +4428,164 @@ which	{n} messages	{n} berichten
 	Ask where an opened calendar file goes	Vragen waar een geopend agendabestand heen gaat
 	Off, its events go to the default calendar of the account you're in.	Uit: de afspraken gaan naar de standaardagenda van het account waarin u bent.
 	As many months as fit	Zoveel maanden als passen
+	Add or change a model MailCraft's AI may ask	Een model toevoegen of wijzigen dat de AI van MailCraft mag raadplegen
+	Add or change an MCP server	Een MCP-server toevoegen of wijzigen
+	Add the rule written from my words	De regel toevoegen die uit mijn woorden is geschreven
+	Add to contact group	Toevoegen aan contactgroep
+	Allow approved scripts to use public HTTPS	Goedgekeurde scripts openbare HTTPS laten gebruiken
+	Always allow a change by MailCraft's AI	Een wijziging door de AI van MailCraft altijd toestaan
+	Answer a form an MCP server asks you to fill in	Een formulier beantwoorden dat een MCP-server je vraagt in te vullen
+	Apply suggestions	Suggesties toepassen
+	Approve an open loop MailCraft's AI proposed	Een open lus goedkeuren die de AI van MailCraft voorstelde
+	Approve and send a loop's message	Het bericht van een lus goedkeuren en verzenden
+	Approve or decline what MailCraft's AI proposed	Goedkeuren of afwijzen wat de AI van MailCraft voorstelde
+	Approve or turn off a plugin revision	Een revisie van een plug-in goedkeuren of uitschakelen
+	Archive old read mail	Oude gelezen e-mail archiveren
+	Ask MailCraft's AI about an account's mail	De AI van MailCraft vragen over de mail van een account
+	Ask MailCraft's AI again in a chat, as it is	De AI van MailCraft opnieuw vragen in een chat, zoals die is
+	Ask MailCraft's AI for its last answer again	De AI van MailCraft opnieuw om het laatste antwoord vragen
+	Backup schedule	Back-upschema
+	Backup status	Back-upstatus
+	Cancel a loop's held message	Het vastgehouden bericht van een lus annuleren
+	Cancel the restore	Het terugzetten annuleren
+	Change my writing style	Mijn schrijfstijl wijzigen
+	Change table	Tabel wijzigen
+	Change the standing instructions for MailCraft's AI	De vaste instructies voor de AI van MailCraft wijzigen
+	Change what you said to MailCraft's AI and send it again	Wijzigen wat je tegen de AI van MailCraft zei en het opnieuw verzenden
+	Chase a commitment	Een toezegging opvolgen
+	Check whether each local browser is ready	Controleren of elke lokale browser klaar is
+	Choose a configured browser for this chat	Een geconfigureerde browser kiezen voor deze chat
+	Choose domains to block for approved scripts	Domeinen kiezen die voor goedgekeurde scripts worden geblokkeerd
+	Choose how MailCraft's AI searches the web	Kiezen hoe de AI van MailCraft op het web zoekt
+	Choose how far an account's mail may go to a model	Kiezen naar welke modellen de mail van een account mag gaan
+	Choose how long chats with MailCraft's AI are kept	Kiezen hoe lang chats met de AI van MailCraft worden bewaard
+	Choose the model a chat asks	Het model kiezen dat een chat raadpleegt
+	Choose the model for a kind of work	Het model kiezen voor een soort werk
+	Choose when the digest is made	Kiezen wanneer het overzicht wordt gemaakt
+	Configure a local browser for approved scripts	Een lokale browser configureren voor goedgekeurde scripts
+	Confirm a commitment	Een toezegging bevestigen
+	Contact group members	Leden van contactgroep
+	Days before sent mail nobody answered comes back	Dagen voordat verzonden e-mail zonder antwoord terugkomt
+	Decline a loop's message	Het bericht van een lus weigeren
+	Delete a chat with MailCraft's AI	Een chat met de AI van MailCraft verwijderen
+	Delete a folder set aside	Een apart gezette map verwijderen
+	Delete a kept script	Een bewaard script verwijderen
+	Delete a loop	Een lus verwijderen
+	Delete a memory	Een herinnering verwijderen
+	Delete a skill	Een vaardigheid verwijderen
+	Delete an automation	Een automatisering verwijderen
+	Delete contact group	Contactgroep verwijderen
+	Delete every chat with MailCraft's AI	Alle chats met de AI van MailCraft verwijderen
+	Delete task list	Takenlijst verwijderen
+	Dismiss a commitment	Een toezegging negeren
+	Dismiss suggestions	Suggesties negeren
+	Draft replies to mail that needs me	Conceptantwoorden schrijven op mail die om mij vraagt
+	Export a plugin revision	Een revisie van een plug-in exporteren
+	Export a plugin to a file or folder	Een plug-in exporteren naar een bestand of map
+	Find commitments in an account's mail	Toezeggingen zoeken in de mail van een account
+	Hold the AI's messages before they go	De berichten van de AI vasthouden voordat ze vertrekken
+	How MailCraft's AI's replies went	Hoe de antwoorden van de AI van MailCraft verliepen
+	Import a plugin for review	Een plug-in importeren ter beoordeling
+	Import a plugin from a file or folder	Een plug-in importeren uit een bestand of map
+	Install the pinned script reviewer	De scriptbeoordelaar in de vastgelegde versie installeren
+	Keep a script for MailCraft's AI	Een script bewaren voor de AI van MailCraft
+	Keep a skill for MailCraft's AI	Een vaardigheid bewaren voor de AI van MailCraft
+	Keep an automation for MailCraft's AI	Een automatisering bewaren voor de AI van MailCraft
+	Keep or delete a memory to review	Een te beoordelen herinnering bewaren of verwijderen
+	Learn my writing style from my sent mail	Mijn schrijfstijl leren uit mijn verzonden e-mail
+	Let MailCraft's AI hand parts of its work to helpers	De AI van MailCraft delen van het werk aan helpers laten geven
+	Let MailCraft's AI read web pages by their links	De AI van MailCraft webpagina's laten lezen via hun links
+	Let the rule written from my words go	De regel die uit mijn woorden is geschreven laten vallen
+	List an MCP server's tools again	De hulpmiddelen van een MCP-server opnieuw ophalen
+	List commitments	Toezeggingen weergeven
+	List files	Bestanden weergeven
+	List open loops	Open lussen weergeven
+	List sent mail nobody answered	Verzonden e-mail zonder antwoord weergeven
+	List the MCP servers MailCraft's AI may use, and their tools	De MCP-servers die de AI van MailCraft mag gebruiken, en hun hulpmiddelen, weergeven
+	List the automations of MailCraft's AI	De automatiseringen van de AI van MailCraft weergeven
+	List the chats with MailCraft's AI	De chats met de AI van MailCraft weergeven
+	List the plugin library	De plug-inbibliotheek weergeven
+	List the scripts MailCraft's AI keeps	De scripts weergeven die de AI van MailCraft bewaart
+	List the skills of MailCraft's AI	De vaardigheden van de AI van MailCraft weergeven
+	Mail, Calendar, People, Tasks, Notes or Files	Mail, Agenda, Personen, Taken, Notities of Bestanden
+	Mark a commitment done	Een toezegging markeren als klaar
+	Mark a loop done	Een lus markeren als klaar
+	Mark read, archive or delete what a notification told of	Als gelezen markeren, archiveren of verwijderen waarover een melding ging
+	Move what looks like spam to Junk, or say it isn't	Wat op spam lijkt naar Ongewenste e-mail verplaatsen, of aangeven dat het geen spam is
+	Open a commitment again	Een toezegging heropenen
+	Open what a deal links to	Openen waaraan een deal is gekoppeld
+	Open what a notification told of, to answer it	Openen waarover een melding ging, om erop te antwoorden
+	Open what an answer of MailCraft's AI links to	Openen waarnaar een antwoord van de AI van MailCraft linkt
+	Pause a loop	Een lus pauzeren
+	Pause or go on with the spam check	De spamcontrole pauzeren of hervatten
+	Pause sending by MailCraft's AI	Verzenden door de AI van MailCraft pauzeren
+	Pin or unpin a kept script	Een bewaard script vastmaken of losmaken
+	Preview file	Voorbeeld van bestand weergeven
+	Put the rewrite in the message	De herschrijving in het bericht zetten
+	Record whether a saved script solved its task	Vastleggen of een opgeslagen script zijn taak heeft opgelost
+	Remove a model and forget its key	Een model verwijderen en de sleutel ervan vergeten
+	Remove an MCP server and forget its key	Een MCP-server verwijderen en de sleutel ervan vergeten
+	Remove from contact group	Verwijderen uit contactgroep
+	Reopen a loop	Een lus heropenen
+	Restore a backup	Een back-up terugzetten
+	Restore a plugin revision	Een revisie van een plug-in herstellen
+	Resume a loop	Een lus hervatten
+	Retire a saved script	Een opgeslagen script buiten gebruik stellen
+	Rewrite the message with MailCraft's AI	Het bericht herschrijven met de AI van MailCraft
+	Run a script MailCraft's AI keeps, or one of your own, to read	Een script dat de AI van MailCraft bewaart, of een eigen script, alleen-lezen uitvoeren
+	Run an automation now	Een automatisering nu uitvoeren
+	Save a deal	Een deal opslaan
+	Save a file MailCraft's AI made	Een bestand opslaan dat de AI van MailCraft heeft gemaakt
+	Save file	Bestand opslaan
+	Say now what waits to be said to MailCraft's AI	Nu tegen de AI van MailCraft zeggen wat klaarstaat
+	Say something to MailCraft's AI	Iets zeggen tegen de AI van MailCraft
+	Show MailCraft's AI settings	De instellingen van de AI van MailCraft weergeven
+	Show a chat with MailCraft's AI	Een chat met de AI van MailCraft weergeven
+	Show a loop	Een lus weergeven
+	Show a loop's report in the Inbox	Het verslag van een lus in Postvak IN weergeven
+	Show a message's translation by MailCraft's AI	De vertaling van een bericht door de AI van MailCraft weergeven
+	Show another version of a chat with MailCraft's AI	Een andere versie van een chat met de AI van MailCraft weergeven
+	Show files	Bestanden tonen
+	Show my writing style	Mijn schrijfstijl weergeven
+	Show the digest	Het overzicht weergeven
+	Show the latest changes to memory	De laatste wijzigingen in het geheugen weergeven
+	Show the rewrite of the message being written	De herschrijving weergeven van het bericht dat wordt geschreven
+	Show the rule written from my words	De regel weergeven die uit mijn woorden is geschreven
+	Show the spam check	De spamcontrole weergeven
+	Show the standing instructions for MailCraft's AI	De vaste instructies voor de AI van MailCraft weergeven
+	Show the summary of a conversation by MailCraft's AI	De samenvatting van een gesprek door de AI van MailCraft weergeven
+	Show what MailCraft's AI may do without asking	Weergeven wat de AI van MailCraft zonder te vragen mag doen
+	Show what MailCraft's AI remembers	Weergeven wat de AI van MailCraft onthoudt
+	Show what MailCraft's AI sent where	Weergeven wat de AI van MailCraft waarheen heeft gestuurd
+	Show what MailCraft's AI used and cost	Weergeven wat de AI van MailCraft gebruikte en kostte
+	Show what was found in a message	Weergeven wat er in een bericht is gevonden
+	Show what's written about a file	Weergeven wat er over een bestand is geschreven
+	Sign in to an MCP server on the web, in the browser	Aanmelden bij een MCP-server op het web, in de browser
+	Sign-in checked	Aanmelding gecontroleerd
+	Stop MailCraft's AI in a chat	De AI van MailCraft stoppen in een chat
+	Stop the backup	De back-up stoppen
+	Stop the spam check	De spamcontrole stoppen
+	Suggest searches	Zoekopdrachten voorstellen
+	Summarize a file with AI	Een bestand samenvatten met AI
+	Summarize the conversation with MailCraft's AI	Het gesprek samenvatten met de AI van MailCraft
+	Take back a loop's approval to send	De verzendgoedkeuring van een lus intrekken
+	Take back what waits to be said to MailCraft's AI	Terugnemen wat klaarstaat voor de AI van MailCraft
+	Take the answer to a question asked	Het antwoord op een gestelde vraag aannemen
+	Test a model	Een model testen
+	Translate the message with MailCraft's AI	Het bericht vertalen met de AI van MailCraft
+	Turn a kept script on or off	Een bewaard script in- of uitschakelen
+	Turn a skill on or off	Een vaardigheid in- of uitschakelen
+	Turn an MCP server on or off	Een MCP-server in- of uitschakelen
+	Turn an automation on or off	Een automatisering in- of uitschakelen
+	Undo a change MailCraft's AI made	Een wijziging van de AI van MailCraft ongedaan maken
+	Undo a change to memory	Een wijziging in het geheugen ongedaan maken
+	Undo all a reply of MailCraft's AI made	Alles ongedaan maken wat een antwoord van de AI van MailCraft deed
+	Undo the rewrite put in the message	De herschrijving in het bericht ongedaan maken
+	Undo what MailCraft's AI wrote to memory	Ongedaan maken wat de AI van MailCraft in het geheugen schreef
+	Use Chrome in this chat instead of the chat holding it	Chrome in deze chat gebruiken in plaats van in de chat die het nu heeft
+	Use the browser pane for this chat	Het browservenster gebruiken voor deze chat
+	VIPs	VIP's
+	What MailCraft's AI proposed that waits for you	Wat de AI van MailCraft voorstelde en op je wacht
+	Whether a message needs me	Of een bericht om mij vraagt
+	Write a rule from my words	Een regel schrijven uit mijn woorden
+	Write the message from a few words with MailCraft's AI	Het bericht schrijven vanuit een paar woorden met de AI van MailCraft

@@ -4432,3 +4432,164 @@ which	{n} messages	메시지 {n}개
 	Ask where an opened calendar file goes	연 일정 파일을 넣을 곳 묻기
 	Off, its events go to the default calendar of the account you're in.	끄면 일정은 현재 계정의 기본 일정에 추가됩니다.
 	As many months as fit	들어가는 만큼의 달
+	Add or change a model MailCraft's AI may ask	MailCraft AI가 요청할 수 있는 모델 추가 또는 변경
+	Add or change an MCP server	MCP 서버 추가 또는 변경
+	Add the rule written from my words	내 말로 작성한 규칙 추가
+	Add to contact group	연락처 그룹에 추가
+	Allow approved scripts to use public HTTPS	승인된 스크립트의 공개 HTTPS 사용 허용
+	Always allow a change by MailCraft's AI	MailCraft AI의 변경을 항상 허용
+	Answer a form an MCP server asks you to fill in	MCP 서버가 작성을 요청한 양식에 응답
+	Apply suggestions	제안 적용
+	Approve an open loop MailCraft's AI proposed	MailCraft AI가 제안한 루프 승인
+	Approve and send a loop's message	루프의 메시지를 승인하고 보내기
+	Approve or decline what MailCraft's AI proposed	MailCraft AI의 제안 승인 또는 거절
+	Approve or turn off a plugin revision	플러그인 버전 승인 또는 끄기
+	Archive old read mail	오래된 읽은 메일 보관
+	Ask MailCraft's AI about an account's mail	계정의 메일에 대해 MailCraft AI에게 질문
+	Ask MailCraft's AI again in a chat, as it is	채팅을 그대로 두고 MailCraft AI에게 다시 묻기
+	Ask MailCraft's AI for its last answer again	MailCraft AI에게 마지막 답변을 다시 요청
+	Backup schedule	백업 일정
+	Backup status	백업 상태
+	Cancel a loop's held message	루프의 보류 중인 메시지 취소
+	Cancel the restore	복원 취소
+	Change my writing style	내 글쓰기 스타일 변경
+	Change table	표 변경
+	Change the standing instructions for MailCraft's AI	MailCraft AI의 상시 지시 변경
+	Change what you said to MailCraft's AI and send it again	MailCraft AI에게 한 말을 변경하고 다시 보내기
+	Chase a commitment	약속 독촉
+	Check whether each local browser is ready	각 로컬 브라우저가 준비되었는지 확인
+	Choose a configured browser for this chat	이 채팅에 사용할 설정된 브라우저 선택
+	Choose domains to block for approved scripts	승인된 스크립트에서 차단할 도메인 선택
+	Choose how MailCraft's AI searches the web	MailCraft AI의 웹 검색 방법 선택
+	Choose how far an account's mail may go to a model	계정의 메일을 어느 모델까지 보낼 수 있는지 선택
+	Choose how long chats with MailCraft's AI are kept	MailCraft AI와의 채팅 보관 기간 선택
+	Choose the model a chat asks	채팅에서 요청할 모델 선택
+	Choose the model for a kind of work	작업 종류별 모델 선택
+	Choose when the digest is made	요약 보고를 만드는 시점 선택
+	Configure a local browser for approved scripts	승인된 스크립트용 로컬 브라우저 설정
+	Confirm a commitment	약속 확인
+	Contact group members	연락처 그룹 구성원
+	Days before sent mail nobody answered comes back	답장 없는 보낸 메일을 다시 보여 주기까지의 일수
+	Decline a loop's message	루프의 메시지 거절
+	Delete a chat with MailCraft's AI	MailCraft AI와의 채팅 삭제
+	Delete a folder set aside	따로 보관한 폴더 삭제
+	Delete a kept script	보관된 스크립트 삭제
+	Delete a loop	루프 삭제
+	Delete a memory	기억 삭제
+	Delete a skill	스킬 삭제
+	Delete an automation	자동화 삭제
+	Delete contact group	연락처 그룹 삭제
+	Delete every chat with MailCraft's AI	MailCraft AI와의 모든 채팅 삭제
+	Delete task list	작업 목록 삭제
+	Dismiss a commitment	약속 무시
+	Dismiss suggestions	제안 닫기
+	Draft replies to mail that needs me	내 조치가 필요한 메일에 대한 답장 초안 작성
+	Export a plugin revision	플러그인 버전 내보내기
+	Export a plugin to a file or folder	플러그인을 파일 또는 폴더로 내보내기
+	Find commitments in an account's mail	계정의 메일에서 약속 찾기
+	Hold the AI's messages before they go	AI의 메시지를 보내기 전에 보류
+	How MailCraft's AI's replies went	MailCraft AI 답변의 결과
+	Import a plugin for review	검토를 위해 플러그인 가져오기
+	Import a plugin from a file or folder	파일 또는 폴더에서 플러그인 가져오기
+	Install the pinned script reviewer	고정된 버전의 스크립트 검토 도구 설치
+	Keep a script for MailCraft's AI	MailCraft AI용 스크립트 보관
+	Keep a skill for MailCraft's AI	MailCraft AI용 스킬 보관
+	Keep an automation for MailCraft's AI	MailCraft AI용 자동화 보관
+	Keep or delete a memory to review	검토할 기억 보관 또는 삭제
+	Learn my writing style from my sent mail	보낸 메일에서 내 글쓰기 스타일 학습
+	Let MailCraft's AI hand parts of its work to helpers	MailCraft AI가 작업 일부를 하위 도우미에게 맡기도록 허용
+	Let MailCraft's AI read web pages by their links	MailCraft AI가 링크로 웹 페이지를 읽도록 허용
+	Let the rule written from my words go	내 말로 작성한 규칙 버리기
+	List an MCP server's tools again	MCP 서버의 도구 목록 다시 가져오기
+	List commitments	약속 목록 보기
+	List files	파일 목록 보기
+	List open loops	진행 중인 루프 목록 보기
+	List sent mail nobody answered	답장 없는 보낸 메일 목록 보기
+	List the MCP servers MailCraft's AI may use, and their tools	MailCraft AI가 사용할 수 있는 MCP 서버와 해당 도구 목록 보기
+	List the automations of MailCraft's AI	MailCraft AI의 자동화 목록 보기
+	List the chats with MailCraft's AI	MailCraft AI와의 채팅 목록 보기
+	List the plugin library	플러그인 라이브러리 목록 보기
+	List the scripts MailCraft's AI keeps	MailCraft AI가 보관하는 스크립트 목록 보기
+	List the skills of MailCraft's AI	MailCraft AI의 스킬 목록 보기
+	Mail, Calendar, People, Tasks, Notes or Files	메일, 일정, 사람, 작업, 메모 또는 파일
+	Mark a commitment done	약속을 완료로 표시
+	Mark a loop done	루프를 완료로 표시
+	Mark read, archive or delete what a notification told of	알림으로 알린 항목을 읽음으로 표시, 보관 또는 삭제
+	Move what looks like spam to Junk, or say it isn't	스팸으로 보이는 메일을 정크 메일로 옮기거나 스팸이 아니라고 알리기
+	Open a commitment again	약속 다시 열기
+	Open what a deal links to	거래에 연결된 항목 열기
+	Open what a notification told of, to answer it	알림으로 알린 항목을 열어 답장하기
+	Open what an answer of MailCraft's AI links to	MailCraft AI 답변에 연결된 항목 열기
+	Pause a loop	루프 일시 중지
+	Pause or go on with the spam check	스팸 검사 일시 중지 또는 계속
+	Pause sending by MailCraft's AI	MailCraft AI의 보내기 일시 중지
+	Pin or unpin a kept script	보관된 스크립트 고정 또는 고정 해제
+	Preview file	파일 미리 보기
+	Put the rewrite in the message	다시 쓴 내용을 메시지에 넣기
+	Record whether a saved script solved its task	저장된 스크립트가 작업을 해결했는지 기록
+	Remove a model and forget its key	모델을 제거하고 키 삭제
+	Remove an MCP server and forget its key	MCP 서버를 제거하고 키 삭제
+	Remove from contact group	연락처 그룹에서 제거
+	Reopen a loop	루프 다시 열기
+	Restore a backup	백업 복원
+	Restore a plugin revision	플러그인의 이전 버전 복원
+	Resume a loop	루프 다시 시작
+	Retire a saved script	저장된 스크립트 폐기
+	Rewrite the message with MailCraft's AI	MailCraft AI로 메시지 다시 쓰기
+	Run a script MailCraft's AI keeps, or one of your own, to read	MailCraft AI가 보관하는 스크립트나 직접 만든 스크립트를 읽기 전용으로 실행
+	Run an automation now	지금 자동화 실행
+	Save a deal	거래 저장
+	Save a file MailCraft's AI made	MailCraft AI가 만든 파일 저장
+	Save file	파일 저장
+	Say now what waits to be said to MailCraft's AI	MailCraft AI에게 보낼 대기 중인 말을 지금 보내기
+	Say something to MailCraft's AI	MailCraft AI에게 말하기
+	Show MailCraft's AI settings	MailCraft AI 설정 표시
+	Show a chat with MailCraft's AI	MailCraft AI와의 채팅 표시
+	Show a loop	루프 표시
+	Show a loop's report in the Inbox	루프의 보고를 받은 편지함에 표시
+	Show a message's translation by MailCraft's AI	MailCraft AI의 메시지 번역 표시
+	Show another version of a chat with MailCraft's AI	MailCraft AI와의 채팅의 다른 버전 표시
+	Show files	파일 표시
+	Show my writing style	내 글쓰기 스타일 표시
+	Show the digest	요약 보고 표시
+	Show the latest changes to memory	기억의 최근 변경 표시
+	Show the rewrite of the message being written	작성 중인 메시지의 다시 쓴 내용 표시
+	Show the rule written from my words	내 말로 작성한 규칙 표시
+	Show the spam check	스팸 검사 표시
+	Show the standing instructions for MailCraft's AI	MailCraft AI의 상시 지시 표시
+	Show the summary of a conversation by MailCraft's AI	MailCraft AI의 대화 요약 표시
+	Show what MailCraft's AI may do without asking	MailCraft AI가 묻지 않고 할 수 있는 일 표시
+	Show what MailCraft's AI remembers	MailCraft AI가 기억하는 내용 표시
+	Show what MailCraft's AI sent where	MailCraft AI가 무엇을 어디로 보냈는지 표시
+	Show what MailCraft's AI used and cost	MailCraft AI가 사용한 양과 비용 표시
+	Show what was found in a message	메시지에서 찾은 항목 표시
+	Show what's written about a file	파일에 대해 작성된 내용 표시
+	Sign in to an MCP server on the web, in the browser	브라우저에서 웹의 MCP 서버에 로그인
+	Sign-in checked	로그인 확인됨
+	Stop MailCraft's AI in a chat	채팅에서 MailCraft AI 중지
+	Stop the backup	백업 중지
+	Stop the spam check	스팸 검사 중지
+	Suggest searches	검색 제안
+	Summarize a file with AI	AI로 파일 요약
+	Summarize the conversation with MailCraft's AI	MailCraft AI로 대화 요약
+	Take back a loop's approval to send	루프의 보내기 승인 철회
+	Take back what waits to be said to MailCraft's AI	MailCraft AI에게 보낼 대기 중인 말 취소
+	Take the answer to a question asked	물어본 질문의 답변 받기
+	Test a model	모델 테스트
+	Translate the message with MailCraft's AI	MailCraft AI로 메시지 번역
+	Turn a kept script on or off	보관된 스크립트 켜기 또는 끄기
+	Turn a skill on or off	스킬 켜기 또는 끄기
+	Turn an MCP server on or off	MCP 서버 켜기 또는 끄기
+	Turn an automation on or off	자동화 켜기 또는 끄기
+	Undo a change MailCraft's AI made	MailCraft AI가 한 변경 취소
+	Undo a change to memory	기억 변경 취소
+	Undo all a reply of MailCraft's AI made	MailCraft AI의 답변 하나가 한 모든 변경 취소
+	Undo the rewrite put in the message	메시지에 넣은 다시 쓴 내용 취소
+	Undo what MailCraft's AI wrote to memory	MailCraft AI가 기억에 쓴 내용 취소
+	Use Chrome in this chat instead of the chat holding it	Chrome을 사용 중인 채팅 대신 이 채팅에서 Chrome 사용
+	Use the browser pane for this chat	이 채팅에 브라우저 창 사용
+	VIPs	VIP
+	What MailCraft's AI proposed that waits for you	MailCraft AI가 제안하여 사용자를 기다리는 항목
+	Whether a message needs me	메시지에 내 조치가 필요한지 여부
+	Write a rule from my words	내 말로 규칙 작성
+	Write the message from a few words with MailCraft's AI	MailCraft AI로 몇 마디 말에서 메시지 작성

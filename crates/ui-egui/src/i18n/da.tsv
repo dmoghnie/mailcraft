@@ -4432,3 +4432,164 @@ which	{n} messages	{n} meddelelser
 	Click in a Chrome tab	Klik i en Chrome-fane
 	Go to a page in a Chrome tab	Gå til en side i en Chrome-fane
 	Let MailCraft's AI use {sites} in Chrome	Lad MailCrafts AI bruge {sites} i Chrome
+	Add or change a model MailCraft's AI may ask	Tilføj eller redigér en model, MailCrafts AI må spørge
+	Add or change an MCP server	Tilføj eller redigér en MCP-server
+	Add the rule written from my words	Tilføj reglen, der er skrevet ud fra mine ord
+	Add to contact group	Føj til kontaktgruppe
+	Allow approved scripts to use public HTTPS	Tillad godkendte scripts at bruge offentlig HTTPS
+	Always allow a change by MailCraft's AI	Tillad altid en ændring fra MailCrafts AI
+	Answer a form an MCP server asks you to fill in	Besvar en formular, som en MCP-server beder dig udfylde
+	Apply suggestions	Anvend forslag
+	Approve an open loop MailCraft's AI proposed	Godkend en åben sag, som MailCrafts AI har foreslået
+	Approve and send a loop's message	Godkend og send en sags meddelelse
+	Approve or decline what MailCraft's AI proposed	Godkend eller afvis det, MailCrafts AI har foreslået
+	Approve or turn off a plugin revision	Godkend eller slå en pluginrevision fra
+	Archive old read mail	Arkivér gammel læst mail
+	Ask MailCraft's AI about an account's mail	Spørg MailCrafts AI om en kontos mail
+	Ask MailCraft's AI again in a chat, as it is	Spørg MailCrafts AI igen i en chat, uændret
+	Ask MailCraft's AI for its last answer again	Bed MailCrafts AI om dens sidste svar igen
+	Backup schedule	Tidsplan for sikkerhedskopier
+	Backup status	Status for sikkerhedskopi
+	Cancel a loop's held message	Annullér en sags tilbageholdte meddelelse
+	Cancel the restore	Annullér gendannelsen
+	Change my writing style	Ændr min skrivestil
+	Change table	Redigér tabel
+	Change the standing instructions for MailCraft's AI	Ændr de faste instruktioner til MailCrafts AI
+	Change what you said to MailCraft's AI and send it again	Ret det, du sagde til MailCrafts AI, og send det igen
+	Chase a commitment	Ryk for et tilsagn
+	Check whether each local browser is ready	Kontrollér, om hver lokal browser er klar
+	Choose a configured browser for this chat	Vælg en konfigureret browser til denne chat
+	Choose domains to block for approved scripts	Vælg domæner, der skal blokeres for godkendte scripts
+	Choose how MailCraft's AI searches the web	Vælg, hvordan MailCrafts AI søger på nettet
+	Choose how far an account's mail may go to a model	Vælg, hvor langt en kontos mail må gå til en model
+	Choose how long chats with MailCraft's AI are kept	Vælg, hvor længe chats med MailCrafts AI gemmes
+	Choose the model a chat asks	Vælg den model, en chat spørger
+	Choose the model for a kind of work	Vælg modellen til en slags arbejde
+	Choose when the digest is made	Vælg, hvornår oversigten laves
+	Configure a local browser for approved scripts	Konfigurér en lokal browser til godkendte scripts
+	Confirm a commitment	Bekræft et tilsagn
+	Contact group members	Kontaktgruppens medlemmer
+	Days before sent mail nobody answered comes back	Dage, før sendt mail, som ingen har svaret på, kommer tilbage
+	Decline a loop's message	Afvis en sags meddelelse
+	Delete a chat with MailCraft's AI	Slet en chat med MailCrafts AI
+	Delete a folder set aside	Slet en mappe, der er lagt til side
+	Delete a kept script	Slet et gemt script
+	Delete a loop	Slet en sag
+	Delete a memory	Slet en erindring
+	Delete a skill	Slet en færdighed
+	Delete an automation	Slet en automatisering
+	Delete contact group	Slet kontaktgruppe
+	Delete every chat with MailCraft's AI	Slet alle chats med MailCrafts AI
+	Delete task list	Slet opgaveliste
+	Dismiss a commitment	Afvis et tilsagn
+	Dismiss suggestions	Afvis forslag
+	Draft replies to mail that needs me	Skriv udkast til svar på mail, der venter på mig
+	Export a plugin revision	Eksportér en pluginrevision
+	Export a plugin to a file or folder	Eksportér et plugin til en fil eller mappe
+	Find commitments in an account's mail	Find tilsagn i en kontos mail
+	Hold the AI's messages before they go	Hold AI'ens meddelelser tilbage, før de sendes
+	How MailCraft's AI's replies went	Sådan gik svarene fra MailCrafts AI
+	Import a plugin for review	Importér et plugin til gennemsyn
+	Import a plugin from a file or folder	Importér et plugin fra en fil eller mappe
+	Install the pinned script reviewer	Installér den fastlåste scriptkontrollant
+	Keep a script for MailCraft's AI	Gem et script til MailCrafts AI
+	Keep a skill for MailCraft's AI	Gem en færdighed til MailCrafts AI
+	Keep an automation for MailCraft's AI	Gem en automatisering til MailCrafts AI
+	Keep or delete a memory to review	Behold eller slet en erindring, der venter på gennemsyn
+	Learn my writing style from my sent mail	Lær min skrivestil fra min sendte mail
+	Let MailCraft's AI hand parts of its work to helpers	Lad MailCrafts AI give dele af sit arbejde til hjælpere
+	Let MailCraft's AI read web pages by their links	Lad MailCrafts AI læse websider via deres links
+	Let the rule written from my words go	Kassér reglen, der er skrevet ud fra mine ord
+	List an MCP server's tools again	Vis en liste over en MCP-servers værktøjer igen
+	List commitments	Vis en liste over tilsagn
+	List files	Vis en liste over filer
+	List open loops	Vis en liste over åbne sager
+	List sent mail nobody answered	Vis en liste over sendt mail, som ingen har svaret på
+	List the MCP servers MailCraft's AI may use, and their tools	Vis en liste over de MCP-servere, MailCrafts AI må bruge, og deres værktøjer
+	List the automations of MailCraft's AI	Vis en liste over automatiseringerne i MailCrafts AI
+	List the chats with MailCraft's AI	Vis en liste over chats med MailCrafts AI
+	List the plugin library	Vis pluginbiblioteket
+	List the scripts MailCraft's AI keeps	Vis en liste over de scripts, MailCrafts AI gemmer
+	List the skills of MailCraft's AI	Vis en liste over færdighederne i MailCrafts AI
+	Mail, Calendar, People, Tasks, Notes or Files	Mail, Kalender, Personer, Opgaver, Noter eller Filer
+	Mark a commitment done	Markér et tilsagn som udført
+	Mark a loop done	Markér en sag som udført
+	Mark read, archive or delete what a notification told of	Markér som læst, arkivér eller slet det, en notifikation fortalte om
+	Move what looks like spam to Junk, or say it isn't	Flyt det, der ligner spam, til Uønsket, eller sig, at det ikke er spam
+	Open a commitment again	Genåbn et tilsagn
+	Open what a deal links to	Åbn det, en handel linker til
+	Open what a notification told of, to answer it	Åbn det, en notifikation fortalte om, for at besvare det
+	Open what an answer of MailCraft's AI links to	Åbn det, et svar fra MailCrafts AI linker til
+	Pause a loop	Sæt en sag på pause
+	Pause or go on with the spam check	Sæt spamtjekket på pause, eller fortsæt det
+	Pause sending by MailCraft's AI	Sæt afsendelse fra MailCrafts AI på pause
+	Pin or unpin a kept script	Fastgør eller frigør et gemt script
+	Preview file	Forhåndsvis fil
+	Put the rewrite in the message	Indsæt omskrivningen i meddelelsen
+	Record whether a saved script solved its task	Registrér, om et gemt script løste sin opgave
+	Remove a model and forget its key	Fjern en model, og glem dens nøgle
+	Remove an MCP server and forget its key	Fjern en MCP-server, og glem dens nøgle
+	Remove from contact group	Fjern fra kontaktgruppe
+	Reopen a loop	Genåbn en sag
+	Restore a backup	Gendan en sikkerhedskopi
+	Restore a plugin revision	Gendan en pluginrevision
+	Resume a loop	Genoptag en sag
+	Retire a saved script	Udfas et gemt script
+	Rewrite the message with MailCraft's AI	Omskriv meddelelsen med MailCrafts AI
+	Run a script MailCraft's AI keeps, or one of your own, to read	Kør et script, som MailCrafts AI gemmer, eller et af dine egne, for at læse
+	Run an automation now	Kør en automatisering nu
+	Save a deal	Gem en handel
+	Save a file MailCraft's AI made	Gem en fil, som MailCrafts AI har lavet
+	Save file	Gem fil
+	Say now what waits to be said to MailCraft's AI	Sig nu det, der venter på at blive sagt til MailCrafts AI
+	Say something to MailCraft's AI	Sig noget til MailCrafts AI
+	Show MailCraft's AI settings	Vis indstillingerne for MailCrafts AI
+	Show a chat with MailCraft's AI	Vis en chat med MailCrafts AI
+	Show a loop	Vis en sag
+	Show a loop's report in the Inbox	Vis en sags rapport i Indbakke
+	Show a message's translation by MailCraft's AI	Vis en meddelelses oversættelse fra MailCrafts AI
+	Show another version of a chat with MailCraft's AI	Vis en anden version af en chat med MailCrafts AI
+	Show files	Vis filer
+	Show my writing style	Vis min skrivestil
+	Show the digest	Vis oversigten
+	Show the latest changes to memory	Vis de seneste ændringer i hukommelsen
+	Show the rewrite of the message being written	Vis omskrivningen af den meddelelse, der skrives
+	Show the rule written from my words	Vis reglen, der er skrevet ud fra mine ord
+	Show the spam check	Vis spamtjekket
+	Show the standing instructions for MailCraft's AI	Vis de faste instruktioner til MailCrafts AI
+	Show the summary of a conversation by MailCraft's AI	Vis opsummeringen af en samtale fra MailCrafts AI
+	Show what MailCraft's AI may do without asking	Vis, hvad MailCrafts AI må gøre uden at spørge
+	Show what MailCraft's AI remembers	Vis, hvad MailCrafts AI husker
+	Show what MailCraft's AI sent where	Vis, hvad MailCrafts AI har sendt hvorhen
+	Show what MailCraft's AI used and cost	Vis, hvad MailCrafts AI har brugt og kostet
+	Show what was found in a message	Vis, hvad der blev fundet i en meddelelse
+	Show what's written about a file	Vis, hvad der er skrevet om en fil
+	Sign in to an MCP server on the web, in the browser	Log på en MCP-server på nettet i browseren
+	Sign-in checked	Logon kontrolleret
+	Stop MailCraft's AI in a chat	Stop MailCrafts AI i en chat
+	Stop the backup	Stop sikkerhedskopieringen
+	Stop the spam check	Stop spamtjekket
+	Suggest searches	Foreslå søgninger
+	Summarize a file with AI	Opsummér en fil med AI
+	Summarize the conversation with MailCraft's AI	Opsummér samtalen med MailCrafts AI
+	Take back a loop's approval to send	Tilbagekald en sags godkendelse til at sende
+	Take back what waits to be said to MailCraft's AI	Tag det tilbage, der venter på at blive sagt til MailCrafts AI
+	Take the answer to a question asked	Modtag svaret på et stillet spørgsmål
+	Test a model	Test en model
+	Translate the message with MailCraft's AI	Oversæt meddelelsen med MailCrafts AI
+	Turn a kept script on or off	Slå et gemt script til eller fra
+	Turn a skill on or off	Slå en færdighed til eller fra
+	Turn an MCP server on or off	Slå en MCP-server til eller fra
+	Turn an automation on or off	Slå en automatisering til eller fra
+	Undo a change MailCraft's AI made	Fortryd en ændring, som MailCrafts AI har foretaget
+	Undo a change to memory	Fortryd en ændring i hukommelsen
+	Undo all a reply of MailCraft's AI made	Fortryd alt, hvad et svar fra MailCrafts AI har gjort
+	Undo the rewrite put in the message	Fortryd omskrivningen, der er indsat i meddelelsen
+	Undo what MailCraft's AI wrote to memory	Fortryd det, MailCrafts AI skrev i hukommelsen
+	Use Chrome in this chat instead of the chat holding it	Brug Chrome i denne chat i stedet for i den chat, der har den
+	Use the browser pane for this chat	Brug browserruden til denne chat
+	VIPs	VIP'er
+	What MailCraft's AI proposed that waits for you	Det, MailCrafts AI har foreslået, og som venter på dig
+	Whether a message needs me	Om en meddelelse venter på mig
+	Write a rule from my words	Skriv en regel ud fra mine ord
+	Write the message from a few words with MailCraft's AI	Skriv meddelelsen ud fra få ord med MailCrafts AI
