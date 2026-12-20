@@ -71,12 +71,18 @@ pub(in crate::session::ai::assistant) fn told_tools(all: Vec<AiTool>, chat: &Cha
 }
 
 /// The names of `later`, the tools told only once loaded, that `chat` loaded, in the order it
-/// loaded them: by `load_tools`, or by calling one by its name.
+/// loaded them: by `load_tools`, by calling one by its name, or by keeping a script
+/// (`keep_script`), whose own tool it is there to run: left unloaded, a model ran the kept script
+/// through `run_script`, where web and browser requests are refused, again and again.
 fn loaded(chat: &Chat, later: &[&str]) -> Vec<String> {
     let mut loaded: Vec<String> = Vec::new();
     let calls = chat.turns.iter().filter(|t| t.turn.role == AiRole::Assistant).flat_map(|t| &t.turn.calls);
     for call in calls {
-        let named = if call.name == LOAD_TOOLS { names_in(&call.input) } else { vec![call.name.clone()] };
+        let named = match call.name.as_str() {
+            LOAD_TOOLS => names_in(&call.input),
+            script::KEEP_SCRIPT => call.input.get("name").and_then(Value::as_str).map(str::to_string).into_iter().collect(),
+            _ => vec![call.name.clone()],
+        };
         for name in named {
             for one in with_companions(&name) {
                 if later.contains(&one.as_str()) && !loaded.contains(&one) {

@@ -2,7 +2,7 @@
 //! `load_tools`, which lists the rest; a tool loaded, or called by its name, is told from the next
 //! step on, after those told before, so the start of each question stays as it was.
 
-use super::super::script::results;
+use super::super::script::{results, scripts_on};
 use super::*;
 use mailcraft_model::AiTool;
 
@@ -108,6 +108,22 @@ fn a_tool_called_by_its_name_is_loaded() {
     let said = &results(&second)[0];
     assert!(!said.error && said.content.contains("INBOX"), "{}", said.content);
     assert_eq!(names(&second).last(), Some(&"list_folders"));
+}
+
+/// A script kept in the chat (`keep_script`) is told as its own tool from then on: left
+/// unloaded, a model ran it through `run_script`, where its web and browser requests were
+/// refused, and kept doing so.
+#[test]
+fn a_script_kept_in_the_chat_is_told_as_its_own_tool() {
+    let mut s = ready("tools-kept");
+    scripts_on(&mut s);
+    s.run("script.save", &json!({"name": "page_title", "about": "The page's title", "code": "1"})).unwrap();
+    send(&mut s, None, "Keep a script that reads the page title");
+    let (q, first) = question(&mut s);
+    assert!(!names(&first).contains(&"page_title"), "listed, not told: {:?}", names(&first));
+    calls(&mut s, q, "", &[("keep_script", json!({"name": "page_title", "about": "The page's title", "script": "1"}))]);
+    let (_, second) = question(&mut s);
+    assert!(names(&second).contains(&"page_title"), "{:?}", names(&second));
 }
 
 /// `change_rule` says its conditions and actions as `add_rule` does, so `add_rule` is loaded

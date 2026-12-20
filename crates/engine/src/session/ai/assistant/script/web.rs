@@ -35,10 +35,25 @@ pub(super) fn http_evidence(response: ScriptHttpResponse) -> Value {
     value
 }
 
+/// Said when a script `run_script` runs, not a kept one run as its own tool, asks for the web or
+/// the browser: what to call instead, so a model doesn't take the refusal for a setting that's
+/// off and send the person looking for one.
+const NOT_RUN_SCRIPT: &str = "web and browser requests are refused in run_script, whatever the settings: only an approved kept script run as its own tool makes them. Call the kept script by its name as a tool (load it with load_tools if it isn't told yet), not from run_script; a new one is proposed with keep_script and the person approves it";
+
+/// Said when a script on a shared Chrome tab asks to go to another site than the tab's: the
+/// extension refuses it, and a new page ends the share.
+const OTHER_SITE: &str =
+    "a shared Chrome tab navigates only on its own site (its origin); another site needs the person to open it and share that tab";
+
+/// Whether `url` is on `origin` (`https://host[:port]`), as the extension checks it.
+fn same_origin(origin: &str, url: &str) -> bool {
+    url.strip_prefix(origin).is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?', '#']))
+}
+
 impl Session {
     fn script_web_permission(&self, chat: &Chat, profile: &AiProfile, script: &Script) -> Result<(), &'static str> {
         if script.params.is_none() {
-            return Err("only an approved kept script run as its own tool can make web requests");
+            return Err(NOT_RUN_SCRIPT);
         }
         self.kept_web_permission(chat, profile, &script.call.name)
     }
@@ -48,7 +63,9 @@ impl Session {
             return Err("a script started by arriving mail cannot make web requests");
         }
         if self.kept_on(name).is_none() {
-            return Err("only an approved kept script run as its own tool can make web requests");
+            return Err(
+                "only an approved kept script run as its own tool can make web requests: this one isn't kept, or is turned off. Propose it with keep_script; the person approves it, then call it by its name",
+            );
         }
         // Recovery runs outside script_go, so apply the same account scope as the original lookup.
         let profile = permissions::profile(profile, self.ai.assistant.script_grants.get(name));
@@ -133,7 +150,12 @@ impl Session {
                     return Err("Connect a Chrome tab to this chat before starting the script.");
                 }
                 if !matches!(action, BrowserAction::ReadTitle {} | BrowserAction::ReadUrl {} | BrowserAction::ReadText { .. } | BrowserAction::Click { .. } | BrowserAction::Navigate { .. }) {
-                    return Err("This action is unavailable for a shared Chrome tab.");
+                    return Err("This action is unavailable for a shared Chrome tab: it takes read_title, read_url, read_text and click with a selector, and navigate on the tab's own site.");
+                }
+                if let BrowserAction::Navigate { url } = &action
+                    && !self.chrome_tab(&chat.id).flatten().is_some_and(|origin| same_origin(origin, url))
+                {
+                    return Err(OTHER_SITE);
                 }
             }
             if share && endpoint != mailcraft_model::job::BrowserTarget::ChromeTab {
