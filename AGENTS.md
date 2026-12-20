@@ -131,8 +131,13 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
 - **MailCraft's AI using the person's Chrome** (signed off by the owner, macOS only): through
   MailCraft's extension (`packaging/chrome-tab/`), its native host
   (`apps/mailcraft-cli/src/bin/chrome_host/`) and `net/src/worker/ai/chrome.rs`, one chat at a
-  time holds a connection to the Chrome profile the person paired by its code, and the person
-  can move it to another chat. Its tools (`engine/src/session/ai/assistant/tools/chrome.rs`)
+  time holds a connection to a Chrome profile, and the person can move it to another chat.
+  Connect in the extension makes the host connect to the socket MailCraft's window listens on in
+  its data folder (`chrome/chrome.sock`, the folder 0700; never the sample mailbox's), which takes
+  only a peer of the same user running MailCraft's own `mailcraft-chrome-host` (the kernel's
+  `proc_pidpath`, through `libproc`); MailCraft then asks in a chat on Chrome, which the person
+  allows or denies (two minutes, one request at a time, the newest replacing the one before;
+  never in a run arriving mail started or a helper). Its tools (`engine/src/session/ai/assistant/tools/chrome.rs`)
   list the HTTPS tabs, open a page in a new tab, and read, click and go to pages in one. The
   first time a chat uses a site (host) the person approves it on a card; then it's used unasked
   until the connection ends (Disconnect, MailCraft quits) or moves, never as an Always allow

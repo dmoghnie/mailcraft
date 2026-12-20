@@ -417,10 +417,17 @@ and `cargo xtask sizes` enforces them.
 - **The person's Chrome** (owner decisions of 20 December 2026, macOS only): MailCraft's
   extension (`packaging/chrome-tab/`, MV3, `tabs`, `scripting`, `nativeMessaging` and the
   optional HTTPS host permission it asks for on Connect) holds one native port per Chrome
-  profile to `mailcraft-chrome-host` (`apps/mailcraft-cli/src/bin/chrome_host/`), which shows a
-  pairing code (claimed once, within 2 minutes) and keeps a private socket in
-  `/tmp/mailcraft-chrome-<locator>/`. `net/src/worker/ai/chrome.rs` claims it (HMAC proof on
-  every connection, a lease after) and sends `ChromeOp`s (`model/src/job/ai/chrome.rs`): list
+  profile to `mailcraft-chrome-host` (`apps/mailcraft-cli/src/bin/chrome_host/`), which
+  connects to the window's socket in the data folder (`net::worker::chrome_socket`:
+  `chrome/chrome.sock`, its folder 0700; found as MailCraft finds its data folder by default, so
+  `MAILCRAFT_DATA` or the per-user one) and says hello. `net/src/worker/ai/chrome/` listens there
+  (`door.rs`: a stale socket replaced, a live one left alone; started by the window alone, never
+  for the sample mailbox), takes only a peer of the same user running MailCraft's own host
+  (`peer.rs`: `getpeereid`, `LOCAL_PEERPID` and `proc_pidpath` through `libproc`), caps lines
+  and connections, and tells the engine Chrome asks (`AiDone::ChromeAsked`); the person allows
+  it in a chat on Chrome (`AiWork::ChromeAccept`) or denies it (`ChromeRefuse`) within two
+  minutes, one request at a time, a newer one replacing it. Allowed, the connection sends
+  `ChromeOp`s (`model/src/job/ai/chrome.rs`): list
   the HTTPS tabs, open a tab, and in one tab read its title, address or an element's text, click
   or navigate, each naming the site it's approved for; the extension checks the site in the page
   itself before acting, keeps the click guards and waits for a page to load. In the engine one
