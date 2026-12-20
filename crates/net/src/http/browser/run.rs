@@ -65,7 +65,7 @@ impl BrowserRun {
         }
         if self.page.is_none() {
             let address = match self.endpoint {
-                BrowserTarget::ChromeTab => return Err(NetError::Protocol("a shared Chrome tab requires its chat grant".into())),
+                BrowserTarget::ChromeTab => return Err(NetError::Protocol("Chrome is used only through its chat's connection".into())),
                 BrowserTarget::Mcp(_) => return Err(NetError::Protocol("MCP browser tools do not provide a private browser pane".into())),
                 BrowserTarget::Endpoint(address) => address,
                 BrowserTarget::AgentBrowser => {

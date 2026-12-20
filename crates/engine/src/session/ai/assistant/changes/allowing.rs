@@ -14,8 +14,19 @@ use crate::allowing::{AllowSource, Allowable, Asked, Offer, Verdict, Why};
 use crate::session::MoveTarget;
 
 /// Tools whose proposals are never made unasked, whatever they'd change: they're approved on
-/// paths of their own.
-pub(in crate::session::ai::assistant) const NEVER: [&str; 4] = [script::MCP, script::CALL_MCP_TOOL, skills::USE_SKILL, script::KEEP_SCRIPT];
+/// paths of their own. A site approved for Chrome (`tools/chrome.rs`) holds for its connection
+/// alone, never as an Always allow rule.
+pub(in crate::session::ai::assistant) const NEVER: [&str; 9] = [
+    script::MCP,
+    script::CALL_MCP_TOOL,
+    skills::USE_SKILL,
+    script::KEEP_SCRIPT,
+    tools::CHROME_TOOLS[0],
+    tools::CHROME_TOOLS[1],
+    tools::CHROME_TOOLS[2],
+    tools::CHROME_TOOLS[3],
+    tools::CHROME_TOOLS[4],
+];
 
 impl Session {
     /// `change` as Always allow knows it: its kinds of change and the accounts it touches; why

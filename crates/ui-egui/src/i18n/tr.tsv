@@ -3962,3 +3962,18 @@ which	{n} messages	{n} ileti
 	What's in a file	Bir dosyanın içeriği
 	Writing a rule	Kural yazma
 	Writing style	Yazım üslubu
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Chrome’u MailCraft uzantısıyla bağlayın ve eşleştirme kodunu sohbete girin.
+	This chat's skill only reads, so it can't use the browser.	Bu sohbetin becerisi yalnızca okur, bu yüzden tarayıcıyı kullanamaz.
+	Chrome is connected to this chat.	Chrome bu sohbete bağlı.
+	Sites approved in this chat: {sites}	Bu sohbette onaylanan siteler: {sites}
+	Disconnect Chrome	Chrome bağlantısını kes
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Chrome “{chat}” sohbetinden bu sohbete taşınsın mı? Orada onaylanan siteler korunmaz.
+	Chrome is in use in “{chat}”.	Chrome “{chat}” sohbetinde kullanılıyor.
+	Use Chrome here	Chrome’u burada kullan
+	List the Chrome tabs	Chrome sekmelerini listele
+	Open a Chrome tab	Bir Chrome sekmesi aç
+	Read a Chrome tab	Bir Chrome sekmesini oku
+	Click in a Chrome tab	Bir Chrome sekmesinde tıkla
+	Go to a page in a Chrome tab	Bir Chrome sekmesinde bir sayfaya git
+	Let MailCraft's AI use {sites} in Chrome	MailCraft'ın yapay zekâsının Chrome'da {sites} kullanmasına izin ver

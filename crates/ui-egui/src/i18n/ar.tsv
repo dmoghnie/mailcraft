@@ -3966,3 +3966,18 @@ which	{n} messages	{n} رسائل
 	What's in a file	ما في ملف
 	Writing a rule	كتابة قاعدة
 	Writing style	أسلوب الكتابة
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	اربط Chrome بإضافة MailCraft، ثم أدخل رمز الإقران في المحادثة.
+	This chat's skill only reads, so it can't use the browser.	مهارة هذه المحادثة تقرأ فقط، لذا لا يمكنها استخدام المتصفح.
+	Chrome is connected to this chat.	Chrome متصل بهذه المحادثة.
+	Sites approved in this chat: {sites}	المواقع المعتمدة في هذه المحادثة: {sites}
+	Disconnect Chrome	فصل Chrome
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	هل تريد نقل Chrome من «{chat}» إلى هذه المحادثة؟ لن تُحفظ المواقع المعتمدة هناك.
+	Chrome is in use in “{chat}”.	Chrome قيد الاستخدام في «{chat}».
+	Use Chrome here	استخدام Chrome هنا
+	List the Chrome tabs	عرض علامات تبويب Chrome
+	Open a Chrome tab	فتح علامة تبويب في Chrome
+	Read a Chrome tab	قراءة علامة تبويب في Chrome
+	Click in a Chrome tab	النقر في علامة تبويب في Chrome
+	Go to a page in a Chrome tab	الانتقال إلى صفحة في علامة تبويب Chrome
+	Let MailCraft's AI use {sites} in Chrome	السماح للذكاء الاصطناعي لـ MailCraft باستخدام {sites} في Chrome

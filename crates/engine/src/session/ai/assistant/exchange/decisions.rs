@@ -36,6 +36,9 @@ impl Session {
             } else if approve && (c.name == script::MCP || c.name == script::CALL_MCP_TOOL) {
                 let (state, result) = self.mcp_approve(&chat, c);
                 (state, result, Vec::new())
+            } else if approve && tools::is_chrome_tool(&c.name) {
+                let (state, result) = self.chrome_approve(&chat, c);
+                (state, result, Vec::new())
             } else if approve && c.name == skills::USE_SKILL {
                 let (state, result) = self.skill_switch_approved(&mut chat, c);
                 (state, result, Vec::new())
@@ -58,6 +61,9 @@ impl Session {
             } else {
                 (RunState::Declined, String::new(), Vec::new())
             };
+            if !approve && tools::is_chrome_tool(&c.name) {
+                self.chrome_declined(&chat.id, &c.id);
+            }
             if c.name == script::MCP && matches!(state, RunState::Declined | RunState::Failed) {
                 refused.push((c.id.clone(), if state == RunState::Declined { "The person declined the MCP call.".into() } else { result.clone() }));
             }
@@ -151,6 +157,8 @@ impl Session {
             });
         }
         self.close_browser_pane(id);
+        // Its calls to Chrome stop; Chrome stays connected, with the sites approved in it.
+        self.chrome_forget(id);
         self.ai.assistant.traces.end(&chat, TraceEnd::Stopped, None, self.clock.now);
         self.put_chat(chat);
         Ok(asked.is_some() || open || summarising.is_some())

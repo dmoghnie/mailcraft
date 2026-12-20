@@ -472,8 +472,12 @@ pub struct ChatHead {
 /// The assistant as it runs: the chats kept, those read so far, and the questions they wait on.
 #[derive(Default)]
 pub struct Assistant {
-    chrome_tabs: HashMap<String, window::ChromeTab>,
-    chrome_actions: HashMap<u64, u64>,
+    /// Each chat's Chrome connection, by chat (`window/chrome.rs`).
+    chrome_tabs: HashMap<String, window::ChromeLink>,
+    /// Kept scripts' Chrome actions in flight, by action: the chat, connection and operation of each.
+    chrome_actions: HashMap<u64, (String, u64, mailcraft_model::job::ChromeOp)>,
+    /// The chat's own Chrome tools' calls waiting for Chrome ([`tools::ChromeState`]).
+    chrome: tools::ChromeState,
     browser_grants: std::collections::HashMap<u64, (String, Vec<String>)>,
     script_grants: std::collections::BTreeMap<String, mailcraft_store::plugins::Permissions>,
     plugin_rows: Option<(u64, Result<Vec<Value>, String>)>,

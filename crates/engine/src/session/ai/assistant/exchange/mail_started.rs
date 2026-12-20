@@ -20,9 +20,14 @@ pub const MAIL_PROPOSALS_MOST: usize = 10;
 const SENDERS_MOST: usize = 10;
 const PEOPLE_MOST: usize = 100;
 /// The tools a run started by arriving mail isn't given: no helpers (owner decision 13), so one
-/// message can't start several runs, and no web (owner decision 11).
+/// message can't start several runs, no web (owner decision 11), and not the person's Chrome.
 const WITHHELD: [&str; 8] =
     [RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", super::DELEGATE, tools::WEB_SEARCH, tools::FETCH_PAGE];
+
+/// Whether a run started by arriving mail is given `tool`.
+pub(in crate::session::ai::assistant) fn offered(tool: &str) -> bool {
+    !WITHHELD.contains(&tool) && !tools::is_chrome_tool(tool)
+}
 
 /// The mail that started a chat: who sent it, and everyone on it (senders and recipients),
 /// lowercase addresses.
@@ -38,11 +43,6 @@ impl Arrival {
     pub fn holds_all<'a>(&self, addresses: impl IntoIterator<Item = &'a str>) -> bool {
         addresses.into_iter().all(|a| self.people.iter().any(|p| p.eq_ignore_ascii_case(a.trim())))
     }
-}
-
-/// Whether a run started by arriving mail is given `tool`.
-pub(in crate::session::ai::assistant) fn offered(tool: &str) -> bool {
-    !WITHHELD.contains(&tool)
 }
 
 impl Chat {

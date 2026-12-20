@@ -43,9 +43,11 @@ const CORE: [&str; 11] = [
 /// and actions are `add_rule`'s, said once.
 const WITH: [(&str, &str); 1] = [(changes::CHANGE_RULE, changes::ADD_RULE)];
 
-/// Whether every question carries `tool`.
+/// Whether every question carries `tool`: Chrome's too, offered only while the chat holds a
+/// connection (`chrome.rs`), so a chat the person connected Chrome to is told them at once, as a
+/// loop's own chat is its loop's.
 fn is_core(tool: &str) -> bool {
-    CORE.contains(&tool)
+    CORE.contains(&tool) || super::is_chrome_tool(tool)
 }
 
 /// What the model is told of `all`, the tools `chat` may have, in their order: the core (and, in

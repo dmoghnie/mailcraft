@@ -3961,3 +3961,18 @@ which	{n} messages	메시지 {n}개
 	What's in a file	파일 내용
 	Writing a rule	규칙 작성
 	Writing style	글쓰기 스타일
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	MailCraft 확장 프로그램으로 Chrome을 연결한 다음 채팅에 페어링 코드를 입력하세요.
+	This chat's skill only reads, so it can't use the browser.	이 채팅의 스킬은 읽기만 하므로 브라우저를 사용할 수 없습니다.
+	Chrome is connected to this chat.	Chrome이 이 채팅에 연결되어 있습니다.
+	Sites approved in this chat: {sites}	이 채팅에서 승인한 사이트: {sites}
+	Disconnect Chrome	Chrome 연결 해제
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Chrome을 '{chat}'에서 이 채팅으로 옮길까요? 그곳에서 승인한 사이트는 유지되지 않습니다.
+	Chrome is in use in “{chat}”.	Chrome을 '{chat}'에서 사용 중입니다.
+	Use Chrome here	여기서 Chrome 사용
+	List the Chrome tabs	Chrome 탭 나열
+	Open a Chrome tab	Chrome 탭 열기
+	Read a Chrome tab	Chrome 탭 읽기
+	Click in a Chrome tab	Chrome 탭에서 클릭
+	Go to a page in a Chrome tab	Chrome 탭에서 페이지로 이동
+	Let MailCraft's AI use {sites} in Chrome	MailCraft AI가 Chrome에서 {sites}을(를) 사용하도록 허용

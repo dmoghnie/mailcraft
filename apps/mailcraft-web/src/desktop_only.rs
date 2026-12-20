@@ -23,13 +23,13 @@ pub(crate) fn browser_ai(work: AiWork) -> Option<AiDone> {
         AiWork::ScriptHttp { id, .. } => Some(AiDone::ScriptHttp { id, result: Err("script HTTP requests require the desktop app".into()) }),
         AiWork::WebSearch { id, .. } => Some(AiDone::WebSearched { id, result: Err(BROWSER_AI.into()) }),
         AiWork::WebFetch { id, .. } => Some(AiDone::WebFetched { id, result: Err(BROWSER_AI.into()) }),
-        AiWork::ChromeConnect { binding, .. } => Some(AiDone::ChromeConnection { binding, origin: None }),
+        AiWork::ChromeConnect { binding, .. } => Some(AiDone::ChromeConnection { binding, connected: false }),
         AiWork::ChromeAction { id, .. } | AiWork::Browser { id, .. } => {
             Some(AiDone::Browser { id, result: mailcraft_engine::model::job::BrowserResult(Err(BROWSER_AI.into())) })
         }
         // The browser runs no local browser: none to say is ready.
         AiWork::CheckBrowsers { id, .. } => Some(AiDone::BrowsersChecked { id, states: Vec::new() }),
-        AiWork::ChromeDisconnect { .. } | AiWork::CloseBrowser { .. } | AiWork::Cancel { .. } => None,
+        AiWork::ChromeDisconnect { .. } | AiWork::ChromeLabel { .. } | AiWork::CloseBrowser { .. } | AiWork::Cancel { .. } => None,
     }
 }
 

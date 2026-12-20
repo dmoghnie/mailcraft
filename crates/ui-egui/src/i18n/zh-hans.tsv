@@ -3967,3 +3967,18 @@ which	{n} messages	{n} 封邮件
 	What's in a file	文件内容
 	Writing a rule	编写规则
 	Writing style	写作风格
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	通过 MailCraft 扩展程序连接 Chrome，然后在聊天中输入配对码。
+	This chat's skill only reads, so it can't use the browser.	此聊天的技能只读取，因此无法使用浏览器。
+	Chrome is connected to this chat.	Chrome 已连接到此聊天。
+	Sites approved in this chat: {sites}	此聊天中已批准的网站：{sites}
+	Disconnect Chrome	断开 Chrome
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	要将 Chrome 从“{chat}”移到此聊天吗？在那里批准的网站不会保留。
+	Chrome is in use in “{chat}”.	Chrome 正在“{chat}”中使用。
+	Use Chrome here	在此使用 Chrome
+	List the Chrome tabs	列出 Chrome 标签页
+	Open a Chrome tab	打开 Chrome 标签页
+	Read a Chrome tab	读取 Chrome 标签页
+	Click in a Chrome tab	在 Chrome 标签页中点击
+	Go to a page in a Chrome tab	在 Chrome 标签页中转到页面
+	Let MailCraft's AI use {sites} in Chrome	允许 MailCraft 的 AI 在 Chrome 中使用 {sites}

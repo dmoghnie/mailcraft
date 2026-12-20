@@ -18,7 +18,7 @@ pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
     let saved_provider = target.to_string();
     let location = match &target {
         BrowserTarget::Cef | BrowserTarget::AgentBrowser => tl!("Opens in the Browser view of each chat."),
-        BrowserTarget::ChromeTab => tl!("Share a tab from the MailCraft extension in Chrome, then enter its code in the chat."),
+        BrowserTarget::ChromeTab => tl!("Connect Chrome with the MailCraft extension, then enter its pairing code in the chat."),
         BrowserTarget::Mcp(_) => tl!("The selected MCP server controls the browser. Check its connection in MCP servers."),
         BrowserTarget::Endpoint(_) => tl!("Connects to a browser on this computer. Check its address in advanced browser settings."),
     };
@@ -27,7 +27,7 @@ pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
             BrowserTarget::Mcp(name) => tf!("MCP tools · {name}", name = name),
             BrowserTarget::Cef => "CEF".to_owned(),
             BrowserTarget::AgentBrowser => "agent-browser".to_owned(),
-            BrowserTarget::ChromeTab => tl!("Chrome tab").to_owned(),
+            BrowserTarget::ChromeTab => tl!("Chrome").to_owned(),
             BrowserTarget::Endpoint(_) => tl!("Browser debugging endpoint").to_owned(),
         };
         // What choosing `id` asks for: CEF and agent-browser each make the other the alternate,
@@ -50,7 +50,7 @@ pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
         // The choices, as the list offers them, by what each saves.
         let mut choices: Vec<(String, String)> = Vec::new();
         if cfg!(target_os = "macos") {
-            choices.push(("chrome-tab".to_owned(), tl!("Chrome tab").to_owned()));
+            choices.push(("chrome-tab".to_owned(), tl!("Chrome").to_owned()));
         }
         for server in s.browser_mcp_servers() {
             choices.push((format!("mcp:{}", server.name), tf!("MCP tools · {name}", name = &server.name)));

@@ -1,5 +1,6 @@
 //! The model a chat asks and the browser it uses, each a chip of the box picked from those set
-//! up, and what they need said above the chat: why no model may be asked, a Chrome tab to pair.
+//! up, and what they need said above the chat: why no model may be asked, Chrome to connect (or
+//! the connection, or another chat's to move here), a skill that can't use the browser.
 
 use super::*;
 
@@ -72,7 +73,7 @@ pub(super) fn chat_route(s: &Session, a: &AssistantUi, chat: Option<&Chat>) -> O
 pub(super) fn route_label(route: &str) -> String {
     match route.strip_prefix("mcp:") {
         Some(name) => tf!("MCP tools · {name}", name = name),
-        None if route == "chrome-tab" => tl!("Chrome tab").to_string(),
+        None if route == "chrome-tab" => tl!("Chrome").to_string(),
         None if route == "cef" => "CEF".to_string(),
         None => route.to_owned(),
     }
@@ -124,35 +125,27 @@ pub(super) fn browser_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Opt
     ui.ctx().accesskit_node_builder(response.id, |node| node.set_value(title.clone()));
 }
 
-/// What the chat's model and browser need said above it: a Chrome tab to pair, or the one
-/// paired; an MCP browser's trouble; why no model may be asked.
+/// What the chat's model and browser need said above it: a skill that can't use the browser;
+/// Chrome's connection, or how to make one; an MCP browser's trouble; why no model may be asked.
 pub(super) fn notices(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let selected = chat_route(s, &st.assistant, chat).unwrap_or_default();
+    // An MCP server's tools that only read are still the chat's under such a skill.
+    let reads_only = chat
+        .and_then(|c| c.skill.as_deref())
+        .and_then(|name| s.skills().iter().find(|k| k.name == name && !k.off))
+        .is_some_and(|k| k.tools == mailcraft_engine::SkillTools::Reads);
+    if reads_only && !selected.is_empty() && !selected.starts_with("mcp:") {
+        ui.horizontal_wrapped(|ui| {
+            let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+            icons::paint(ui.painter(), r, Icon::Warning, t.warn);
+            ui.label(RichText::new(tl!("This chat's skill only reads, so it can't use the browser.")).small().color(t.dim));
+        });
+    }
     if selected == "chrome-tab"
         && let Some(chat) = chat
     {
-        ui.horizontal_wrapped(|ui| match s.chrome_tab(&chat.id) {
-            Some(origin) => {
-                if let Some(origin) = origin {
-                    ui.label(origin);
-                } else {
-                    ui.spinner();
-                }
-                if ui.button(tl!("Disconnect tab")).clicked() {
-                    acts.push(Action::DisconnectChromeTab(chat.id.clone()));
-                }
-            }
-            None => {
-                let code = &mut st.assistant.chrome_code;
-                ui.label(tl!("Pairing code from the MailCraft extension"));
-                let edit = ui.add(widgets::line_edit(code).password(true).char_limit(65));
-                ui.ctx().accesskit_node_builder(edit.id, |n| n.set_label(tl!("Pairing code from the MailCraft extension")));
-                if ui.add_enabled(!code.is_empty(), egui::Button::new(tl!("Connect"))).clicked() {
-                    acts.push(Action::ConnectChromeTab(chat.id.clone(), mailcraft_engine::model::job::Secret(std::mem::take(code))));
-                }
-            }
-        });
+        chrome(s, st, ui, chat, acts);
     }
     if let Some(name) = selected.strip_prefix("mcp:")
         && let Some(error) = s.browser_mcp_error(name)
@@ -178,6 +171,58 @@ pub(super) fn notices(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&
             ui.label(RichText::new(e.to_string()).small().color(t.dim));
         });
     }
+}
+
+/// Chrome, this chat's browser: the connection it holds (the sites approved in it, Disconnect);
+/// another chat's, to move here once the person says so (Use Chrome here); a pairing code.
+fn chrome(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    if let Some(share) = s.chrome_share(&chat.id) {
+        st.assistant.chrome_move = None;
+        ui.horizontal_wrapped(|ui| {
+            if share.connected {
+                ui.label(tl!("Chrome is connected to this chat."));
+                if !share.sites.is_empty() {
+                    ui.label(RichText::new(tf!("Sites approved in this chat: {sites}", sites = share.sites.join(", "))).small().color(t.dim));
+                }
+            } else {
+                ui.spinner();
+            }
+            if ui.button(tl!("Disconnect Chrome")).clicked() {
+                acts.push(Action::DisconnectChromeTab(chat.id.clone()));
+            }
+        });
+        return;
+    }
+    if let Some((holder, title)) = s.chrome_elsewhere(&chat.id) {
+        let asking = st.assistant.chrome_move.as_deref() == Some(holder.as_str());
+        ui.horizontal_wrapped(|ui| {
+            if asking {
+                ui.label(tf!("Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.", chat = title));
+                if ui.button(tl!("Move")).clicked() {
+                    acts.push(Action::Run("assistant.moveChrome", json!({"chat": chat.id, "from": holder})));
+                    st.assistant.chrome_move = None;
+                }
+                if ui.button(tl!("Cancel")).clicked() {
+                    st.assistant.chrome_move = None;
+                }
+            } else {
+                ui.label(tf!("Chrome is in use in “{chat}”.", chat = title));
+                if ui.button(tl!("Use Chrome here")).clicked() {
+                    st.assistant.chrome_move = Some(holder.clone());
+                }
+            }
+        });
+    }
+    ui.horizontal_wrapped(|ui| {
+        let code = &mut st.assistant.chrome_code;
+        ui.label(tl!("Pairing code from the MailCraft extension"));
+        let edit = ui.add(widgets::line_edit(code).password(true).char_limit(65));
+        ui.ctx().accesskit_node_builder(edit.id, |n| n.set_label(tl!("Pairing code from the MailCraft extension")));
+        if ui.add_enabled(!code.is_empty(), egui::Button::new(tl!("Connect"))).clicked() {
+            acts.push(Action::ConnectChromeTab(chat.id.clone(), mailcraft_engine::model::job::Secret(std::mem::take(code))));
+        }
+    });
 }
 
 /// The models to pick from: the one chat work goes to (""), then each set up. The one picked.

@@ -310,53 +310,6 @@ fn outcome_wait_returns_closed_after_the_driver_disconnects() {
 
 #[cfg(target_os = "macos")]
 #[test]
-fn a_shared_chrome_tab_resumes_only_its_paired_chat_and_discards_a_revoked_reply() {
-    use mailcraft_model::job::{BrowserResult, Secret};
-    let mut s = ready("chrome-grant-scope");
-    scripts_on(&mut s);
-    s.run("ai.allow", &json!({"account":"sample","reach":"off"})).unwrap();
-    s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
-    s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"cef"})).unwrap();
-    save(&mut s, "read_shared", r#"browser(#{action:"read_title"})"#).unwrap();
-    let start = |s: &mut Session| {
-        s.run("assistant.send", &json!({"text":"Read shared title","browserRoute":"chrome-tab"})).unwrap()["chat"].as_str().unwrap().to_owned()
-    };
-    let owner = start(&mut s);
-    let (owner_q, _) = question(&mut s);
-    let other = start(&mut s);
-    let (other_q, _) = question(&mut s);
-    s.connect_chrome_tab(&owner, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
-    let binding = s
-        .take_jobs()
-        .into_iter()
-        .find_map(|j| match j {
-            Job::Ai { work: AiWork::ChromeConnect { binding, .. } } => Some(binding),
-            _ => None,
-        })
-        .unwrap();
-    s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, origin: Some("https://fixture.example".into()) } });
-    assert_eq!(s.chrome_tab(&other), None);
-    calls(&mut s, other_q, "", &[("read_shared", json!({}))]);
-    let (_, other_prompt) = question(&mut s);
-    assert!(results(&other_prompt)[0].content.contains("Connect a Chrome tab to this chat"));
-    calls(&mut s, owner_q, "", &[("read_shared", json!({}))]);
-    let id = s
-        .take_jobs()
-        .into_iter()
-        .find_map(|j| match j {
-            Job::Ai { work: AiWork::ChromeAction { id, binding: b, .. } } if b == binding => Some(id),
-            _ => None,
-        })
-        .unwrap();
-    s.disconnect_chrome_tab(&owner);
-    s.apply(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(Ok(json!("stale private page"))) } });
-    let (_, prompt) = question(&mut s);
-    let result = &results(&prompt)[0];
-    assert!(result.error && result.content.contains("disconnected") && !result.content.contains("stale private page"));
-}
-
-#[cfg(target_os = "macos")]
-#[test]
 fn selecting_the_same_default_chrome_provider_keeps_the_grant_until_the_chat_switches_provider() {
     use mailcraft_model::job::Secret;
     let mut s = ready("chrome-default");
@@ -364,11 +317,11 @@ fn selecting_the_same_default_chrome_provider_keeps_the_grant_until_the_chat_swi
     s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
     s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"chrome-tab"})).unwrap();
     let chat = send(&mut s, None, "Use my browser");
-    s.connect_chrome_tab(&chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
+    s.connect_chrome(&chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
     s.run("assistant.browser", &json!({"chat":chat,"alternate":false})).unwrap();
-    assert_eq!(s.chrome_tab(&chat), Some(None));
+    assert_eq!(s.chrome_share(&chat).map(|c| c.connected), Some(false), "waiting on the extension");
     s.run("assistant.browser", &json!({"chat":chat,"browserRoute":"cef"})).unwrap();
-    assert_eq!(s.chrome_tab(&chat), None);
+    assert!(s.chrome_share(&chat).is_none());
     assert!(s.take_jobs().iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeDisconnect { .. } })));
 }
 

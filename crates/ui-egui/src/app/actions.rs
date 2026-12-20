@@ -485,11 +485,11 @@ impl MailApp {
             Action::AgentProposal(ticket, Some(allow)) => self.ui.agents.answered.push((ticket, allow, false)),
             Action::AgentProposal(ticket, None) => self.proposal_show(ticket),
             Action::ConnectChromeTab(chat, code) => {
-                if let Err(e) = self.session.connect_chrome_tab(&chat, code) {
+                if let Err(e) = self.session.connect_chrome(&chat, code) {
                     self.session.notice(e.to_string(), true);
                 }
             }
-            Action::DisconnectChromeTab(chat) => self.session.disconnect_chrome_tab(&chat),
+            Action::DisconnectChromeTab(chat) => self.session.disconnect_chrome(&chat),
             Action::Open(k) => self.run("list.open", json!({"key": k.to_id()})),
             Action::Dialog(mut d) => {
                 // A folder's own AutoArchive file, when none is named yet: the one suggested

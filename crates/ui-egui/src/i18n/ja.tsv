@@ -3958,3 +3958,18 @@ which	{n} messages	{n} 件のメッセージ
 	What's in a file	ファイルの内容
 	Writing a rule	ルールの作成
 	Writing style	文体
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	MailCraft 拡張機能で Chrome を接続し、チャットにペアリングコードを入力してください。
+	This chat's skill only reads, so it can't use the browser.	このチャットのスキルは読み取りだけなので、ブラウザーを使えません。
+	Chrome is connected to this chat.	Chrome はこのチャットに接続されています。
+	Sites approved in this chat: {sites}	このチャットで承認したサイト: {sites}
+	Disconnect Chrome	Chrome の接続を解除
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Chrome を「{chat}」からこのチャットに移動しますか? そこで承認したサイトは引き継がれません。
+	Chrome is in use in “{chat}”.	Chrome は「{chat}」で使用中です。
+	Use Chrome here	ここで Chrome を使う
+	List the Chrome tabs	Chrome のタブを一覧表示
+	Open a Chrome tab	Chrome のタブを開く
+	Read a Chrome tab	Chrome のタブを読む
+	Click in a Chrome tab	Chrome のタブでクリック
+	Go to a page in a Chrome tab	Chrome のタブでページに移動
+	Let MailCraft's AI use {sites} in Chrome	MailCraft の AI に Chrome で {sites} を使わせる

@@ -1,0 +1,256 @@
+//! MailCraft's AI using the person's Chrome through the extension (`tools/chrome.rs`): its own
+//! tools, told at once in a chat holding a connection; each site asked once, on a card, then used
+//! unasked until the connection ends or moves; blocked sites, a skill that only reads and a chat
+//! holding mail kept from local-only accounts never reach it; a kept script on approved sites
+//! only. Chrome is a fake here: its answers are given as events.
+#![cfg(target_os = "macos")]
+
+use super::*;
+use mailcraft_model::job::{BrowserResult, ChromeOp, Secret};
+
+/// Chrome as the browser of every chat, with the internet for scripts on.
+fn chrome_on(s: &mut Session) {
+    s.run("ai.scriptWeb", &json!({"on": true})).unwrap();
+    s.run("ai.scriptBrowser", &json!({"on": true, "endpoint": "chrome-tab"})).unwrap();
+}
+
+/// Chrome connected to chat `chat`, as the extension took its code: the connection's binding.
+fn connect(s: &mut Session, chat: &str) -> u64 {
+    s.connect_chrome(chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
+    // Looked at in place: a question queued stays for the test to read.
+    let binding = s
+        .jobs
+        .iter()
+        .find_map(|j| match j {
+            Job::Ai { work: AiWork::ChromeConnect { binding, .. } } => Some(*binding),
+            _ => None,
+        })
+        .unwrap();
+    s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
+    binding
+}
+
+/// The operations sent to Chrome since last looked, each with its action's id.
+fn sent(s: &mut Session) -> Vec<(u64, ChromeOp)> {
+    s.take_jobs()
+        .into_iter()
+        .filter_map(|j| match j {
+            Job::Ai { work: AiWork::ChromeAction { id, op, .. } } => Some((id, op)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether nothing was sent to Chrome since jobs were last taken.
+fn nothing_sent(s: &Session) -> bool {
+    !s.jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeAction { .. } }))
+}
+
+/// Chrome answers action `id` with `value`.
+fn chrome_answers(s: &mut Session, id: u64, value: Value) {
+    s.apply(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(Ok(value)) } });
+}
+
+/// The approval card chat `chat` shows for its latest call to `tool`: its call's id, and the run.
+fn card(s: &mut Session, chat: &str, tool: &str) -> (String, Value) {
+    let v = s.run("assistant.chat", &json!({"chat": chat})).unwrap();
+    let run = v["chat"]["runs"].as_array().unwrap().iter().rev().find(|r| r["tool"] == tool).unwrap().clone();
+    (run["call"].as_str().unwrap().to_string(), run)
+}
+
+/// The person approves chat `chat`'s card for its latest call to `tool`.
+fn approve(s: &mut Session, chat: &str, tool: &str) {
+    let (call, _) = card(s, chat, tool);
+    s.run("assistant.decide", &json!({"chat": chat, "call": call, "approve": true})).unwrap();
+}
+
+/// Two tabs: 12 on the shop's site, in front, and 15 on the bank's.
+fn two_tabs() -> Value {
+    json!([
+        {"tab": 12, "host": "shop.example", "title": "Your cart", "active": true},
+        {"tab": 15, "host": "bank.example", "title": "Private balance", "active": false},
+    ])
+}
+
+/// A chat on Chrome, connected, its model asking: the chat, the binding and the question.
+fn connected_chat(s: &mut Session, text: &str) -> (String, u64, u64) {
+    let chat = send(s, None, text);
+    let binding = connect(s, &chat);
+    let (q, _) = question(s);
+    (chat, binding, q)
+}
+
+/// The chat lists the tabs: Chrome's answer given, the model asked again.
+fn listed(s: &mut Session, q: u64) -> (u64, AiChat) {
+    calls(s, q, "", &[("chrome_tabs", json!({}))]);
+    let (id, op) = sent(s).pop().unwrap();
+    assert_eq!(op, ChromeOp::ListTabs {}, "a listing reaches no site, so it isn't asked");
+    chrome_answers(s, id, two_tabs());
+    question(s)
+}
+
+#[test]
+fn a_chat_connected_to_chrome_is_told_its_tools_at_once_and_titles_wait_for_the_site() {
+    let mut s = ready("chrome-told");
+    chrome_on(&mut s);
+    let chat = send(&mut s, None, "What's in my cart?");
+    let (q, first) = question(&mut s);
+    assert!(first.system.contains("isn't connected") && !first.tools.iter().any(|t| t.name.starts_with("chrome_")), "{}", first.system);
+    calls(&mut s, q, "Connect Chrome first.", &[]);
+    connect(&mut s, &chat);
+    send(&mut s, Some(&chat), "Done");
+    let (q, asked) = question(&mut s);
+    let names: Vec<&str> = asked.tools.iter().map(|t| t.name.as_str()).collect();
+    for tool in ["chrome_tabs", "chrome_open", "chrome_read", "chrome_click", "chrome_navigate"] {
+        assert!(names.contains(&tool), "{tool} told at once, not loaded: {names:?}");
+    }
+    assert!(asked.system.contains("connected their Chrome to this chat"), "{}", asked.system);
+    let (_, asked) = listed(&mut s, q);
+    let said = unfenced(&asked.turns.last().unwrap().results[0].content).to_string();
+    assert!(said.contains("tab 12 (in front), shop.example") && said.contains("tab 15, bank.example"), "{said}");
+    assert!(!said.contains("Private balance") && !said.contains("Your cart"), "no title before its site is approved: {said}");
+}
+
+#[test]
+fn a_site_is_asked_once_then_used_unasked_until_chrome_moves_to_another_chat() {
+    let mut s = ready("chrome-sites");
+    chrome_on(&mut s);
+    let (chat, _, q) = connected_chat(&mut s, "Read my cart");
+    let (q, _) = listed(&mut s, q);
+    calls(&mut s, q, "", &[("chrome_read", json!({"tab": 12, "selector": "main"}))]);
+    assert!(sent(&mut s).is_empty(), "nothing reaches Chrome before the person approves the site");
+    let (call, run) = card(&mut s, &chat, "chrome_read");
+    assert_eq!(run["state"], "proposed");
+    assert!(run["what"].as_str().unwrap().contains("shop.example"), "{run}");
+    // A site holds for this connection alone: never an Always allow rule.
+    assert!(s.run("assistant.decide", &json!({"chat": chat, "call": call, "approve": true, "always": true})).is_err());
+    approve(&mut s, &chat, "chrome_read");
+    let (id, op) = sent(&mut s).pop().unwrap();
+    assert_eq!(op, ChromeOp::ReadText { tab: 12, host: "shop.example".into(), selector: "main".into() });
+    assert_eq!(s.chrome_share(&chat).unwrap().sites, ["shop.example"]);
+    chrome_answers(&mut s, id, json!("Two storyboard pads"));
+    let (q, asked) = question(&mut s);
+    let result = &asked.turns.last().unwrap().results[0];
+    assert!(
+        !result.error && result.content.starts_with("<<mail-") && unfenced(&result.content) == "Two storyboard pads",
+        "fenced as data: {}",
+        result.content
+    );
+    calls(&mut s, q, "", &[("chrome_click", json!({"selector": "button.checkout"}))]);
+    let (_, op) = sent(&mut s).pop().expect("an approved site is used unasked");
+    assert_eq!(op, ChromeOp::Click { tab: 12, host: "shop.example".into(), selector: "button.checkout".into() }, "the tab used last");
+    // Moved: the other chat holds it, with no site approved, and this one no longer.
+    let other = send(&mut s, None, "Use Chrome here");
+    s.run("assistant.moveChrome", &json!({"chat": other, "from": chat})).unwrap();
+    assert!(s.chrome_share(&chat).is_none());
+    assert_eq!(s.chrome_share(&other).unwrap().sites, Vec::<String>::new());
+    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeLabel { .. } })), "Chrome names the chat now holding it");
+}
+
+#[test]
+fn blocked_sites_and_chats_holding_local_only_mail_never_reach_chrome() {
+    let mut s = ready("chrome-refused");
+    s.run("ai.scriptBlockedHosts", &json!({"hosts": ["blocked.example"]})).unwrap();
+    chrome_on(&mut s);
+    let (_, _, q) = connected_chat(&mut s, "Open the blocked site");
+    calls(&mut s, q, "", &[("chrome_open", json!({"url": "https://www.blocked.example/"}))]);
+    assert!(nothing_sent(&s));
+    let (q, asked) = question(&mut s);
+    let result = &asked.turns.last().unwrap().results[0];
+    assert!(result.error && result.content.contains("blocked"), "{}", result.content);
+    // Mail of an account let go only to local models, read in the chat: Chrome isn't used in it.
+    calls(&mut s, q, "", &[("find_messages", json!({"query": "storyboard"}))]);
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("chrome_tabs", json!({}))]);
+    assert!(nothing_sent(&s));
+    let (_, asked) = question(&mut s);
+    let result = &asked.turns.last().unwrap().results[0];
+    assert!(result.error && result.content.contains("local models"), "{}", result.content);
+}
+
+/// Owner decision 5: a chat under a skill that can't use the browser (the shipped Catch up only
+/// reads) isn't told Chrome is there, and isn't given its tools, though Chrome is connected.
+#[test]
+fn a_skill_that_only_reads_is_neither_told_of_chrome_nor_given_its_tools() {
+    let mut s = ready("chrome-skill");
+    chrome_on(&mut s);
+    s.run("skill.list", &json!({})).unwrap();
+    let chat = s.run("assistant.send", &json!({"skill": "Catch up", "text": "What came in?"})).unwrap()["chat"].as_str().unwrap().to_string();
+    connect(&mut s, &chat);
+    let (q, asked) = question(&mut s);
+    assert!(!asked.system.contains("Chrome"), "{}", asked.system);
+    assert!(!asked.tools.iter().any(|t| t.name.starts_with("chrome_")));
+    calls(&mut s, q, "", &[("chrome_tabs", json!({}))]);
+    assert!(nothing_sent(&s), "named anyway, it isn't made");
+}
+
+#[test]
+fn a_kept_script_uses_chrome_only_on_sites_approved_in_its_chat_and_stop_keeps_the_connection() {
+    let mut s = ready("chrome-script");
+    scripts_on(&mut s);
+    // A kept script reaching the web reads no account let go to local models only.
+    s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
+    chrome_on(&mut s);
+    save(&mut s, "cart_title", r#"browser(#{action:"read_title", tab: 12})"#).unwrap();
+    let (chat, _, q) = connected_chat(&mut s, "Read the cart's title");
+    let (q, _) = listed(&mut s, q);
+    calls(&mut s, q, "", &[("cart_title", json!({}))]);
+    assert!(nothing_sent(&s));
+    let (q, asked) = question(&mut s);
+    assert!(results(&asked)[0].content.contains("only on sites the person approved"), "{}", results(&asked)[0].content);
+    calls(&mut s, q, "", &[("chrome_read", json!({"tab": 12, "what": "title"}))]);
+    approve(&mut s, &chat, "chrome_read");
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(&mut s, id, json!("Your cart"));
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("cart_title", json!({}))]);
+    let (_, op) = sent(&mut s).pop().expect("approved: the script's action reaches Chrome");
+    assert_eq!(op, ChromeOp::ReadTitle { tab: 12, host: "shop.example".into() });
+    s.run("assistant.stop", &json!({"chat": chat})).unwrap();
+    assert_eq!(s.chrome_share(&chat).unwrap().sites, ["shop.example"], "stopping a reply leaves Chrome connected");
+}
+
+#[test]
+fn chrome_answers_only_the_chat_holding_it_and_an_answer_after_it_disconnects_is_let_go() {
+    let mut s = ready("chrome-scope");
+    scripts_on(&mut s);
+    s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
+    chrome_on(&mut s);
+    save(&mut s, "cart_title", r#"browser(#{action:"read_title", tab: 12})"#).unwrap();
+    let (owner, _, q) = connected_chat(&mut s, "Read the cart's title");
+    let other = send(&mut s, None, "Read it here");
+    let (other_q, _) = question(&mut s);
+    calls(&mut s, other_q, "", &[("chrome_tabs", json!({})), ("cart_title", json!({}))]);
+    assert!(nothing_sent(&s), "another chat can't use this chat's Chrome");
+    let (_, asked) = question(&mut s);
+    assert!(
+        results(&asked).iter().all(|r| r.error && r.content.to_lowercase().contains("connect")),
+        "{:?}",
+        results(&asked).iter().map(|r| r.content.clone()).collect::<Vec<_>>()
+    );
+    let (q, _) = listed(&mut s, q);
+    calls(&mut s, q, "", &[("chrome_read", json!({"tab": 12, "what": "title"}))]);
+    approve(&mut s, &owner, "chrome_read");
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(&mut s, id, json!("Your cart"));
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("chrome_read", json!({"what": "text"})), ("cart_title", json!({}))]);
+    let ids: Vec<u64> = s
+        .jobs
+        .iter()
+        .filter_map(|j| match j {
+            Job::Ai { work: AiWork::ChromeAction { id, .. } } => Some(*id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ids.len(), 2, "the chat's read, and the script's");
+    s.take_jobs();
+    s.disconnect_chrome(&owner);
+    for id in ids {
+        chrome_answers(&mut s, id, json!("stale private page"));
+    }
+    let (_, asked) = question(&mut s);
+    let said = results(&asked);
+    assert!(said.iter().all(|r| r.error && r.content.contains("disconnected") && !r.content.contains("stale")), "{said:?}");
+    assert!(s.chrome_share(&owner).is_none() && s.chrome_share(&other).is_none());
+}

@@ -535,10 +535,17 @@ pub const BROWSER_CHECK_SECONDS: u64 = 10;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
 pub enum AiWork {
+    /// Pair with the Chrome profile whose extension showed `code`, for the chat Chrome's
+    /// extension names `chat`.
     ChromeConnect {
         binding: u64,
         chat: String,
         code: Secret,
+    },
+    /// The connection moved to another chat: the extension names it `chat` from now on.
+    ChromeLabel {
+        binding: u64,
+        chat: String,
     },
     ChromeDisconnect {
         binding: u64,
@@ -546,8 +553,9 @@ pub enum AiWork {
     ChromeAction {
         id: u64,
         binding: u64,
-        action: BrowserAction,
+        op: ChromeOp,
         blocked: Vec<String>,
+        /// A kept script's own sites, when its permissions name them.
         allowed: Option<Vec<String>>,
         remaining_ms: u64,
     },
@@ -685,9 +693,10 @@ pub struct ModelLimits {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "done", rename_all = "camelCase")]
 pub enum AiDone {
+    /// Chrome's extension took the pairing (`connected`), or the connection ended or never began.
     ChromeConnection {
         binding: u64,
-        origin: Option<String>,
+        connected: bool,
     },
     /// The provider explicitly identified a context limit on this request.
     ContextRejected {
