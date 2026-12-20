@@ -1,6 +1,7 @@
-//! Tab grants are held by the worker pool and never exposed to script arguments or persisted.
+//! Chrome connections are held by the worker pool and never exposed to script arguments or
+//! persisted: each is one Chrome profile's, paired with one chat.
 use super::{AiDone, Arc, AtomicBool, Duration, Event, HashMap, Mutex, Ordering, Sink, lock, spawn};
-use mailcraft_model::job::{BrowserAction, BrowserNetworkPolicy, BrowserResult, Secret};
+use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, ChromeOp, Secret};
 use ring::{
     hmac,
     rand::{SecureRandom, SystemRandom},
@@ -11,12 +12,11 @@ use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 
-const CLOSED: &str = "The shared Chrome tab is disconnected.";
+const CLOSED: &str = "Chrome is disconnected.";
 const LIMIT: u64 = 256 * 1024;
 struct Link {
     path: PathBuf,
     lease: Secret,
-    origin: String,
     watch: UnixStream,
     busy: AtomicBool,
 }
@@ -75,7 +75,7 @@ impl ChromeTabs {
     pub(super) fn connect(&self, sink: &Sink, binding: u64, chat: String, code: Secret) {
         let mut links = lock(&self.links);
         if links.len() >= 8 || links.contains_key(&binding) {
-            return sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, origin: None } });
+            return sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
         }
         links.insert(binding, None);
         drop(links);
@@ -88,38 +88,29 @@ impl ChromeTabs {
                 let mut stream = socket(&path, Duration::from_secs(5))?;
                 authenticate(&mut stream, key)?;
                 let reply = exchange(&mut stream, json!({"type":"claim","code":format!("{id}.{key}"),"chat":chat}))?;
-                if !reply["tab"].as_u64().is_some_and(|n| n > 0 && n <= i32::MAX as u64) {
-                    return Err(CLOSED.into());
-                }
                 let lease = Secret(reply["lease"].as_str().filter(|v| hex(v)).ok_or(CLOSED)?.into());
-                let origin = reply["origin"]
-                    .as_str()
-                    .filter(|s| s.len() <= 512 && mailcraft_model::ScriptHttp::https_host(s).is_some())
-                    .ok_or(CLOSED)?
-                    .to_owned();
                 stream.set_read_timeout(None).map_err(|_| CLOSED)?;
                 let watch = stream.try_clone().map_err(|_| CLOSED)?;
-                Ok((stream, Arc::new(Link { path, lease, origin, watch, busy: AtomicBool::new(false) })))
+                Ok((stream, Arc::new(Link { path, lease, watch, busy: AtomicBool::new(false) })))
             };
             if let Ok((mut stream, link)) = handshake() {
                 let Some(links) = registry.upgrade() else { return };
                 let mut slots = lock(&links);
                 let Some(slot) = slots.get_mut(&binding) else { return };
-                let origin = link.origin.clone();
                 *slot = Some(link);
                 drop(slots);
                 drop(links);
-                events.emit(Event::Ai { done: AiDone::ChromeConnection { binding, origin: Some(origin) } });
+                events.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
                 let _ = stream.read(&mut [0_u8; 1]);
             }
             if let Some(links) = registry.upgrade() {
                 lock(&links).remove(&binding);
             }
-            events.emit(Event::Ai { done: AiDone::ChromeConnection { binding, origin: None } });
+            events.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
         });
         if started.is_err() {
             self.disconnect(binding);
-            sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, origin: None } });
+            sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
         }
     }
 
@@ -129,14 +120,25 @@ impl ChromeTabs {
         }
     }
 
-    pub(super) fn action(&self, sink: &Sink, id: u64, binding: u64, action: BrowserAction, policy: BrowserNetworkPolicy, remaining_ms: u64) {
+    /// Connection `binding` moved to another chat: Chrome's extension names `chat` from now on.
+    pub(super) fn label(&self, binding: u64, chat: String) {
+        let Some(link) = lock(&self.links).get(&binding).cloned().flatten() else { return };
+        let _ = spawn("chrome-label", move || {
+            let _ = socket(&link.path, Duration::from_secs(5)).and_then(|mut stream| {
+                authenticate(&mut stream, &link.lease.0)?;
+                exchange(&mut stream, json!({"type":"label","lease":link.lease.0,"chat":chat}))
+            });
+        });
+    }
+
+    pub(super) fn action(&self, sink: &Sink, id: u64, binding: u64, op: ChromeOp, policy: BrowserNetworkPolicy, remaining_ms: u64) {
         let result = |value| Event::Ai { done: AiDone::Browser { id, result: BrowserResult(value) } };
         let Some(link) = lock(&self.links).get(&binding).cloned().flatten() else { return sink.emit(result(Err(CLOSED.into()))) };
-        if !mailcraft_model::ScriptHttp::https_host(&link.origin).is_some_and(|host| !policy.denies(host)) {
-            return sink.emit(result(Err("This Chrome tab is outside the allowed sites.".into())));
+        if op.sites().iter().any(|site| policy.denies(site)) {
+            return sink.emit(result(Err("That site is blocked in AI settings.".into())));
         }
         if link.busy.swap(true, Ordering::AcqRel) {
-            return sink.emit(result(Err("This Chrome tab already has a pending action.".into())));
+            return sink.emit(result(Err("Chrome already has a pending action.".into())));
         }
         let events = sink.clone();
         let current = link.clone();
@@ -152,7 +154,7 @@ impl ChromeTabs {
                 }
                 let reply = exchange(
                     &mut stream,
-                    json!({"type":"action","lease":current.lease.0,"action":action,"blocked":policy.blocked,"allowed":policy.allowed}),
+                    json!({"type":"action","lease":current.lease.0,"op":op,"blocked":policy.blocked,"allowed":policy.allowed}),
                 )?;
                 reply.get("result").cloned().ok_or_else(|| CLOSED.into())
             });

@@ -1,0 +1,284 @@
+//! MailCraft's AI using the person's Chrome (owner decisions of 20 December 2026): the chat
+//! holding a Chrome connection (`window/chrome.rs`) lists its HTTPS tabs, opens a page in a new
+//! one, and reads, clicks and goes to pages in one, through these tools. The first time a chat
+//! uses a site (host), the person approves it on a card; after that the chat uses it unasked
+//! until the connection ends or moves to another chat. An approved site is never an Always
+//! allow rule (`changes/allowing.rs`). Never in a run arriving mail started, nor by a helper,
+//! nor under a skill that only reads; never on a domain blocked in AI settings; and, as the web's
+//! tools (`web.rs`), never in a chat holding mail of an account not let go to any model, or any
+//! mail at all while only local models may be asked. What a page holds comes back fenced off as
+//! data. The record keeps the site, what for, sizes and how it went: never an address's path, a
+//! selector or a page.
+
+use std::collections::{BTreeMap, HashMap};
+
+use mailcraft_model::job::{BrowserTarget, ChromeOp, chrome_site};
+use mailcraft_model::{AiTool, AiToolCall, ScriptHttp};
+use serde_json::{Value, json};
+
+use super::super::*;
+use super::Outcome;
+use crate::{AiReach, Session, SkillTools};
+
+mod came;
+
+/// The tools' names.
+pub(in crate::session::ai::assistant) const CHROME_TABS: &str = "chrome_tabs";
+pub(in crate::session::ai::assistant) const CHROME_OPEN: &str = "chrome_open";
+pub(in crate::session::ai::assistant) const CHROME_READ: &str = "chrome_read";
+pub(in crate::session::ai::assistant) const CHROME_CLICK: &str = "chrome_click";
+pub(in crate::session::ai::assistant) const CHROME_NAVIGATE: &str = "chrome_navigate";
+pub(in crate::session::ai::assistant) const CHROME_TOOLS: [&str; 5] = [CHROME_TABS, CHROME_OPEN, CHROME_READ, CHROME_CLICK, CHROME_NAVIGATE];
+/// The most proposals to use a site waiting at once, over all chats.
+const PROPOSALS_KEPT: usize = 64;
+
+/// Whether `tool` is one of Chrome's.
+pub(in crate::session::ai::assistant) fn is_chrome_tool(tool: &str) -> bool {
+    CHROME_TOOLS.contains(&tool)
+}
+
+/// Chrome's tools, as the model is told them.
+pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
+    let approve = "The first time this chat uses a site, the person approves it; then it is used without asking.";
+    let tab = json!({"type": "integer", "minimum": 1, "description": "The tab's number, as chrome_tabs gave it (the tab used last when not said)"});
+    let tool = |name: &str, description: String, schema: Value| AiTool { name: name.into(), description, schema };
+    vec![
+        tool(
+            CHROME_TABS,
+            "List the HTTPS tabs open in the person's Chrome: each one's number, its site, whether it's in front, and its title (only on sites approved in this chat). Use a tab's number with chrome_read, chrome_click and chrome_navigate.".into(),
+            json!({"type": "object", "properties": {}, "additionalProperties": false}),
+        ),
+        tool(
+            CHROME_OPEN,
+            format!("Open an HTTPS page in a new background tab of the person's Chrome, waiting for it to load; gives its tab number. {approve} Example: {{\"url\": \"https://example.org/\"}}."),
+            json!({"type": "object", "properties": {"url": {"type": "string", "description": "The page's HTTPS address"}}, "required": ["url"], "additionalProperties": false}),
+        ),
+        tool(
+            CHROME_READ,
+            format!("Read a tab of the person's Chrome: its title, its address, or the text of the one visible element a CSS selector matches (the page's body when not said). {approve} Example: {{\"tab\": 12, \"what\": \"text\", \"selector\": \"main\"}}."),
+            json!({"type": "object", "properties": {
+                "tab": tab,
+                "what": {"type": "string", "enum": ["title", "url", "text"], "description": "What to read (text when not said)"},
+                "selector": {"type": "string", "maxLength": mailcraft_model::job::CHROME_SELECTOR_MOST, "description": "For text: a CSS selector matching one visible element"}},
+                "additionalProperties": false}),
+        ),
+        tool(
+            CHROME_CLICK,
+            format!("Click the one visible element a CSS selector matches in a tab of the person's Chrome. Never a form's submit button, a password or file field, or a link to another site, a new window or a download: those stay the person's (go to another site with chrome_navigate). {approve} Example: {{\"tab\": 12, \"selector\": \"button.next\"}}."),
+            json!({"type": "object", "properties": {
+                "tab": tab,
+                "selector": {"type": "string", "maxLength": mailcraft_model::job::CHROME_SELECTOR_MOST, "description": "A CSS selector matching one visible element"}},
+                "required": ["selector"], "additionalProperties": false}),
+        ),
+        tool(
+            CHROME_NAVIGATE,
+            "Go to an HTTPS address in a tab of the person's Chrome, waiting for it to load; gives the site it ended on. The tab's site and the one it goes to are each approved the first time this chat uses them. Example: {\"tab\": 12, \"url\": \"https://example.org/orders\"}.".into(),
+            json!({"type": "object", "properties": {
+                "tab": tab,
+                "url": {"type": "string", "description": "The HTTPS address to go to"}},
+                "required": ["url"], "additionalProperties": false}),
+        ),
+    ]
+}
+
+/// What a tool's card says it does.
+fn action_of(tool: &str) -> Phrase {
+    match tool {
+        CHROME_TABS => phrase!("List the Chrome tabs"),
+        CHROME_OPEN => phrase!("Open a Chrome tab"),
+        CHROME_READ => phrase!("Read a Chrome tab"),
+        CHROME_CLICK => phrase!("Click in a Chrome tab"),
+        _ => phrase!("Go to a page in a Chrome tab"),
+    }
+}
+
+/// What a tool's card says it did, on `sites`.
+fn line_of(tool: &str, sites: &[String]) -> Phrase {
+    if sites.is_empty() { action_of(tool) } else { phrase!("{call}: {args}", call = action_of(tool), args = sites.join(", ")) }
+}
+
+/// Chrome's calls waiting, queued behind another on the same connection, and the sites asked
+/// for on cards not decided yet.
+#[derive(Default)]
+pub(in crate::session::ai::assistant) struct ChromeState {
+    waits: BTreeMap<u64, Waiting>,
+    proposed: HashMap<(String, String), (u64, ChromeOp)>,
+}
+
+/// A call waiting: its chat and call, its line in the record, its connection, what it asks
+/// Chrome, and whether it was sent (one at a time on a connection).
+struct Waiting {
+    chat: String,
+    call: String,
+    line: u64,
+    binding: u64,
+    op: ChromeOp,
+    sent: bool,
+}
+
+impl Session {
+    /// Whether `chat` may hold Chrome's tools, connected or not: Chrome its browser, not a run
+    /// arriving mail started, not a helper, under no skill that only reads and no plugin that
+    /// keeps them from it.
+    fn chrome_fits(&self, chat: &Chat) -> bool {
+        let reads_only = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);
+        !chat.started_by_mail
+            && chat.helper.is_none()
+            && !reads_only
+            && self.prefs.ai.browser_for_chat(chat) == Some(BrowserTarget::ChromeTab)
+            && self.plugin_chat_tool(chat, CHROME_READ)
+    }
+
+    /// Chrome's tools, for `chat`, when it holds a connection Chrome took.
+    pub(in crate::session::ai::assistant) fn chrome_offered(&self, chat: &Chat) -> Vec<AiTool> {
+        if self.chrome_link(&chat.id).is_some() && self.chrome_fits(chat) { chrome_tools() } else { Vec::new() }
+    }
+
+    /// What `chat`'s model is told of Chrome, given `tools`: how to use it when it has Chrome's
+    /// tools; that it isn't connected when it would have them once it is; else nothing (a skill
+    /// that can't use it, a run arriving mail started), so it never says Chrome is there to use.
+    pub(in crate::session::ai::assistant) fn chrome_said(&self, chat: &Chat, tools: &[AiTool]) -> String {
+        if tools.iter().any(|t| is_chrome_tool(&t.name)) {
+            let scripts = if tools.iter().any(|t| t.name == script::RUN_SCRIPT) {
+                " A kept script's browser() reaches the same Chrome, only on sites approved here, in the tab given as `tab`: read_title, read_url, read_text, click and navigate."
+            } else {
+                ""
+            };
+            return format!(
+                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab, and chrome_read, chrome_click and chrome_navigate work in one tab. The first time this chat uses a site, the person approves it on a card. Form submission, passwords, files, downloads and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
+            );
+        }
+        if self.chrome_fits(chat) && !self.ai.assistant.chrome_tabs.contains_key(&chat.id) {
+            return "\nThe person chose Chrome as this chat's browser, but it isn't connected: when they want something done in Chrome, ask them to choose Connect in the MailCraft extension and enter its pairing code in this chat.".into();
+        }
+        String::new()
+    }
+
+    /// Why `chat` may not use Chrome now; none when it may.
+    fn chrome_refused(&self, chat: &Chat) -> Option<String> {
+        let ai = &self.prefs.ai;
+        if chat.started_by_mail {
+            return Some("Chrome isn't given to a run arriving mail started".into());
+        }
+        if !self.chrome_fits(chat) {
+            return Some("Chrome isn't this chat's to use: its browser, skill or plugin keeps it from it".into());
+        }
+        if self.chrome_link(&chat.id).is_none() {
+            return Some("Chrome isn't connected to this chat: the person connects it with the MailCraft extension".into());
+        }
+        if !chat.accounts.is_empty() && ai.local_only {
+            return Some("this chat holds mail, and only models on this computer or its network may be asked: Chrome isn't used in it. The person can ask in a new chat".into());
+        }
+        if chat.accounts.iter().any(|a| ai.accounts.get(a) != Some(&AiReach::Any)) {
+            return Some("this chat holds mail of an account whose mail may go only to local models: Chrome isn't used in it. The person can ask in a new chat".into());
+        }
+        None
+    }
+
+    /// What `call` asks Chrome, in `chat`'s connection: its tab's site as last seen.
+    fn chrome_op_of(&self, chat: &Chat, call: &AiToolCall) -> Result<ChromeOp, String> {
+        let link = self.chrome_link(&chat.id).ok_or("Chrome isn't connected to this chat")?;
+        let text = |k: &str| call.input.get(k).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string();
+        let url = || {
+            let url = text("url");
+            chrome_site(&url).map(|_| url).ok_or_else(|| "give `url`: an HTTPS address, with no name or password in it".to_string())
+        };
+        let tab_site = || -> Result<(u32, String), String> {
+            let tab = match call.input.get("tab") {
+                None | Some(Value::Null) => link.last_tab.ok_or("give `tab`: a tab's number, as chrome_tabs gives it")?,
+                Some(v) => v.as_u64().and_then(|n| u32::try_from(n).ok()).ok_or("`tab` is a tab's number, as chrome_tabs gives it")?,
+            };
+            let site = link
+                .tabs
+                .get(&tab)
+                .cloned()
+                .ok_or_else(|| format!("MailCraft doesn't know which site tab {tab} is on: list the tabs with chrome_tabs first"))?;
+            Ok((tab, site))
+        };
+        let op = match call.name.as_str() {
+            CHROME_TABS => ChromeOp::ListTabs {},
+            CHROME_OPEN => ChromeOp::OpenTab { url: url()? },
+            CHROME_READ => {
+                let (tab, host) = tab_site()?;
+                match text("what").as_str() {
+                    "title" => ChromeOp::ReadTitle { tab, host },
+                    "url" => ChromeOp::ReadUrl { tab, host },
+                    "" | "text" => {
+                        let selector = Some(text("selector")).filter(|s| !s.is_empty()).unwrap_or_else(|| "body".into());
+                        ChromeOp::ReadText { tab, host, selector }
+                    }
+                    _ => return Err("`what` is title, url or text".into()),
+                }
+            }
+            CHROME_CLICK => {
+                let (tab, host) = tab_site()?;
+                ChromeOp::Click { tab, host, selector: text("selector") }
+            }
+            _ => {
+                let (tab, host) = tab_site()?;
+                ChromeOp::Navigate { tab, host, url: url()? }
+            }
+        };
+        op.checked().map_err(str::to_string)
+    }
+
+    /// A call to one of Chrome's tools in `chat`: sent, the call waiting for Chrome, when every
+    /// site it reaches is approved; else proposed, for the person to approve its sites; or why
+    /// it can't be made.
+    pub(in crate::session::ai::assistant) fn tool_chrome(&mut self, chat: &Chat, call: &AiToolCall) -> Outcome {
+        let action = action_of(&call.name);
+        if let Some(why) = self.chrome_refused(chat) {
+            return Outcome::failed(&action, why);
+        }
+        let op = match self.chrome_op_of(chat, call) {
+            Ok(op) => op,
+            Err(why) => return Outcome::failed(&action, why),
+        };
+        let sites = op.sites();
+        if let Some(site) = sites.iter().find(|s| ScriptHttp::host_blocked(s, &self.prefs.ai.script_blocked_hosts)) {
+            return Outcome::failed(&action, format!("{site} is blocked in AI settings"));
+        }
+        let Some(link) = self.chrome_link(&chat.id) else { return Outcome::failed(&action, "Chrome isn't connected to this chat".into()) };
+        let binding = link.binding;
+        let asked: Vec<String> = sites.iter().filter(|s| !link.approved(s)).cloned().collect();
+        if asked.is_empty() {
+            self.chrome_send(&chat.id, &call.id, binding, op);
+            return Outcome::Scripting { what: line_of(&call.name, &sites) };
+        }
+        let proposed = &mut self.ai.assistant.chrome.proposed;
+        if proposed.len() >= PROPOSALS_KEPT
+            && let Some(oldest) = proposed.keys().next().cloned()
+        {
+            proposed.remove(&oldest);
+        }
+        proposed.insert((chat.id.clone(), call.id.clone()), (binding, op));
+        let allow = phrase!("Let MailCraft's AI use {sites} in Chrome", sites = asked.join(", "));
+        Outcome::Proposed { what: phrase!("{call}: {args}", call = allow, args = action), messages: Vec::new() }
+    }
+
+    /// The person approved `call`, one of Chrome's in `chat`: the sites its card named are
+    /// approved for the connection, and it's sent, waiting for Chrome; or why it can't be.
+    pub(in crate::session::ai::assistant) fn chrome_approve(&mut self, chat: &Chat, call: &AiToolCall) -> (RunState, String) {
+        let Some((binding, op)) = self.ai.assistant.chrome.proposed.remove(&(chat.id.clone(), call.id.clone())) else {
+            return (RunState::Failed, "Chrome reconnected or moved since this was asked: nothing was done. Ask again.".into());
+        };
+        if let Some(why) = self.chrome_refused(chat) {
+            return (RunState::Failed, why);
+        }
+        let Some(link) = self.chrome_link_mut(&chat.id).filter(|l| l.binding == binding) else {
+            return (RunState::Failed, "Chrome reconnected or moved since this was asked: nothing was done. Ask again.".into());
+        };
+        for site in op.sites() {
+            if !link.approved(&site) {
+                link.sites.push(site);
+            }
+        }
+        self.chrome_send(&chat.id, &call.id, binding, op);
+        (RunState::Waiting, String::new())
+    }
+
+    /// The person declined `call`, one of Chrome's in chat `chat`: what it asked is forgotten.
+    pub(in crate::session::ai::assistant) fn chrome_declined(&mut self, chat: &str, call: &str) {
+        self.ai.assistant.chrome.proposed.remove(&(chat.to_string(), call.to_string()));
+    }
+}

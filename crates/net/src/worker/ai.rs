@@ -98,23 +98,22 @@ impl Pool {
             #[cfg(target_os = "macos")]
             AiWork::ChromeConnect { binding, chat, code } => self.chrome_tabs.connect(&self.sink, binding, chat, code),
             #[cfg(target_os = "macos")]
+            AiWork::ChromeLabel { binding, chat } => self.chrome_tabs.label(binding, chat),
+            #[cfg(target_os = "macos")]
             AiWork::ChromeDisconnect { binding } => self.chrome_tabs.disconnect(binding),
             #[cfg(target_os = "macos")]
-            AiWork::ChromeAction { id, binding, action, blocked, allowed, remaining_ms } => self.chrome_tabs.action(
-                &self.sink,
-                id,
-                binding,
-                action,
-                mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed },
-                remaining_ms,
-            ),
-            #[cfg(not(target_os = "macos"))]
-            AiWork::ChromeConnect { binding, .. } | AiWork::ChromeDisconnect { binding } => {
-                self.sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, origin: None } })
+            AiWork::ChromeAction { id, binding, op, blocked, allowed, remaining_ms } => {
+                self.chrome_tabs.action(&self.sink, id, binding, op, mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed }, remaining_ms)
             }
             #[cfg(not(target_os = "macos"))]
+            AiWork::ChromeConnect { binding, .. } | AiWork::ChromeDisconnect { binding } => {
+                self.sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } })
+            }
+            #[cfg(not(target_os = "macos"))]
+            AiWork::ChromeLabel { .. } => {}
+            #[cfg(not(target_os = "macos"))]
             AiWork::ChromeAction { id, .. } => self.sink.emit(Event::Ai {
-                done: AiDone::Browser { id, result: mailcraft_model::job::BrowserResult(Err("Chrome tab sharing is unavailable".into())) },
+                done: AiDone::Browser { id, result: mailcraft_model::job::BrowserResult(Err("Chrome control is unavailable".into())) },
             }),
             AiWork::CloseBrowser { run } => self.browsers.close(run),
             AiWork::CheckBrowsers { id, targets } => self.check_browsers(id, targets),

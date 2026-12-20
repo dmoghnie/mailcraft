@@ -27,7 +27,7 @@ impl Session {
             // Or it read the web, which others wrote too.
             let carries = chat.runs.iter().any(|r| {
                 (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str()))
-                    && (!r.messages.is_empty() || super::super::tools::is_web_tool(&r.tool))
+                    && (!r.messages.is_empty() || super::super::tools::is_web_tool(&r.tool) || super::super::tools::is_chrome_tool(&r.tool))
             });
             let Some(run) = chat.run_mut(&c.id) else {
                 results.push(AiToolResult { id: c.id.clone(), content: "not run".into(), error: true });
@@ -54,7 +54,9 @@ impl Session {
                     run.state = RunState::Failed;
                     let server = run.tool == script::CALL_MCP_TOOL || super::super::tools::is_web_tool(&run.tool);
                     let seeing = run.tool == super::super::tools::LOOK_AT_FILES && run.messages.is_empty();
-                    run.result = if server {
+                    run.result = if super::super::tools::is_chrome_tool(&run.tool) {
+                        "stopped before Chrome answered"
+                    } else if server {
                         "stopped before the server answered"
                     } else if seeing {
                         "stopped before the model for pictures answered"

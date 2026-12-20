@@ -1,5 +1,6 @@
 //! What the chat says about its browser above the box: an MCP server that's unavailable, with
-//! the way to its card in AI settings; a Chrome tab paired by its code, and let go.
+//! the way to its card in AI settings; Chrome paired by its code, moved to another chat, and
+//! let go; a skill that can't use the browser said so.
 
 use super::*;
 use crate::backstage::{AiSection, Page};
@@ -103,10 +104,11 @@ mod chrome_tab {
         frame(ctx, a, vec![]);
     }
 
-    /// Connect waits for a code; with one it pairs the chat's tab; once the extension grants
-    /// it, the tab's site shows with Disconnect tab, which lets it go and brings the code back.
+    /// Connect waits for a code; with one it pairs the chat with Chrome; once the extension
+    /// takes it, the sites approved show with Disconnect Chrome, which lets it go and brings the
+    /// code back.
     #[test]
-    fn a_chrome_tab_is_paired_by_its_code_and_let_go() {
+    fn chrome_is_paired_by_its_code_and_let_go() {
         let (mut a, ctx, chat, jobs) = chrome_chat("assistant-chrome-tab-pairing");
         assert!(node(&ctx, &mut a, LABEL).is_some(), "the code asked for");
         assert!(node(&ctx, &mut a, "Connect").is_some_and(|n| n.disabled), "Connect is off with no code");
@@ -116,20 +118,57 @@ mod chrome_tab {
         click_named(&ctx, &mut a, "Connect");
         let (connects, _) = pairings(&jobs);
         assert_eq!(connects.len(), 1, "the pairing asked for");
-        assert_eq!(a.session.chrome_tab(&chat), Some(None), "waiting on the extension");
+        assert_eq!(a.session.chrome_share(&chat).map(|c| c.connected), Some(false), "waiting on the extension");
         let t = texts(&ctx, &mut a);
-        assert!(has(&t, "Disconnect tab") && !has(&t, LABEL), "{t:?}");
-        // The extension grants the tab: its site shows.
+        assert!(has(&t, "Disconnect Chrome") && !has(&t, LABEL), "{t:?}");
         let binding = connects[0];
-        let origin = "https://fixture.example";
-        a.session.apply(MailEvent::Ai { done: AiDone::ChromeConnection { binding, origin: Some(origin.into()) } });
+        a.session.apply(MailEvent::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
         let t = texts(&ctx, &mut a);
-        assert!(has(&t, origin) && has(&t, "Disconnect tab"), "{t:?}");
-        click_named(&ctx, &mut a, "Disconnect tab");
-        assert_eq!(pairings(&jobs).1, [binding], "the tab let go");
-        assert_eq!(a.session.chrome_tab(&chat), None);
+        assert!(has(&t, "Chrome is connected to this chat.") && has(&t, "Disconnect Chrome"), "{t:?}");
+        click_named(&ctx, &mut a, "Disconnect Chrome");
+        assert_eq!(pairings(&jobs).1, [binding], "Chrome let go");
+        assert!(a.session.chrome_share(&chat).is_none());
         let t = texts(&ctx, &mut a);
-        assert!(has(&t, LABEL) && !has(&t, origin) && !has(&t, "Disconnect tab"), "the code asked for again: {t:?}");
+        assert!(has(&t, LABEL) && !has(&t, "Disconnect Chrome"), "the code asked for again: {t:?}");
         assert!(node(&ctx, &mut a, "Connect").is_some_and(|n| n.disabled), "the code wasn't kept: Connect is off until one's typed");
+    }
+
+    /// Another chat on Chrome offers to use the connection there, asked once: moved, it's that
+    /// chat's, and the first chat holds none.
+    #[test]
+    fn chrome_held_by_another_chat_is_moved_here_once_the_person_says_so() {
+        let (mut a, ctx, first, jobs) = chrome_chat("assistant-chrome-move");
+        a.session.connect_chrome(&first, mailcraft_engine::model::job::Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
+        frame(&ctx, &mut a, vec![]);
+        let binding = pairings(&jobs).0[0];
+        a.session.apply(MailEvent::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
+        a.run("assistant.send", json!({"text": "Use it here", "browserRoute": "chrome-tab"}));
+        let second = a.ui.assistant.chat.clone().expect("a second chat");
+        assert_ne!(first, second);
+        let t = texts(&ctx, &mut a);
+        assert!(t.iter().any(|l| l.starts_with("Chrome is in use in")) && has(&t, "Use Chrome here"), "{t:?}");
+        click_named(&ctx, &mut a, "Use Chrome here");
+        let t = texts(&ctx, &mut a);
+        assert!(t.iter().any(|l| l.starts_with("Move Chrome from")), "asked first: {t:?}");
+        assert!(a.session.chrome_share(&second).is_none(), "nothing moved before the person says so");
+        click_named(&ctx, &mut a, "Move");
+        frame(&ctx, &mut a, vec![]);
+        assert!(a.session.chrome_share(&second).is_some_and(|c| c.connected && c.sites.is_empty()));
+        assert!(a.session.chrome_share(&first).is_none());
+        assert!(has(&texts(&ctx, &mut a), "Chrome is connected to this chat."));
+    }
+
+    /// A chat under a skill that only reads says so where its browser is picked (owner decision
+    /// 5): its model can't use Chrome there.
+    #[test]
+    fn a_skill_that_only_reads_says_it_cant_use_the_browser() {
+        let (mut a, ctx) = ready("assistant-chrome-skill");
+        a.run("ai.scriptWeb", json!({"on": true}));
+        a.run("ai.scriptBrowser", json!({"on": true, "endpoint": "chrome-tab"}));
+        a.run("assistant.pane", json!({"on": true}));
+        a.run("skill.list", json!({}));
+        a.run("assistant.send", json!({"skill": "Catch up", "text": "What came in?"}));
+        frame(&ctx, &mut a, vec![]);
+        assert!(has(&texts(&ctx, &mut a), "This chat's skill only reads, so it can't use the browser."));
     }
 }

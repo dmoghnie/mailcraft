@@ -3975,3 +3975,18 @@ which	{n} messages	письма ({n})
 	What's in a file	Содержимое файла
 	Writing a rule	Составление правила
 	Writing style	Стиль письма
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Подключите Chrome через расширение MailCraft и введите его код сопряжения в чате.
+	This chat's skill only reads, so it can't use the browser.	Навык этого чата только читает, поэтому не может пользоваться браузером.
+	Chrome is connected to this chat.	Chrome подключён к этому чату.
+	Sites approved in this chat: {sites}	Сайты, одобренные в этом чате: {sites}
+	Disconnect Chrome	Отключить Chrome
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Перенести Chrome из «{chat}» в этот чат? Одобренные там сайты не сохранятся.
+	Chrome is in use in “{chat}”.	Chrome используется в чате «{chat}».
+	Use Chrome here	Использовать Chrome здесь
+	List the Chrome tabs	Показать вкладки Chrome
+	Open a Chrome tab	Открыть вкладку Chrome
+	Read a Chrome tab	Прочитать вкладку Chrome
+	Click in a Chrome tab	Нажать во вкладке Chrome
+	Go to a page in a Chrome tab	Перейти на страницу во вкладке Chrome
+	Let MailCraft's AI use {sites} in Chrome	Разрешить ИИ MailCraft использовать {sites} в Chrome

@@ -73,6 +73,7 @@ pub(super) fn purpose(p: &str) -> String {
         "web search" => tl!("Web search"),
         "web page" => tl!("Web page"),
         "script browser" => tl!("Script browser"),
+        "chrome tab" => tl!("Chrome tab"),
         "script HTTP" => tl!("Script web request"),
         "test" => tl!("A test"),
         "question" => tl!("A question"),

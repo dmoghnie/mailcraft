@@ -475,12 +475,12 @@ impl Session {
                         script.browser_closed = true;
                         Answer::Gave(serde_json::json!({"outcome":"closed"}))
                     }
-                    // A shared Chrome document can only be used under its own grant. Its failed
-                    // URL must never become a retry in a managed browser.
+                    // Chrome is used only under its chat's connection. Its failed URL must never
+                    // become a retry in a managed browser.
                     Came::Browser(Err(why)) if script.browser_endpoint == Some(mailcraft_model::job::BrowserTarget::ChromeTab) => {
                         let operation = waits.input["action"].as_str().unwrap_or("request");
                         let reason = why.trim_end_matches('.');
-                        Answer::Stopped(format!("Shared Chrome tab {operation} failed: {reason}. This operation returned no page content."))
+                        Answer::Stopped(format!("Chrome {operation} failed: {reason}. This operation returned no page content."))
                     }
                     Came::Browser(Err(why)) => {
                         if why == mailcraft_model::job::BrowserResult::SESSION_CLOSED {
@@ -497,7 +497,7 @@ impl Session {
                             Some(BrowserTarget::Cef) => "CEF",
                             Some(BrowserTarget::AgentBrowser) => "agent-browser",
                             Some(BrowserTarget::Endpoint(_)) => "local debugger",
-                            Some(BrowserTarget::ChromeTab) => "shared Chrome tab",
+                            Some(BrowserTarget::ChromeTab) => "Chrome",
                             Some(BrowserTarget::Mcp(_)) => "MCP",
                             None => "unconfigured",
                         };

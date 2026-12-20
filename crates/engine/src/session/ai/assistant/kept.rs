@@ -37,6 +37,8 @@ const NOT_HELPED: &str = "MailCraft closed before the helper finished";
 
 /// What a call to an MCP server says, read again, when MailCraft closed before its answer came.
 const NOT_SERVED: &str = "MailCraft closed before the server answered";
+/// A call to Chrome waiting: MailCraft closed, and Chrome's connection with it.
+const NOT_CHROME: &str = "MailCraft closed before Chrome answered, and Chrome disconnected";
 
 /// What a script's question says, read again, when MailCraft closed before its answer came.
 const NOT_ANSWERED: &str = "MailCraft closed before the answer came";
@@ -68,6 +70,7 @@ fn left_off(chat: Chat) -> Chat {
                     script::RUN_SCRIPT => NOT_ENDED,
                     script::ASK => NOT_ANSWERED,
                     script::MCP | script::CALL_MCP_TOOL => NOT_SERVED,
+                    t if tools::is_chrome_tool(t) => NOT_CHROME,
                     exchange::DELEGATE => NOT_HELPED,
                     _ if scripts.contains(&r.call) => NOT_ENDED,
                     _ => NOT_READ,
@@ -385,6 +388,7 @@ impl Session {
         self.scripts_let_go(id);
         self.web_forget(id);
         self.close_browser_pane(id);
+        self.disconnect_chrome(id);
         if let Some(store) = &self.store {
             // After any copy of it still to be written; and its copy set aside as damaged too
             // (never written later): it holds mail as well.

@@ -3964,3 +3964,18 @@ which	{n} messages	mesajele ({n})
 	What's in a file	Conținutul unui fișier
 	Writing a rule	Scrierea unei reguli
 	Writing style	Stil de scriere
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Conectați Chrome prin extensia MailCraft, apoi introduceți codul de asociere în conversație.
+	This chat's skill only reads, so it can't use the browser.	Abilitatea acestei conversații doar citește, așa că nu poate folosi browserul.
+	Chrome is connected to this chat.	Chrome este conectat la această conversație.
+	Sites approved in this chat: {sites}	Site-uri aprobate în această conversație: {sites}
+	Disconnect Chrome	Deconectează Chrome
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Muți Chrome din „{chat}” în această conversație? Site-urile aprobate acolo nu se păstrează.
+	Chrome is in use in “{chat}”.	Chrome este folosit în „{chat}”.
+	Use Chrome here	Folosește Chrome aici
+	List the Chrome tabs	Listează filele Chrome
+	Open a Chrome tab	Deschide o filă Chrome
+	Read a Chrome tab	Citește o filă Chrome
+	Click in a Chrome tab	Dă clic într-o filă Chrome
+	Go to a page in a Chrome tab	Mergi la o pagină într-o filă Chrome
+	Let MailCraft's AI use {sites} in Chrome	Permite IA MailCraft să folosească {sites} în Chrome

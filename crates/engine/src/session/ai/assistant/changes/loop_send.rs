@@ -77,6 +77,8 @@ fn gave_outside(s: &Session, tool: &str) -> bool {
         super::super::exchange::PLAN_TOOL | super::super::tools::MAKE_FILE => false,
         // A helper's answer may hold anything it read (owner decision 5).
         script::MCP | script::CALL_MCP_TOOL | script::RUN_SCRIPT | script::FIND_TOOLS | super::super::exchange::DELEGATE => true,
+        // A page in the person's Chrome is someone else's words too.
+        t if super::super::tools::is_chrome_tool(t) => true,
         t if super::super::tools::reads(t) => true,
         t => s.kept_on(t).is_some(),
     }

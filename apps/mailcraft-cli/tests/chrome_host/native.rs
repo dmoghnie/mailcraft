@@ -13,7 +13,7 @@ use std::{
 
 const BIN: &str = env!("CARGO_BIN_EXE_mailcraft-chrome-host");
 const EXTENSION: &str = "chrome-extension://hecenaaoaagpildnabfcooodpdogbbad/";
-const ORIGIN: &str = "https://site.example";
+const SITE: &str = "site.example";
 const LIMIT: Duration = Duration::from_secs(4);
 
 struct Port {
@@ -59,7 +59,7 @@ impl Port {
         self.replies.recv_timeout(LIMIT).unwrap()
     }
     fn offer(&mut self) -> (String, PathBuf) {
-        self.send(json!({"type":"offer","origin":ORIGIN,"tab":17}));
+        self.send(json!({"type":"offer"}));
         let result = self.next();
         assert_eq!(result["type"], "offered");
         let code = result["code"].as_str().unwrap().to_owned();
@@ -73,8 +73,7 @@ impl Port {
         let mut owner = request(path, json!({"type":"claim","chat":"My sample chat","code":code}));
         let answer = reply(&mut owner);
         assert_eq!(answer["ok"], true);
-        assert_eq!(answer["tab"], 17);
-        assert_eq!(answer["origin"], ORIGIN);
+        assert!(answer.get("tab").is_none() && answer.get("origin").is_none(), "a connection is the profile's, not one tab's");
         assert_eq!(self.next(), json!({"type":"attached","chat":"My sample chat"}));
         (owner, answer["lease"].as_str().unwrap().to_owned())
     }
@@ -113,7 +112,7 @@ fn reply(s: &mut UnixStream) -> Value {
     serde_json::from_str(&line).unwrap()
 }
 fn read_action(token: &str) -> Value {
-    json!({"type":"action","lease":token,"action":{"action":"read_title"},"allowed":null,"blocked":[]})
+    json!({"type":"action","lease":token,"op":{"op":"read_title","tab":17,"host":SITE},"allowed":null,"blocked":[]})
 }
 
 #[test]
@@ -132,26 +131,36 @@ fn chrome_host_binds_one_claim_and_ends_access_after_disconnect() {
     let mut blocked = read_action(&lease);
     blocked["blocked"] = json!(["site.example"]);
     assert_eq!(reply(&mut request(&path, blocked))["ok"], false);
-    for action in [
-        json!({"action":"read_value","selector":"input"}),
-        json!({"action":"evaluate","expression":"1"}),
-        json!({"action":"navigate","url":"https://site.example.other/path"}),
+    for op in [
+        json!({"op":"read_value","tab":17,"host":SITE,"selector":"input"}),
+        json!({"op":"evaluate","tab":17,"host":SITE,"expression":"1"}),
+        json!({"op":"read_title","tab":17}),
+        json!({"op":"read_title","tab":0,"host":SITE}),
+        json!({"op":"navigate","tab":17,"host":SITE,"url":"http://site.example/path"}),
+        json!({"op":"open_tab","url":"https://someone@site.example/"}),
     ] {
         let mut call = read_action(&lease);
-        call["action"] = action;
+        call["op"] = op;
         assert_eq!(reply(&mut request(&path, call))["ok"], false);
     }
+    // Where it goes is held to the policy as the tab's own site is.
+    let mut elsewhere = read_action(&lease);
+    elsewhere["op"] = json!({"op":"navigate","tab":17,"host":SITE,"url":"https://blocked.example/"});
+    elsewhere["blocked"] = json!(["blocked.example"]);
+    assert_eq!(reply(&mut request(&path, elsewhere))["ok"], false);
     let mut in_flight = request(&path, read_action(&lease));
     let action = chrome.next();
     assert_eq!(action["type"], "action");
-    assert_eq!(action["action"]["action"], "read_title");
+    assert_eq!(action["op"], json!({"op":"read_title","tab":17,"host":SITE}));
     assert_eq!(reply(&mut request(&path, read_action(&lease)))["ok"], false);
     chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":"local fixture"}));
     assert_eq!(reply(&mut in_flight), json!({"ok":true,"result":"local fixture"}));
     let mut paused = request(&path, read_action(&lease));
     let action = chrome.next();
     chrome.send(json!({"type":"reply","id":action["id"],"ok":false,"reason":"paused","error":"sensitive exception"}));
-    assert_eq!(reply(&mut paused), json!({"ok":false,"error":"You control this tab in Chrome. Return control to the chat before trying again."}));
+    let refused = reply(&mut paused);
+    assert_eq!(refused["ok"], false);
+    assert!(refused["error"].as_str().unwrap().contains("return control") && !refused.to_string().contains("sensitive"));
     assert_eq!(reply(&mut request(&path, json!({"type":"disconnect","lease":lease})))["ok"], true);
     assert_eq!(chrome.next()["type"], "disconnected");
     chrome.exited();
@@ -230,16 +239,13 @@ fn lost_chrome_or_wrong_reply_id_revokes_outstanding_work() {
 }
 
 #[test]
-fn only_the_registered_extension_origin_can_offer_valid_https_tabs() {
+fn only_the_registered_extension_can_offer_its_chrome_profile() {
     for origin in ["", "chrome-extension://hecenaaoaagpildnabfcooodpdogbbad.evil/", "chrome-extension://hecenaaoaagpildnabfcooodpdogbbae/"] {
         let status = Command::new(BIN).arg(origin).stdin(Stdio::null()).stdout(Stdio::null()).status().unwrap();
         assert!(!status.success());
     }
-    for offer in [
-        json!({"type":"offer","origin":"https://site.example/path","tab":8}),
-        json!({"type":"offer","origin":"https://site.example","tab":0}),
-        json!({"type":"offer","origin":"https://someone@site.example","tab":2}),
-    ] {
+    // The old per-tab offer, and anything else that isn't the profile's own offer.
+    for offer in [json!({"type":"offer","origin":"https://site.example","tab":8}), json!({"type":"claim"}), json!("offer")] {
         let mut chrome = Port::start();
         chrome.send(offer);
         chrome.exited();
@@ -305,4 +311,35 @@ fn abandoning_an_in_flight_action_revokes_the_tab_without_replaying_it() {
     assert_eq!(chrome.next()["type"], "disconnected");
     chrome.exited();
     assert!(!path.exists());
+}
+
+#[test]
+fn a_moved_connection_is_renamed_and_tab_lists_and_new_tabs_pass_through_with_their_policy() {
+    let mut chrome = Port::start();
+    let (code, path) = chrome.offer();
+    let (_owner, lease) = chrome.claim(&path, &code);
+    let mut renamed = request(&path, json!({"type":"label","lease":lease,"chat":"Another sample chat"}));
+    assert_eq!(chrome.next(), json!({"type":"attached","chat":"Another sample chat"}));
+    assert_eq!(reply(&mut renamed)["ok"], true);
+    assert_eq!(reply(&mut request(&path, json!({"type":"label","lease":"wrong","chat":"Taken"})))["ok"], false);
+    let mut listing = read_action(&lease);
+    listing["op"] = json!({"op":"list_tabs"});
+    listing["blocked"] = json!(["blocked.example"]);
+    let mut list = request(&path, listing);
+    let asked = chrome.next();
+    assert_eq!((asked["op"].clone(), asked["blocked"].clone()), (json!({"op":"list_tabs"}), json!(["blocked.example"])));
+    let tabs = json!([{"tab":17,"host":SITE,"title":"Local fixture","active":true}]);
+    chrome.send(json!({"type":"reply","id":asked["id"],"ok":true,"result":tabs}));
+    assert_eq!(reply(&mut list)["result"], tabs);
+    let mut opening = read_action(&lease);
+    opening["op"] = json!({"op":"open_tab","url":"https://site.example/start"});
+    let mut open = request(&path, opening);
+    let asked = chrome.next();
+    assert_eq!(asked["op"], json!({"op":"open_tab","url":"https://site.example/start"}));
+    chrome.send(json!({"type":"reply","id":asked["id"],"ok":true,"result":{"tab":18,"host":SITE}}));
+    assert_eq!(reply(&mut open)["result"]["tab"], 18);
+    let mut blocked = read_action(&lease);
+    blocked["op"] = json!({"op":"open_tab","url":"https://www.blocked.example/"});
+    blocked["blocked"] = json!(["blocked.example"]);
+    assert_eq!(reply(&mut request(&path, blocked))["ok"], false);
 }

@@ -400,32 +400,13 @@ impl Session {
                 system.push_str("\nThe selected browser MCP server is unavailable under this chat’s permissions. Tell the person and ask them to choose another route.");
             }
         }
-        if self.prefs.ai.browser_for_chat(chat) == Some(mailcraft_model::job::BrowserTarget::ChromeTab) {
-            system.push_str(&self.chrome_tab_said(&chat.id));
-        }
         // The core, and the rest as the chat loads them (`tools/deferred.rs`); a helper given its
         // tools by name, all of them.
         let offered = self.offered_tools(chat, profile);
+        // Chrome is told of only where its tools are given, or would be once it's connected.
+        system.push_str(&self.chrome_said(chat, &offered));
         let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
         (system, tools)
-    }
-
-    /// What a chat on a shared Chrome tab is told of it: whether one is connected and to which
-    /// site, and that only a kept script called as its own tool reaches it. Told only "a saved
-    /// script", a model ran its script through `run_script`, was refused, and sent the person to
-    /// look for a setting that was on.
-    fn chrome_tab_said(&self, chat: &str) -> String {
-        let state = match self.chrome_tab(chat) {
-            Some(Some(origin)) => format!("It is connected to {origin}."),
-            Some(None) => "It is connecting.".to_string(),
-            None => {
-                "No tab is connected yet: ask the person to share their tab with the MailCraft extension and enter its pairing code in this chat."
-                    .to_string()
-            }
-        };
-        format!(
-            "\nThe person selected a shared Chrome tab. {state} Only a kept script called as its own tool can use browser() on it, never run_script: propose one with keep_script, and once the person approves it, call it by its name. Actions available: read_title, read_url, read_text with selector, click with selector, and navigate on the tab's own site; loading another page ends the share. The person can pause or disconnect in Chrome."
-        )
     }
 
     /// Every tool `profile` may have in `chat`: only its skill's, and only what a plugin lets it.
@@ -441,6 +422,9 @@ impl Session {
         }
         // The web's, once the person turns them on (`tools/web.rs`).
         all.extend(super::tools::web_tools(self.prefs.ai.web_search.is_some(), self.prefs.ai.web_fetch));
+        // Chrome's, while the chat holds a connection Chrome took (`tools/chrome.rs`): never
+        // under a skill that only reads, which the next line sees to.
+        all.extend(self.chrome_offered(chat));
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));

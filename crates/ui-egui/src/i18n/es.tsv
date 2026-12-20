@@ -3962,3 +3962,18 @@ which	{n} messages	{n} mensajes
 	What's in a file	Contenido de un archivo
 	Writing a rule	Redactar una regla
 	Writing style	Estilo de escritura
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Conecta Chrome con la extensión MailCraft e introduce su código de vinculación en el chat.
+	This chat's skill only reads, so it can't use the browser.	La habilidad de este chat solo lee, así que no puede usar el navegador.
+	Chrome is connected to this chat.	Chrome está conectado a este chat.
+	Sites approved in this chat: {sites}	Sitios aprobados en este chat: {sites}
+	Disconnect Chrome	Desconectar Chrome
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	¿Mover Chrome de «{chat}» a este chat? Los sitios aprobados allí no se conservan.
+	Chrome is in use in “{chat}”.	Chrome está en uso en «{chat}».
+	Use Chrome here	Usar Chrome aquí
+	List the Chrome tabs	Listar las pestañas de Chrome
+	Open a Chrome tab	Abrir una pestaña de Chrome
+	Read a Chrome tab	Leer una pestaña de Chrome
+	Click in a Chrome tab	Hacer clic en una pestaña de Chrome
+	Go to a page in a Chrome tab	Ir a una página en una pestaña de Chrome
+	Let MailCraft's AI use {sites} in Chrome	Dejar que la IA de MailCraft use {sites} en Chrome

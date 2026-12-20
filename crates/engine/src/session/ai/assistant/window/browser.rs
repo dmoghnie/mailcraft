@@ -177,7 +177,6 @@ impl Session {
     }
 
     pub(crate) fn close_browser_pane(&mut self, chat: &str) {
-        self.disconnect_chrome_tab(chat);
         let runs: Vec<_> = self.browser_pages(chat).map(BrowserPane::run_id).collect();
         for run in runs {
             self.close_browser_page(chat, run);
@@ -227,7 +226,7 @@ impl Session {
 
     pub(crate) fn close_browser_panes(&mut self) {
         for chat in self.ai.assistant.chrome_tabs.keys().cloned().collect::<Vec<_>>() {
-            self.disconnect_chrome_tab(&chat);
+            self.disconnect_chrome(&chat);
         }
         for (chat, run) in self.ai.assistant.panes.iter().map(|(c, p)| (c.clone(), p.run)).collect::<Vec<_>>() {
             self.close_browser_page(&chat, run);
@@ -393,7 +392,7 @@ impl Session {
                             CmdError::Disabled("the selected browser is unavailable; choose a configured browser for this chat".into())
                         })?;
                     if configured == BrowserTarget::ChromeTab {
-                        return Err(CmdError::Disabled("The shared tab is displayed in Chrome.".into()));
+                        return Err(CmdError::Disabled("Chrome shows its own pages.".into()));
                     }
                     if let BrowserTarget::Mcp(name) = configured {
                         return Err(CmdError::Disabled(format!(

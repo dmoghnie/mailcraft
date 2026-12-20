@@ -3976,3 +3976,18 @@ which	{n} messages	správy ({n})
 	What's in a file	Obsah súboru
 	Writing a rule	Písanie pravidla
 	Writing style	Štýl písania
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Pripojte Chrome pomocou rozšírenia MailCraft a zadajte jeho párovací kód v čete.
+	This chat's skill only reads, so it can't use the browser.	Zručnosť tohto chatu iba číta, preto nemôže používať prehliadač.
+	Chrome is connected to this chat.	Chrome je pripojený k tomuto chatu.
+	Sites approved in this chat: {sites}	Stránky schválené v tomto chate: {sites}
+	Disconnect Chrome	Odpojiť Chrome
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Presunúť Chrome z chatu „{chat}“ do tohto chatu? Stránky schválené tam sa nezachovajú.
+	Chrome is in use in “{chat}”.	Chrome sa používa v chate „{chat}“.
+	Use Chrome here	Použiť Chrome tu
+	List the Chrome tabs	Zobraziť karty Chrome
+	Open a Chrome tab	Otvoriť kartu Chrome
+	Read a Chrome tab	Prečítať kartu Chrome
+	Click in a Chrome tab	Kliknúť na karte Chrome
+	Go to a page in a Chrome tab	Prejsť na stránku v karte Chrome
+	Let MailCraft's AI use {sites} in Chrome	Povoliť AI MailCraft používať {sites} v Chrome

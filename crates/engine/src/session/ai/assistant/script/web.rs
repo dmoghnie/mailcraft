@@ -40,14 +40,37 @@ pub(super) fn http_evidence(response: ScriptHttpResponse) -> Value {
 /// off and send the person looking for one.
 const NOT_RUN_SCRIPT: &str = "web and browser requests are refused in run_script, whatever the settings: only an approved kept script run as its own tool makes them. Call the kept script by its name as a tool (load it with load_tools if it isn't told yet), not from run_script; a new one is proposed with keep_script and the person approves it";
 
-/// Said when a script on a shared Chrome tab asks to go to another site than the tab's: the
-/// extension refuses it, and a new page ends the share.
-const OTHER_SITE: &str =
-    "a shared Chrome tab navigates only on its own site (its origin); another site needs the person to open it and share that tab";
+/// Said when a kept script asks Chrome for a site the person hasn't approved in its chat: a
+/// script can't ask them, so the chat's own Chrome tools come first.
+const NOT_APPROVED: &str = "a kept script uses Chrome only on sites the person approved in this chat: use the chrome_ tools on that site first (the person approves it on a card), then run the script again";
 
-/// Whether `url` is on `origin` (`https://host[:port]`), as the extension checks it.
-fn same_origin(origin: &str, url: &str) -> bool {
-    url.strip_prefix(origin).is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?', '#']))
+/// What a kept script's `action` asks of chat `chat`'s Chrome, in tab `tab` (the tab the chat
+/// used last when not said): only on sites approved there.
+fn chrome_op(
+    link: Option<&crate::session::ai::assistant::window::ChromeLink>,
+    action: &mailcraft_model::job::BrowserAction,
+    tab: Option<u64>,
+) -> Result<mailcraft_model::job::ChromeOp, &'static str> {
+    use mailcraft_model::job::{BrowserAction, ChromeOp};
+    let link = link.ok_or("Connect Chrome to this chat before starting the script.")?;
+    let tab = match tab {
+        Some(n) => u32::try_from(n).map_err(|_| "`tab` is a tab's number, as chrome_tabs gives it")?,
+        None => link.last_tab.ok_or("give browser() the tab's number as `tab`, as chrome_tabs gives it")?,
+    };
+    let host = link.tabs.get(&tab).cloned().ok_or("MailCraft doesn't know which site that tab is on: list the tabs with chrome_tabs first")?;
+    let op = match action.clone() {
+        BrowserAction::ReadTitle {} => ChromeOp::ReadTitle { tab, host },
+        BrowserAction::ReadUrl {} => ChromeOp::ReadUrl { tab, host },
+        BrowserAction::ReadText { selector } => ChromeOp::ReadText { tab, host, selector },
+        BrowserAction::Click { selector } => ChromeOp::Click { tab, host, selector },
+        BrowserAction::Navigate { url } => ChromeOp::Navigate { tab, host, url },
+        _ => return Err("This action is unavailable in Chrome: it takes read_title, read_url, read_text and click with a selector, and navigate."),
+    };
+    let op = op.checked()?;
+    if op.sites().iter().any(|site| !link.approved(site)) {
+        return Err(NOT_APPROVED);
+    }
+    Ok(op)
 }
 
 impl Session {
@@ -140,23 +163,27 @@ impl Session {
                 return Err("the browser run timed out");
             }
             // Before the request is parsed: a page name there otherwise asks for session: chat,
-            // which a shared Chrome tab can't use either.
-            if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab && input.get("page").is_some() {
-                return Err("A Chrome grant can control only its selected tab.");
+            // which Chrome can't use either; a tab is Chrome's alone.
+            let chrome = endpoint == mailcraft_model::job::BrowserTarget::ChromeTab;
+            if chrome && input.get("page").is_some() {
+                return Err("Chrome takes a tab's number (tab), not a page name.");
             }
-            let (action, share) = BrowserAction::parse_request(input)?;
-            if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab {
+            let tab = match (chrome, input.get("tab")) {
+                (_, None) => None,
+                (true, Some(n)) => Some(n.as_u64().ok_or("`tab` is a tab's number, as chrome_tabs gives it")?),
+                (false, Some(_)) => return Err("only Chrome takes a tab's number (tab)"),
+            };
+            let mut fields = input.clone();
+            if let Some(map) = fields.as_object_mut() {
+                map.remove("tab");
+            }
+            let (action, share) = BrowserAction::parse_request(&fields)?;
+            let mut op = None;
+            if chrome {
                 if script.chrome_binding.is_none() || script.chrome_binding != self.chrome_binding(&chat.id) {
-                    return Err("Connect a Chrome tab to this chat before starting the script.");
+                    return Err("Connect Chrome to this chat before starting the script.");
                 }
-                if !matches!(action, BrowserAction::ReadTitle {} | BrowserAction::ReadUrl {} | BrowserAction::ReadText { .. } | BrowserAction::Click { .. } | BrowserAction::Navigate { .. }) {
-                    return Err("This action is unavailable for a shared Chrome tab: it takes read_title, read_url, read_text and click with a selector, and navigate on the tab's own site.");
-                }
-                if let BrowserAction::Navigate { url } = &action
-                    && !self.chrome_tab(&chat.id).flatten().is_some_and(|origin| same_origin(origin, url))
-                {
-                    return Err(OTHER_SITE);
-                }
+                op = Some(chrome_op(self.chrome_link(&chat.id), &action, tab)?);
             }
             if share && endpoint != mailcraft_model::job::BrowserTarget::ChromeTab {
                 if !first {
@@ -171,28 +198,33 @@ impl Session {
                 };
                 script.run_id = self.acquire_chat_browser(&chat.id, script.run_id, &endpoint, &script.call.name, scope, input.get("page").and_then(Value::as_str).unwrap_or("default"))?;
             }
-            Ok((endpoint, action, remaining * 1000, share))
+            Ok((endpoint, action, remaining * 1000, share, op))
         });
+        // Chrome's: the sites it reaches, its tab's among them.
+        let server = match &request {
+            Ok((.., Some(op))) => op.sites().join(", "),
+            _ => input.get("url").and_then(Value::as_str).and_then(ScriptHttp::https_host).unwrap_or_default().to_ascii_lowercase(),
+        };
         let line = self.ai_record(AiLogEntry {
             at: self.clock.now,
             purpose: "script browser".into(),
             profile: script.call.name.clone(),
-            server: input.get("url").and_then(Value::as_str).and_then(ScriptHttp::https_host).unwrap_or_default().to_ascii_lowercase(),
+            server,
             outcome: if request.is_ok() { "waiting" } else { "refused" }.into(),
             ..Default::default()
         });
-        let (endpoint, action, remaining_ms, keep_open) = match request {
+        let (endpoint, action, remaining_ms, keep_open, op) = match request {
             Ok(v) => v,
             Err(e) => return Ok(Answer::Stopped(e.into())),
         };
         let id = self.ai.next_id();
         let allowed = self.ai.assistant.script_grants.get(&script.call.name).map(|p| p.browser_hosts.clone());
-        if endpoint == mailcraft_model::job::BrowserTarget::ChromeTab {
-            let Some(binding) = script.chrome_binding else { return Ok(Answer::Stopped("This Chrome tab is disconnected.".into())) };
-            self.ai.assistant.chrome_actions.insert(id, binding);
+        if let Some(op) = op {
+            let Some(binding) = script.chrome_binding else { return Ok(Answer::Stopped("Chrome is disconnected.".into())) };
+            self.ai.assistant.chrome_actions.insert(id, (chat.id.clone(), binding, op.clone()));
             self.ai.assistant.script_http_lines.insert(id, line);
             self.jobs.push(Job::Ai {
-                work: AiWork::ChromeAction { id, binding, action, allowed, blocked: self.prefs.ai.script_blocked_hosts.clone(), remaining_ms },
+                work: AiWork::ChromeAction { id, binding, op, allowed, blocked: self.prefs.ai.script_blocked_hosts.clone(), remaining_ms },
             });
             return Err(Wait::Browser(id));
         }
@@ -225,12 +257,17 @@ impl Session {
     }
 
     pub(in crate::session::ai) fn script_browser_came(&mut self, id: u64, result: Result<Value, String>) {
-        let result = if let Some(binding) = self.ai.assistant.chrome_actions.remove(&id)
-            && !self.ai.assistant.chrome_tabs.keys().any(|chat| self.chrome_binding(chat) == Some(binding))
-        {
-            Err("The shared Chrome tab disconnected.".into())
-        } else {
-            result
+        // Chrome's answer counts only while its chat holds the same connection: one that
+        // disconnected or moved to another chat since gives nothing back.
+        let result = match self.ai.assistant.chrome_actions.remove(&id) {
+            Some((chat, binding, _)) if self.chrome_binding(&chat) != Some(binding) => Err("Chrome disconnected from this chat.".into()),
+            Some((chat, _, op)) => {
+                if let Ok(value) = &result {
+                    self.chrome_saw(&chat, &op, value);
+                }
+                result
+            }
+            None => result,
         };
         self.settle_browser_step(id, result.as_ref().map(|_| ()).map_err(String::as_str));
         let Some(result) = self.hold_browser_reply(id, result) else { return };

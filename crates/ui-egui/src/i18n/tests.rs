@@ -496,8 +496,10 @@ fn labels_are_in_sentence_case() {
         // macOS's settings app.
         "System Settings",
     ];
-    const WORDS: [&str; 18] = [
+    const WORDS: [&str; 19] = [
         "MailCraft",
+        // Google's browser, which MailCraft's AI may use (`tools/chrome.rs`).
+        "Chrome",
         "MailCraft's",
         "Outlook",
         "Microsoft",

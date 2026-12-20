@@ -1,9 +1,11 @@
-//! A Chrome port and a retained MailCraft claim socket jointly own one tab grant.
+//! A Chrome port and a retained MailCraft claim socket jointly own one Chrome profile's
+//! connection: the chat that claimed it reads, clicks and navigates in its HTTPS tabs, each
+//! operation naming the site MailCraft approved for it.
 use super::{
     frame,
     local::{self, Endpoint, Peer, respond},
 };
-use mailcraft_engine::model::job::{BrowserAction, BrowserNetworkPolicy, ScriptHttp};
+use mailcraft_engine::model::job::{BrowserNetworkPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::{
     io::{self, Read},
@@ -16,14 +18,6 @@ use subtle::ConstantTimeEq;
 const TICK: Duration = Duration::from_millis(5);
 const ACTION_TIMEOUT: Duration = Duration::from_secs(25);
 const MAX_PEERS: usize = 8;
-
-fn origin_host(origin: &str) -> Option<&str> {
-    let authority = origin.strip_prefix("https://")?;
-    if authority.contains(['/', '?', '#']) || origin.len() > 512 {
-        return None;
-    }
-    ScriptHttp::https_host(origin)
-}
 
 fn same_secret(given: &Value, expected: &str) -> bool {
     given.as_str().is_some_and(|s| bool::from(s.as_bytes().ct_eq(expected.as_bytes())))
@@ -43,27 +37,38 @@ fn policy_list(value: &Value) -> Option<Vec<String>> {
         .collect()
 }
 
-fn permitted(request: &Value, origin: &str) -> bool {
-    let Some(blocked) = policy_list(&request["blocked"]) else { return false };
+/// The operation `request` asks for, when it is one the extension takes and no site it reaches
+/// is outside the policy sent with it. Chrome checks the sites again in the tab itself.
+fn permitted(request: &Value) -> Option<ChromeOp> {
+    let blocked = policy_list(&request["blocked"])?;
     let allowed = match request.get("allowed") {
         Some(Value::Null) => None,
-        Some(value) => match policy_list(value) {
-            Some(hosts) => Some(hosts),
-            None => return false,
-        },
-        None => return false,
+        Some(value) => Some(policy_list(value)?),
+        None => return None,
     };
-    if !origin_host(origin).is_some_and(|host| !BrowserNetworkPolicy { allowed, blocked }.denies(host)) {
-        return false;
-    }
-    match BrowserAction::parse(&request["action"]) {
-        Ok(BrowserAction::Navigate { url }) => {
-            // Compare the complete authority, including port, before Chrome's own recheck.
-            let base = url.strip_prefix("https://").and_then(|rest| rest.split(['/', '?', '#']).next());
-            base == origin.strip_prefix("https://")
+    let op: ChromeOp = serde_json::from_value(request["op"].clone()).ok()?;
+    let op = op.checked().ok()?;
+    let policy = BrowserNetworkPolicy { allowed, blocked };
+    (!op.sites().iter().any(|site| policy.denies(site))).then_some(op)
+}
+
+/// A chat's name as the extension shows it: one line, at most 160 bytes.
+fn label(value: &Value) -> Option<&str> {
+    value.as_str().filter(|s| !s.trim().is_empty() && s.len() <= 160 && !s.chars().any(char::is_control))
+}
+
+/// What MailCraft is told of an action Chrome refused, by the extension's reason alone: never
+/// an exception's text, which may quote the page.
+fn refusal(reason: &Value) -> &'static str {
+    match reason.as_str() {
+        Some("paused") => "The person controls Chrome now. They return control in the MailCraft extension before you try again.",
+        Some("site") => "That tab is no longer on that site, or the site is blocked. List the tabs again.",
+        Some("element") => {
+            "No single visible element matched, or it is one left to the person: a form's submit, a password or file field, or a link to another site, a new window or a download."
         }
-        Ok(BrowserAction::ReadTitle {} | BrowserAction::ReadUrl {} | BrowserAction::ReadText { .. } | BrowserAction::Click { .. }) => true,
-        _ => false,
+        Some("access") => "Chrome's access to HTTPS sites is off. The person chooses Connect in the MailCraft extension again.",
+        Some("busy") => "Chrome is busy with another action. Try again.",
+        _ => "Chrome could not complete the action.",
     }
 }
 
@@ -90,8 +95,6 @@ fn connection_ended(stream: &mut UnixStream) -> bool {
 }
 
 struct Grant {
-    origin: String,
-    tab: u64,
     code: Option<String>,
     lease: String,
     owner: Option<UnixStream>,
@@ -134,7 +137,7 @@ impl Grant {
             Ok(true)
         };
         if request["type"] == "claim" {
-            let Some(label) = request["chat"].as_str().filter(|s| !s.trim().is_empty() && s.len() <= 160 && !s.chars().any(char::is_control)) else {
+            let Some(label) = label(&request["chat"]) else {
                 return reject(&mut stream, "invalid chat");
             };
             if !self.code.as_ref().is_some_and(|code| same_secret(&request["code"], code)) {
@@ -143,7 +146,7 @@ impl Grant {
             // Consume before any writes: an interrupted claim can never be replayed.
             self.code = None;
             send(output, json!({"type":"attached","chat":label}))?;
-            respond(&mut stream, &json!({"ok":true,"lease":self.lease,"origin":self.origin,"tab":self.tab}))?;
+            respond(&mut stream, &json!({"ok":true,"lease":self.lease}))?;
             self.owner = Some(stream);
             return Ok(true);
         }
@@ -151,20 +154,29 @@ impl Grant {
             return Ok(false);
         }
         if self.owner.is_none() || !same_secret(&request["lease"], &self.lease) {
-            return reject(&mut stream, "tab grant unavailable");
+            return reject(&mut stream, "Chrome connection unavailable");
         }
         if request["type"] == "disconnect" {
             let _ = respond(&mut stream, &json!({"ok":true}));
             return Ok(false);
         }
-        if request["type"] != "action" || !permitted(&request, &self.origin) {
-            return reject(&mut stream, "action unavailable for this tab");
+        if request["type"] == "label" {
+            // The connection moved to another chat in MailCraft: Chrome names that one now.
+            let Some(label) = label(&request["chat"]) else {
+                return reject(&mut stream, "invalid chat");
+            };
+            send(output, json!({"type":"attached","chat":label}))?;
+            let _ = respond(&mut stream, &json!({"ok":true}));
+            return Ok(true);
         }
+        let Some(op) = (request["type"] == "action").then(|| permitted(&request)).flatten() else {
+            return reject(&mut stream, "action unavailable in Chrome");
+        };
         if self.pending.is_some() {
-            return reject(&mut stream, "tab action already in progress");
+            return reject(&mut stream, "a Chrome action is already in progress");
         }
         self.seq = self.seq.checked_add(1).ok_or_else(frame::invalid)?;
-        send(output, json!({"type":"action","id":self.seq,"action":request["action"],"allowed":request["allowed"],"blocked":request["blocked"]}))?;
+        send(output, json!({"type":"action","id":self.seq,"op":op,"allowed":request["allowed"],"blocked":request["blocked"]}))?;
         self.pending = Some(Pending { stream, id: self.seq, deadline: Instant::now() + ACTION_TIMEOUT });
         Ok(true)
     }
@@ -179,10 +191,7 @@ impl Grant {
         let mut call = self.pending.take().ok_or_else(frame::invalid)?;
         let reply = match (value["ok"].as_bool(), value.get("result")) {
             (Some(true), Some(result)) => json!({"ok":true,"result":result}),
-            (Some(false), _) if value["reason"] == "paused" => {
-                json!({"ok":false,"error":"You control this tab in Chrome. Return control to the chat before trying again."})
-            }
-            (Some(false), _) => json!({"ok":false,"error":"Chrome could not complete the tab action"}),
+            (Some(false), _) => json!({"ok":false,"error":refusal(&value["reason"])}),
             _ => return Err(frame::invalid()),
         };
         respond(&mut call.stream, &reply)?;
@@ -259,17 +268,13 @@ pub(super) fn run() -> io::Result<()> {
         }
     })?;
     let offer = input.recv_timeout(Duration::from_secs(30)).map_err(|_| frame::invalid())?;
-    let origin = offer["origin"].as_str().filter(|s| origin_host(s).is_some()).ok_or_else(frame::invalid)?;
-    let tab = offer["tab"].as_u64().filter(|n| (1..=i32::MAX as u64).contains(n)).ok_or_else(frame::invalid)?;
-    if offer["type"] != "offer" {
+    if offer != json!({"type":"offer"}) {
         return Err(frame::invalid());
     }
     let locator = local::secret()?;
     let endpoint = Endpoint::new(&locator)?;
     let code = format!("{locator}.{}", local::secret()?);
     let mut grant = Grant {
-        origin: origin.to_owned(),
-        tab,
         code: Some(code.clone()),
         lease: local::secret()?,
         owner: None,
@@ -280,7 +285,7 @@ pub(super) fn run() -> io::Result<()> {
     send(&output, json!({"type":"offered","code":code}))?;
     let result = service(&endpoint, &mut grant, &input, &output);
     if let Some(mut p) = grant.pending.take() {
-        let _ = respond(&mut p.stream, &json!({"ok":false,"error":"shared tab disconnected"}));
+        let _ = respond(&mut p.stream, &json!({"ok":false,"error":"Chrome disconnected"}));
     }
     let _ = send(&output, json!({"type":"disconnected"}));
     result

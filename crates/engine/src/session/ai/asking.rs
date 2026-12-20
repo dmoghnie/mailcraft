@@ -377,10 +377,12 @@ impl Session {
                     log::debug!("vectors came for a search no longer waiting");
                 }
             }
-            AiDone::ChromeConnection { binding, origin } => self.chrome_connection(binding, origin),
+            AiDone::ChromeConnection { binding, connected } => self.chrome_connection(binding, connected),
             AiDone::BrowserHandoff { id } => self.browser_handoff(id),
             AiDone::Browser { id, result } => {
-                if let Err(result) = self.browser_pane_reply(id, result.0) {
+                if let Err(result) = self.browser_pane_reply(id, result.0)
+                    && let Err(result) = self.chrome_tool_came(id, result)
+                {
                     self.script_browser_came(id, result);
                 }
             }

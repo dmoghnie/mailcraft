@@ -10,6 +10,7 @@ use super::*;
 use crate::Session;
 use crate::session::ai::memory;
 
+mod chrome;
 mod contract;
 mod deferred;
 mod files;
@@ -18,6 +19,7 @@ mod made;
 mod seeing;
 mod web;
 
+pub(super) use chrome::{CHROME_TOOLS, ChromeState, is_chrome_tool};
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
 pub(super) use files::{READ_FILE, size_text};
 pub(super) use made::MAKE_FILE;
@@ -417,6 +419,7 @@ impl Session {
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
             WEB_SEARCH => self.tool_web_search(chat, call),
             FETCH_PAGE => self.tool_fetch_page(chat, call),
+            name if is_chrome_tool(name) => self.tool_chrome(chat, call),
             changes::LIST_RULES => self.tool_list_rules(chat, profile, &input),
             LIST_COMMANDS => self.tool_list_commands(),
             pim_changes::FIND_DEALS => self.tool_find_deals(chat, profile, &input),

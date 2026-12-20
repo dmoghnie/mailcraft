@@ -3962,3 +3962,18 @@ which	{n} messages	{n} üzenet
 	What's in a file	Egy fájl tartalma
 	Writing a rule	Szabály megírása
 	Writing style	Írásstílus
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Kapcsolja össze a Chrome-ot a MailCraft-bővítménnyel, majd írja be a párosítási kódját a beszélgetésbe.
+	This chat's skill only reads, so it can't use the browser.	Ennek a csevegésnek a készsége csak olvas, ezért nem használhatja a böngészőt.
+	Chrome is connected to this chat.	A Chrome ehhez a csevegéshez kapcsolódik.
+	Sites approved in this chat: {sites}	Ebben a csevegésben jóváhagyott webhelyek: {sites}
+	Disconnect Chrome	Chrome leválasztása
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Áthelyezi a Chrome-ot ebből: „{chat}” ebbe a csevegésbe? Az ott jóváhagyott webhelyek nem maradnak meg.
+	Chrome is in use in “{chat}”.	A Chrome használatban van itt: „{chat}”.
+	Use Chrome here	Chrome használata itt
+	List the Chrome tabs	Chrome-lapok listázása
+	Open a Chrome tab	Chrome-lap megnyitása
+	Read a Chrome tab	Chrome-lap olvasása
+	Click in a Chrome tab	Kattintás egy Chrome-lapon
+	Go to a page in a Chrome tab	Oldal megnyitása egy Chrome-lapon
+	Let MailCraft's AI use {sites} in Chrome	A MailCraft MI-je használhatja ezt a Chrome-ban: {sites}

@@ -3957,3 +3957,18 @@ which	{n} messages	{n} berichten
 	What's in a file	Inhoud van een bestand
 	Writing a rule	Een regel schrijven
 	Writing style	Schrijfstijl
+	Chrome	Chrome
+	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Verbind Chrome via de MailCraft-extensie en voer de koppelcode in het gesprek in.
+	This chat's skill only reads, so it can't use the browser.	De vaardigheid van deze chat leest alleen en kan de browser dus niet gebruiken.
+	Chrome is connected to this chat.	Chrome is met deze chat verbonden.
+	Sites approved in this chat: {sites}	Sites die in deze chat zijn goedgekeurd: {sites}
+	Disconnect Chrome	Chrome loskoppelen
+	Move Chrome from “{chat}” to this chat? The sites approved there aren't kept.	Chrome van ‘{chat}’ naar deze chat verplaatsen? De sites die daar zijn goedgekeurd, blijven niet behouden.
+	Chrome is in use in “{chat}”.	Chrome wordt gebruikt in ‘{chat}’.
+	Use Chrome here	Chrome hier gebruiken
+	List the Chrome tabs	Chrome-tabbladen weergeven
+	Open a Chrome tab	Een Chrome-tabblad openen
+	Read a Chrome tab	Een Chrome-tabblad lezen
+	Click in a Chrome tab	Klikken in een Chrome-tabblad
+	Go to a page in a Chrome tab	Naar een pagina gaan in een Chrome-tabblad
+	Let MailCraft's AI use {sites} in Chrome	De AI van MailCraft {sites} laten gebruiken in Chrome

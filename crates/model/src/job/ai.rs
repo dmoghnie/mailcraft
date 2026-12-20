@@ -2,12 +2,14 @@
 //! what came back. The engine words the question; `net` sends it.
 
 mod browser;
+mod chrome;
 mod pictures;
 mod web;
 /// Maximum number of concurrent private browser workers across all chats.
 pub const BROWSER_RUNS_MOST: usize = 4;
 
 pub use browser::{BrowserAction, BrowserPaneAction, BrowserResult, browser_key_code};
+pub use chrome::{CHROME_SELECTOR_MOST, ChromeOp, chrome_site};
 pub use pictures::{AiPages, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST};
 pub use web::{
     WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage,
@@ -533,10 +535,17 @@ pub const BROWSER_CHECK_SECONDS: u64 = 10;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
 pub enum AiWork {
+    /// Pair with the Chrome profile whose extension showed `code`, for the chat Chrome's
+    /// extension names `chat`.
     ChromeConnect {
         binding: u64,
         chat: String,
         code: Secret,
+    },
+    /// The connection moved to another chat: the extension names it `chat` from now on.
+    ChromeLabel {
+        binding: u64,
+        chat: String,
     },
     ChromeDisconnect {
         binding: u64,
@@ -544,8 +553,9 @@ pub enum AiWork {
     ChromeAction {
         id: u64,
         binding: u64,
-        action: BrowserAction,
+        op: ChromeOp,
         blocked: Vec<String>,
+        /// A kept script's own sites, when its permissions name them.
         allowed: Option<Vec<String>>,
         remaining_ms: u64,
     },
@@ -683,9 +693,10 @@ pub struct ModelLimits {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "done", rename_all = "camelCase")]
 pub enum AiDone {
+    /// Chrome's extension took the pairing (`connected`), or the connection ended or never began.
     ChromeConnection {
         binding: u64,
-        origin: Option<String>,
+        connected: bool,
     },
     /// The provider explicitly identified a context limit on this request.
     ContextRejected {

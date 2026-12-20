@@ -161,13 +161,21 @@ fn chats() -> Vec<CommandSpec> {
             let alternate=explicit.is_some() || p::bool(v,"alternate").ok_or_else(|| CmdError::Params("choose a configured browser".into()))?;
             if explicit.is_none() && alternate && s.prefs.ai.chat_browser_endpoint(true).is_none() {return Err(CmdError::Params("configure the alternate local browser first".into()));}
             let target=explicit.or_else(||alternate.then(||s.prefs.ai.alternate_browser()).flatten());
-            if s.prefs.ai.browser_for_selection(alternate, target.clone()) != Some(mailcraft_model::job::BrowserTarget::ChromeTab) { s.disconnect_chrome_tab(id); }
+            if s.prefs.ai.browser_for_selection(alternate, target.clone()) != Some(mailcraft_model::job::BrowserTarget::ChromeTab) { s.disconnect_chrome(id); }
             let chat=s.assistant_chat(id)?;
             chat.alternate_browser=alternate;
             chat.browser_override=target;
             s.assistant_changed(id);
             Ok(json!({"alternate":alternate}))
         }).params(r#"{"chat":string,"alternate"?:bool,"browserRoute"?:string}"#),
+        CommandSpec::new("assistant.moveChrome", "Use Chrome in this chat instead of the chat holding it", WHERE, |s, v| {
+            not_a_helper(s, v)?;
+            let to = p::req_str(v, "chat")?.to_string();
+            let from = p::req_str(v, "from")?.to_string();
+            s.move_chrome(&from, &to)?;
+            Ok(json!({"chat": to}))
+        })
+        .params(r#"{"chat": string (the chat to use Chrome in), "from": string (the chat holding it now; the sites approved there are forgotten)}"#),
         CommandSpec::new("assistant.checkBrowsers", "Check whether each local browser is ready", WHERE, Session::check_browsers_command).params("{}"),
         CommandSpec::new("assistant.model", "Choose the model a chat asks", WHERE, |s, v| {
             not_a_helper(s, v)?;

@@ -20,7 +20,7 @@ The desktop app will embed Chromium through a source build of CEF with FFmpeg di
 The macOS build checks the framework’s dependencies before creating the distribution. We will use Vercel’s
 `agent-browser` to exercise the navigation, snapshot and interaction commands.
 Assistants can use Chrome DevTools through MailCraft’s existing MCP support.
-A Chrome extension for working in the person’s signed-in browser comes later.
+On macOS, MailCraft’s extension lets a chat work in the person’s signed-in Chrome, site by site.
 The implementation is tracked in [the browser automation issue](https://github.com/dmoghnie/mailcraft/issues/78).
 
 ## Agent storage on the fork
