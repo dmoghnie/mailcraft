@@ -9,10 +9,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import io.github.zidan44.mailcraft.ui.Screens
 
@@ -61,5 +64,10 @@ private val AppColorDark = Color(0xFF3FB8C4)
 @Composable
 private fun Theme(content: @Composable () -> Unit) {
     val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = AppColorDark, onPrimary = Color(0xFF0B1E21)) else lightColorScheme(primary = AppColor)
-    MaterialTheme(colorScheme = colors, content = content)
+    // A Surface under every screen: those without a Scaffold of their own (the welcome, the
+    // assistant's chats) would otherwise show the window's dark background under the light
+    // scheme's dark text.
+    MaterialTheme(colorScheme = colors) {
+        Surface(Modifier.fillMaxSize(), color = colors.background, content = content)
+    }
 }

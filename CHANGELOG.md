@@ -257,6 +257,7 @@ on GitHub.
 
 ### Fixed
 
+- On Android in light mode, the welcome and the assistant's chats are on a light background: their dark text was on a dark one, hard to read.
 - MailCraft's AI on a shared Chrome tab runs the script it keeps as a tool of its own, is told which site the tab is on, and is told what to call when a script asks for the browser through `run_script`: it ran its script there, was refused at every try, and sent the person looking for a setting that was already on. Going to another site than the shared tab's is refused as such before it reaches Chrome.
 - What MailCraft's AI proposes and does is said in the window's language: a card's line ("Mark … flagged", "Move … to …", "Write a message to …"), what a tool did ("Looked at 2 files with …", "Helper: …"), the review inbox and a notification of what an automation proposed, its subjects, addresses and the names you gave folders kept as they are, MailCraft's own folder names (Inbox, Sent Items) said as the folders pane says them; and AI settings › Record names what each question was for in it ("Pictures in a chat", not "assistant pictures"). The model, the CLI and outside agents still get English. A rule's own words in a rule's card, and the lines of changes to the calendar, contacts, tasks, notes and deals, are still in English.
 - The sample mailbox (`--sample`) keeps its AI keys in a keychain entry of its own: it used the installed copy's names, so it could read your models' keys and the chats' key, and a key saved for a sample model would have replaced your own.
