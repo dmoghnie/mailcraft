@@ -486,7 +486,10 @@ impl Session {
         if let Some(f) = &kept {
             self.notice(format!("{email} removed. Its data file stays at {}", f.display()), false);
         }
-        self.save_accounts();
+        // Moved to Graph, the account list was saved with it there already, the one switch.
+        if leaves != Leaves::Keys {
+            self.save_accounts();
+        }
         // Never covered by Always allow again, even as one added later under its id; moved to
         // Graph too, it's asked for again.
         self.always_forget_account(id);
@@ -591,6 +594,24 @@ impl Session {
         };
         let along = self.taken_along(id)?;
         let at = self.accounts.iter().position(|x| x.config.id == id).unwrap_or(0);
+        // Its Outbox staged, then the one durable switch: the account list saved with it on
+        // Graph. Until that's saved, nothing of the account has changed; after it, the Outbox is
+        // put back from the staged copy, at the next start if not now.
+        if let Some(store) = self.store.clone() {
+            let committed = AccountConfig { id: id.to_string(), color, ..config.clone() };
+            let switched = Self::stage_graph_outbox(&store, id).and_then(|()| {
+                if committed.keeps_online() {
+                    store.set_online_only(id, true)?;
+                }
+                let configs: Vec<AccountConfig> =
+                    self.accounts.iter().map(|a| if a.config.id == id { committed.clone() } else { a.config.clone() }).collect();
+                store.save_accounts(&configs)
+            });
+            if let Err(e) = switched {
+                let _ = store.delete_account(&moving::outbox_stage(id));
+                return Err(CmdError::Failed(format!("the account and its Outbox could not be moved: {e}")));
+            }
+        }
         // What's being written from it stays its: from the account as it is after, with the
         // address it was written from (left to itself, it went to another account that sends).
         // And as the draft it was saved as, here or on the server: else it would be another.
@@ -613,6 +634,7 @@ impl Session {
                 (w.account, w.from, w.draft_id) = (new.clone(), from.clone(), draft_id.clone());
             }
         }
+        self.unstage_graph_outbox(&new);
         self.keep_unsent_of(&new, kept);
         self.sealing.extend(handed);
         for c in closed {

@@ -5,7 +5,7 @@
 //! what can't be read refuses the move.
 
 use mailcraft_model::pim::{PIM_DOC, Pim};
-use mailcraft_store::{OutboxItem, Store, StoreError};
+use mailcraft_store::{Store, StoreError};
 use serde_json::Value;
 
 use super::*;
@@ -31,8 +31,6 @@ const PENDING_MAX: u64 = 256 << 20;
 
 /// What goes along, read from the account as it was.
 pub(super) struct Along {
-    /// Waiting in its Outbox (issue #403).
-    outbox: Vec<(OutboxItem, Vec<u8>)>,
     drafts: Drafts,
     /// Its events, contacts, tasks, notes and subscribed calendars kept on this computer alone.
     pim: Pim,
@@ -213,7 +211,7 @@ impl Session {
         }
         let mut pim = self.pim.get(id).cloned().unwrap_or_default();
         pim.leave_server();
-        let Some(store) = &self.store else { return Ok(Along { outbox: Vec::new(), drafts: Drafts::default(), pim, subjects: Vec::new() }) };
+        let Some(store) = &self.store else { return Ok(Along { drafts: Drafts::default(), pim, subjects: Vec::new() }) };
         // Its certificates and keys are in memory, as they were read: read now as they're kept.
         for doc in [SMIME_DOC, PGP_DOC] {
             store.load_account_doc_bytes(id, doc).map_err(|e| unread("The certificates and keys", &e))?;
@@ -221,17 +219,14 @@ impl Session {
         let mut subjects: Vec<Value> = store.load_account_doc(id, EDITED).map_err(|e| unread("The subjects changed here", &e))?;
         // Not those kept by a message's number, which Graph gives anew.
         subjects.retain(|e| e.get("message").and_then(Value::as_str).is_some_and(|m| !m.starts_with(char::from(0))));
-        let mut outbox = store.outbox_whole(id).map_err(|e| unread("The messages waiting in the Outbox", &e))?;
-        // Graph files the copy sent, in its own Sent Items.
-        outbox.iter_mut().for_each(|(item, _)| item.sent_folder = None);
-        Ok(Along { outbox, drafts: Drafts::of(store, id).map_err(|e| unread("The drafts kept on this computer", &e))?, pim, subjects })
+        // Its Outbox isn't read here: it's staged apart ([`Session::stage_graph_outbox`]).
+        Ok(Along { drafts: Drafts::of(store, id).map_err(|e| unread("The drafts kept on this computer", &e))?, pim, subjects })
     }
 
     /// [`Session::taken_along`]'s for account `id`, started again.
     pub(super) fn bring_along(&mut self, id: &str, along: Along) {
         *self.pim_mut(id) = along.pim;
         self.after_pim_change(id, false);
-        self.outbox_into(id, along.outbox);
         let Some(store) = self.store.clone() else { return };
         if !along.subjects.is_empty()
             && let Err(e) = store.save_account_doc(id, EDITED, &along.subjects)
@@ -280,3 +275,72 @@ impl Session {
 
 #[cfg(test)]
 mod tests;
+
+/// Where account `id`'s Outbox waits while it moves to Microsoft Graph: an account folder of a
+/// name no account is given (accounts are `a` and a number), kept until the Outbox is back.
+pub(super) fn outbox_stage(id: &str) -> String {
+    format!("{id}+to-graph")
+}
+
+impl Session {
+    /// Account `id`'s Outbox copied apart, every message whole (one whose body is missing, or
+    /// whose delivery's outcome couldn't be written, refuses the move) and without its Sent
+    /// folder (Graph files the copy sent, in its own Sent Items). The account is as it was.
+    pub(super) fn stage_graph_outbox(store: &Store, id: &str) -> Result<(), StoreError> {
+        let stage = outbox_stage(id);
+        let staged = (|| {
+            store.stage_outbox(id, &stage)?;
+            for (mut item, raw) in store.outbox_whole(&stage)? {
+                if item.sent_folder.take().is_some() {
+                    store.outbox_add(&stage, &item, &raw)?;
+                }
+            }
+            Ok(())
+        })();
+        if staged.is_err() {
+            let _ = store.delete_account(&stage);
+        }
+        staged
+    }
+
+    /// Account `id`'s Outbox, staged as it moved, put back in its place and the staged copy let
+    /// go. One that can't be stays staged, for the next start to put back: nothing queued is lost.
+    pub(super) fn unstage_graph_outbox(&mut self, id: &str) {
+        let Some(store) = self.store.clone() else { return };
+        let stage = outbox_stage(id);
+        if !store.has_account_files(&stage) {
+            return;
+        }
+        match store.stage_outbox(&stage, id) {
+            Ok(()) => {
+                if let Err(e) = store.delete_account(&stage) {
+                    log::warn!("the Outbox staged for the move to Microsoft Graph couldn't be let go: {e}");
+                }
+            }
+            Err(e) => self.notice(
+                format!("the messages waiting in the Outbox couldn't be put back yet, and are kept aside until MailCraft starts again: {e}"),
+                true,
+            ),
+        }
+        self.after_outbox_change();
+    }
+
+    /// At start: an Outbox staged by a move to Microsoft Graph that ended part way. The move
+    /// committed (the account is on Graph): it's put back. It didn't: the account kept its own,
+    /// and the copy goes.
+    pub(crate) fn recover_graph_moves(&mut self) {
+        let Some(store) = self.store.clone() else { return };
+        let ids: Vec<(String, bool)> = self.accounts.iter().map(|a| (a.config.id.clone(), a.config.graph.is_some())).collect();
+        for (id, on_graph) in ids {
+            let stage = outbox_stage(&id);
+            if !store.has_account_files(&stage) {
+                continue;
+            }
+            if on_graph {
+                self.unstage_graph_outbox(&id);
+            } else if let Err(e) = store.delete_account(&stage) {
+                log::warn!("an Outbox staged for a move to Microsoft Graph that didn't happen couldn't be let go: {e}");
+            }
+        }
+    }
+}

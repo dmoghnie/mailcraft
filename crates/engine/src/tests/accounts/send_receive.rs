@@ -173,14 +173,21 @@ fn a_graph_conversion_refused_by_policy_keeps_the_original_outbox() {
     assert_eq!(s.store.as_ref().unwrap().outbox_raw(&id, 7).as_deref(), Some(&raw[..]));
 }
 
+/// Moved to Microsoft Graph, an account keeps its id, and its Outbox is staged apart before the
+/// one durable switch (the account list saved with it on Graph): a failure before that leaves
+/// the account and every queued message as they were, nothing staged left behind; one after it,
+/// putting the Outbox back, keeps the staged copy for the next start to put back.
 #[test]
 fn graph_conversion_keeps_each_queued_message_until_the_replacement_commits() {
-    for (read, write) in [(Some("a1/outbox/8.eml"), None), (None, Some("a2/outbox/8.json")), (None, Some("accounts.json")), (Some("a1/outbox"), None)]
+    let stage = "a1+to-graph";
+    for (read, write) in
+        [(Some("a1/outbox/8.eml"), None), (None, Some("a1to-graph/outbox/8.json")), (None, Some("accounts.json")), (Some("a1/outbox"), None)]
     {
         let store = mailcraft_store::Store::failing();
         let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
         s.oauth_available = vec!["microsoft".into()];
         let id = add(&mut s, json!({"email":"queue@example.org","oauth":"microsoft"}));
+        assert_eq!(id, "a1");
         let rows = [7, 8].map(|id| mailcraft_store::OutboxItem {
             id,
             from: "queue@example.org".into(),
@@ -198,16 +205,39 @@ fn graph_conversion_keeps_each_queued_message_until_the_replacement_commits() {
         assert_eq!(store.load_accounts().unwrap().len(), 1);
         assert!(store.load_accounts().unwrap()[0].graph.is_none());
         assert_eq!(store.outbox(&id), rows);
+        assert!(!store.has_account_files(stage), "nothing staged left: {read:?} {write:?}");
         assert!(s.account(&id).is_some());
         let new = s.run("account.useGraph", &json!({"account":id})).unwrap()["account"].as_str().unwrap().to_owned();
+        assert_eq!(new, id, "the same id: its keys and drafts go with it");
         assert_eq!(store.outbox(&new), rows);
         for row in &rows {
             assert_eq!(store.outbox_raw(&new, row.id).unwrap(), row.id.to_le_bytes());
         }
+        assert!(!store.has_account_files(stage));
         let reopened = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
         assert_eq!(reopened.outbox.len(), 2);
         assert!(reopened.outbox.iter().all(|(account, _)| account == &new));
     }
+    // Committed, the Outbox not put back in place (a write failing): still staged, it's put back
+    // at the next start.
+    let store = mailcraft_store::Store::failing();
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    s.oauth_available = vec!["microsoft".into()];
+    let id = add(&mut s, json!({"email":"queue@example.org","oauth":"microsoft"}));
+    let rows = [7, 8].map(|id| mailcraft_store::OutboxItem { id, sent_folder: Some("Sent".into()), ..Default::default() });
+    for row in &rows {
+        store.outbox_add(&id, row, &row.id.to_le_bytes()).unwrap();
+    }
+    store.fail(None, Some("a1/outbox/8.json"));
+    assert_eq!(s.run("account.useGraph", &json!({"account":id})).unwrap()["account"], json!(id));
+    store.fail(None, None);
+    assert!(store.load_accounts().unwrap()[0].graph.is_some(), "moved");
+    assert!(store.has_account_files(stage), "kept aside");
+    let reopened = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let back: Vec<u64> = reopened.outbox.iter().map(|(_, i)| i.id).collect();
+    assert_eq!(back, [7, 8]);
+    assert!(reopened.outbox.iter().all(|(_, i)| i.sent_folder.is_none()), "Graph files its own sent copy");
+    assert!(!store.has_account_files(stage), "let go once back");
 }
 
 #[test]
@@ -223,6 +253,10 @@ fn a_missing_source_and_an_active_delivery_stop_graph_conversion() {
     drop(active);
     store.outbox_outcome_unwritten(&id, item.id);
     assert!(s.run("account.useGraph", &json!({"account":id})).is_err());
+    // Refused, the account and its queue are as they were, under the same id, nothing staged.
+    assert!(store.load_accounts().unwrap()[0].graph.is_none());
+    assert_eq!(store.outbox(&id), [item.clone()]);
+    assert!(!store.has_account_files("a1+to-graph"));
     let damaged = mailcraft_store::Store::memory_from(store.snapshot(|p| !p.ends_with("/5.eml")));
     let mut reopened = Session::open(Some(damaged.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
     reopened.oauth_available = vec!["microsoft".into()];

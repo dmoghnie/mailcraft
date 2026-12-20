@@ -272,6 +272,7 @@ impl Session {
             }
         }
         s.load_accounts();
+        s.recover_graph_moves();
         for id in s.accounts.iter().map(|a| a.config.id.clone()).collect::<Vec<_>>() {
             s.mark_role(&id, FolderRole::Junk);
             s.read_drafts(&id);
