@@ -414,6 +414,24 @@ and `cargo xtask sizes` enforces them.
   feature; each reply's record names its parent and its helpers. Its chat is read-only to the
   person (`assistant.send`, `edit`, `regenerate`, `retry`, `model`, `branch` and `browser`
   refuse it). Never offered in a run arriving mail started; `ai.helpers` turns them off.
+- **The person's Chrome** (owner decisions of 20 December 2026, macOS only): MailCraft's
+  extension (`packaging/chrome-tab/`, MV3, `tabs`, `scripting`, `nativeMessaging` and the
+  optional HTTPS host permission it asks for on Connect) holds one native port per Chrome
+  profile to `mailcraft-chrome-host` (`apps/mailcraft-cli/src/bin/chrome_host/`), which shows a
+  pairing code (claimed once, within 2 minutes) and keeps a private socket in
+  `/tmp/mailcraft-chrome-<locator>/`. `net/src/worker/ai/chrome.rs` claims it (HMAC proof on
+  every connection, a lease after) and sends `ChromeOp`s (`model/src/job/ai/chrome.rs`): list
+  the HTTPS tabs, open a tab, and in one tab read its title, address or an element's text, click
+  or navigate, each naming the site it's approved for; the extension checks the site in the page
+  itself before acting, keeps the click guards and waits for a page to load. In the engine one
+  chat holds a connection (`assistant/window/chrome.rs`, `assistant.moveChrome` moves it,
+  forgetting its sites) with the sites approved there and each tab's site as last seen; the
+  chat's tools (`assistant/tools/chrome.rs`) are offered, and told at once, only while it holds
+  one, Chrome is its browser, and neither a skill that only reads, a helper nor a run arriving
+  mail started keeps them from it; a site not approved is a proposal (never an Always allow
+  rule), one approved is sent at once, one call at a time per connection. What a page holds
+  comes back fenced as data; the record keeps the site and sizes (`chrome tab`). A kept
+  script's `browser()` reaches the same connection on approved sites only (`script/web.rs`).
 - **Skills** (`assistant/skills.rs`, `ai-skills.json`, starting with MailCraft's own, kept in
   English and shown in the window's language): a name, what it does, instructions, its tools
   (every one, or those that read) and its model. `assistant.send {"skill"}` begins a chat with
