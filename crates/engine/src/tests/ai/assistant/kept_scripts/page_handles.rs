@@ -83,3 +83,62 @@ fn a_named_page_on_a_shared_chrome_tab_says_the_grant_controls_only_its_selected
     let result = &results(&prompt)[0];
     assert!(result.content.contains("A Chrome grant can control only its selected tab."), "{}", result.content);
 }
+
+/// A script `run_script` runs that asks for the browser is told to call the kept script by its
+/// name as a tool: told only that a kept script may, a model took it for a setting that was off.
+#[test]
+fn a_browser_request_from_run_script_says_to_call_the_kept_script_as_a_tool() {
+    let mut s = ready("run-script-browser");
+    scripts_on(&mut s);
+    s.run("ai.allow", &json!({"account":"sample","reach":"off"})).unwrap();
+    s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
+    s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"cef"})).unwrap();
+    send(&mut s, None, "Read the page title");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("run_script", json!({"script": r#"browser(#{action:"read_title"})"#, "what": "Read the title"}))]);
+    let (_, prompt) = question(&mut s);
+    let result = &results(&prompt)[0];
+    assert!(result.error && result.content.contains("Call the kept script by its name as a tool"), "{}", result.content);
+}
+
+/// A chat on a shared Chrome tab is told the site it's connected to, and a kept script's move
+/// to another site is refused as one before it reaches Chrome (which refuses it, and whose new
+/// page would end the share).
+#[cfg(target_os = "macos")]
+#[test]
+fn a_shared_chrome_tab_is_told_by_its_site_and_another_site_is_refused() {
+    use mailcraft_model::job::Secret;
+    let mut s = ready("chrome-other-site");
+    scripts_on(&mut s);
+    s.run("ai.allow", &json!({"account":"sample","reach":"off"})).unwrap();
+    s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
+    s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"cef"})).unwrap();
+    save(&mut s, "elsewhere", r#"browser(#{action:"navigate", url:"https://postscan.example/"})"#).unwrap();
+    let chat =
+        s.run("assistant.send", &json!({"text":"Go to the other site","browserRoute":"chrome-tab"})).unwrap()["chat"].as_str().unwrap().to_owned();
+    let (q, first) = question(&mut s);
+    assert!(first.system.contains("No tab is connected yet"), "{}", first.system);
+    s.connect_chrome_tab(&chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
+    let binding = s
+        .take_jobs()
+        .into_iter()
+        .find_map(|j| match j {
+            Job::Ai { work: AiWork::ChromeConnect { binding, .. } } => Some(binding),
+            _ => None,
+        })
+        .unwrap();
+    s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, origin: Some("https://app.postscan.example".into()) } });
+    calls(&mut s, q, "", &[("elsewhere", json!({}))]);
+    let jobs = s.take_jobs();
+    assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeAction { .. } })), "not sent to Chrome");
+    let prompt = jobs
+        .into_iter()
+        .find_map(|j| match j {
+            Job::Ai { work: AiWork::Ask { chat, .. } } => Some(chat),
+            _ => None,
+        })
+        .unwrap();
+    assert!(prompt.system.contains("It is connected to https://app.postscan.example."), "{}", prompt.system);
+    let result = &results(&prompt)[0];
+    assert!(result.content.contains("navigates only on its own site"), "{}", result.content);
+}
