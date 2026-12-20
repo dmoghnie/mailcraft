@@ -72,11 +72,12 @@ fn agents_wait_for_the_user_before_running_a_command() {
     let decided = a.agent_decisions();
     assert!(matches!(decided.as_slice(), [(_, Err(e))] if e.contains("didn't allow")), "{decided:?}");
     assert_eq!(a.session.module, mailcraft_engine::Module::Calendar);
-    // Always allow is offered only for a change Undo puts back, which a rule for outside agents
-    // names (design G): flagging the messages named, from then on in their account.
+    // Always allow is offered for a change Undo puts back, which a rule for outside agents names
+    // (design G): flagging the messages named, from then on in their account; and for a command
+    // that changes no data, such as a view.
     let AgentAnswer::Asking(t) = a.agent_request("engine.execute", &json!({"command": "view.mail"})) else { panic!("asked") };
     frame(&ctx, &mut a, vec![]);
-    assert!(!drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)).iter().any(|s| s == "Always allow"), "none for a view");
+    assert!(drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)).iter().any(|s| s == "Always allow"), "one for a view");
     a.agent_decide(t, true, false);
     a.agent_decisions();
     a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
@@ -855,7 +856,12 @@ fn a_command_asked_every_time_isnt_run_without_asking() {
     a.ui.backstage = None;
     a.run("options.agentsRun", json!({"on": true}));
     let key = a.session.list.first().map(|m| m.key.to_id()).unwrap();
-    for (command, params, offered) in [("mail.markRead", json!({"keys": [key]}), false), ("view.people", json!({}), true)] {
+    // Marking read is a change Undo puts back: offered as a rule for outside agents (the owner's
+    // choice), never by the older list. Deleting for good is offered neither way.
+    let deleting = json!({"keys": [key], "permanent": true});
+    for (command, params, offered) in
+        [("mail.markRead", json!({"keys": [key]}), true), ("mail.delete", deleting, false), ("view.people", json!({}), true)]
+    {
         let answer = a.agent_request("engine.execute", &json!({"command": command, "params": params}));
         let AgentAnswer::Asking(ticket) = answer else { panic!("{command}: {answer:?}") };
         for _ in 0..3 {
@@ -902,4 +908,35 @@ fn a_table_changed_after_the_question_isnt_sent() {
     a.agent_decide(ticket, true, false);
     assert!(a.session.compose.as_ref().is_some_and(|c| !c.sending), "not sent");
     assert!(a.ui.agents.asks.first().is_some_and(|q| q.changed && q.ticket == ticket));
+}
+
+/// The owner's rule for Always allow: a change Undo puts back, or a command that changes no data.
+/// A send, or a delete (to Deleted Items or for good), is asked about every time: never offered,
+/// never put on the agents' list, and an Always allow given for it anyway counts for nothing.
+#[test]
+fn a_send_or_a_delete_is_never_always_allowed() {
+    let (mut a, _) = app("agents-always-never");
+    a.run("options.agents", json!({"on": true}));
+    a.run("options.agentsRun", json!({"on": true}));
+    let ctx = egui::Context::default();
+    let key = a.session.list.first().map(|m| m.key.to_id()).unwrap();
+    a.run("mail.new", json!({}));
+    a.session.run("compose.update", &json!({"to": "zoe@studio.example", "subject": "Plans", "body": "Hello"})).unwrap();
+    for (command, params) in
+        [("compose.send", json!({})), ("mail.delete", json!({"keys": [key]})), ("mail.delete", json!({"keys": [key], "permanent": true}))]
+    {
+        assert!(a.session.run("options.agentsAlways", &json!({"allow": command})).is_err(), "{command}");
+        let answer = a.agent_request("engine.execute", &json!({"command": command, "params": params}));
+        let AgentAnswer::Asking(ticket) = answer else { panic!("{command}: {answer:?}") };
+        for _ in 0..70 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+        assert!(texts.iter().any(|t| t == "Allow"), "{command}: {texts:?}");
+        assert!(!texts.iter().any(|t| t == "Always allow"), "{command} {params}: {texts:?}");
+        // Always allow given for it all the same (as the assistant's Waiting for you could).
+        a.ui.agents.answered.push((ticket, false, true));
+        frame(&ctx, &mut a, vec![]);
+        assert!(a.session.prefs.agents_always.is_empty() && a.session.prefs.ai.always.is_empty(), "{command}: nothing allowed always");
+    }
 }

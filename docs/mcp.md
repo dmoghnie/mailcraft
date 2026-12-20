@@ -263,7 +263,7 @@ and how) and whether the password it has goes with it; for its calendars and con
 servers, whom they sign in as and whether the mail password goes to them; for an address it sends
 from, the address, its name and where replies go; for a signature, all of it), its params as sent
 under **Details**, then
-**Allow**, **Always allow** (that command, from then on), or **Deny**. What it says is shown as it
+**Allow**, **Always allow** (where it's offered: see below), or **Deny**. What it says is shown as it
 is: a line break, a direction mark or an invisible character as a mark of its own (`[U+202E]`), a
 long line cut short, every person and every file named, and every rule; a rule command in place
 of yours says which rules are new, changed and gone, and when their order changes; a rule changed
@@ -317,9 +317,14 @@ A command that may no longer run by the time you answer (agents not let ask any 
 kept meanwhile) isn't run, nor one the agent took back, nor one whose agent has gone: when the
 program that asked closes or is killed, its question leaves the screen.
 
-An agent's command is asked about, every time, unless MailCraft lists it as safe and you let the
-safe ones run: with **Always allow** in a command's question, for that one, or with **Run safe
-commands without asking** in **File › Options › AI agents**, for them all. The safe ones are:
+**Always allow** is offered for two kinds of command, and no other: a command that changes no
+data at all, and a change **Undo** puts back. Sending, deleting, settings and anything that can't
+be put back are asked about every time, and nothing an agent asks after it heard of new mail is
+allowed always.
+
+A command that changes no data runs without asking once MailCraft lists it as safe and you let
+it: with **Always allow** in its question, for that one, or with **Run safe commands without
+asking** in **File › Options › AI agents**, for them all. The safe ones are:
 
 - reading what MailCraft has: messages, events, people, tasks, notes, rules, categories, Search
   Folders, reminders, certificates, the state of an import;
@@ -342,9 +347,8 @@ conversations (your next key would act on them); asking a server;
 marking, moving or deleting mail; making or changing an event, a task, a note, a contact, a folder,
 a category or a rule, undoable or not; accounts, passwords, certificates and encryption; reading or
 writing a file; every setting but those of how the window looks; and anything in a message you began
-or wrote in. `list_commands` says which run without asking. **Always allow** isn't offered for a
-command that isn't safe, but as a rule for a change Undo puts back (below), and one allowed before
-this was so is asked about all the same.
+or wrote in. `list_commands` says which run without asking. A command that isn't safe isn't put
+on that list, and one allowed before this was so is asked about all the same.
 
 For a change Undo puts back, **Always allow** makes a rule for outside AI
 agents (all of them: a program's name is its own say) covering that kind of change in the
