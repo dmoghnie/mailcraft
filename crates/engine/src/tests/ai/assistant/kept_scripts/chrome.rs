@@ -9,19 +9,19 @@ use super::*;
 use mailcraft_model::job::{BrowserResult, ChromeOp};
 
 /// Chrome as the browser of every chat, with the internet for scripts on.
-fn chrome_on(s: &mut Session) {
+pub(super) fn chrome_on(s: &mut Session) {
     s.run("ai.scriptWeb", &json!({"on": true})).unwrap();
     s.run("ai.scriptBrowser", &json!({"on": true, "endpoint": "chrome-tab"})).unwrap();
 }
 
 /// Chrome asks to connect, as its extension's Connect was chosen (request `request`).
-fn chrome_asks(s: &mut Session, request: u64) {
+pub(super) fn chrome_asks(s: &mut Session, request: u64) {
     s.apply(Event::Ai { done: AiDone::ChromeAsked { request, profile: "Chrome".into() } });
 }
 
 /// The binding allowed for Chrome's request `request` (looked at in place: a question queued
 /// stays for the test to read).
-fn accepted(s: &Session, request: u64) -> Option<u64> {
+pub(super) fn accepted(s: &Session, request: u64) -> Option<u64> {
     s.jobs.iter().find_map(|j| match j {
         Job::Ai { work: AiWork::ChromeAccept { request: r, binding, .. } } if *r == request => Some(*binding),
         _ => None,
@@ -39,7 +39,7 @@ pub(super) fn connect(s: &mut Session, chat: &str) -> u64 {
 }
 
 /// The operations sent to Chrome since last looked, each with its action's id.
-fn sent(s: &mut Session) -> Vec<(u64, ChromeOp)> {
+pub(super) fn sent(s: &mut Session) -> Vec<(u64, ChromeOp)> {
     s.take_jobs()
         .into_iter()
         .filter_map(|j| match j {
@@ -50,30 +50,30 @@ fn sent(s: &mut Session) -> Vec<(u64, ChromeOp)> {
 }
 
 /// Whether nothing was sent to Chrome since jobs were last taken.
-fn nothing_sent(s: &Session) -> bool {
+pub(super) fn nothing_sent(s: &Session) -> bool {
     !s.jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeAction { .. } }))
 }
 
 /// Chrome answers action `id` with `value`.
-fn chrome_answers(s: &mut Session, id: u64, value: Value) {
+pub(super) fn chrome_answers(s: &mut Session, id: u64, value: Value) {
     s.apply(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(Ok(value)) } });
 }
 
 /// The approval card chat `chat` shows for its latest call to `tool`: its call's id, and the run.
-fn card(s: &mut Session, chat: &str, tool: &str) -> (String, Value) {
+pub(super) fn card(s: &mut Session, chat: &str, tool: &str) -> (String, Value) {
     let v = s.run("assistant.chat", &json!({"chat": chat})).unwrap();
     let run = v["chat"]["runs"].as_array().unwrap().iter().rev().find(|r| r["tool"] == tool).unwrap().clone();
     (run["call"].as_str().unwrap().to_string(), run)
 }
 
 /// The person approves chat `chat`'s card for its latest call to `tool`.
-fn approve(s: &mut Session, chat: &str, tool: &str) {
+pub(super) fn approve(s: &mut Session, chat: &str, tool: &str) {
     let (call, _) = card(s, chat, tool);
     s.run("assistant.decide", &json!({"chat": chat, "call": call, "approve": true})).unwrap();
 }
 
 /// Two tabs: 12 on the shop's site, in front, and 15 on the bank's.
-fn two_tabs() -> Value {
+pub(super) fn two_tabs() -> Value {
     json!([
         {"tab": 12, "host": "shop.example", "title": "Your cart", "active": true},
         {"tab": 15, "host": "bank.example", "title": "Private balance", "active": false},
@@ -81,7 +81,7 @@ fn two_tabs() -> Value {
 }
 
 /// A chat on Chrome, connected, its model asking: the chat, the binding and the question.
-fn connected_chat(s: &mut Session, text: &str) -> (String, u64, u64) {
+pub(super) fn connected_chat(s: &mut Session, text: &str) -> (String, u64, u64) {
     let chat = send(s, None, text);
     let binding = connect(s, &chat);
     let (q, _) = question(s);
@@ -89,7 +89,7 @@ fn connected_chat(s: &mut Session, text: &str) -> (String, u64, u64) {
 }
 
 /// The chat lists the tabs: Chrome's answer given, the model asked again.
-fn listed(s: &mut Session, q: u64) -> (u64, AiChat) {
+pub(super) fn listed(s: &mut Session, q: u64) -> (u64, AiChat) {
     calls(s, q, "", &[("chrome_tabs", json!({}))]);
     let (id, op) = sent(s).pop().unwrap();
     assert_eq!(op, ChromeOp::ListTabs {}, "a listing reaches no site, so it isn't asked");

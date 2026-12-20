@@ -3979,3 +3979,23 @@ which	{n} messages	{n} Nachrichten
 	Chrome wants to connect. Use it in this chat?	Chrome möchte sich verbinden. In diesem Chat verwenden?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Um Chrome hier zu verwenden, wählen Sie in der MailCraft-Erweiterung in Chrome „Verbinden“.
 	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome möchte sich verbinden: Wählen Sie Chrome, um es in diesem Chat zuzulassen.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Was die KI von MailCraft in Ihrem Chrome tun darf, sobald ein Chat damit verbunden ist
+	Downloads in Chrome	Downloads in Chrome
+	Uploads in Chrome	Uploads in Chrome
+	A file from a site into the chat, kept there as the chat's files are	Eine Datei von einer Website in den Chat, dort aufbewahrt wie die Dateien des Chats
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Eine Datei aus dem Chat, in das Dateifeld oder den Ablagebereich einer Website gelegt. Das Absenden des Formulars bleibt Ihnen
+	Allowed on approved sites	Auf freigegebenen Websites erlaubt
+	Ask each time	Jedes Mal fragen
+	Site approval	Freigabe von Websites
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Pro Website: Wenn ein Chat eine Website zum ersten Mal verwendet, geben Sie sie frei. Freigaben gelten, bis die Verbindung endet oder in einen anderen Chat wechselt
+	Per site	Pro Website
+	The current connection	Die aktuelle Verbindung
+	Chrome isn't connected to a chat	Chrome ist mit keinem Chat verbunden
+	No site approved yet	Noch keine Website freigegeben
+	Approved in “{chat}”	Freigegeben in „{chat}“
+	Download a file in a Chrome tab	Eine Datei in einem Chrome-Tab herunterladen
+	Upload a file in a Chrome tab	Eine Datei in einem Chrome-Tab hochladen
+	Download a file from {site} in Chrome	Eine Datei von {site} in Chrome herunterladen
+	Upload {name} to {site} in Chrome	{name} in Chrome auf {site} hochladen
+	Chrome download	Chrome-Download
+	Chrome upload	Chrome-Upload

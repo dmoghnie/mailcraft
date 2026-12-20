@@ -11,10 +11,10 @@ use std::{
     time::Duration,
 };
 
-/// The longest line MailCraft sends: an action, with its policy.
-const LINE_MOST: usize = 64 * 1024;
-/// The longest line sent to MailCraft: a reply with a tab's text or the tabs' list.
-pub(super) const SENT_MOST: usize = 256 * 1024;
+/// The longest line MailCraft sends: an action with its policy, a file to upload in base64.
+const LINE_MOST: usize = mailcraft_engine::model::job::CHROME_UPLOAD_MOST / 3 * 4 + 64 * 1024;
+/// The longest line sent to MailCraft: a reply with a file downloaded, in base64.
+pub(super) const SENT_MOST: usize = mailcraft_engine::model::job::CHROME_DOWNLOAD_MOST / 3 * 4 + 64 * 1024;
 
 /// Where MailCraft listens, for the data folder it uses by default.
 pub(super) fn socket_path() -> Option<PathBuf> {
@@ -33,7 +33,8 @@ pub(super) fn connect(path: &std::path::Path) -> io::Result<UnixStream> {
     if nix::unistd::getpeereid(&stream).map_err(|_| invalid())?.0 != me {
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, "not this user's MailCraft"));
     }
-    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    // Long enough for a downloaded file to go to MailCraft, which reads as it comes.
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     Ok(stream)
 }
 

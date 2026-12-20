@@ -9,7 +9,7 @@ mod web;
 pub const BROWSER_RUNS_MOST: usize = 4;
 
 pub use browser::{BrowserAction, BrowserPaneAction, BrowserResult, browser_key_code};
-pub use chrome::{CHROME_SELECTOR_MOST, ChromeOp, chrome_site};
+pub use chrome::{CHROME_DOWNLOAD_MOST, CHROME_SELECTOR_MOST, CHROME_UPLOAD_MOST, ChromeOp, chrome_file_name_ok, chrome_mime_ok, chrome_site};
 pub use pictures::{AiPages, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST};
 pub use web::{
     WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage,

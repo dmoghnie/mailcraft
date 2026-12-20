@@ -9,10 +9,13 @@ use mailcraft_model::{AiEffort, AiEndpoint};
 use serde::{Deserialize, Serialize};
 
 mod always;
+mod chrome;
 mod instructions;
 mod web;
 
 pub(crate) use always::commands as always_commands;
+pub use chrome::ChromeFiles;
+pub(crate) use chrome::commands as chrome_commands;
 pub use instructions::{STANDING_MOST, StandingInstructions};
 pub(crate) use instructions::{Standing, commands as standing_commands};
 pub(crate) use web::{commands as web_commands, web_shown};
@@ -337,6 +340,12 @@ pub struct AiPrefs {
     /// The search providers whose key is kept in the keychain (never the key).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub web_keys: Vec<mailcraft_model::WebProvider>,
+    /// Files downloaded in Chrome into a chat, and a chat's files uploaded there
+    /// (`settings/chrome.rs`): on sites the chat approved unless the person says otherwise.
+    #[serde(skip_serializing_if = "ChromeFiles::is_default")]
+    pub chrome_downloads: ChromeFiles,
+    #[serde(skip_serializing_if = "ChromeFiles::is_default")]
+    pub chrome_uploads: ChromeFiles,
 }
 
 impl AiPrefs {

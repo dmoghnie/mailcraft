@@ -3984,3 +3984,23 @@ which	{n} messages	{n} 封邮件
 	Chrome wants to connect. Use it in this chat?	Chrome 想要连接。在此聊天中使用吗？
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	要在此使用 Chrome，请在 Chrome 的 MailCraft 扩展中选择“连接”。
 	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome 想要连接：选择 Chrome 以在此聊天中允许。
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	聊天连接后，MailCraft 的 AI 可在您的 Chrome 中执行的操作
+	Downloads in Chrome	Chrome 中的下载
+	Uploads in Chrome	Chrome 中的上传
+	A file from a site into the chat, kept there as the chat's files are	从网站存入聊天的文件，像聊天中的文件一样保存
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	将聊天中的文件放入网站的文件字段或拖放区域。提交表单仍由您来做
+	Allowed on approved sites	在已批准的网站上允许
+	Ask each time	每次询问
+	Site approval	网站批准
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	按网站：聊天首次使用某网站时由您批准。批准在连接结束或移到其他聊天之前一直有效
+	Per site	按网站
+	The current connection	当前连接
+	Chrome isn't connected to a chat	Chrome 未连接到任何聊天
+	No site approved yet	尚未批准任何网站
+	Approved in “{chat}”	已在“{chat}”中批准
+	Download a file in a Chrome tab	在 Chrome 标签页中下载文件
+	Upload a file in a Chrome tab	在 Chrome 标签页中上传文件
+	Download a file from {site} in Chrome	在 Chrome 中从 {site} 下载文件
+	Upload {name} to {site} in Chrome	在 Chrome 中将 {name} 上传到 {site}
+	Chrome download	Chrome 下载
+	Chrome upload	Chrome 上传

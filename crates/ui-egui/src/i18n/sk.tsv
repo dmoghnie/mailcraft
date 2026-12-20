@@ -3993,3 +3993,23 @@ which	{n} messages	správy ({n})
 	Chrome wants to connect. Use it in this chat?	Chrome sa chce pripojiť. Použiť ho v tejto konverzácii?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Ak chcete tu použiť Chrome, v rozšírení MailCraft v Chrome vyberte Pripojiť.
 	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome sa chce pripojiť: vyberte Chrome, ak to chcete v tejto konverzácii povoliť.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Čo môže AI MailCraftu robiť vo vašom Chrome, keď je k nemu pripojená konverzácia
+	Downloads in Chrome	Sťahovanie v Chrome
+	Uploads in Chrome	Nahrávanie v Chrome
+	A file from a site into the chat, kept there as the chat's files are	Súbor zo stránky do konverzácie, uložený tam ako súbory konverzácie
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Súbor z konverzácie vložený do poľa súboru alebo oblasti pustenia na stránke. Odoslanie formulára zostáva na vás
+	Allowed on approved sites	Povolené na schválených stránkach
+	Ask each time	Pýtať sa zakaždým
+	Site approval	Schvaľovanie stránok
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Pre každú stránku: keď ju konverzácia použije prvýkrát, schválite ju. Schválenia platia, kým sa pripojenie neskončí alebo nepresunie do inej konverzácie
+	Per site	Pre každú stránku
+	The current connection	Aktuálne pripojenie
+	Chrome isn't connected to a chat	Chrome nie je pripojený k žiadnej konverzácii
+	No site approved yet	Zatiaľ nie je schválená žiadna stránka
+	Approved in “{chat}”	Schválené v „{chat}“
+	Download a file in a Chrome tab	Stiahnuť súbor na karte Chrome
+	Upload a file in a Chrome tab	Nahrať súbor na karte Chrome
+	Download a file from {site} in Chrome	Stiahnuť súbor z {site} v Chrome
+	Upload {name} to {site} in Chrome	Nahrať {name} na {site} v Chrome
+	Chrome download	Sťahovanie v Chrome
+	Chrome upload	Nahrávanie v Chrome

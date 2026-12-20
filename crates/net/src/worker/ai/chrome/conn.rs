@@ -107,7 +107,8 @@ pub(super) fn serve(stream: UnixStream, state: Weak<Mutex<State>>, sink: Sink) {
         return;
     };
     let _ = stream.set_read_timeout(Some(TICK));
-    let _ = lock(&conn.writer).set_write_timeout(Some(Duration::from_secs(2)));
+    // Long enough for an upload's bytes to go to a host that's reading them.
+    let _ = lock(&conn.writer).set_write_timeout(Some(Duration::from_secs(10)));
     let mut lines = Lines::new(stream, wire::LINE_MOST);
     talk(&mut lines, &state, &sink, &conn);
     lock(&conn.writer).shutdown(std::net::Shutdown::Both).ok();

@@ -153,6 +153,33 @@ impl Session {
         self.ai.assistant.chrome_tabs.get(chat).map(|link| ChromeShare { connected: link.connected, sites: link.sites.clone() })
     }
 
+    /// Site `site` approved in chat `chat`'s connection forgotten: asked again the next time.
+    /// Whether it was approved there.
+    pub fn chrome_forget_site(&mut self, chat: &str, site: &str) -> bool {
+        let Some(link) = self.ai.assistant.chrome_tabs.get_mut(chat) else { return false };
+        let before = link.sites.len();
+        link.sites.retain(|s| s != site);
+        let forgot = link.sites.len() != before;
+        if forgot {
+            self.assistant_changed(chat);
+        }
+        forgot
+    }
+
+    /// The chats holding a Chrome connection, for AI settings: each one's id, title, and the
+    /// sites approved in it.
+    pub fn chrome_connections(&self) -> Vec<(String, String, Vec<String>)> {
+        let a = &self.ai.assistant;
+        self.chrome_holders()
+            .into_iter()
+            .map(|id| {
+                let title = a.chats.get(&id).map(|c| c.title.clone()).or_else(|| a.heads.iter().find(|h| h.id == id).map(|h| h.title.clone()));
+                let sites = a.chrome_tabs.get(&id).map(|l| l.sites.clone()).unwrap_or_default();
+                (id, title.unwrap_or_default(), sites)
+            })
+            .collect()
+    }
+
     /// The chats holding a Chrome connection.
     pub fn chrome_holders(&self) -> Vec<String> {
         let mut holders: Vec<String> = self.ai.assistant.chrome_tabs.keys().cloned().collect();

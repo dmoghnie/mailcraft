@@ -3983,3 +3983,23 @@ which	{n} messages	{n} رسائل
 	Chrome wants to connect. Use it in this chat?	يريد Chrome الاتصال. هل تريد استخدامه في هذه المحادثة؟
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	لاستخدام Chrome هنا، اختر «اتصال» في إضافة MailCraft في Chrome.
 	Chrome wants to connect: choose Chrome to allow it in this chat.	يريد Chrome الاتصال: اختر Chrome للسماح به في هذه المحادثة.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	ما يمكن لذكاء MailCraft الاصطناعي فعله في Chrome لديك بعد ربط محادثة به
+	Downloads in Chrome	التنزيلات في Chrome
+	Uploads in Chrome	الرفع في Chrome
+	A file from a site into the chat, kept there as the chat's files are	ملف من موقع إلى المحادثة، يُحفظ فيها كما تُحفظ ملفات المحادثة
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	ملف تحمله المحادثة، يوضع في حقل ملف أو منطقة إفلات في موقع. إرسال النموذج يبقى لك
+	Allowed on approved sites	مسموح على المواقع الموافق عليها
+	Ask each time	اسأل في كل مرة
+	Site approval	الموافقة على المواقع
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	لكل موقع: في أول مرة تستخدم فيها محادثة موقعًا، توافق عليه. تبقى الموافقات حتى ينتهي الاتصال أو ينتقل إلى محادثة أخرى
+	Per site	لكل موقع
+	The current connection	الاتصال الحالي
+	Chrome isn't connected to a chat	Chrome غير متصل بأي محادثة
+	No site approved yet	لم تتم الموافقة على أي موقع بعد
+	Approved in “{chat}”	تمت الموافقة عليه في «{chat}»
+	Download a file in a Chrome tab	تنزيل ملف في علامة تبويب Chrome
+	Upload a file in a Chrome tab	رفع ملف في علامة تبويب Chrome
+	Download a file from {site} in Chrome	تنزيل ملف من {site} في Chrome
+	Upload {name} to {site} in Chrome	رفع {name} إلى {site} في Chrome
+	Chrome download	تنزيل في Chrome
+	Chrome upload	رفع في Chrome

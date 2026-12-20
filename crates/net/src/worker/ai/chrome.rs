@@ -13,9 +13,9 @@ use std::sync::mpsc;
 mod conn;
 mod door;
 mod peer;
-mod wire;
 #[cfg(test)]
 mod tests;
+mod wire;
 
 use conn::Conn;
 pub use door::host_paths as chrome_host_paths;
@@ -27,8 +27,8 @@ const ASK_FOR: Duration = Duration::from_secs(120);
 const LINKS_MOST: usize = 8;
 /// The most connections open at once, allowed, asking or saying hello.
 const CONNECTIONS_MOST: usize = 12;
-/// The longest an action waits for Chrome.
-const ACTION_MOST: Duration = Duration::from_secs(30);
+/// The longest an action waits for Chrome: a file downloaded or uploaded can take a while.
+const ACTION_MOST: Duration = Duration::from_secs(150);
 
 /// The request waiting for the person, and the connections allowed, by binding.
 pub(super) struct State {
@@ -120,15 +120,15 @@ impl ChromeTabs {
             return sink.emit(result(Err("Chrome already has a pending action.".into())));
         };
         let message = json!({"type":"action","id":action,"op":op,"blocked":policy.blocked,"allowed":policy.allowed});
-        if conn.send(&message).is_err() {
-            conn.end("closed");
-            return sink.emit(result(Err(CLOSED.into())));
-        }
         let events = sink.clone();
         let state = Arc::downgrade(&self.state);
         let waiting = conn.clone();
         let wait = Duration::from_millis(remaining_ms).clamp(Duration::from_millis(1), ACTION_MOST);
+        // Sent on the action's own thread: an upload's bytes take a moment, and the pool goes on.
         let started = spawn("chrome-action", move || {
+            if waiting.send(&message).is_err() {
+                waiting.end("closed");
+            }
             let value = match answer.recv_timeout(wait) {
                 Ok(value) => value,
                 Err(mpsc::RecvTimeoutError::Timeout) => Err("Chrome didn't answer in time.".into()),

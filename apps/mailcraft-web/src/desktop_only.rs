@@ -29,9 +29,11 @@ pub(crate) fn browser_ai(work: AiWork) -> Option<AiDone> {
         }
         // The browser runs no local browser: none to say is ready.
         AiWork::CheckBrowsers { id, .. } => Some(AiDone::BrowsersChecked { id, states: Vec::new() }),
-        AiWork::ChromeRefuse { .. } | AiWork::ChromeDisconnect { .. } | AiWork::ChromeLabel { .. } | AiWork::CloseBrowser { .. } | AiWork::Cancel { .. } => {
-            None
-        }
+        AiWork::ChromeRefuse { .. }
+        | AiWork::ChromeDisconnect { .. }
+        | AiWork::ChromeLabel { .. }
+        | AiWork::CloseBrowser { .. }
+        | AiWork::Cancel { .. } => None,
     }
 }
 

@@ -44,8 +44,7 @@ struct Port {
 
 impl Port {
     fn start(data: &std::path::Path) -> Self {
-        let mut child =
-            Command::new(BIN).arg(EXTENSION).env("MAILCRAFT_DATA", data).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut child = Command::new(BIN).arg(EXTENSION).env("MAILCRAFT_DATA", data).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let input = child.stdin.take();
         let mut out = child.stdout.take().unwrap();
         let (send, replies) = mpsc::channel();
@@ -248,9 +247,9 @@ fn chrome_disconnecting_closes_mailcrafts_socket_and_junk_ends_it() {
         chrome.exited();
         fs::remove_dir_all(data).unwrap();
     }
-    // A line past the most MailCraft may send ends it too.
+    // A line past the most MailCraft may send (a 20 MB upload in base64) ends it too.
     let (data, _listener, mut chrome, mut host) = allowed("ch-long");
-    host.stream.write_all(&vec![b'a'; 70 * 1024]).unwrap();
+    let _ = host.stream.write_all(&vec![b'a'; 29 << 20]);
     assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"closed"}));
     chrome.exited();
     fs::remove_dir_all(data).unwrap();
@@ -296,4 +295,45 @@ fn explicit_registration_is_idempotent_and_preserves_other_registrations() {
     assert!(!register().success());
     assert_eq!(fs::read(&manifest).unwrap(), b"existing host");
     fs::remove_dir_all(&profile).unwrap();
+}
+
+#[test]
+fn an_upload_reaches_chrome_in_parts_and_a_download_is_read_then_deleted_in_chrome() {
+    let (data, _listener, mut chrome, mut host) = allowed("ch-files");
+    let bytes = "QUJD".repeat(200 * 1024);
+    host.say(json!({"type":"action","id":1,"allowed":null,"blocked":[],"op":{
+        "op":"upload","tab":17,"host":SITE,"selector":"input[type=file]","name":"a.txt","mime":"text/plain","data":bytes}}));
+    let (first, second, action) = (chrome.next(), chrome.next(), chrome.next());
+    assert_eq!((first["type"].clone(), first["parts"].clone(), second["part"].clone()), (json!("file"), json!(2), json!(1)));
+    assert_eq!(format!("{}{}", first["data"].as_str().unwrap(), second["data"].as_str().unwrap()), bytes);
+    assert_eq!((action["type"].clone(), action["id"].clone(), action["op"]["name"].clone()), (json!("action"), first["id"].clone(), json!("a.txt")));
+    assert!(action["op"].get("data").is_none(), "the bytes went before it, in parts");
+    chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":true}));
+    assert_eq!(host.heard(), json!({"type":"reply","id":1,"ok":true,"result":true}));
+    // A download: the file Chrome saved is read, Chrome deletes it, then MailCraft gets it.
+    let saved = data.join("invoice.pdf");
+    fs::write(&saved, b"%PDF fixture").unwrap();
+    host.say(json!({"type":"action","id":2,"allowed":null,"blocked":[],"op":{"op":"download","tab":17,"host":SITE,"selector":"a.invoice"}}));
+    let action = chrome.next();
+    assert_eq!(action["op"]["op"], "download");
+    chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":{"path":saved,"name":"invoice.pdf","mime":"application/pdf"}}));
+    assert_eq!(chrome.next(), json!({"type":"collected","id":action["id"]}));
+    chrome.send(json!({"type":"removed","id":action["id"],"ok":true}));
+    let got = host.heard();
+    assert_eq!(got["result"], json!({"name":"invoice.pdf","mime":"application/pdf","size":12,"data":"JVBERiBmaXh0dXJl","left":false}));
+    // Chrome refusing one says why, in MailCraft's words.
+    host.say(
+        json!({"type":"action","id":3,"allowed":null,"blocked":[],"op":{"op":"download","tab":17,"host":SITE,"url":"https://site.example/big.bin"}}),
+    );
+    let action = chrome.next();
+    chrome.send(json!({"type":"reply","id":action["id"],"ok":false,"reason":"too_large","error":"sensitive"}));
+    let refused = host.heard();
+    assert!(refused["error"].as_str().unwrap().contains("over 25 MB") && !refused.to_string().contains("sensitive"), "{refused}");
+    // An address on another site than the tab's is never downloaded.
+    host.say(json!({"type":"action","id":4,"allowed":null,"blocked":[],"op":{"op":"download","tab":17,"host":SITE,"url":"https://other.example/x"}}));
+    assert_eq!(host.heard()["ok"], false);
+    host.say(json!({"type":"ended","reason":"disconnected"}));
+    assert_eq!(chrome.next()["type"], "disconnected");
+    chrome.exited();
+    fs::remove_dir_all(data).unwrap();
 }

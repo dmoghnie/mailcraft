@@ -207,3 +207,36 @@ fn denied_replaced_and_expired_requests_end_with_why() {
     assert_eq!(heard(&mut third_reader), json!({"type":"ended","reason":"expired"}));
     assert_eq!(next(&rx), AiDone::ChromeAskEnded { request: third });
 }
+
+#[test]
+fn files_go_both_ways_within_their_sizes() {
+    let (sink, rx) = sink();
+    let tabs = ChromeTabs::default();
+    let (mut stream, mut reader, request) = hello(&tabs, &sink, &rx);
+    tabs.accept(&sink, request, 4, "Files".into());
+    assert_eq!(heard(&mut reader), json!({"type":"attached","chat":"Files"}));
+    assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 4, connected: true });
+    // An upload far past what a page's text needs goes out whole.
+    let data = "QUJD".repeat(300 * 1024);
+    let upload = ChromeOp::Upload {
+        tab: 3,
+        host: "shop.example".into(),
+        selector: "input[type=file]".into(),
+        name: "a.txt".into(),
+        mime: "text/plain".into(),
+        data: data.clone(),
+        drop: false,
+    };
+    tabs.action(&sink, 60, 4, upload, BrowserNetworkPolicy::default(), 5_000);
+    let asked = heard(&mut reader);
+    assert_eq!(asked["op"]["data"].as_str().map(str::len), Some(data.len()));
+    say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":true}));
+    assert_eq!(next(&rx), AiDone::Browser { id: 60, result: BrowserResult(Ok(json!(true))) });
+    // A downloaded file's bytes come back whole too.
+    let download = ChromeOp::Download { tab: 3, host: "shop.example".into(), selector: Some("a".into()), url: None };
+    tabs.action(&sink, 61, 4, download, BrowserNetworkPolicy::default(), 5_000);
+    let asked = heard(&mut reader);
+    let file = json!({"name":"big.bin","mime":"application/octet-stream","size":data.len() / 4 * 3,"data":data,"left":false});
+    say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":file}));
+    assert_eq!(next(&rx), AiDone::Browser { id: 61, result: BrowserResult(Ok(file)) });
+}

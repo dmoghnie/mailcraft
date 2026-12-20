@@ -9,8 +9,12 @@ use crate::AiLogEntry;
 
 /// What the record says the calls were for.
 const CHROME_PURPOSE: &str = "chrome tab";
-/// How long Chrome has for one call, in milliseconds (a page going to another waits for it).
+const DOWNLOAD_PURPOSE: &str = "chrome download";
+const UPLOAD_PURPOSE: &str = "chrome upload";
+/// How long Chrome has for one call, in milliseconds (a page going to another waits for it),
+/// and for one moving a file.
 const CALL_MS: u64 = 15_000;
+const FILE_CALL_MS: u64 = 120_000;
 /// The most tabs listed for the model.
 const TABS_SAID: usize = 100;
 
@@ -40,6 +44,12 @@ fn said(op: &ChromeOp, value: &Value, approved: &dyn Fn(&str) -> bool) -> String
             _ => "Done.".into(),
         },
         ChromeOp::Click { .. } => "Clicked.".into(),
+        ChromeOp::Upload { name, drop, .. } => {
+            let into = if *drop { "dropped on the element" } else { "put into the file field" };
+            format!("{name} was {into}. Nothing was submitted: click the site's own button to send it, if the person wants that.")
+        }
+        // Kept in the chat as it came (`files.rs`): never said here.
+        ChromeOp::Download { .. } => String::new(),
         ChromeOp::ReadTitle { .. } | ChromeOp::ReadUrl { .. } | ChromeOp::ReadText { .. } => value.as_str().unwrap_or_default().to_string(),
     }
 }
@@ -48,10 +58,17 @@ impl Session {
     /// `op` for call `call` of chat `chat`, on connection `binding`: sent at once, or after the
     /// call it waits behind on that connection.
     pub(in crate::session::ai::assistant) fn chrome_send(&mut self, chat: &str, call: &str, binding: u64, op: ChromeOp) {
+        let (purpose, sent) = match &op {
+            ChromeOp::Download { .. } => (DOWNLOAD_PURPOSE, 0),
+            ChromeOp::Upload { data, .. } => (UPLOAD_PURPOSE, u64::try_from(data.len() / 4 * 3).unwrap_or(u64::MAX)),
+            _ => (CHROME_PURPOSE, 0),
+        };
+        // The site, what for, sizes and outcome: never a file's name, an address or a page.
         let line = self.ai_record(AiLogEntry {
             at: self.clock.now,
-            purpose: CHROME_PURPOSE.into(),
+            purpose: purpose.into(),
             server: op.sites().join(", "),
+            sent,
             outcome: "waiting".into(),
             ..AiLogEntry::default()
         });
@@ -71,14 +88,19 @@ impl Session {
         w.sent = true;
         let op = w.op.clone();
         let blocked = self.prefs.ai.script_blocked_hosts.clone();
-        self.jobs.push(Job::Ai { work: AiWork::ChromeAction { id, binding, op, blocked, allowed: None, remaining_ms: CALL_MS } });
+        let remaining_ms = if op.moves_a_file() { FILE_CALL_MS } else { CALL_MS };
+        self.jobs.push(Job::Ai { work: AiWork::ChromeAction { id, binding, op, blocked, allowed: None, remaining_ms } });
     }
 
     /// What Chrome answered action `id`, when it's one of the chat's own calls; else it's given
     /// back, for a kept script's.
     pub(in crate::session::ai) fn chrome_tool_came(&mut self, id: u64, result: Result<Value, String>) -> Result<(), Result<Value, String>> {
         let Some(w) = self.ai.assistant.chrome.waits.remove(&id) else { return Err(result) };
-        let received = result.as_ref().map_or(0, |v| v.to_string().len());
+        let received = match (&w.op, &result) {
+            (ChromeOp::Download { .. }, Ok(v)) => v["data"].as_str().map_or(0, |d| d.len() / 4 * 3),
+            (_, Ok(v)) => v.to_string().len(),
+            (_, Err(_)) => 0,
+        };
         self.ai_settle(w.line, if result.is_ok() { "answered" } else { "failed" }, u64::try_from(received).unwrap_or(u64::MAX));
         // Still this chat's connection: else what came is let go, unread.
         let held = self.chrome_link(&w.chat).is_some_and(|l| l.binding == w.binding);
@@ -87,7 +109,7 @@ impl Session {
                 self.chrome_saw(&w.chat, &w.op, &value);
                 let link = self.chrome_link(&w.chat);
                 let approved = |site: &str| link.is_some_and(|l| l.approved(site));
-                Ok(said(&w.op, &value, &approved))
+                Ok((said(&w.op, &value, &approved), value))
             }
             Ok(_) => Err("Chrome disconnected from this chat or moved to another before it answered.".to_string()),
             Err(why) => Err(why),
@@ -95,12 +117,19 @@ impl Session {
         self.chrome_next(w.binding);
         let Ok(mut chat) = self.take_chat(&w.chat) else { return Ok(()) };
         let mut waited = false;
-        if let Some(r) = chat.run_mut(&w.call).filter(|r| r.state == RunState::Waiting) {
+        if chat.run(&w.call).is_some_and(|r| r.state == RunState::Waiting) {
             waited = true;
-            (r.state, r.result) = match came {
-                Ok(text) => (RunState::Ran, text),
-                Err(why) => (RunState::Failed, format!("Chrome couldn't do it: {why}")),
-            };
+            let site = w.op.sites().join(", ");
+            let done = came.and_then(|(text, value)| match &w.op {
+                ChromeOp::Download { .. } => self.chrome_downloaded(&mut chat, &w.call, &site, &value),
+                _ => Ok(text),
+            });
+            if let Some(r) = chat.run_mut(&w.call) {
+                (r.state, r.result) = match done {
+                    Ok(text) => (RunState::Ran, text),
+                    Err(why) => (RunState::Failed, format!("Chrome couldn't do it: {why}")),
+                };
+            }
         }
         self.put_chat(chat);
         if waited {

@@ -3,10 +3,10 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader, Read as _, Write};
 use std::os::unix::net::UnixStream;
 
-/// The longest line from the host: a reply with a tab's text or the tabs' list.
-pub(super) const LINE_MOST: usize = 256 * 1024;
-/// The longest line MailCraft sends: an action, with its policy.
-const SENT_MOST: usize = 64 * 1024;
+/// The longest line from the host: a reply with a file downloaded, in base64.
+pub(super) const LINE_MOST: usize = mailcraft_model::job::CHROME_DOWNLOAD_MOST / 3 * 4 + 64 * 1024;
+/// The longest line MailCraft sends: an action with its policy, a file to upload in base64.
+const SENT_MOST: usize = mailcraft_model::job::CHROME_UPLOAD_MOST / 3 * 4 + 64 * 1024;
 
 pub(super) enum Read {
     Line(Value),

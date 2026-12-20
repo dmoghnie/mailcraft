@@ -47,7 +47,7 @@ pub use session::{
     AutoArchive, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations, BACKUP_RETRY_AFTER_S,
     BACKUP_START_AFTER_S, BY_ORGANISATION, BackingUp, BackupChange, BackupEnded, Backups, BodyWork, BrowserPane, CHAT_FILES_BYTES_MOST,
     CHAT_FILES_MOST, COLUMN_WIDTH, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST,
-    CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch, Changes, Chat, ChatHead, ChatSummary, ChatTurn, Compacting, Compaction, Compose,
+    CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch, Changes, Chat, ChatHead, ChatSummary, ChatTurn, ChromeFiles, Compacting, Compaction, Compose,
     ContactGroupMember, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Filed, FolderArchive, FolderDensity, FolderRef, Fork,
     HOME_BUTTONS, HelperOf, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass, KEPT_BY_ORGANISATION, KeptScript,
     KeySource, KnownCert, KnownKey, Leaving, ListColumn, ListColumns, ListFilter, Lock, MONEY_MOST, MadeFile, McpSampling, McpServer,

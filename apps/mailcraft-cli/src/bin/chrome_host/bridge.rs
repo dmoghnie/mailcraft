@@ -2,7 +2,7 @@
 //! the other. The host says hello, MailCraft asks the person, and once a chat is allowed the
 //! actions MailCraft sends go to Chrome, one at a time, each checked against the policy sent
 //! with it; Chrome's replies go back with only what MailCraft may be told.
-use super::{frame, local};
+use super::{files, frame, local};
 use mailcraft_engine::model::job::{BrowserNetworkPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::{
@@ -14,6 +14,8 @@ use std::{
 
 const TICK: Duration = Duration::from_millis(250);
 const ACTION_TIMEOUT: Duration = Duration::from_secs(25);
+/// A download or an upload, which may take a while.
+const FILE_TIMEOUT: Duration = Duration::from_secs(140);
 /// Why the connection ended, as the extension says it: MailCraft's own words, or one of these.
 const REASONS: [&str; 5] = ["denied", "expired", "replaced", "disconnected", "closed"];
 
@@ -58,10 +60,13 @@ fn refusal(reason: &Value) -> &'static str {
         Some("paused") => "The person controls Chrome now. They return control in the MailCraft extension before you try again.",
         Some("site") => "That tab is no longer on that site, or the site is blocked. List the tabs again.",
         Some("element") => {
-            "No single visible element matched, or it is one left to the person: a form's submit, a password or file field, or a link to another site, a new window or a download."
+            "No single visible element matched, or it is one left to the person: a form's submit, a password or file field, or a link to another site, a new window or a download (use chrome_download or chrome_upload for files)."
         }
         Some("access") => "Chrome's access to HTTPS sites is off. The person chooses Connect in the MailCraft extension again.",
         Some("busy") => "Chrome is busy with another action. Try again.",
+        Some("download") => "No download started from that link or address, or Chrome couldn't finish it.",
+        Some("too_large") => "The file is over 25 MB, so MailCraft didn't take it; Chrome deleted it.",
+        Some("file") => "No single file field or visible drop area matched, or the file couldn't be put there.",
         _ => "Chrome could not complete the action.",
     }
 }
@@ -83,11 +88,14 @@ enum Came {
     MailCraft(Option<Value>),
 }
 
-/// The action Chrome works on: its number with Chrome, MailCraft's for it, and until when.
+/// The action Chrome works on: its number with Chrome, MailCraft's for it, until when, whether
+/// it's a download, and, once read, the file Chrome downloaded (waiting for Chrome to delete it).
 struct Pending {
     seq: u64,
     asked: Value,
     deadline: Instant,
+    download: bool,
+    collected: Option<Result<Value, &'static str>>,
 }
 
 struct Bridge {
@@ -124,9 +132,18 @@ impl Bridge {
                     return self.reply(&id, json!({"ok":false,"error":"a Chrome action is already in progress"})).map_err(|_| "closed");
                 }
                 self.seq = self.seq.checked_add(1).ok_or("closed")?;
-                let action = json!({"type":"action","id":self.seq,"op":op,"allowed":message["allowed"],"blocked":message["blocked"]});
+                let (parts, sent_op) = match files::upload_parts(self.seq, &op) {
+                    Some((parts, sent)) => (parts, sent),
+                    None => (Vec::new(), serde_json::to_value(&op).map_err(|_| "closed")?),
+                };
+                for part in parts {
+                    send(&self.output, part).map_err(|_| "closed")?;
+                }
+                let action = json!({"type":"action","id":self.seq,"op":sent_op,"allowed":message["allowed"],"blocked":message["blocked"]});
                 send(&self.output, action).map_err(|_| "closed")?;
-                self.pending = Some(Pending { seq: self.seq, asked: id, deadline: Instant::now() + ACTION_TIMEOUT });
+                let wait = if op.moves_a_file() { FILE_TIMEOUT } else { ACTION_TIMEOUT };
+                let download = matches!(op, ChromeOp::Download { .. });
+                self.pending = Some(Pending { seq: self.seq, asked: id, deadline: Instant::now() + wait, download, collected: None });
                 Ok(())
             }
             _ => Err("closed"),
@@ -137,10 +154,38 @@ impl Bridge {
     fn on_chrome(&mut self, message: Value) -> Result<(), &'static str> {
         match message["type"].as_str() {
             Some("disconnect") => Err("disconnected"),
+            Some("removed") => {
+                // Chrome deleted the file it downloaded (or couldn't): MailCraft gets it now.
+                let id = message["id"].as_u64().ok_or("closed")?;
+                match self.pending.take() {
+                    Some(Pending { seq, asked, collected: Some(got), .. }) if seq == id => {
+                        let reply = match got {
+                            Ok(mut file) => {
+                                file["left"] = json!(message["ok"] != true);
+                                json!({"ok":true,"result":file})
+                            }
+                            Err(why) => json!({"ok":false,"error":why}),
+                        };
+                        self.reply(&asked, reply).map_err(|_| "closed")
+                    }
+                    // For a download that timed out: let go, as a late reply is.
+                    other if id >= 1 && id <= self.seq => {
+                        self.pending = other;
+                        Ok(())
+                    }
+                    _ => Err("closed"),
+                }
+            }
             Some("reply") => {
                 let id = message["id"].as_u64().ok_or("closed")?;
                 match self.pending.take() {
-                    Some(call) if call.seq == id => {
+                    Some(mut call) if call.seq == id && call.download && call.collected.is_none() && message["ok"] == true => {
+                        call.collected = Some(files::collect(&message["result"]));
+                        send(&self.output, json!({"type":"collected","id":id})).map_err(|_| "closed")?;
+                        self.pending = Some(call);
+                        Ok(())
+                    }
+                    Some(call) if call.seq == id && call.collected.is_none() => {
                         let reply = match (message["ok"].as_bool(), message.get("result")) {
                             (Some(true), Some(result)) => json!({"ok":true,"result":result}),
                             (Some(false), _) => json!({"ok":false,"error":refusal(&message["reason"])}),
