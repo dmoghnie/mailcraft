@@ -3141,7 +3141,6 @@ count	occurrences	مرات
 	The script is waiting for you to finish on this page.	ينتظر البرنامج النصي أن تنتهي من هذه الصفحة.
 	Chrome tab	علامة تبويب Chrome
 	Disconnect tab	فصل علامة التبويب
-	Pairing code from the MailCraft extension	رمز الإقران من إضافة MailCraft
 	Open MCP servers	فتح خوادم MCP
 	Default browser	المتصفح الافتراضي
 	Advanced browser settings	إعدادات المتصفح المتقدمة
@@ -3967,7 +3966,7 @@ which	{n} messages	{n} رسائل
 	Writing a rule	كتابة قاعدة
 	Writing style	أسلوب الكتابة
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	اربط Chrome بإضافة MailCraft، ثم أدخل رمز الإقران في المحادثة.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	اختر «اتصال» في إضافة MailCraft في Chrome، ثم اسمح به في المحادثة.
 	This chat's skill only reads, so it can't use the browser.	مهارة هذه المحادثة تقرأ فقط، لذا لا يمكنها استخدام المتصفح.
 	Chrome is connected to this chat.	Chrome متصل بهذه المحادثة.
 	Sites approved in this chat: {sites}	المواقع المعتمدة في هذه المحادثة: {sites}
@@ -3981,3 +3980,26 @@ which	{n} messages	{n} رسائل
 	Click in a Chrome tab	النقر في علامة تبويب في Chrome
 	Go to a page in a Chrome tab	الانتقال إلى صفحة في علامة تبويب Chrome
 	Let MailCraft's AI use {sites} in Chrome	السماح للذكاء الاصطناعي لـ MailCraft باستخدام {sites} في Chrome
+	Chrome wants to connect. Use it in this chat?	يريد Chrome الاتصال. هل تريد استخدامه في هذه المحادثة؟
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	لاستخدام Chrome هنا، اختر «اتصال» في إضافة MailCraft في Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	يريد Chrome الاتصال: اختر Chrome للسماح به في هذه المحادثة.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	ما يمكن لذكاء MailCraft الاصطناعي فعله في Chrome لديك بعد ربط محادثة به
+	Downloads in Chrome	التنزيلات في Chrome
+	Uploads in Chrome	الرفع في Chrome
+	A file from a site into the chat, kept there as the chat's files are	ملف من موقع إلى المحادثة، يُحفظ فيها كما تُحفظ ملفات المحادثة
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	ملف تحمله المحادثة، يوضع في حقل ملف أو منطقة إفلات في موقع. إرسال النموذج يبقى لك
+	Allowed on approved sites	مسموح على المواقع الموافق عليها
+	Ask each time	اسأل في كل مرة
+	Site approval	الموافقة على المواقع
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	لكل موقع: في أول مرة تستخدم فيها محادثة موقعًا، توافق عليه. تبقى الموافقات حتى ينتهي الاتصال أو ينتقل إلى محادثة أخرى
+	Per site	لكل موقع
+	The current connection	الاتصال الحالي
+	Chrome isn't connected to a chat	Chrome غير متصل بأي محادثة
+	No site approved yet	لم تتم الموافقة على أي موقع بعد
+	Approved in “{chat}”	تمت الموافقة عليه في «{chat}»
+	Download a file in a Chrome tab	تنزيل ملف في علامة تبويب Chrome
+	Upload a file in a Chrome tab	رفع ملف في علامة تبويب Chrome
+	Download a file from {site} in Chrome	تنزيل ملف من {site} في Chrome
+	Upload {name} to {site} in Chrome	رفع {name} إلى {site} في Chrome
+	Chrome download	تنزيل في Chrome
+	Chrome upload	رفع في Chrome

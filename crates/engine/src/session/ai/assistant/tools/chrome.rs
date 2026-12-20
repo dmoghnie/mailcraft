@@ -1,6 +1,7 @@
 //! MailCraft's AI using the person's Chrome (owner decisions of 20 December 2026): the chat
 //! holding a Chrome connection (`window/chrome.rs`) lists its HTTPS tabs, opens a page in a new
-//! one, and reads, clicks and goes to pages in one, through these tools. The first time a chat
+//! one, reads, clicks and goes to pages in one, and downloads files into the chat or uploads the
+//! chat's files there (`chrome/files.rs`), through these tools. The first time a chat
 //! uses a site (host), the person approves it on a card; after that the chat uses it unasked
 //! until the connection ends or moves to another chat. An approved site is never an Always
 //! allow rule (`changes/allowing.rs`). Never in a run arriving mail started, nor by a helper,
@@ -21,6 +22,9 @@ use super::Outcome;
 use crate::{AiReach, Session, SkillTools};
 
 mod came;
+mod files;
+
+use files::{CHROME_DOWNLOAD, CHROME_UPLOAD, UPLOADS_WAITING_MOST};
 
 /// The tools' names.
 pub(in crate::session::ai::assistant) const CHROME_TABS: &str = "chrome_tabs";
@@ -28,7 +32,8 @@ pub(in crate::session::ai::assistant) const CHROME_OPEN: &str = "chrome_open";
 pub(in crate::session::ai::assistant) const CHROME_READ: &str = "chrome_read";
 pub(in crate::session::ai::assistant) const CHROME_CLICK: &str = "chrome_click";
 pub(in crate::session::ai::assistant) const CHROME_NAVIGATE: &str = "chrome_navigate";
-pub(in crate::session::ai::assistant) const CHROME_TOOLS: [&str; 5] = [CHROME_TABS, CHROME_OPEN, CHROME_READ, CHROME_CLICK, CHROME_NAVIGATE];
+pub(in crate::session::ai::assistant) const CHROME_TOOLS: [&str; 7] =
+    [CHROME_TABS, CHROME_OPEN, CHROME_READ, CHROME_CLICK, CHROME_NAVIGATE, CHROME_DOWNLOAD, CHROME_UPLOAD];
 /// The most proposals to use a site waiting at once, over all chats.
 const PROPOSALS_KEPT: usize = 64;
 
@@ -42,7 +47,7 @@ pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
     let approve = "The first time this chat uses a site, the person approves it; then it is used without asking.";
     let tab = json!({"type": "integer", "minimum": 1, "description": "The tab's number, as chrome_tabs gave it (the tab used last when not said)"});
     let tool = |name: &str, description: String, schema: Value| AiTool { name: name.into(), description, schema };
-    vec![
+    let mut tools = vec![
         tool(
             CHROME_TABS,
             "List the HTTPS tabs open in the person's Chrome: each one's number, its site, whether it's in front, and its title (only on sites approved in this chat). Use a tab's number with chrome_read, chrome_click and chrome_navigate.".into(),
@@ -64,7 +69,7 @@ pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
         ),
         tool(
             CHROME_CLICK,
-            format!("Click the one visible element a CSS selector matches in a tab of the person's Chrome. Never a form's submit button, a password or file field, or a link to another site, a new window or a download: those stay the person's (go to another site with chrome_navigate). {approve} Example: {{\"tab\": 12, \"selector\": \"button.next\"}}."),
+            format!("Click the one visible element a CSS selector matches in a tab of the person's Chrome. Never a form's submit button, a password or file field, or a link to another site, a new window or a download: those stay the person's (go to another site with chrome_navigate, download with chrome_download, upload with chrome_upload). {approve} Example: {{\"tab\": 12, \"selector\": \"button.next\"}}."),
             json!({"type": "object", "properties": {
                 "tab": tab,
                 "selector": {"type": "string", "maxLength": mailcraft_model::job::CHROME_SELECTOR_MOST, "description": "A CSS selector matching one visible element"}},
@@ -78,7 +83,9 @@ pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
                 "url": {"type": "string", "description": "The HTTPS address to go to"}},
                 "required": ["url"], "additionalProperties": false}),
         ),
-    ]
+    ];
+    tools.extend(files::tools());
+    tools
 }
 
 /// What a tool's card says it does.
@@ -88,7 +95,18 @@ fn action_of(tool: &str) -> Phrase {
         CHROME_OPEN => phrase!("Open a Chrome tab"),
         CHROME_READ => phrase!("Read a Chrome tab"),
         CHROME_CLICK => phrase!("Click in a Chrome tab"),
+        CHROME_DOWNLOAD => phrase!("Download a file in a Chrome tab"),
+        CHROME_UPLOAD => phrase!("Upload a file in a Chrome tab"),
         _ => phrase!("Go to a page in a Chrome tab"),
+    }
+}
+
+/// What a card asking for a file moved says: its file (an upload's) and site.
+fn transfer_of(op: &ChromeOp) -> Option<Phrase> {
+    match op {
+        ChromeOp::Download { host, .. } => Some(phrase!("Download a file from {site} in Chrome", site = host.as_str())),
+        ChromeOp::Upload { host, name, .. } => Some(phrase!("Upload {name} to {site} in Chrome", name = name.as_str(), site = host.as_str())),
+        _ => None,
     }
 }
 
@@ -145,11 +163,11 @@ impl Session {
                 ""
             };
             return format!(
-                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab, and chrome_read, chrome_click and chrome_navigate work in one tab. The first time this chat uses a site, the person approves it on a card. Form submission, passwords, files, downloads and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
+                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab, chrome_read, chrome_click and chrome_navigate work in one tab, chrome_download brings a file from a page into this chat, and chrome_upload puts one of this chat's files into a page. The first time this chat uses a site, the person approves it on a card; AI settings say whether downloads and uploads on approved sites are asked each time or off. Form submission, passwords and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
             );
         }
         if self.chrome_fits(chat) && !self.ai.assistant.chrome_tabs.contains_key(&chat.id) {
-            return "\nThe person chose Chrome as this chat's browser, but it isn't connected: when they want something done in Chrome, ask them to choose Connect in the MailCraft extension and enter its pairing code in this chat.".into();
+            return "\nThe person chose Chrome as this chat's browser, but it isn't connected: when they want something done in Chrome, ask them to choose Connect in the MailCraft extension and allow it in this chat.".into();
         }
         String::new()
     }
@@ -176,7 +194,7 @@ impl Session {
     }
 
     /// What `call` asks Chrome, in `chat`'s connection: its tab's site as last seen.
-    fn chrome_op_of(&self, chat: &Chat, call: &AiToolCall) -> Result<ChromeOp, String> {
+    fn chrome_op_of(&self, chat: &Chat, call: &AiToolCall, file: Option<(String, String, Vec<u8>)>) -> Result<ChromeOp, String> {
         let link = self.chrome_link(&chat.id).ok_or("Chrome isn't connected to this chat")?;
         let text = |k: &str| call.input.get(k).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string();
         let url = || {
@@ -214,6 +232,23 @@ impl Session {
                 let (tab, host) = tab_site()?;
                 ChromeOp::Click { tab, host, selector: text("selector") }
             }
+            CHROME_DOWNLOAD => {
+                let (tab, host) = tab_site()?;
+                let selector = Some(text("selector")).filter(|s| !s.is_empty());
+                let url = Some(text("url")).filter(|u| !u.is_empty());
+                if url.as_deref().is_some_and(|u| chrome_site(u).as_ref() != Some(&host)) {
+                    return Err(format!("`url` must be an HTTPS address on {host}, the tab's site: or give the link's `selector`"));
+                }
+                ChromeOp::Download { tab, host, selector, url }
+            }
+            CHROME_UPLOAD => {
+                let (tab, host) = tab_site()?;
+                let (name, mime, data) = file.ok_or("give the file to upload")?;
+                let name = name.trim().to_string();
+                let drop = call.input.get("drop").and_then(Value::as_bool).unwrap_or(false);
+                let data = mailcraft_model::base64::encode(&data);
+                ChromeOp::Upload { tab, host, selector: text("selector"), name, mime, data, drop }
+            }
             _ => {
                 let (tab, host) = tab_site()?;
                 ChromeOp::Navigate { tab, host, url: url()? }
@@ -230,7 +265,15 @@ impl Session {
         if let Some(why) = self.chrome_refused(chat) {
             return Outcome::failed(&action, why);
         }
-        let op = match self.chrome_op_of(chat, call) {
+        let file = if call.name == CHROME_UPLOAD {
+            match self.chrome_upload_file(chat, call) {
+                Ok(file) => Some(file),
+                Err(why) => return Outcome::failed(&action, why),
+            }
+        } else {
+            None
+        };
+        let op = match self.chrome_op_of(chat, call, file) {
             Ok(op) => op,
             Err(why) => return Outcome::failed(&action, why),
         };
@@ -238,13 +281,25 @@ impl Session {
         if let Some(site) = sites.iter().find(|s| ScriptHttp::host_blocked(s, &self.prefs.ai.script_blocked_hosts)) {
             return Outcome::failed(&action, format!("{site} is blocked in AI settings"));
         }
+        if let Some(why) = self.chrome_files_off(&op) {
+            return Outcome::failed(&action, why);
+        }
         let Some(link) = self.chrome_link(&chat.id) else { return Outcome::failed(&action, "Chrome isn't connected to this chat".into()) };
         let binding = link.binding;
         let asked: Vec<String> = sites.iter().filter(|s| !link.approved(s)).cloned().collect();
-        if asked.is_empty() {
+        let each_time = self.chrome_files_mode(&op) == Some(crate::ChromeFiles::Ask);
+        if asked.is_empty() && !each_time {
             self.chrome_send(&chat.id, &call.id, binding, op);
             return Outcome::Scripting { what: line_of(&call.name, &sites) };
         }
+        if let ChromeOp::Upload { data, .. } = &op {
+            let waiting: usize =
+                self.ai.assistant.chrome.proposed.values().map(|(_, o)| if let ChromeOp::Upload { data, .. } = o { data.len() } else { 0 }).sum();
+            if waiting.saturating_add(data.len()) > UPLOADS_WAITING_MOST {
+                return Outcome::failed(&action, "too many uploads wait for the person's approval: ask again once they've answered".into());
+            }
+        }
+        let what = transfer_of(&op).unwrap_or(action);
         let proposed = &mut self.ai.assistant.chrome.proposed;
         if proposed.len() >= PROPOSALS_KEPT
             && let Some(oldest) = proposed.keys().next().cloned()
@@ -252,8 +307,11 @@ impl Session {
             proposed.remove(&oldest);
         }
         proposed.insert((chat.id.clone(), call.id.clone()), (binding, op));
+        if asked.is_empty() {
+            return Outcome::Proposed { what, messages: Vec::new() };
+        }
         let allow = phrase!("Let MailCraft's AI use {sites} in Chrome", sites = asked.join(", "));
-        Outcome::Proposed { what: phrase!("{call}: {args}", call = allow, args = action), messages: Vec::new() }
+        Outcome::Proposed { what: phrase!("{call}: {args}", call = allow, args = what), messages: Vec::new() }
     }
 
     /// The person approved `call`, one of Chrome's in `chat`: the sites its card named are
@@ -262,7 +320,7 @@ impl Session {
         let Some((binding, op)) = self.ai.assistant.chrome.proposed.remove(&(chat.id.clone(), call.id.clone())) else {
             return (RunState::Failed, "Chrome reconnected or moved since this was asked: nothing was done. Ask again.".into());
         };
-        if let Some(why) = self.chrome_refused(chat) {
+        if let Some(why) = self.chrome_refused(chat).or_else(|| self.chrome_files_off(&op)) {
             return (RunState::Failed, why);
         }
         let Some(link) = self.chrome_link_mut(&chat.id).filter(|l| l.binding == binding) else {

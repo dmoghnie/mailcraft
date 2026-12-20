@@ -3137,7 +3137,6 @@ count	occurrences	előfordulás
 	The script is waiting for you to finish on this page.	A parancsfájl megvárja, amíg végez ezen az oldalon.
 	Chrome tab	Chrome-lap
 	Disconnect tab	Lap leválasztása
-	Pairing code from the MailCraft extension	A MailCraft-bővítmény párosítási kódja
 	Open MCP servers	MCP-kiszolgálók megnyitása
 	Default browser	Alapértelmezett böngésző
 	Advanced browser settings	Speciális böngészőbeállítások
@@ -3963,7 +3962,7 @@ which	{n} messages	{n} üzenet
 	Writing a rule	Szabály megírása
 	Writing style	Írásstílus
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Kapcsolja össze a Chrome-ot a MailCraft-bővítménnyel, majd írja be a párosítási kódját a beszélgetésbe.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Válassza a Csatlakozás lehetőséget a MailCraft-bővítményben a Chrome-ban, majd engedélyezze a csevegésben.
 	This chat's skill only reads, so it can't use the browser.	Ennek a csevegésnek a készsége csak olvas, ezért nem használhatja a böngészőt.
 	Chrome is connected to this chat.	A Chrome ehhez a csevegéshez kapcsolódik.
 	Sites approved in this chat: {sites}	Ebben a csevegésben jóváhagyott webhelyek: {sites}
@@ -3977,3 +3976,26 @@ which	{n} messages	{n} üzenet
 	Click in a Chrome tab	Kattintás egy Chrome-lapon
 	Go to a page in a Chrome tab	Oldal megnyitása egy Chrome-lapon
 	Let MailCraft's AI use {sites} in Chrome	A MailCraft MI-je használhatja ezt a Chrome-ban: {sites}
+	Chrome wants to connect. Use it in this chat?	A Chrome csatlakozni szeretne. Használja ebben a csevegésben?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	A Chrome itteni használatához válassza a Csatlakozás lehetőséget a MailCraft-bővítményben a Chrome-ban.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	A Chrome csatlakozni szeretne: válassza a Chrome-ot, hogy engedélyezze ebben a csevegésben.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Mit tehet a MailCraft MI-je a Chrome-jában, miután egy csevegés csatlakozott hozzá
+	Downloads in Chrome	Letöltések a Chrome-ban
+	Uploads in Chrome	Feltöltések a Chrome-ban
+	A file from a site into the chat, kept there as the chat's files are	Egy fájl egy webhelyről a csevegésbe, ott úgy tárolva, mint a csevegés fájljai
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	A csevegés egy fájlja egy webhely fájlmezőjébe vagy ejtési területére téve. Az űrlap elküldése az Öné marad
+	Allowed on approved sites	Engedélyezve a jóváhagyott webhelyeken
+	Ask each time	Mindig kérdezzen
+	Site approval	Webhelyek jóváhagyása
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Webhelyenként: amikor egy csevegés először használ egy webhelyet, Ön jóváhagyja. A jóváhagyások addig tartanak, amíg a kapcsolat véget nem ér vagy át nem kerül egy másik csevegésbe
+	Per site	Webhelyenként
+	The current connection	A jelenlegi kapcsolat
+	Chrome isn't connected to a chat	A Chrome nincs csevegéshez csatlakoztatva
+	No site approved yet	Még nincs jóváhagyott webhely
+	Approved in “{chat}”	Jóváhagyva itt: „{chat}”
+	Download a file in a Chrome tab	Fájl letöltése egy Chrome-lapon
+	Upload a file in a Chrome tab	Fájl feltöltése egy Chrome-lapon
+	Download a file from {site} in Chrome	Fájl letöltése innen: {site}, a Chrome-ban
+	Upload {name} to {site} in Chrome	{name} feltöltése ide: {site}, a Chrome-ban
+	Chrome download	Chrome-letöltés
+	Chrome upload	Chrome-feltöltés

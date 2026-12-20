@@ -1,202 +1,227 @@
-//! Chrome connections are held by the worker pool and never exposed to script arguments or
-//! persisted: each is one Chrome profile's, paired with one chat.
-use super::{AiDone, Arc, AtomicBool, Duration, Event, HashMap, Mutex, Ordering, Sink, lock, spawn};
-use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, ChromeOp, Secret};
-use ring::{
-    hmac,
-    rand::{SecureRandom, SystemRandom},
-};
+//! MailCraft's side of its Chrome extension (`packaging/chrome-tab/`). MailCraft listens on a
+//! socket in its own data folder (`door.rs`); when the person chooses Connect in the extension,
+//! the native host Chrome starts connects to it. Only the same user's MailCraft host is taken
+//! (`peer.rs`), and the engine is told Chrome asks ([`AiDone::ChromeAsked`]): the person allows
+//! it in a chat, or denies it, within [`ASK_FOR`]. Allowed, the connection is that chat's until
+//! either side ends it. Nothing about it is kept on disk or handed to scripts.
+use super::{AiDone, Arc, Duration, Event, HashMap, Instant, Mutex, Sink, lock, spawn};
+use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, ChromeOp};
 use serde_json::{Value, json};
-use std::io::{BufRead, BufReader, Read, Write};
-use std::os::unix::fs::MetadataExt;
-use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+
+mod conn;
+mod door;
+mod peer;
+#[cfg(test)]
+mod tests;
+mod wire;
+
+use conn::Conn;
+pub use door::host_paths as chrome_host_paths;
 
 const CLOSED: &str = "Chrome is disconnected.";
-const LIMIT: u64 = 256 * 1024;
-struct Link {
-    path: PathBuf,
-    lease: Secret,
-    watch: UnixStream,
-    busy: AtomicBool,
+/// How long Chrome's request waits for the person's answer.
+const ASK_FOR: Duration = Duration::from_secs(120);
+/// The most connections allowed at once (each another Chrome profile, in another chat).
+const LINKS_MOST: usize = 8;
+/// The most connections open at once, allowed, asking or saying hello.
+const CONNECTIONS_MOST: usize = 12;
+/// The longest an action waits for Chrome: a file downloaded or uploaded can take a while.
+const ACTION_MOST: Duration = Duration::from_secs(150);
+
+/// The request waiting for the person, and the connections allowed, by binding.
+pub(super) struct State {
+    asking: Option<(u64, Arc<Conn>, Instant)>,
+    links: HashMap<u64, Arc<Conn>>,
+    requests: u64,
+    open: usize,
+    ask_for: Duration,
 }
+
+impl Default for State {
+    fn default() -> Self {
+        State { asking: None, links: HashMap::new(), requests: 0, open: 0, ask_for: ASK_FOR }
+    }
+}
+
 #[derive(Default)]
 pub(in crate::worker) struct ChromeTabs {
-    links: Arc<Mutex<HashMap<u64, Option<Arc<Link>>>>>,
-}
-
-fn hex(value: &str) -> bool {
-    value.len() == 32 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
-fn socket(path: &std::path::Path, timeout: Duration) -> Result<UnixStream, String> {
-    let uid = nix::unistd::geteuid();
-    let directory = std::fs::symlink_metadata(path.parent().ok_or(CLOSED)?).map_err(|_| CLOSED)?;
-    if !directory.is_dir() || directory.uid() != uid.as_raw() || directory.mode() & 0o077 != 0 {
-        return Err(CLOSED.into());
-    }
-    let stream = UnixStream::connect(path).map_err(|_| CLOSED.to_owned())?;
-    if nix::unistd::getpeereid(&stream).map_err(|_| CLOSED)?.0 != uid {
-        return Err(CLOSED.into());
-    }
-    stream.set_read_timeout(Some(timeout)).and_then(|()| stream.set_write_timeout(Some(timeout))).map_err(|_| CLOSED.to_owned())?;
-    Ok(stream)
-}
-fn exchange(stream: &mut UnixStream, value: Value) -> Result<Value, String> {
-    serde_json::to_writer(&mut *stream, &value).map_err(|_| CLOSED.to_owned())?;
-    stream.write_all(b"\n").map_err(|_| CLOSED.to_owned())?;
-    let mut bytes = Vec::new();
-    BufReader::new(stream).take(LIMIT + 1).read_until(b'\n', &mut bytes).map_err(|_| CLOSED.to_owned())?;
-    if bytes.len() as u64 > LIMIT || bytes.last() != Some(&b'\n') {
-        return Err(CLOSED.into());
-    }
-    let reply: Value = serde_json::from_slice(&bytes).map_err(|_| CLOSED.to_owned())?;
-    if reply["ok"] != true {
-        return Err(reply["error"].as_str().unwrap_or("Chrome refused the request.").chars().take(180).collect());
-    }
-    Ok(reply)
-}
-
-/// A public socket locator can outlive the original host. Require proof on this connection
-/// before sending either the pairing secret or a job containing script data.
-fn authenticate(stream: &mut UnixStream, secret: &str) -> Result<(), String> {
-    let mut random = [0_u8; 16];
-    SystemRandom::new().fill(&mut random).map_err(|_| CLOSED)?;
-    let nonce: String = random.iter().map(|b| format!("{b:02x}")).collect();
-    let reply = exchange(stream, json!({"type":"challenge","nonce":nonce}))?;
-    let proof = reply["proof"].as_str().filter(|p| p.len() == 64 && p.is_ascii()).ok_or(CLOSED)?;
-    let mut bytes = [0_u8; 32];
-    for (i, byte) in bytes.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&proof[i * 2..i * 2 + 2], 16).map_err(|_| CLOSED)?;
-    }
-    hmac::verify(&hmac::Key::new(hmac::HMAC_SHA256, secret.as_bytes()), nonce.as_bytes(), &bytes).map_err(|_| CLOSED.into())
+    state: Arc<Mutex<State>>,
+    /// The socket listened on; dropped, it's closed and its file goes.
+    door: Option<door::Door>,
 }
 
 impl ChromeTabs {
-    pub(super) fn connect(&self, sink: &Sink, binding: u64, chat: String, code: Secret) {
-        let mut links = lock(&self.links);
-        if links.len() >= 8 || links.contains_key(&binding) {
-            return sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
+    /// Listen for MailCraft's Chrome host on the socket in data folder `data`, taking only a
+    /// peer of this user running one of `hosts`.
+    pub(in crate::worker) fn listen(&mut self, sink: &Sink, data: &Path, hosts: Vec<PathBuf>) -> std::io::Result<()> {
+        if self.door.is_some() {
+            return Ok(());
         }
-        links.insert(binding, None);
-        drop(links);
-        let registry = Arc::downgrade(&self.links);
-        let events = sink.clone();
-        let started = spawn("chrome-share", move || {
-            let handshake = || -> Result<(UnixStream, Arc<Link>), String> {
-                let (id, key) = code.0.split_once('.').filter(|(id, key)| hex(id) && hex(key)).ok_or(CLOSED)?;
-                let path = PathBuf::from(format!("/tmp/mailcraft-chrome-{id}/tab.sock"));
-                let mut stream = socket(&path, Duration::from_secs(5))?;
-                authenticate(&mut stream, key)?;
-                let reply = exchange(&mut stream, json!({"type":"claim","code":format!("{id}.{key}"),"chat":chat}))?;
-                let lease = Secret(reply["lease"].as_str().filter(|v| hex(v)).ok_or(CLOSED)?.into());
-                stream.set_read_timeout(None).map_err(|_| CLOSED)?;
-                let watch = stream.try_clone().map_err(|_| CLOSED)?;
-                Ok((stream, Arc::new(Link { path, lease, watch, busy: AtomicBool::new(false) })))
-            };
-            if let Ok((mut stream, link)) = handshake() {
-                let Some(links) = registry.upgrade() else { return };
-                let mut slots = lock(&links);
-                let Some(slot) = slots.get_mut(&binding) else { return };
-                *slot = Some(link);
-                drop(slots);
-                drop(links);
-                events.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
-                let _ = stream.read(&mut [0_u8; 1]);
-            }
-            if let Some(links) = registry.upgrade() {
-                lock(&links).remove(&binding);
-            }
-            events.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
-        });
-        if started.is_err() {
-            self.disconnect(binding);
-            sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
+        self.door = Some(door::Door::open(data, hosts, Arc::downgrade(&self.state), sink.clone())?);
+        Ok(())
+    }
+
+    /// The person allowed request `request` in the chat Chrome names `chat`: it's `binding`.
+    pub(super) fn accept(&self, sink: &Sink, request: u64, binding: u64, chat: String) {
+        let mut state = lock(&self.state);
+        let asked = state.asking.as_ref().is_some_and(|(r, _, _)| *r == request);
+        let taken = (asked && state.links.len() < LINKS_MOST && !state.links.contains_key(&binding)).then(|| state.asking.take()).flatten();
+        let Some((_, conn, _)) = taken else {
+            drop(state);
+            return sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
+        };
+        state.links.insert(binding, conn.clone());
+        drop(state);
+        let connected = conn.send(&json!({"type":"attached","chat":chat})).is_ok();
+        if !connected {
+            lock(&self.state).links.remove(&binding);
+            conn.end("closed");
+        }
+        sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected } });
+    }
+
+    /// The person denied request `request`.
+    pub(super) fn refuse(&self, request: u64) {
+        let mut state = lock(&self.state);
+        if state.asking.as_ref().is_some_and(|(r, _, _)| *r == request)
+            && let Some((_, conn, _)) = state.asking.take()
+        {
+            drop(state);
+            conn.end("denied");
         }
     }
 
     pub(super) fn disconnect(&self, binding: u64) {
-        if let Some(Some(link)) = lock(&self.links).remove(&binding) {
-            let _ = link.watch.shutdown(std::net::Shutdown::Both);
+        let conn = lock(&self.state).links.remove(&binding);
+        if let Some(conn) = conn {
+            conn.end("disconnected");
         }
     }
 
     /// Connection `binding` moved to another chat: Chrome's extension names `chat` from now on.
     pub(super) fn label(&self, binding: u64, chat: String) {
-        let Some(link) = lock(&self.links).get(&binding).cloned().flatten() else { return };
-        let _ = spawn("chrome-label", move || {
-            let _ = socket(&link.path, Duration::from_secs(5)).and_then(|mut stream| {
-                authenticate(&mut stream, &link.lease.0)?;
-                exchange(&mut stream, json!({"type":"label","lease":link.lease.0,"chat":chat}))
-            });
-        });
+        let conn = lock(&self.state).links.get(&binding).cloned();
+        if let Some(conn) = conn
+            && conn.send(&json!({"type":"attached","chat":chat})).is_err()
+        {
+            conn.end("closed");
+        }
     }
 
     pub(super) fn action(&self, sink: &Sink, id: u64, binding: u64, op: ChromeOp, policy: BrowserNetworkPolicy, remaining_ms: u64) {
         let result = |value| Event::Ai { done: AiDone::Browser { id, result: BrowserResult(value) } };
-        let Some(link) = lock(&self.links).get(&binding).cloned().flatten() else { return sink.emit(result(Err(CLOSED.into()))) };
+        let Some(conn) = lock(&self.state).links.get(&binding).cloned() else { return sink.emit(result(Err(CLOSED.into()))) };
         if op.sites().iter().any(|site| policy.denies(site)) {
             return sink.emit(result(Err("That site is blocked in AI settings.".into())));
         }
-        if link.busy.swap(true, Ordering::AcqRel) {
+        let Some((action, answer)) = conn.expect() else {
             return sink.emit(result(Err("Chrome already has a pending action.".into())));
-        }
+        };
+        let message = json!({"type":"action","id":action,"op":op,"blocked":policy.blocked,"allowed":policy.allowed});
         let events = sink.clone();
-        let current = link.clone();
-        let registry = Arc::downgrade(&self.links);
-        let started = spawn("chrome-tab-action", move || {
-            let active = || {
-                registry.upgrade().is_some_and(|links| lock(&links).get(&binding).and_then(Option::as_ref).is_some_and(|l| Arc::ptr_eq(l, &current)))
+        let state = Arc::downgrade(&self.state);
+        let waiting = conn.clone();
+        let wait = Duration::from_millis(remaining_ms).clamp(Duration::from_millis(1), ACTION_MOST);
+        // Sent on the action's own thread: an upload's bytes take a moment, and the pool goes on.
+        let started = spawn("chrome-action", move || {
+            if waiting.send(&message).is_err() {
+                waiting.end("closed");
+            }
+            let value = match answer.recv_timeout(wait) {
+                Ok(value) => value,
+                Err(mpsc::RecvTimeoutError::Timeout) => Err("Chrome didn't answer in time.".into()),
+                Err(mpsc::RecvTimeoutError::Disconnected) => Err(CLOSED.into()),
             };
-            let value = socket(&current.path, Duration::from_millis(remaining_ms.clamp(1, 15_000))).and_then(|mut stream| {
-                authenticate(&mut stream, &current.lease.0)?;
-                if !active() {
-                    return Err(CLOSED.into());
-                }
-                let reply = exchange(
-                    &mut stream,
-                    json!({"type":"action","lease":current.lease.0,"op":op,"blocked":policy.blocked,"allowed":policy.allowed}),
-                )?;
-                reply.get("result").cloned().ok_or_else(|| CLOSED.into())
-            });
-            let value = if active() { value } else { Err(CLOSED.into()) };
-            current.busy.store(false, Ordering::Release);
+            waiting.forget(action);
+            // An answer that came after the connection ended or moved is not the chat's.
+            let current = state.upgrade().is_some_and(|s| lock(&s).links.get(&binding).is_some_and(|c| Arc::ptr_eq(c, &waiting)));
+            let value = if current { value } else { Err(CLOSED.into()) };
             events.emit(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(value) } });
         });
         if started.is_err() {
-            link.busy.store(false, Ordering::Release);
+            conn.forget(action);
             sink.emit(result(Err(CLOSED.into())));
         }
     }
 }
+
 impl Drop for ChromeTabs {
     fn drop(&mut self) {
-        for link in lock(&self.links).values().flatten() {
-            let _ = link.watch.shutdown(std::net::Shutdown::Both);
+        self.door.take();
+        let mut state = lock(&self.state);
+        let asking = state.asking.take().map(|(_, c, _)| c);
+        let conns: Vec<Arc<Conn>> = state.links.drain().map(|(_, c)| c).chain(asking).collect();
+        drop(state);
+        for conn in conns {
+            conn.end("closed");
         }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn a_socket_with_the_wrong_proof_never_receives_the_pairing_secret_or_action() {
-        let (mut client, mut foreign) = UnixStream::pair().unwrap();
-        let handle = std::thread::spawn(move || {
-            let mut line = String::new();
-            let mut reader = BufReader::new(foreign.try_clone().unwrap());
-            reader.read_line(&mut line).unwrap();
-            let first: Value = serde_json::from_str(&line).unwrap();
-            assert_eq!(first["type"], "challenge");
-            assert_eq!(first.as_object().unwrap().len(), 2);
-            assert!(hex(first["nonce"].as_str().unwrap()));
-            foreign.write_all(b"{\"ok\":true,\"proof\":\"wrong\"}\n").unwrap();
-            line.clear();
-            assert_eq!(reader.read_line(&mut line).unwrap(), 0);
-        });
-        let operation = authenticate(&mut client, "private-key").and_then(|()| exchange(&mut client, json!({"secret":"test payload"})));
-        assert!(operation.is_err());
-        drop(client);
-        handle.join().unwrap();
+/// A connection that ended by itself (Chrome closed it, or it broke): what it was is forgotten,
+/// and the engine told.
+fn ended(state: &Mutex<State>, sink: &Sink, conn: &Arc<Conn>) {
+    let mut s = lock(state);
+    s.open = s.open.saturating_sub(1);
+    let asked = s.asking.as_ref().filter(|(_, c, _)| Arc::ptr_eq(c, conn)).map(|(r, _, _)| *r);
+    if asked.is_some() {
+        s.asking = None;
+    }
+    let bindings: Vec<u64> = s.links.iter().filter(|(_, c)| Arc::ptr_eq(c, conn)).map(|(b, _)| *b).collect();
+    for b in &bindings {
+        s.links.remove(b);
+    }
+    drop(s);
+    if let Some(request) = asked {
+        sink.emit(Event::Ai { done: AiDone::ChromeAskEnded { request } });
+    }
+    for binding in bindings {
+        sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } });
+    }
+}
+
+/// `conn` asks for the person's answer, as Chrome's profile `profile`: any request before it
+/// ends, replaced.
+fn asking(state: &Mutex<State>, sink: &Sink, conn: &Arc<Conn>, profile: String) -> Option<u64> {
+    let mut s = lock(state);
+    s.requests = s.requests.checked_add(1)?;
+    let request = s.requests;
+    let before = s.asking.replace((request, conn.clone(), Instant::now()));
+    drop(s);
+    if let Some((old, replaced, _)) = before {
+        replaced.end("replaced");
+        sink.emit(Event::Ai { done: AiDone::ChromeAskEnded { request: old } });
+    }
+    sink.emit(Event::Ai { done: AiDone::ChromeAsked { request, profile } });
+    Some(request)
+}
+
+/// Whether `conn` is still asking or allowed; one asking past its time ends, unanswered.
+fn still_wanted(state: &Mutex<State>, sink: &Sink, conn: &Arc<Conn>) -> bool {
+    let mut s = lock(state);
+    if let Some((request, c, since)) = &s.asking
+        && Arc::ptr_eq(c, conn)
+    {
+        if since.elapsed() < s.ask_for {
+            return true;
+        }
+        let request = *request;
+        s.asking = None;
+        drop(s);
+        conn.end("expired");
+        sink.emit(Event::Ai { done: AiDone::ChromeAskEnded { request } });
+        return false;
+    }
+    s.links.values().any(|c| Arc::ptr_eq(c, conn))
+}
+
+/// A reply from Chrome as the action's result: what it gave, or why not (a short line).
+fn reply_of(value: &Value) -> Result<Value, String> {
+    match (value["ok"].as_bool(), value.get("result")) {
+        (Some(true), Some(result)) => Ok(result.clone()),
+        (Some(false), _) => Err(value["error"].as_str().unwrap_or("Chrome could not complete the action.").chars().take(180).collect()),
+        _ => Err(CLOSED.into()),
     }
 }

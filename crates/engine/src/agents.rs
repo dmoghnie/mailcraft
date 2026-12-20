@@ -35,9 +35,10 @@ const PEOPLE_MAX: usize = 50;
 /// MailCraft kept before it for good. Saying MailCraft is left alone
 /// (`dataFile.idle`) begins the schedule's backup, so only the window says it, from what the
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
-/// to say alone, too: an agent, a script or the assistant granting it would ask no one; and so is
+/// to say alone, too (and so are files moved in Chrome unasked): an agent, a script or the
+/// assistant granting it would ask no one; and so is
 /// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 23] = [
+pub const PERSON_ONLY: [&str; 25] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -51,6 +52,8 @@ pub const PERSON_ONLY: [&str; 23] = [
     "dataFile.idle",
     "assistant.allow",
     "assistant.allowPause",
+    "ai.chromeDownloads",
+    "ai.chromeUploads",
     "loop.approve",
     "loop.approveStart",
     "loop.decline",
@@ -204,7 +207,7 @@ impl Session {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
                 "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
-                "assistant.allow" | "assistant.allowPause" => ALWAYS_PERSON_ONLY_SAID,
+                "assistant.allow" | "assistant.allowPause" | "ai.chromeDownloads" | "ai.chromeUploads" => ALWAYS_PERSON_ONLY_SAID,
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "assistant.mcpAnswer" => FORM_PERSON_ONLY_SAID,
                 "loop.approve"

@@ -1,5 +1,6 @@
 //! What MailCraft asks of the person's Chrome through its extension (`packaging/chrome-tab/`):
-//! list the HTTPS tabs, open one, and in one tab read, click or go to a page. A tab's operation
+//! list the HTTPS tabs, open one, and in one tab read, click or go to a page, download a file
+//! into the chat or upload one of the chat's files (owner decision, 2026-12-20). A tab's operation
 //! names the site (`host`) MailCraft approved for it, and the extension acts only while that tab
 //! is still on it, so a page that changed meanwhile is never read or clicked. Debug says only an
 //! operation's name: its selector and address stay out of logs.
@@ -12,6 +13,12 @@ use super::ScriptHttp;
 /// The longest CSS selector, and the longest address, in bytes.
 pub const CHROME_SELECTOR_MOST: usize = 4096;
 const URL_MOST: usize = 8192;
+/// The largest file downloaded into a chat, and uploaded from one, in bytes.
+pub const CHROME_DOWNLOAD_MOST: usize = 25 << 20;
+pub const CHROME_UPLOAD_MOST: usize = 20 << 20;
+/// The longest file name and type an upload gives, in bytes.
+const FILE_NAME_MOST: usize = 255;
+const MIME_MOST: usize = 127;
 
 /// One operation on the connected Chrome profile.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,6 +54,52 @@ pub enum ChromeOp {
         host: String,
         url: String,
     },
+    /// The file a click on the one element `selector` matches downloads, or the one at `url`
+    /// (on the tab's own site): its name, type and bytes come back, and Chrome forgets it.
+    Download {
+        tab: u32,
+        host: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        selector: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        url: Option<String>,
+    },
+    /// The file `name` (type `mime`, bytes `data` in base64) put into the file field `selector`
+    /// matches, or dropped on the element (`drop`). Nothing is submitted.
+    Upload {
+        tab: u32,
+        host: String,
+        selector: String,
+        name: String,
+        mime: String,
+        data: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        drop: bool,
+    },
+}
+
+/// `name` as a file's name: one line, no folder in it, not too long.
+pub fn chrome_file_name_ok(name: &str) -> bool {
+    !name.trim().is_empty()
+        && name.len() <= FILE_NAME_MOST
+        && !name.chars().any(|c| c.is_control() || c == '/' || c == '\\')
+        && name != "."
+        && name != ".."
+}
+
+/// `mime` as a file's type: `type/subtype`, plain ASCII.
+pub fn chrome_mime_ok(mime: &str) -> bool {
+    mime.len() <= MIME_MOST
+        && mime.split_once('/').is_some_and(|(a, b)| !a.is_empty() && !b.is_empty())
+        && mime.bytes().all(|b| b.is_ascii_alphanumeric() || b"/+-.;=_ ".contains(&b))
+}
+
+/// Whether `data` is base64 of at most `most` bytes.
+fn base64_ok(data: &str, most: usize) -> bool {
+    !data.is_empty()
+        && data.len().is_multiple_of(4)
+        && data.len() / 4 * 3 <= most.saturating_add(2)
+        && data.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
 }
 
 /// `host` as a site an operation may name: a lowercase hostname, as Chrome writes one.
@@ -80,6 +133,22 @@ impl ChromeOp {
             Self::Navigate { tab, host, url } => {
                 (tab_ok(tab) && site_ok(host) && chrome_site(url).is_some()).then_some(()).ok_or("give a tab, its site and an HTTPS address")
             }
+            Self::Download { tab, host, selector, url } => {
+                let what = match (selector, url) {
+                    (Some(s), None) => selector_ok(s),
+                    (None, Some(u)) => chrome_site(u).as_ref() == Some(host),
+                    _ => false,
+                };
+                (tab_ok(tab) && site_ok(host) && what).then_some(()).ok_or("give a tab, its site, and a selector or an address on that site")
+            }
+            Self::Upload { tab, host, selector, name, mime, data, .. } => (tab_ok(tab)
+                && site_ok(host)
+                && selector_ok(selector)
+                && chrome_file_name_ok(name)
+                && chrome_mime_ok(mime)
+                && base64_ok(data, CHROME_UPLOAD_MOST))
+            .then_some(())
+            .ok_or("give a tab, its site, a selector and a file of at most 20 MB"),
         }
         .map(|()| self)
     }
@@ -92,7 +161,9 @@ impl ChromeOp {
             | Self::ReadUrl { tab, .. }
             | Self::ReadText { tab, .. }
             | Self::Click { tab, .. }
-            | Self::Navigate { tab, .. } => Some(*tab),
+            | Self::Navigate { tab, .. }
+            | Self::Download { tab, .. }
+            | Self::Upload { tab, .. } => Some(*tab),
         }
     }
 
@@ -102,7 +173,12 @@ impl ChromeOp {
         match self {
             Self::ListTabs {} => {}
             Self::OpenTab { url } => sites.extend(chrome_site(url)),
-            Self::ReadTitle { host, .. } | Self::ReadUrl { host, .. } | Self::ReadText { host, .. } | Self::Click { host, .. } => {
+            Self::ReadTitle { host, .. }
+            | Self::ReadUrl { host, .. }
+            | Self::ReadText { host, .. }
+            | Self::Click { host, .. }
+            | Self::Download { host, .. }
+            | Self::Upload { host, .. } => {
                 sites.push(host.clone());
             }
             Self::Navigate { host, url, .. } => {
@@ -127,7 +203,14 @@ impl ChromeOp {
             Self::ReadText { .. } => "read_text",
             Self::Click { .. } => "click",
             Self::Navigate { .. } => "navigate",
+            Self::Download { .. } => "download",
+            Self::Upload { .. } => "upload",
         }
+    }
+
+    /// Whether it moves a file between the chat and a site.
+    pub fn moves_a_file(&self) -> bool {
+        matches!(self, Self::Download { .. } | Self::Upload { .. })
     }
 }
 
@@ -164,6 +247,41 @@ mod tests {
             assert!(!bad.checked().unwrap_err().contains("private-value"));
         }
         assert!(serde_json::from_value::<ChromeOp>(json!({"op":"evaluate","tab":1,"host":"a.example"})).is_err());
+        let named = |name: &str, mime: &str, data: &str| ChromeOp::Upload {
+            tab: 1,
+            host: "a.example".into(),
+            selector: "input[type=file]".into(),
+            name: name.into(),
+            mime: mime.into(),
+            data: data.into(),
+            drop: false,
+        };
+        let file = |data: &str| named("private-value.pdf", "application/pdf", data);
+        let upload = file("JVBERg==").checked().unwrap();
+        assert_eq!(
+            (upload.sites(), format!("{upload:?}")),
+            (vec!["a.example".to_string()], "upload".to_string()),
+            "its name and bytes stay out of logs"
+        );
+        let down = |selector: Option<&str>, url: Option<&str>| ChromeOp::Download {
+            tab: 1,
+            host: "a.example".into(),
+            selector: selector.map(Into::into),
+            url: url.map(Into::into),
+        };
+        assert!(down(Some("a.invoice"), None).checked().is_ok());
+        assert!(down(None, Some("https://a.example/invoice.pdf")).checked().is_ok());
+        for bad in [
+            down(None, None),
+            down(Some("a"), Some("https://a.example/x")),
+            down(None, Some("https://b.example/private-value")),
+            file("not base64!"),
+            file(&"A".repeat((CHROME_UPLOAD_MOST + 3) / 3 * 4 + 8)),
+            named("../private-value", "application/pdf", "JVBERg=="),
+            named("private-value.pdf", "text", "JVBERg=="),
+        ] {
+            assert!(!bad.checked().unwrap_err().contains("private-value"));
+        }
         assert!(serde_json::from_value::<ChromeOp>(json!({"op":"read_title","tab":1,"host":"a.example","extra":1})).is_err());
     }
 }

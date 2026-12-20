@@ -456,6 +456,9 @@ use account::{changes, connect, remote};
 use data_files::{backups, compact, imports};
 use keys::{pgp, smime};
 
+#[cfg(target_os = "macos")]
+pub use ai::chrome_host_paths;
+pub use ai::chrome_socket;
 pub use ai::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 #[cfg(test)]
 pub(crate) use changes::imap_set_subject;

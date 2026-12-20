@@ -743,7 +743,7 @@ fn default_browser_explains_where_each_route_opens() {
     for (target, location) in [
         ("cef", "Opens in the Browser view of each chat."),
         ("agent-browser", "Opens in the Browser view of each chat."),
-        ("chrome-tab", "Connect Chrome with the MailCraft extension, then enter its pairing code in the chat."),
+        ("chrome-tab", "Choose Connect in the MailCraft extension in Chrome, then allow it in the chat."),
         ("mcp:fixture", "The selected MCP server controls the browser. Check its connection in MCP servers."),
         ("127.0.0.1:9333", "Connects to a browser on this computer. Check its address in advanced browser settings."),
     ] {

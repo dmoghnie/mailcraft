@@ -6,6 +6,9 @@
 #[path = "chrome_host/bridge.rs"]
 mod bridge;
 #[cfg(unix)]
+#[path = "chrome_host/files.rs"]
+mod files;
+#[cfg(unix)]
 #[path = "chrome_host/frame.rs"]
 mod frame;
 #[cfg(unix)]

@@ -3133,7 +3133,6 @@ count	occurrences	回
 	The script is waiting for you to finish on this page.	このページでの操作が終わるまでスクリプトは待機します。
 	Chrome tab	Chrome タブ
 	Disconnect tab	タブの接続を解除
-	Pairing code from the MailCraft extension	MailCraft 拡張機能のペアリングコード
 	Open MCP servers	MCP サーバーを開く
 	Default browser	既定のブラウザー
 	Advanced browser settings	ブラウザーの詳細設定
@@ -3959,7 +3958,7 @@ which	{n} messages	{n} 件のメッセージ
 	Writing a rule	ルールの作成
 	Writing style	文体
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	MailCraft 拡張機能で Chrome を接続し、チャットにペアリングコードを入力してください。
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Chrome の MailCraft 拡張機能で［接続］を選び、チャットで許可してください。
 	This chat's skill only reads, so it can't use the browser.	このチャットのスキルは読み取りだけなので、ブラウザーを使えません。
 	Chrome is connected to this chat.	Chrome はこのチャットに接続されています。
 	Sites approved in this chat: {sites}	このチャットで承認したサイト: {sites}
@@ -3973,3 +3972,26 @@ which	{n} messages	{n} 件のメッセージ
 	Click in a Chrome tab	Chrome のタブでクリック
 	Go to a page in a Chrome tab	Chrome のタブでページに移動
 	Let MailCraft's AI use {sites} in Chrome	MailCraft の AI に Chrome で {sites} を使わせる
+	Chrome wants to connect. Use it in this chat?	Chrome が接続を求めています。このチャットで使いますか？
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	ここで Chrome を使うには、Chrome の MailCraft 拡張機能で［接続］を選んでください。
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome が接続を求めています。このチャットで許可するには Chrome を選んでください。
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	チャットが接続されたあと、MailCraft の AI が Chrome でできること
+	Downloads in Chrome	Chrome でのダウンロード
+	Uploads in Chrome	Chrome でのアップロード
+	A file from a site into the chat, kept there as the chat's files are	サイトからチャットへのファイル。チャットのファイルと同じように保存されます
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	チャットのファイルをサイトのファイル欄やドロップ領域に入れます。フォームの送信はご自身で行います
+	Allowed on approved sites	承認済みのサイトで許可
+	Ask each time	毎回確認する
+	Site approval	サイトの承認
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	サイトごと：チャットが初めてサイトを使うときに承認します。承認は接続が終わるか別のチャットに移るまで有効です
+	Per site	サイトごと
+	The current connection	現在の接続
+	Chrome isn't connected to a chat	Chrome はどのチャットにも接続されていません
+	No site approved yet	承認済みのサイトはまだありません
+	Approved in “{chat}”	「{chat}」で承認
+	Download a file in a Chrome tab	Chrome のタブでファイルをダウンロード
+	Upload a file in a Chrome tab	Chrome のタブでファイルをアップロード
+	Download a file from {site} in Chrome	Chrome で {site} からファイルをダウンロード
+	Upload {name} to {site} in Chrome	Chrome で {name} を {site} にアップロード
+	Chrome download	Chrome のダウンロード
+	Chrome upload	Chrome のアップロード

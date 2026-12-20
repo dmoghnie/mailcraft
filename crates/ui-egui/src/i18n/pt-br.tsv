@@ -3137,7 +3137,6 @@ count	occurrences	ocorrências
 	The script is waiting for you to finish on this page.	O script aguarda você terminar nesta página.
 	Chrome tab	Guia do Chrome
 	Disconnect tab	Desconectar guia
-	Pairing code from the MailCraft extension	Código de pareamento da extensão MailCraft
 	Open MCP servers	Abrir servidores MCP
 	Default browser	Navegador padrão
 	Advanced browser settings	Configurações avançadas do navegador
@@ -3963,7 +3962,7 @@ which	{n} messages	{n} mensagens
 	Writing a rule	Escrever uma regra
 	Writing style	Estilo de escrita
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Conecte o Chrome pela extensão MailCraft e insira o código de pareamento na conversa.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Escolha Conectar na extensão do MailCraft no Chrome e depois permita no chat.
 	This chat's skill only reads, so it can't use the browser.	A habilidade desta conversa só lê, então não pode usar o navegador.
 	Chrome is connected to this chat.	O Chrome está conectado a esta conversa.
 	Sites approved in this chat: {sites}	Sites aprovados nesta conversa: {sites}
@@ -3977,3 +3976,26 @@ which	{n} messages	{n} mensagens
 	Click in a Chrome tab	Clicar em uma guia do Chrome
 	Go to a page in a Chrome tab	Ir para uma página em uma guia do Chrome
 	Let MailCraft's AI use {sites} in Chrome	Deixar a IA do MailCraft usar {sites} no Chrome
+	Chrome wants to connect. Use it in this chat?	O Chrome quer se conectar. Usá-lo neste chat?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Para usar o Chrome aqui, escolha Conectar na extensão do MailCraft no Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	O Chrome quer se conectar: escolha o Chrome para permitir neste chat.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	O que a IA do MailCraft pode fazer no seu Chrome depois que um chat estiver conectado
+	Downloads in Chrome	Downloads no Chrome
+	Uploads in Chrome	Envios no Chrome
+	A file from a site into the chat, kept there as the chat's files are	Um arquivo de um site para o chat, guardado ali como os arquivos do chat
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Um arquivo do chat, colocado no campo de arquivo ou na área de soltar de um site. Enviar o formulário continua com você
+	Allowed on approved sites	Permitido em sites aprovados
+	Ask each time	Perguntar sempre
+	Site approval	Aprovação de sites
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Por site: na primeira vez que um chat usa um site, você o aprova. As aprovações valem até a conexão terminar ou passar para outro chat
+	Per site	Por site
+	The current connection	A conexão atual
+	Chrome isn't connected to a chat	O Chrome não está conectado a nenhum chat
+	No site approved yet	Nenhum site aprovado ainda
+	Approved in “{chat}”	Aprovado em “{chat}”
+	Download a file in a Chrome tab	Baixar um arquivo em uma guia do Chrome
+	Upload a file in a Chrome tab	Enviar um arquivo em uma guia do Chrome
+	Download a file from {site} in Chrome	Baixar um arquivo de {site} no Chrome
+	Upload {name} to {site} in Chrome	Enviar {name} para {site} no Chrome
+	Chrome download	Download no Chrome
+	Chrome upload	Envio no Chrome

@@ -3136,7 +3136,6 @@ count	occurrences	회
 	The script is waiting for you to finish on this page.	이 페이지에서 작업을 마칠 때까지 스크립트가 기다립니다.
 	Chrome tab	Chrome 탭
 	Disconnect tab	탭 연결 해제
-	Pairing code from the MailCraft extension	MailCraft 확장 프로그램의 페어링 코드
 	Open MCP servers	MCP 서버 열기
 	Default browser	기본 브라우저
 	Advanced browser settings	고급 브라우저 설정
@@ -3962,7 +3961,7 @@ which	{n} messages	메시지 {n}개
 	Writing a rule	규칙 작성
 	Writing style	글쓰기 스타일
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	MailCraft 확장 프로그램으로 Chrome을 연결한 다음 채팅에 페어링 코드를 입력하세요.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Chrome의 MailCraft 확장 프로그램에서 연결을 선택한 다음 채팅에서 허용하세요.
 	This chat's skill only reads, so it can't use the browser.	이 채팅의 스킬은 읽기만 하므로 브라우저를 사용할 수 없습니다.
 	Chrome is connected to this chat.	Chrome이 이 채팅에 연결되어 있습니다.
 	Sites approved in this chat: {sites}	이 채팅에서 승인한 사이트: {sites}
@@ -3976,3 +3975,26 @@ which	{n} messages	메시지 {n}개
 	Click in a Chrome tab	Chrome 탭에서 클릭
 	Go to a page in a Chrome tab	Chrome 탭에서 페이지로 이동
 	Let MailCraft's AI use {sites} in Chrome	MailCraft AI가 Chrome에서 {sites}을(를) 사용하도록 허용
+	Chrome wants to connect. Use it in this chat?	Chrome이 연결하려고 합니다. 이 채팅에서 사용할까요?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	여기서 Chrome을 사용하려면 Chrome의 MailCraft 확장 프로그램에서 연결을 선택하세요.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome이 연결하려고 합니다. 이 채팅에서 허용하려면 Chrome을 선택하세요.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	채팅이 연결되면 MailCraft의 AI가 Chrome에서 할 수 있는 일
+	Downloads in Chrome	Chrome에서 다운로드
+	Uploads in Chrome	Chrome에서 업로드
+	A file from a site into the chat, kept there as the chat's files are	사이트에서 채팅으로 가져온 파일. 채팅의 파일처럼 보관됩니다
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	채팅의 파일을 사이트의 파일 필드나 놓기 영역에 넣습니다. 양식 제출은 직접 합니다
+	Allowed on approved sites	승인된 사이트에서 허용
+	Ask each time	매번 묻기
+	Site approval	사이트 승인
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	사이트별: 채팅이 사이트를 처음 사용할 때 승인합니다. 승인은 연결이 끝나거나 다른 채팅으로 옮겨질 때까지 유지됩니다
+	Per site	사이트별
+	The current connection	현재 연결
+	Chrome isn't connected to a chat	Chrome이 어떤 채팅에도 연결되어 있지 않습니다
+	No site approved yet	아직 승인된 사이트가 없습니다
+	Approved in “{chat}”	“{chat}”에서 승인됨
+	Download a file in a Chrome tab	Chrome 탭에서 파일 다운로드
+	Upload a file in a Chrome tab	Chrome 탭에서 파일 업로드
+	Download a file from {site} in Chrome	Chrome에서 {site}의 파일 다운로드
+	Upload {name} to {site} in Chrome	Chrome에서 {name}을(를) {site}에 업로드
+	Chrome download	Chrome 다운로드
+	Chrome upload	Chrome 업로드

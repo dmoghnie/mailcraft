@@ -1,114 +1,62 @@
-//! Only the locator is a filesystem name. The separate pairing secret is never written to disk.
+//! The socket MailCraft listens on for its Chrome extension, in its data folder (as MailCraft
+//! finds it by default: `MAILCRAFT_DATA`, else the user's own app folder). Only a folder of this
+//! user's alone is trusted, and only a socket this user's process listens on.
 use super::frame::invalid;
 use serde_json::Value;
 use std::{
-    fs::{self, DirBuilder, File},
-    io::{self, Read, Write},
-    os::unix::{
-        fs::DirBuilderExt,
-        net::{UnixListener, UnixStream},
-    },
+    fs,
+    io::{self, BufRead, BufReader, Read, Write},
+    os::unix::{fs::MetadataExt, net::UnixStream},
     path::PathBuf,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
-pub(super) fn secret() -> io::Result<String> {
-    let mut bytes = [0; 16];
-    File::open("/dev/urandom")?.read_exact(&mut bytes)?;
-    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+/// The longest line MailCraft sends: an action with its policy, a file to upload in base64.
+const LINE_MOST: usize = mailcraft_engine::model::job::CHROME_UPLOAD_MOST / 3 * 4 + 64 * 1024;
+/// The longest line sent to MailCraft: a reply with a file downloaded, in base64.
+pub(super) const SENT_MOST: usize = mailcraft_engine::model::job::CHROME_DOWNLOAD_MOST / 3 * 4 + 64 * 1024;
+
+/// Where MailCraft listens, for the data folder it uses by default.
+pub(super) fn socket_path() -> Option<PathBuf> {
+    mailcraft_engine::store::default_root().map(|data| mailcraft_net::worker::chrome_socket(&data))
 }
 
-pub(super) struct Endpoint {
-    path: PathBuf,
-    pub(super) listener: UnixListener,
-}
-
-impl Endpoint {
-    pub(super) fn new(locator: &str) -> io::Result<Self> {
-        let path = PathBuf::from("/tmp").join(format!("mailcraft-chrome-{locator}"));
-        // An existing file, directory or symlink must never become our rendezvous.
-        DirBuilder::new().mode(0o700).create(&path)?;
-        let bound = UnixListener::bind(path.join("tab.sock"));
-        let socket = match bound {
-            Ok(listener) => Self { path, listener },
-            Err(error) => {
-                let _ = fs::remove_dir(path);
-                return Err(error);
-            }
-        };
-        socket.listener.set_nonblocking(true)?;
-        Ok(socket)
+/// MailCraft's socket at `path`, when it listens there: its folder this user's alone, and the
+/// process on the other end this user's.
+pub(super) fn connect(path: &std::path::Path) -> io::Result<UnixStream> {
+    let me = nix::unistd::geteuid();
+    let folder = fs::symlink_metadata(path.parent().ok_or_else(invalid)?)?;
+    if !folder.is_dir() || folder.uid() != me.as_raw() || folder.mode() & 0o077 != 0 {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "not this user's folder"));
     }
+    let stream = UnixStream::connect(path)?;
+    if nix::unistd::getpeereid(&stream).map_err(|_| invalid())?.0 != me {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "not this user's MailCraft"));
+    }
+    // Long enough for a downloaded file to go to MailCraft, which reads as it comes.
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    Ok(stream)
 }
 
-impl Drop for Endpoint {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(self.path.join("tab.sock"));
-        let _ = fs::remove_dir(&self.path);
+/// The next line MailCraft sent, at most [`LINE_MOST`] long; none once it closed.
+pub(super) fn read_line(reader: &mut BufReader<UnixStream>) -> io::Result<Option<Value>> {
+    let mut bytes = Vec::new();
+    reader.by_ref().take(LINE_MOST as u64 + 1).read_until(b'\n', &mut bytes)?;
+    if bytes.is_empty() {
+        return Ok(None);
     }
+    if bytes.len() > LINE_MOST || bytes.last() != Some(&b'\n') {
+        return Err(invalid());
+    }
+    serde_json::from_slice(&bytes).map(Some).map_err(|_| invalid())
 }
 
-const REQUEST_MAX: usize = 192 * 1024;
-const IO_WINDOW: Duration = Duration::from_secs(3);
-
-pub(super) struct Peer {
-    pub(super) stream: UnixStream,
-    pub(super) challenged: bool,
-    bytes: Vec<u8>,
-    deadline: Instant,
-}
-
-impl Peer {
-    pub(super) fn new(stream: UnixStream) -> io::Result<Self> {
-        stream.set_nonblocking(true)?;
-        Ok(Self { stream, challenged: false, bytes: Vec::new(), deadline: Instant::now() + IO_WINDOW })
-    }
-
-    pub(super) fn challenge_complete(&mut self) {
-        self.challenged = true;
-        self.bytes.clear();
-        self.deadline = Instant::now() + IO_WINDOW;
-    }
-
-    pub(super) fn request(&mut self) -> io::Result<Option<Value>> {
-        if Instant::now() >= self.deadline {
-            return Err(invalid());
-        }
-        let mut chunk = [0; 8192];
-        let n = match self.stream.read(&mut chunk) {
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(None),
-            other => other?,
-        };
-        if n == 0 || n.saturating_add(self.bytes.len()) > REQUEST_MAX {
-            return Err(invalid());
-        }
-        self.bytes.extend_from_slice(&chunk[..n]);
-        match self.bytes.iter().position(|&b| b == b'\n') {
-            Some(at) if at + 1 == self.bytes.len() => serde_json::from_slice(&self.bytes[..at]).map(Some).map_err(|_| invalid()),
-            Some(_) => Err(invalid()),
-            None => Ok(None),
-        }
-    }
-}
-
-pub(super) fn respond(stream: &mut UnixStream, value: &Value) -> io::Result<()> {
+pub(super) fn write_line(mut stream: &UnixStream, value: &Value) -> io::Result<()> {
     let mut bytes = serde_json::to_vec(value).map_err(|_| invalid())?;
-    if bytes.len() > super::frame::MAX {
+    if bytes.len() > SENT_MOST {
         return Err(invalid());
     }
     bytes.push(b'\n');
-    let deadline = Instant::now() + Duration::from_secs(1);
-    let mut left = bytes.as_slice();
-    while !left.is_empty() {
-        match stream.write(left) {
-            Ok(0) => return Err(invalid()),
-            Ok(n) => left = &left[n..],
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock && Instant::now() < deadline => std::thread::sleep(Duration::from_millis(2)),
-            Err(e) => return Err(e),
-        }
-        if !left.is_empty() && Instant::now() >= deadline {
-            return Err(invalid());
-        }
-    }
-    Ok(())
+    stream.write_all(&bytes)?;
+    stream.flush()
 }

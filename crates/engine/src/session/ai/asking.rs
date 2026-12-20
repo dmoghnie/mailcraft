@@ -377,6 +377,8 @@ impl Session {
                     log::debug!("vectors came for a search no longer waiting");
                 }
             }
+            AiDone::ChromeAsked { request, profile } => self.chrome_asked(request, profile),
+            AiDone::ChromeAskEnded { request } => self.chrome_ask_ended(request),
             AiDone::ChromeConnection { binding, connected } => self.chrome_connection(binding, connected),
             AiDone::BrowserHandoff { id } => self.browser_handoff(id),
             AiDone::Browser { id, result } => {

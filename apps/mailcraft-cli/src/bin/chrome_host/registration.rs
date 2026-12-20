@@ -1,5 +1,5 @@
 //! Register only in the Chrome user-data directory explicitly named on the command line.
-use super::{EXTENSION_ORIGIN, frame::invalid, local};
+use super::{EXTENSION_ORIGIN, frame::invalid};
 use serde_json::json;
 use std::{
     fs,
@@ -30,7 +30,7 @@ pub(super) fn install(profile: &Path) -> io::Result<()> {
     }))
     .map_err(|_| invalid())?;
     let target = folder.join("org.mailcraft.chrome_tab.json");
-    let temporary = folder.join(format!(".mailcraft-{}", local::secret()?));
+    let temporary = folder.join(format!(".mailcraft-{}", random_name()?));
     let mut f = fs::OpenOptions::new().create_new(true).write(true).mode(0o600).open(&temporary)?;
     let save = (|| {
         f.write_all(&expected)?;
@@ -48,4 +48,11 @@ pub(super) fn install(profile: &Path) -> io::Result<()> {
     })();
     let _ = fs::remove_file(temporary);
     save
+}
+
+/// A name no one can guess, for the file written before it's put in place.
+fn random_name() -> io::Result<String> {
+    let mut bytes = [0; 16];
+    fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }

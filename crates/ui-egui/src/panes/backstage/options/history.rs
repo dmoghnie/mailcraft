@@ -74,6 +74,8 @@ pub(super) fn purpose(p: &str) -> String {
         "web page" => tl!("Web page"),
         "script browser" => tl!("Script browser"),
         "chrome tab" => tl!("Chrome tab"),
+        "chrome download" => tl!("Chrome download"),
+        "chrome upload" => tl!("Chrome upload"),
         "script HTTP" => tl!("Script web request"),
         "test" => tl!("A test"),
         "question" => tl!("A question"),

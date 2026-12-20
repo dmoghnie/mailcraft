@@ -10,6 +10,14 @@ mod browser;
 mod chrome;
 #[cfg(target_os = "macos")]
 pub(super) use chrome::ChromeTabs;
+#[cfg(target_os = "macos")]
+pub use chrome::chrome_host_paths;
+
+/// The socket MailCraft listens on for its Chrome extension's native host, in data folder
+/// `data`: in a folder only this user may enter.
+pub fn chrome_socket(data: &std::path::Path) -> std::path::PathBuf {
+    data.join("chrome").join("chrome.sock")
+}
 mod meaning;
 mod readiness;
 pub use meaning::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
@@ -57,6 +65,14 @@ impl Drop for Asking {
 }
 
 impl Pool {
+    /// Listen for MailCraft's Chrome extension (its native host) on the socket in data folder
+    /// `data`, taking only this user's process running one of `hosts` ([`chrome_host_paths`]).
+    /// Never for the sample mailbox: its window mustn't take the person's real Chrome.
+    #[cfg(target_os = "macos")]
+    pub fn listen_for_chrome(&mut self, data: &std::path::Path, hosts: Vec<std::path::PathBuf>) -> std::io::Result<()> {
+        self.chrome_tabs.listen(&self.sink, data, hosts)
+    }
+
     pub(super) fn ai(&self, work: AiWork) {
         match work {
             AiWork::Ask { id, endpoint, key, chat, stream } => {
@@ -96,7 +112,9 @@ impl Pool {
                 browser::Call::new(id, action, remaining_ms, keep_open),
             ),
             #[cfg(target_os = "macos")]
-            AiWork::ChromeConnect { binding, chat, code } => self.chrome_tabs.connect(&self.sink, binding, chat, code),
+            AiWork::ChromeAccept { request, binding, chat } => self.chrome_tabs.accept(&self.sink, request, binding, chat),
+            #[cfg(target_os = "macos")]
+            AiWork::ChromeRefuse { request } => self.chrome_tabs.refuse(request),
             #[cfg(target_os = "macos")]
             AiWork::ChromeLabel { binding, chat } => self.chrome_tabs.label(binding, chat),
             #[cfg(target_os = "macos")]
@@ -106,11 +124,11 @@ impl Pool {
                 self.chrome_tabs.action(&self.sink, id, binding, op, mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed }, remaining_ms)
             }
             #[cfg(not(target_os = "macos"))]
-            AiWork::ChromeConnect { binding, .. } | AiWork::ChromeDisconnect { binding } => {
+            AiWork::ChromeAccept { binding, .. } | AiWork::ChromeDisconnect { binding } => {
                 self.sink.emit(Event::Ai { done: AiDone::ChromeConnection { binding, connected: false } })
             }
             #[cfg(not(target_os = "macos"))]
-            AiWork::ChromeLabel { .. } => {}
+            AiWork::ChromeLabel { .. } | AiWork::ChromeRefuse { .. } => {}
             #[cfg(not(target_os = "macos"))]
             AiWork::ChromeAction { id, .. } => self.sink.emit(Event::Ai {
                 done: AiDone::Browser { id, result: mailcraft_model::job::BrowserResult(Err("Chrome control is unavailable".into())) },

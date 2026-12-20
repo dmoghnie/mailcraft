@@ -1,11 +1,15 @@
-//! Run the native executable over Chrome's actual wire protocol and a private Unix socket.
+//! Run the native executable over Chrome's actual wire protocol, the test playing MailCraft on
+//! the socket in its data folder (`MAILCRAFT_DATA`).
 #![cfg(unix)]
 use serde_json::{Value, json};
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
-    os::unix::{fs::PermissionsExt, net::UnixStream},
-    path::{Path, PathBuf},
+    os::unix::{
+        fs::PermissionsExt,
+        net::{UnixListener, UnixStream},
+    },
+    path::PathBuf,
     process::{Child, ChildStdin, Command, Stdio},
     sync::mpsc::{self, Receiver},
     time::{Duration, Instant},
@@ -16,6 +20,22 @@ const EXTENSION: &str = "chrome-extension://hecenaaoaagpildnabfcooodpdogbbad/";
 const SITE: &str = "site.example";
 const LIMIT: Duration = Duration::from_secs(4);
 
+/// A data folder of its own for a test, short enough for a socket's name.
+fn data(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("mc-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// MailCraft listening in data folder `data`, its socket's folder this user's alone.
+fn mailcraft(data: &std::path::Path) -> UnixListener {
+    let folder = data.join("chrome");
+    fs::create_dir(&folder).unwrap();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
+    UnixListener::bind(folder.join("chrome.sock")).unwrap()
+}
+
 struct Port {
     child: Child,
     input: Option<ChildStdin>,
@@ -23,8 +43,8 @@ struct Port {
 }
 
 impl Port {
-    fn start() -> Self {
-        let mut child = Command::new(BIN).arg(EXTENSION).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    fn start(data: &std::path::Path) -> Self {
+        let mut child = Command::new(BIN).arg(EXTENSION).env("MAILCRAFT_DATA", data).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let input = child.stdin.take();
         let mut out = child.stdout.take().unwrap();
         let (send, replies) = mpsc::channel();
@@ -58,25 +78,6 @@ impl Port {
     fn next(&self) -> Value {
         self.replies.recv_timeout(LIMIT).unwrap()
     }
-    fn offer(&mut self) -> (String, PathBuf) {
-        self.send(json!({"type":"offer"}));
-        let result = self.next();
-        assert_eq!(result["type"], "offered");
-        let code = result["code"].as_str().unwrap().to_owned();
-        let (locator, pin) = code.split_once('.').unwrap();
-        assert!([locator, pin].iter().all(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())));
-        let dir = PathBuf::from(format!("/tmp/mailcraft-chrome-{locator}"));
-        assert_eq!(dir.metadata().unwrap().permissions().mode() & 0o777, 0o700);
-        (code, dir.join("tab.sock"))
-    }
-    fn claim(&self, path: &Path, code: &str) -> (UnixStream, String) {
-        let mut owner = request(path, json!({"type":"claim","chat":"My sample chat","code":code}));
-        let answer = reply(&mut owner);
-        assert_eq!(answer["ok"], true);
-        assert!(answer.get("tab").is_none() && answer.get("origin").is_none(), "a connection is the profile's, not one tab's");
-        assert_eq!(self.next(), json!({"type":"attached","chat":"My sample chat"}));
-        (owner, answer["lease"].as_str().unwrap().to_owned())
-    }
     fn exited(&mut self) {
         let end = Instant::now() + LIMIT;
         while self.child.try_wait().unwrap().is_none() && Instant::now() < end {
@@ -96,41 +97,64 @@ impl Drop for Port {
     }
 }
 
-fn request(path: &Path, v: Value) -> UnixStream {
-    let mut socket = UnixStream::connect(path).unwrap();
-    socket.set_read_timeout(Some(LIMIT)).unwrap();
-    writeln!(socket, "{}", json!({"type":"challenge","nonce":"0123456789abcdef0123456789abcdef"})).unwrap();
-    let proof = reply(&mut socket);
-    assert_eq!(proof["ok"], true);
-    assert_eq!(proof["proof"].as_str().unwrap().len(), 64);
-    writeln!(socket, "{v}").unwrap();
-    socket
+/// MailCraft's end of the host's connection.
+struct Host {
+    stream: UnixStream,
+    reader: BufReader<UnixStream>,
 }
-fn reply(s: &mut UnixStream) -> Value {
-    let mut line = String::new();
-    BufReader::new(s).read_line(&mut line).unwrap();
-    serde_json::from_str(&line).unwrap()
+
+impl Host {
+    /// The host's connection to `listener`, its hello read.
+    fn hello(listener: &UnixListener) -> (Self, Value) {
+        let (stream, _) = listener.accept().unwrap();
+        stream.set_read_timeout(Some(LIMIT)).unwrap();
+        let mut host = Host { reader: BufReader::new(stream.try_clone().unwrap()), stream };
+        let hello = host.heard();
+        (host, hello)
+    }
+    fn say(&mut self, v: Value) {
+        writeln!(self.stream, "{v}").unwrap();
+    }
+    fn heard(&mut self) -> Value {
+        let mut line = String::new();
+        self.reader.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap_or(Value::Null)
+    }
 }
-fn read_action(token: &str) -> Value {
-    json!({"type":"action","lease":token,"op":{"op":"read_title","tab":17,"host":SITE},"allowed":null,"blocked":[]})
+
+/// Chrome connected through the host to MailCraft, allowed in chat "My sample chat".
+fn allowed(name: &str) -> (PathBuf, UnixListener, Port, Host) {
+    let data = data(name);
+    let listener = mailcraft(&data);
+    let mut chrome = Port::start(&data);
+    chrome.send(json!({"type":"connect"}));
+    let (mut host, hello) = Host::hello(&listener);
+    assert_eq!(hello, json!({"type":"hello","profile":"Chrome"}));
+    host.say(json!({"type":"asked"}));
+    assert_eq!(chrome.next(), json!({"type":"asked"}));
+    host.say(json!({"type":"attached","chat":"My sample chat"}));
+    assert_eq!(chrome.next(), json!({"type":"attached","chat":"My sample chat"}));
+    (data, listener, chrome, host)
+}
+
+fn read_action(id: u64) -> Value {
+    json!({"type":"action","id":id,"op":{"op":"read_title","tab":17,"host":SITE},"allowed":null,"blocked":[]})
 }
 
 #[test]
-fn chrome_host_binds_one_claim_and_ends_access_after_disconnect() {
-    let mut chrome = Port::start();
-    let (code, path) = chrome.offer();
-    let mut wrong = request(&path, json!({"type":"claim","chat":"Other chat","code":"wrong"}));
-    assert_eq!(reply(&mut wrong)["ok"], false);
-    let (mut owner, lease) = chrome.claim(&path, &code);
-    let mut replay = request(&path, json!({"type":"claim","chat":"Second chat","code":code}));
-    assert_eq!(reply(&mut replay)["ok"], false);
-    assert_eq!(reply(&mut request(&path, read_action("a different lease")))["ok"], false);
-    let mut allowed = read_action(&lease);
-    allowed["allowed"] = json!(["other.example"]);
-    assert_eq!(reply(&mut request(&path, allowed))["ok"], false);
-    let mut blocked = read_action(&lease);
-    blocked["blocked"] = json!(["site.example"]);
-    assert_eq!(reply(&mut request(&path, blocked))["ok"], false);
+fn the_host_connects_to_mailcraft_says_hello_and_carries_actions_once_allowed() {
+    let (data, _listener, mut chrome, mut host) = allowed("ch-act");
+    let refused = |host: &mut Host, call: Value| {
+        host.say(call);
+        let r = host.heard();
+        assert_eq!((r["type"].clone(), r["ok"].clone()), (json!("reply"), json!(false)), "{r}");
+    };
+    let mut call = read_action(1);
+    call["allowed"] = json!(["other.example"]);
+    refused(&mut host, call);
+    let mut call = read_action(2);
+    call["blocked"] = json!(["site.example"]);
+    refused(&mut host, call);
     for op in [
         json!({"op":"read_value","tab":17,"host":SITE,"selector":"input"}),
         json!({"op":"evaluate","tab":17,"host":SITE,"expression":"1"}),
@@ -139,118 +163,120 @@ fn chrome_host_binds_one_claim_and_ends_access_after_disconnect() {
         json!({"op":"navigate","tab":17,"host":SITE,"url":"http://site.example/path"}),
         json!({"op":"open_tab","url":"https://someone@site.example/"}),
     ] {
-        let mut call = read_action(&lease);
+        let mut call = read_action(3);
         call["op"] = op;
-        assert_eq!(reply(&mut request(&path, call))["ok"], false);
+        refused(&mut host, call);
     }
     // Where it goes is held to the policy as the tab's own site is.
-    let mut elsewhere = read_action(&lease);
+    let mut elsewhere = read_action(4);
     elsewhere["op"] = json!({"op":"navigate","tab":17,"host":SITE,"url":"https://blocked.example/"});
     elsewhere["blocked"] = json!(["blocked.example"]);
-    assert_eq!(reply(&mut request(&path, elsewhere))["ok"], false);
-    let mut in_flight = request(&path, read_action(&lease));
+    refused(&mut host, elsewhere);
+    host.say(read_action(10));
     let action = chrome.next();
     assert_eq!(action["type"], "action");
     assert_eq!(action["op"], json!({"op":"read_title","tab":17,"host":SITE}));
-    assert_eq!(reply(&mut request(&path, read_action(&lease)))["ok"], false);
+    refused(&mut host, read_action(11));
     chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":"local fixture"}));
-    assert_eq!(reply(&mut in_flight), json!({"ok":true,"result":"local fixture"}));
-    let mut paused = request(&path, read_action(&lease));
+    assert_eq!(host.heard(), json!({"type":"reply","id":10,"ok":true,"result":"local fixture"}));
+    host.say(read_action(12));
     let action = chrome.next();
     chrome.send(json!({"type":"reply","id":action["id"],"ok":false,"reason":"paused","error":"sensitive exception"}));
-    let refused = reply(&mut paused);
-    assert_eq!(refused["ok"], false);
-    assert!(refused["error"].as_str().unwrap().contains("return control") && !refused.to_string().contains("sensitive"));
-    assert_eq!(reply(&mut request(&path, json!({"type":"disconnect","lease":lease})))["ok"], true);
-    assert_eq!(chrome.next()["type"], "disconnected");
+    let paused = host.heard();
+    assert_eq!((paused["id"].clone(), paused["ok"].clone()), (json!(12), json!(false)));
+    assert!(paused["error"].as_str().unwrap().contains("return control") && !paused.to_string().contains("sensitive"));
+    host.say(json!({"type":"attached","chat":"Another sample chat"}));
+    assert_eq!(chrome.next(), json!({"type":"attached","chat":"Another sample chat"}), "moved to another chat");
+    host.say(json!({"type":"ended","reason":"disconnected"}));
+    assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"disconnected"}));
     chrome.exited();
-    assert!(!path.parent().unwrap().exists());
-    assert_eq!(owner.read(&mut [0u8; 1]).unwrap(), 0);
-}
-
-// Run the owner in its own process, as MailCraft runs separately from Chrome and its host.
-#[test]
-#[ignore = "child of the abrupt-owner-exit test"]
-fn disposable_claim_owner() {
-    let mut line = String::new();
-    std::io::stdin().read_line(&mut line).unwrap();
-    let grant: Value = serde_json::from_str(&line).unwrap();
-    let mut owner = request(
-        Path::new(grant["path"].as_str().unwrap()),
-        json!({
-            "type":"claim", "chat":"Sample", "code":grant["code"]
-        }),
-    );
-    let answer = reply(&mut owner);
-    assert_eq!(answer["ok"], true);
-    println!("OWNER_LEASE {}", answer["lease"].as_str().unwrap());
-    std::io::stdout().flush().unwrap();
-    // Parent terminates this process with the connection still open.
-    std::io::stdin().read_line(&mut line).unwrap();
+    fs::remove_dir_all(data).unwrap();
 }
 
 #[test]
-fn dropping_the_claim_socket_before_a_delayed_reply_discloses_no_page_content() {
-    let mut chrome = Port::start();
-    let (code, path) = chrome.offer();
-    let mut child = Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "disposable_claim_owner", "--ignored", "--nocapture"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    writeln!(child.stdin.as_mut().unwrap(), "{}", json!({"path":path,"code":code})).unwrap();
-    let output = BufReader::new(child.stdout.take().unwrap());
-    let lease = output.lines().map_while(Result::ok).find_map(|line| line.split_once("OWNER_LEASE ").map(|(_, lease)| lease.to_owned())).unwrap();
-    assert_eq!(chrome.next()["type"], "attached");
-    let mut waiting = request(&path, read_action(&lease));
-    let action = chrome.next();
-    child.kill().unwrap();
-    child.wait().unwrap();
-    chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":"sensitive late answer"}));
-    let response = reply(&mut waiting);
-    assert_eq!(response["ok"], false);
-    assert!(!response.to_string().contains("sensitive"));
+fn without_mailcraft_listening_chrome_is_told_to_open_it() {
+    let empty = data("ch-none");
+    let mut chrome = Port::start(&empty);
+    chrome.send(json!({"type":"connect"}));
+    assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"not-running"}));
     chrome.exited();
-    assert!(!path.exists());
+    // A socket in a folder others may enter isn't MailCraft's.
+    let open = data("ch-open");
+    let listener = mailcraft(&open);
+    fs::set_permissions(open.join("chrome"), fs::Permissions::from_mode(0o755)).unwrap();
+    let mut chrome = Port::start(&open);
+    chrome.send(json!({"type":"connect","profile":"Work"}));
+    assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"not-running"}));
+    listener.set_nonblocking(true).unwrap();
+    assert!(listener.accept().is_err(), "never reached");
+    chrome.exited();
+    fs::remove_dir_all(empty).unwrap();
+    fs::remove_dir_all(open).unwrap();
 }
 
 #[test]
-fn lost_chrome_or_wrong_reply_id_revokes_outstanding_work() {
-    for mode in ["eof", "disconnect", "wrong-id"] {
-        let mut chrome = Port::start();
-        let (code, path) = chrome.offer();
-        let (_owner, lease) = chrome.claim(&path, &code);
-        let mut pending = request(&path, read_action(&lease));
-        let _ = chrome.next();
-        match mode {
-            "eof" => {
-                chrome.input.take();
-            }
-            "disconnect" => chrome.send(json!({"type":"disconnect"})),
-            _ => chrome.send(json!({"type":"reply","id":999,"ok":true,"result":"stale"})),
-        }
-        let response = reply(&mut pending);
-        assert_eq!(response["ok"], false);
-        assert!(response.get("result").is_none());
+fn mailcraft_ending_the_request_tells_chrome_why() {
+    for (said, told) in [("denied", "denied"), ("expired", "expired"), ("replaced", "replaced"), ("something else", "closed")] {
+        let data = data("ch-end");
+        let listener = mailcraft(&data);
+        let mut chrome = Port::start(&data);
+        chrome.send(json!({"type":"connect","profile":"Work"}));
+        let (mut host, hello) = Host::hello(&listener);
+        assert_eq!(hello["profile"], "Work", "the profile's name, when the extension gives one");
+        host.say(json!({"type":"ended","reason":said}));
+        assert_eq!(chrome.next(), json!({"type":"disconnected","reason":told}));
         chrome.exited();
-        assert!(!path.exists());
+        fs::remove_dir_all(data).unwrap();
     }
 }
 
 #[test]
-fn only_the_registered_extension_can_offer_its_chrome_profile() {
+fn chrome_disconnecting_closes_mailcrafts_socket_and_junk_ends_it() {
+    let (data, _listener, mut chrome, mut host) = allowed("ch-gone");
+    host.say(read_action(1));
+    let _ = chrome.next();
+    chrome.send(json!({"type":"disconnect"}));
+    assert_eq!(host.heard(), Value::Null, "MailCraft's socket closed, nothing answered");
+    assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"disconnected"}));
+    chrome.exited();
+    fs::remove_dir_all(data).unwrap();
+    for junk in [json!({"type":"claim","code":"x"}), json!({"type":"action","op":{"op":"list_tabs"}})] {
+        let (data, _listener, mut chrome, mut host) = allowed("ch-junk");
+        host.say(junk);
+        assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"closed"}));
+        chrome.exited();
+        fs::remove_dir_all(data).unwrap();
+    }
+    // A line past the most MailCraft may send (a 20 MB upload in base64) ends it too.
+    let (data, _listener, mut chrome, mut host) = allowed("ch-long");
+    let _ = host.stream.write_all(&vec![b'a'; 29 << 20]);
+    assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"closed"}));
+    chrome.exited();
+    fs::remove_dir_all(data).unwrap();
+    // A reply Chrome was never asked for ends it.
+    let (data, _listener, mut chrome, mut host) = allowed("ch-stray");
+    chrome.send(json!({"type":"reply","id":999,"ok":true,"result":"stale"}));
+    assert_eq!(chrome.next(), json!({"type":"disconnected","reason":"closed"}));
+    assert_eq!(host.heard(), Value::Null);
+    chrome.exited();
+    fs::remove_dir_all(data).unwrap();
+}
+
+#[test]
+fn only_the_registered_extension_can_connect_its_chrome_profile() {
+    let empty = data("ch-origin");
     for origin in ["", "chrome-extension://hecenaaoaagpildnabfcooodpdogbbad.evil/", "chrome-extension://hecenaaoaagpildnabfcooodpdogbbae/"] {
         let status = Command::new(BIN).arg(origin).stdin(Stdio::null()).stdout(Stdio::null()).status().unwrap();
         assert!(!status.success());
     }
-    // The old per-tab offer, and anything else that isn't the profile's own offer.
-    for offer in [json!({"type":"offer","origin":"https://site.example","tab":8}), json!({"type":"claim"}), json!("offer")] {
-        let mut chrome = Port::start();
-        chrome.send(offer);
+    // The old pairing offer, and anything else that isn't the profile's own Connect.
+    for first in [json!({"type":"offer"}), json!({"type":"claim"}), json!("connect")] {
+        let mut chrome = Port::start(&empty);
+        chrome.send(first);
         chrome.exited();
         assert!(chrome.replies.try_recv().is_err());
     }
+    fs::remove_dir_all(empty).unwrap();
 }
 
 #[test]
@@ -272,74 +298,42 @@ fn explicit_registration_is_idempotent_and_preserves_other_registrations() {
 }
 
 #[test]
-fn sockets_prove_the_pairing_or_lease_before_accepting_requests() {
-    let mut chrome = Port::start();
-    let (code, path) = chrome.offer();
-    let verify = |secret: &str| {
-        let mut stream = UnixStream::connect(&path).unwrap();
-        stream.set_read_timeout(Some(LIMIT)).unwrap();
-        let nonce = "1234567890abcdef1234567890abcdef";
-        writeln!(stream, "{}", json!({"type":"challenge","nonce":nonce})).unwrap();
-        let reply = reply(&mut stream);
-        let mac = reply["proof"].as_str().unwrap();
-        assert_eq!(mac.len(), 64);
-        let bytes: Vec<u8> = (0..64).step_by(2).map(|i| u8::from_str_radix(&mac[i..i + 2], 16).unwrap()).collect();
-        ring::hmac::verify(&ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes()), nonce.as_bytes(), &bytes).is_ok()
-    };
-    let pairing = code.split_once('.').unwrap().1;
-    assert!(verify(pairing));
-    assert!(!verify("unrelated"));
-    let mut unchallenged = UnixStream::connect(&path).unwrap();
-    unchallenged.set_read_timeout(Some(LIMIT)).unwrap();
-    writeln!(unchallenged, "{}", json!({"type":"claim","chat":"wrong","code":code})).unwrap();
-    assert_eq!(unchallenged.read(&mut [0u8; 1]).unwrap(), 0);
-    let (owner, lease) = chrome.claim(&path, &code);
-    assert!(verify(&lease));
-    assert!(!verify(pairing));
-    drop(owner);
-    chrome.exited();
-}
-
-#[test]
-fn abandoning_an_in_flight_action_revokes_the_tab_without_replaying_it() {
-    let mut chrome = Port::start();
-    let (code, path) = chrome.offer();
-    let (_owner, lease) = chrome.claim(&path, &code);
-    let action = request(&path, read_action(&lease));
-    assert_eq!(chrome.next()["type"], "action");
-    drop(action);
+fn an_upload_reaches_chrome_in_parts_and_a_download_is_read_then_deleted_in_chrome() {
+    let (data, _listener, mut chrome, mut host) = allowed("ch-files");
+    let bytes = "QUJD".repeat(200 * 1024);
+    host.say(json!({"type":"action","id":1,"allowed":null,"blocked":[],"op":{
+        "op":"upload","tab":17,"host":SITE,"selector":"input[type=file]","name":"a.txt","mime":"text/plain","data":bytes}}));
+    let (first, second, action) = (chrome.next(), chrome.next(), chrome.next());
+    assert_eq!((first["type"].clone(), first["parts"].clone(), second["part"].clone()), (json!("file"), json!(2), json!(1)));
+    assert_eq!(format!("{}{}", first["data"].as_str().unwrap(), second["data"].as_str().unwrap()), bytes);
+    assert_eq!((action["type"].clone(), action["id"].clone(), action["op"]["name"].clone()), (json!("action"), first["id"].clone(), json!("a.txt")));
+    assert!(action["op"].get("data").is_none(), "the bytes went before it, in parts");
+    chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":true}));
+    assert_eq!(host.heard(), json!({"type":"reply","id":1,"ok":true,"result":true}));
+    // A download: the file Chrome saved is read, Chrome deletes it, then MailCraft gets it.
+    let saved = data.join("invoice.pdf");
+    fs::write(&saved, b"%PDF fixture").unwrap();
+    host.say(json!({"type":"action","id":2,"allowed":null,"blocked":[],"op":{"op":"download","tab":17,"host":SITE,"selector":"a.invoice"}}));
+    let action = chrome.next();
+    assert_eq!(action["op"]["op"], "download");
+    chrome.send(json!({"type":"reply","id":action["id"],"ok":true,"result":{"path":saved,"name":"invoice.pdf","mime":"application/pdf"}}));
+    assert_eq!(chrome.next(), json!({"type":"collected","id":action["id"]}));
+    chrome.send(json!({"type":"removed","id":action["id"],"ok":true}));
+    let got = host.heard();
+    assert_eq!(got["result"], json!({"name":"invoice.pdf","mime":"application/pdf","size":12,"data":"JVBERiBmaXh0dXJl","left":false}));
+    // Chrome refusing one says why, in MailCraft's words.
+    host.say(
+        json!({"type":"action","id":3,"allowed":null,"blocked":[],"op":{"op":"download","tab":17,"host":SITE,"url":"https://site.example/big.bin"}}),
+    );
+    let action = chrome.next();
+    chrome.send(json!({"type":"reply","id":action["id"],"ok":false,"reason":"too_large","error":"sensitive"}));
+    let refused = host.heard();
+    assert!(refused["error"].as_str().unwrap().contains("over 25 MB") && !refused.to_string().contains("sensitive"), "{refused}");
+    // An address on another site than the tab's is never downloaded.
+    host.say(json!({"type":"action","id":4,"allowed":null,"blocked":[],"op":{"op":"download","tab":17,"host":SITE,"url":"https://other.example/x"}}));
+    assert_eq!(host.heard()["ok"], false);
+    host.say(json!({"type":"ended","reason":"disconnected"}));
     assert_eq!(chrome.next()["type"], "disconnected");
     chrome.exited();
-    assert!(!path.exists());
-}
-
-#[test]
-fn a_moved_connection_is_renamed_and_tab_lists_and_new_tabs_pass_through_with_their_policy() {
-    let mut chrome = Port::start();
-    let (code, path) = chrome.offer();
-    let (_owner, lease) = chrome.claim(&path, &code);
-    let mut renamed = request(&path, json!({"type":"label","lease":lease,"chat":"Another sample chat"}));
-    assert_eq!(chrome.next(), json!({"type":"attached","chat":"Another sample chat"}));
-    assert_eq!(reply(&mut renamed)["ok"], true);
-    assert_eq!(reply(&mut request(&path, json!({"type":"label","lease":"wrong","chat":"Taken"})))["ok"], false);
-    let mut listing = read_action(&lease);
-    listing["op"] = json!({"op":"list_tabs"});
-    listing["blocked"] = json!(["blocked.example"]);
-    let mut list = request(&path, listing);
-    let asked = chrome.next();
-    assert_eq!((asked["op"].clone(), asked["blocked"].clone()), (json!({"op":"list_tabs"}), json!(["blocked.example"])));
-    let tabs = json!([{"tab":17,"host":SITE,"title":"Local fixture","active":true}]);
-    chrome.send(json!({"type":"reply","id":asked["id"],"ok":true,"result":tabs}));
-    assert_eq!(reply(&mut list)["result"], tabs);
-    let mut opening = read_action(&lease);
-    opening["op"] = json!({"op":"open_tab","url":"https://site.example/start"});
-    let mut open = request(&path, opening);
-    let asked = chrome.next();
-    assert_eq!(asked["op"], json!({"op":"open_tab","url":"https://site.example/start"}));
-    chrome.send(json!({"type":"reply","id":asked["id"],"ok":true,"result":{"tab":18,"host":SITE}}));
-    assert_eq!(reply(&mut open)["result"]["tab"], 18);
-    let mut blocked = read_action(&lease);
-    blocked["op"] = json!({"op":"open_tab","url":"https://www.blocked.example/"});
-    blocked["blocked"] = json!(["blocked.example"]);
-    assert_eq!(reply(&mut request(&path, blocked))["ok"], false);
+    fs::remove_dir_all(data).unwrap();
 }

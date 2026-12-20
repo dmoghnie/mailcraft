@@ -60,9 +60,10 @@ pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
 pub use servers::{McpSampling, McpServer, ServerTools};
 pub use settings::{
-    AiPrefs, AiProfile, AiReach, AiSection, AiTask, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions, local_url as ai_url_is_local,
+    AiPrefs, AiProfile, AiReach, AiSection, AiTask, ChromeFiles, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions,
+    local_url as ai_url_is_local,
 };
-pub(crate) use settings::{always_commands, standing_commands, web_commands};
+pub(crate) use settings::{always_commands, chrome_commands, standing_commands, web_commands};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::{SPAM_FOUND_MOST, SpamCheck, SpamCheckState, SpamFound, TriageSuggestion};

@@ -1,13 +1,11 @@
-//! A Chrome connection (one Chrome profile, through MailCraft's extension) belongs to one chat
-//! at a time and disappears when the app exits. It carries the sites the person approved in that
+//! A Chrome connection (one Chrome profile, through MailCraft's extension) asks to connect when
+//! the person chooses Connect in Chrome, and is the chat's they allow it in: one chat at a time,
+//! never one arriving mail started or a helper. It disappears when the app exits. It carries the sites the person approved in that
 //! chat: moving it to another chat, or ending it, forgets them.
 use std::collections::BTreeMap;
 
 use super::*;
-use mailcraft_model::{
-    AiWork, Job,
-    job::{BrowserTarget, Secret},
-};
+use mailcraft_model::{AiWork, Job, job::BrowserTarget};
 
 /// The most Chrome connections at once (one per chat, each another Chrome profile).
 const LINKS_MOST: usize = 8;
@@ -45,8 +43,14 @@ impl ChromeLink {
     }
 }
 
-/// What the window shows of a chat's Chrome connection: whether Chrome took the pairing yet,
-/// and the sites the person approved in the chat.
+/// Chrome's request to connect, waiting for the person's Allow or Deny.
+pub(in crate::session::ai::assistant) struct ChromeAsk {
+    request: u64,
+    profile: String,
+}
+
+/// What the window shows of a chat's Chrome connection: whether Chrome heard it was allowed
+/// yet, and the sites the person approved in the chat.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChromeShare {
     pub connected: bool,
@@ -82,24 +86,58 @@ impl Session {
         (ai.browser_for_chat(chat) != Some(BrowserTarget::ChromeTab)).then(|| CmdError::Disabled("Select Chrome as this chat's browser.".into()))
     }
 
-    /// The code is entered by the person into this chat's desktop controls.
-    pub fn connect_chrome(&mut self, chat: &str, code: Secret) -> Result<(), CmdError> {
+    /// The Chrome profile asking to connect (its extension's Connect chosen), as it's named;
+    /// none when none asks.
+    pub fn chrome_asking(&self) -> Option<&str> {
+        self.ai.assistant.chrome_ask.as_ref().map(|ask| ask.profile.as_str())
+    }
+
+    /// Whether chat `chat` may take Chrome's request: its browser is Chrome, it holds no
+    /// connection, arriving mail didn't start it and it isn't a helper.
+    pub fn chrome_may_allow(&self, chat: &str) -> bool {
+        let a = &self.ai.assistant;
+        a.chats.get(chat).is_some_and(|c| self.chrome_holder_refused(c).is_none()) && !a.chrome_tabs.contains_key(chat)
+    }
+
+    /// The person allowed Chrome's request in chat `chat`: the connection is the chat's once
+    /// Chrome hears so, as one moved here would be.
+    pub fn allow_chrome(&mut self, chat: &str) -> Result<(), CmdError> {
         let owner = self.assistant_chat(chat)?.clone();
         if let Some(why) = self.chrome_holder_refused(&owner) {
             return Err(why);
         }
-        let hex = |s: &str| s.len() == 32 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
-        if !code.0.split_once('.').is_some_and(|(id, secret)| hex(id) && hex(secret)) {
-            return Err(CmdError::Params("Enter the code shown by the MailCraft extension.".into()));
-        }
         if self.ai.assistant.chrome_tabs.len() >= LINKS_MOST || self.ai.assistant.chrome_tabs.contains_key(chat) {
             return Err(CmdError::Disabled("Disconnect Chrome from this chat first.".into()));
         }
+        let Some(ask) = self.ai.assistant.chrome_ask.take() else {
+            return Err(CmdError::Disabled("Chrome isn't asking to connect now. Choose Connect in the MailCraft extension.".into()));
+        };
         let binding = self.ai.next_id();
         let link = ChromeLink { binding, connected: false, sites: Vec::new(), tabs: BTreeMap::new(), last_tab: None };
         self.ai.assistant.chrome_tabs.insert(chat.into(), link);
-        self.jobs.push(Job::Ai { work: AiWork::ChromeConnect { binding, chat: label_of(&owner), code } });
+        self.jobs.push(Job::Ai { work: AiWork::ChromeAccept { request: ask.request, binding, chat: label_of(&owner) } });
         Ok(())
+    }
+
+    /// The person denied Chrome's request: the extension says so.
+    pub fn deny_chrome(&mut self) {
+        if let Some(ask) = self.ai.assistant.chrome_ask.take() {
+            self.jobs.push(Job::Ai { work: AiWork::ChromeRefuse { request: ask.request } });
+        }
+    }
+
+    /// Chrome asks to connect (`request`, from the profile named `profile`), in place of any
+    /// request before it: said in Activity too, for the person to allow in a chat on Chrome.
+    pub(in crate::session::ai) fn chrome_asked(&mut self, request: u64, profile: String) {
+        self.ai.assistant.chrome_ask = Some(ChromeAsk { request, profile });
+        self.notice("Chrome wants to connect to MailCraft's AI. Allow it in a chat that uses Chrome as its browser.", false);
+    }
+
+    /// Chrome's request `request` ended unanswered.
+    pub(in crate::session::ai) fn chrome_ask_ended(&mut self, request: u64) {
+        if self.ai.assistant.chrome_ask.as_ref().is_some_and(|ask| ask.request == request) {
+            self.ai.assistant.chrome_ask = None;
+        }
     }
 
     /// Chat `chat`'s Chrome connection ended, its approved sites forgotten.
@@ -113,6 +151,33 @@ impl Session {
     /// Chat `chat`'s Chrome connection, as the window shows it; none when it holds none.
     pub fn chrome_share(&self, chat: &str) -> Option<ChromeShare> {
         self.ai.assistant.chrome_tabs.get(chat).map(|link| ChromeShare { connected: link.connected, sites: link.sites.clone() })
+    }
+
+    /// Site `site` approved in chat `chat`'s connection forgotten: asked again the next time.
+    /// Whether it was approved there.
+    pub fn chrome_forget_site(&mut self, chat: &str, site: &str) -> bool {
+        let Some(link) = self.ai.assistant.chrome_tabs.get_mut(chat) else { return false };
+        let before = link.sites.len();
+        link.sites.retain(|s| s != site);
+        let forgot = link.sites.len() != before;
+        if forgot {
+            self.assistant_changed(chat);
+        }
+        forgot
+    }
+
+    /// The chats holding a Chrome connection, for AI settings: each one's id, title, and the
+    /// sites approved in it.
+    pub fn chrome_connections(&self) -> Vec<(String, String, Vec<String>)> {
+        let a = &self.ai.assistant;
+        self.chrome_holders()
+            .into_iter()
+            .map(|id| {
+                let title = a.chats.get(&id).map(|c| c.title.clone()).or_else(|| a.heads.iter().find(|h| h.id == id).map(|h| h.title.clone()));
+                let sites = a.chrome_tabs.get(&id).map(|l| l.sites.clone()).unwrap_or_default();
+                (id, title.unwrap_or_default(), sites)
+            })
+            .collect()
     }
 
     /// The chats holding a Chrome connection.
@@ -158,7 +223,7 @@ impl Session {
         Ok(())
     }
 
-    /// Chat `chat`'s connection, once Chrome took the pairing.
+    /// Chat `chat`'s connection, once Chrome heard it was allowed.
     pub(in crate::session::ai::assistant) fn chrome_link(&self, chat: &str) -> Option<&ChromeLink> {
         self.ai.assistant.chrome_tabs.get(chat).filter(|link| link.connected)
     }
@@ -183,7 +248,7 @@ impl Session {
         self.ai.assistant.chrome_tabs.remove(&chat);
         self.chrome_let_go(&chat, "Chrome disconnected from this chat.");
         if failed {
-            self.notice("Could not connect to Chrome. Choose Connect in the MailCraft extension again and enter the new code in this chat.", true);
+            self.notice("Could not connect to Chrome. Choose Connect in the MailCraft extension again, then allow it in this chat.", true);
         }
     }
 }

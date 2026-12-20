@@ -3132,7 +3132,6 @@ count	occurrences	פעמים
 	The script is waiting for you to finish on this page.	הסקריפט ממתין לסיום הפעולה שלך בדף הזה.
 	Chrome tab	כרטיסיית Chrome
 	Disconnect tab	ניתוק הכרטיסייה
-	Pairing code from the MailCraft extension	קוד התאמה מתוסף MailCraft
 	Open MCP servers	פתיחת שרתי MCP
 	Default browser	דפדפן ברירת המחדל
 	Advanced browser settings	הגדרות דפדפן מתקדמות
@@ -3958,7 +3957,7 @@ which	{n} messages	{n} הודעות
 	Writing a rule	כתיבת כלל
 	Writing style	סגנון כתיבה
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	יש לחבר את Chrome באמצעות התוסף MailCraft ולהזין את קוד ההתאמה שלו בשיחה.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	בחרו „התחברות” בתוסף MailCraft ב-Chrome, ואז אשרו זאת בשיחה.
 	This chat's skill only reads, so it can't use the browser.	המיומנות של הצ׳אט הזה רק קוראת, ולכן אינה יכולה להשתמש בדפדפן.
 	Chrome is connected to this chat.	Chrome מחובר לצ׳אט הזה.
 	Sites approved in this chat: {sites}	אתרים שאושרו בצ׳אט הזה: {sites}
@@ -3972,3 +3971,26 @@ which	{n} messages	{n} הודעות
 	Click in a Chrome tab	לחיצה בכרטיסייה ב־Chrome
 	Go to a page in a Chrome tab	מעבר לדף בכרטיסייה ב־Chrome
 	Let MailCraft's AI use {sites} in Chrome	לאפשר לבינה המלאכותית של MailCraft להשתמש ב־{sites} ב־Chrome
+	Chrome wants to connect. Use it in this chat?	Chrome מבקש להתחבר. להשתמש בו בשיחה הזו?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	כדי להשתמש כאן ב-Chrome, בחרו „התחברות” בתוסף MailCraft ב-Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome מבקש להתחבר: בחרו ב-Chrome כדי לאשר אותו בשיחה הזו.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	מה הבינה המלאכותית של MailCraft רשאית לעשות ב-Chrome שלכם אחרי ששיחה מחוברת אליו
+	Downloads in Chrome	הורדות ב-Chrome
+	Uploads in Chrome	העלאות ב-Chrome
+	A file from a site into the chat, kept there as the chat's files are	קובץ מאתר אל השיחה, שנשמר בה כמו קובצי השיחה
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	קובץ שבשיחה, שמוכנס לשדה קובץ או לאזור שחרור באתר. שליחת הטופס נשארת בידיכם
+	Allowed on approved sites	מותר באתרים שאושרו
+	Ask each time	לשאול בכל פעם
+	Site approval	אישור אתרים
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	לכל אתר: בפעם הראשונה ששיחה משתמשת באתר, אתם מאשרים אותו. האישורים נשמרים עד שהחיבור מסתיים או עובר לשיחה אחרת
+	Per site	לכל אתר
+	The current connection	החיבור הנוכחי
+	Chrome isn't connected to a chat	Chrome אינו מחובר לשיחה
+	No site approved yet	עדיין לא אושר אף אתר
+	Approved in “{chat}”	אושר ב„{chat}”
+	Download a file in a Chrome tab	הורדת קובץ בכרטיסיית Chrome
+	Upload a file in a Chrome tab	העלאת קובץ בכרטיסיית Chrome
+	Download a file from {site} in Chrome	הורדת קובץ מ-{site} ב-Chrome
+	Upload {name} to {site} in Chrome	העלאת {name} אל {site} ב-Chrome
+	Chrome download	הורדה ב-Chrome
+	Chrome upload	העלאה ב-Chrome
