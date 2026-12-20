@@ -428,15 +428,20 @@ and `cargo xtask sizes` enforces them.
   it in a chat on Chrome (`AiWork::ChromeAccept`) or denies it (`ChromeRefuse`) within two
   minutes, one request at a time, a newer one replacing it. Allowed, the connection sends
   `ChromeOp`s (`model/src/job/ai/chrome.rs`): list
-  the HTTPS tabs, open a tab, and in one tab read its title, address or an element's text, click
-  or navigate, each naming the site it's approved for; the extension checks the site in the page
+  the HTTPS tabs, open a tab, and in one tab read its title, address or an element's text, click,
+  navigate, download a file (the host reads the file Chrome saved, at most 25 MB, and Chrome
+  deletes it) or upload one (sent to Chrome in parts of 512 KB, put into a file field or dropped,
+  never submitted), each naming the site it's approved for; the extension checks the site in the page
   itself before acting, keeps the click guards and waits for a page to load. In the engine one
   chat holds a connection (`assistant/window/chrome.rs`, `assistant.moveChrome` moves it,
   forgetting its sites) with the sites approved there and each tab's site as last seen; the
   chat's tools (`assistant/tools/chrome.rs`) are offered, and told at once, only while it holds
   one, Chrome is its browser, and neither a skill that only reads, a helper nor a run arriving
   mail started keeps them from it; a site not approved is a proposal (never an Always allow
-  rule), one approved is sent at once, one call at a time per connection. What a page holds
+  rule), one approved is sent at once, one call at a time per connection. Downloads and
+  uploads (`assistant/tools/chrome/files.rs`) follow AI settings (`settings/chrome.rs`:
+  `ai.chromeDownloads`, `ai.chromeUploads`, each approved, ask or off, the person's alone); a
+  download becomes one of the chat's `MadeFile`s, an upload takes only a file the chat holds. What a page holds
   comes back fenced as data; the record keeps the site and sizes (`chrome tab`). A kept
   script's `browser()` reaches the same connection on approved sites only (`script/web.rs`).
 - **Skills** (`assistant/skills.rs`, `ai-skills.json`, starting with MailCraft's own, kept in
