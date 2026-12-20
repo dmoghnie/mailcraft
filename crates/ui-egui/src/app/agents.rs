@@ -13,17 +13,11 @@ use serde_json::{Value, json};
 
 use crate::*;
 
-mod acted_on;
-mod changed;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod channels;
-mod settings;
-mod shown;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod tables;
 mod turn;
-mod unsaid;
-mod writing;
 
 /// What agents asked lately, kept for File › Info.
 const LOG_KEPT: usize = 50;
@@ -239,6 +233,7 @@ mod deals;
 mod gate;
 pub(crate) mod proposals;
 mod question;
+use question::{shown, unsaid};
 mod script_calls;
 mod sessions;
 mod tasks;

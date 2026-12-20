@@ -2,7 +2,7 @@
 //! around it isn't a link's (a link in a paragraph set in black looked like the words beside
 //! it). The text converter hands a colour down to links as to any text, so a link with none of
 //! its own is marked before, and [`RULE`] gives it [`MARK`], read back as no colour
-//! ([`super::lines`]). Any rule of the sender's goes before that one, as before a browser's.
+//! ([`super::super::lines`]). Any rule of the sender's goes before that one, as before a browser's.
 
 use std::borrow::Cow;
 
@@ -34,14 +34,14 @@ pub(crate) fn mark_links(html: &str) -> Cow<'_, str> {
             from = start + 1;
             continue;
         }
-        let Some(end) = super::tag_end(bytes, start + 1) else { break };
+        let Some(end) = crate::html::tag_end(bytes, start + 1) else { break };
         from = end + 1;
         let tag = html.get(start..end).unwrap_or("");
         // An anchor (`<a name=…>`, which Word puts around a whole reply) is text.
-        if super::attribute(tag, "href").is_none() {
+        if crate::html::attribute(tag, "href").is_none() {
             continue;
         }
-        if super::attribute(tag, "style").is_some_and(sets_color) {
+        if crate::html::attribute(tag, "style").is_some_and(sets_color) {
             continue;
         }
         out.push_str(html.get(last..start + 2).unwrap_or(""));

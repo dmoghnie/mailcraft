@@ -13,7 +13,6 @@ mod names;
 mod quote;
 mod rewriting;
 mod saved;
-mod sealed;
 mod sending;
 mod signatures;
 mod suggest;

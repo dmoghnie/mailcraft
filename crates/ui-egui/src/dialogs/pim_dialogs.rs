@@ -20,7 +20,7 @@ mod form;
 mod guests;
 mod labels;
 mod meeting;
-mod online_meeting;
+use meeting::online_meeting;
 pub(crate) use online_meeting::labels as meeting_labels;
 mod pattern;
 mod reading;

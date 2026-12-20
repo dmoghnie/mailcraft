@@ -11,7 +11,7 @@ pub(crate) mod fonts;
 mod footers;
 mod hidden;
 mod lines;
-pub(crate) mod link_color;
+pub(crate) use css::link_color;
 pub(crate) mod marks;
 mod outlook;
 mod page;

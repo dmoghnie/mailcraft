@@ -2,6 +2,8 @@
 
 use super::*;
 
+pub(super) mod pgp;
+
 pub(super) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("security.import", "Import certificate", "File › Info › Security", |s, v| {

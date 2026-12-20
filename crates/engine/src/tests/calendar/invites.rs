@@ -9,13 +9,12 @@ use crate::InviteProblem;
 
 mod answered_invites;
 mod backlog;
-mod delegating;
 mod exchange;
 mod fit;
-mod forwarding;
 mod invite_placing;
 mod mail_words;
 mod occurrences;
+mod passing;
 mod proposals;
 mod recorded;
 mod scheduling;

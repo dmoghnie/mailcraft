@@ -7,6 +7,7 @@ use super::*;
 use super::pattern;
 
 mod cancelling;
+pub(super) mod online_meeting;
 mod passing;
 mod propose;
 mod waiting;

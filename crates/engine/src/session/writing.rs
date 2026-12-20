@@ -12,7 +12,6 @@ mod forgotten;
 mod groups;
 mod keeping;
 mod quote;
-mod reactions;
 mod reopen;
 mod replies;
 mod sending;
@@ -28,7 +27,7 @@ pub(crate) use forgotten::own_text;
 pub use groups::{ContactGroupMember, RecipientGroups};
 pub(crate) use groups::{DRAFT_GROUPS, DraftGroups, sound_draft_groups};
 pub use quote::Quote;
-pub use reactions::Reactions;
+pub use replies::Reactions;
 pub(crate) use replies::ReplyHead;
 pub use sending::OutboxGoing;
 #[cfg(test)]

@@ -3,6 +3,9 @@
 
 use super::*;
 
+mod reactions;
+pub use reactions::Reactions;
+
 /// What a reply or forward goes with ([`Session::reply_head`]).
 pub(crate) struct ReplyHead {
     pub(crate) account: String,

@@ -13,6 +13,8 @@ use std::collections::HashMap;
 
 use mailcraft_model::work::scanned;
 
+pub(crate) mod link_color;
+
 /// CSS read at most, in bytes.
 const MAX_CSS: usize = 256 * 1024;
 /// Rules kept at most.

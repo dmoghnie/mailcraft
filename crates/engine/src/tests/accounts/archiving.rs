@@ -5,6 +5,8 @@ use mailcraft_model::{Flags, Folder, MessageKey, Summary};
 
 use super::*;
 
+mod auto_archive;
+
 /// When the old mail is from: before a year ago.
 const BEFORE: i64 = NOW - 365 * 86_400;
 

@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod sealed;
+
 /// Three minutes on by the window's clock, a message written in its own window is saved, and says
 /// when beside Save draft, as the list writes a time; no notice pops up.
 #[test]

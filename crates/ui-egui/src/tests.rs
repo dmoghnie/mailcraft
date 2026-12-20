@@ -930,7 +930,6 @@ mod accounts;
 mod activity;
 mod ai;
 mod calendar;
-mod commands;
 mod organisation;
 mod organize;
 mod pictures;

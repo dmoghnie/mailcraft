@@ -11,22 +11,18 @@ use crate::waiting::{eventually, until, until_idle};
 
 mod answers;
 mod checks;
-mod contacts;
 mod delta;
 mod directory;
 mod follow_up;
-mod free_busy;
 mod large_folder;
 mod offline_all;
-mod photos;
+mod pim;
 mod prefetch;
 mod renewal;
 mod rules;
-mod series;
 mod shared;
 mod subject;
 mod text_first;
-mod todo;
 mod watching;
 
 /// HTTP answers from a token endpoint, one per connection, in order: (status, JSON); an empty

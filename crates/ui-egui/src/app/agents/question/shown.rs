@@ -57,7 +57,7 @@ fn default_ignorable(c: char) -> bool {
 
 /// Text from a message or an agent as the question shows it: each hidden character as a mark
 /// of its own (`[U+202E]`), and cut short past [`LINE_SHOWN`] characters, saying how many more.
-pub(super) fn shown(text: &str) -> String {
+pub(crate) fn shown(text: &str) -> String {
     cut(text, LINE_SHOWN)
 }
 
@@ -99,7 +99,7 @@ pub(super) fn person(text: &str) -> String {
 
 /// The people a To, Cc or Bcc names, as the question shows them: every one, each as [`person`]
 /// (found in review: past 200 characters, "and 1 more" hid an address added among many).
-pub(super) fn people(list: &str) -> String {
+pub(crate) fn people(list: &str) -> String {
     let all = mailcraft_engine::model::addr::split_outside_quotes(list).into_iter().map(str::trim).filter(|p| !p.is_empty());
     all.map(person).collect::<Vec<_>>().join("; ")
 }

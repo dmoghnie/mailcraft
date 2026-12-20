@@ -4,6 +4,13 @@
 
 use super::*;
 
+pub(super) mod acted_on;
+pub(super) mod changed;
+pub(super) mod settings;
+pub(super) mod shown;
+pub(super) mod unsaid;
+pub(super) mod writing;
+
 impl MailApp {
     /// `params` as the user is asked about them, naming what the command would act on now, so
     /// Allow acts on that, not on what's selected, open or shown by then (found in review: the

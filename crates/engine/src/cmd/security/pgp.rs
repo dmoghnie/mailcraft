@@ -19,7 +19,7 @@ fn file(v: &Value, max: usize) -> Result<Vec<u8>, CmdError> {
     read_capped(&path, max as u64)
 }
 
-pub(super) fn commands() -> Vec<CommandSpec> {
+pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("pgp.import", "Import OpenPGP key", "File › Info › Security", |s, v| {
             let account = account_param(s, v)?;
