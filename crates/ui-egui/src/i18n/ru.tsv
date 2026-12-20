@@ -3150,7 +3150,6 @@ count	occurrences	повторений
 	The script is waiting for you to finish on this page.	Скрипт ждёт завершения ваших действий на этой странице.
 	Chrome tab	Вкладка Chrome
 	Disconnect tab	Отключить вкладку
-	Pairing code from the MailCraft extension	Код сопряжения из расширения MailCraft
 	Open MCP servers	Открыть серверы MCP
 	Default browser	Браузер по умолчанию
 	Advanced browser settings	Дополнительные настройки браузера
@@ -3976,7 +3975,7 @@ which	{n} messages	письма ({n})
 	Writing a rule	Составление правила
 	Writing style	Стиль письма
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Подключите Chrome через расширение MailCraft и введите его код сопряжения в чате.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Выберите «Подключить» в расширении MailCraft в Chrome, затем разрешите подключение в чате.
 	This chat's skill only reads, so it can't use the browser.	Навык этого чата только читает, поэтому не может пользоваться браузером.
 	Chrome is connected to this chat.	Chrome подключён к этому чату.
 	Sites approved in this chat: {sites}	Сайты, одобренные в этом чате: {sites}
@@ -3990,3 +3989,6 @@ which	{n} messages	письма ({n})
 	Click in a Chrome tab	Нажать во вкладке Chrome
 	Go to a page in a Chrome tab	Перейти на страницу во вкладке Chrome
 	Let MailCraft's AI use {sites} in Chrome	Разрешить ИИ MailCraft использовать {sites} в Chrome
+	Chrome wants to connect. Use it in this chat?	Chrome хочет подключиться. Использовать его в этом чате?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Чтобы использовать здесь Chrome, выберите «Подключить» в расширении MailCraft в Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome хочет подключиться: выберите Chrome, чтобы разрешить это в этом чате.

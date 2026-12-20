@@ -29,8 +29,8 @@ iana-time-zone = "0.1"
 rpassword = "7.5"
 
 [target.'cfg(unix)'.dependencies]
-subtle = "2.6"
-ring = "0.17"
+# The user on the other end of MailCraft's Chrome socket (MIT).
+nix = { version = "0.32", default-features = false, features = ["socket", "user"] }
 
 [[test]]
 name = "chrome_host"

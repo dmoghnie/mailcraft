@@ -535,12 +535,16 @@ pub const BROWSER_CHECK_SECONDS: u64 = 10;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "work", rename_all = "camelCase")]
 pub enum AiWork {
-    /// Pair with the Chrome profile whose extension showed `code`, for the chat Chrome's
-    /// extension names `chat`.
-    ChromeConnect {
+    /// The person allowed Chrome's request `request` ([`AiDone::ChromeAsked`]) in a chat: the
+    /// connection is `binding` from now on, and Chrome's extension names the chat `chat`.
+    ChromeAccept {
+        request: u64,
         binding: u64,
         chat: String,
-        code: Secret,
+    },
+    /// The person denied Chrome's request `request`: the extension is told so.
+    ChromeRefuse {
+        request: u64,
     },
     /// The connection moved to another chat: the extension names it `chat` from now on.
     ChromeLabel {
@@ -693,7 +697,18 @@ pub struct ModelLimits {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "done", rename_all = "camelCase")]
 pub enum AiDone {
-    /// Chrome's extension took the pairing (`connected`), or the connection ended or never began.
+    /// Chrome's extension asks to connect (its Connect chosen): request `request`, from the
+    /// Chrome profile the extension names `profile`. A newer request ends any before it.
+    ChromeAsked {
+        request: u64,
+        profile: String,
+    },
+    /// Chrome's request `request` ended unanswered: withdrawn in Chrome, replaced by a newer
+    /// one, or not answered in time.
+    ChromeAskEnded {
+        request: u64,
+    },
+    /// The connection allowed in a chat began (`connected`), or it ended or never began.
     ChromeConnection {
         binding: u64,
         connected: bool,

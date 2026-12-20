@@ -50,7 +50,6 @@ fn focusing_a_manual_tab_while_a_step_is_pending_keeps_the_next_step_on_the_scri
 #[cfg(target_os = "macos")]
 #[test]
 fn a_named_page_on_chrome_says_chrome_takes_a_tab_number() {
-    use mailcraft_model::job::Secret;
     let mut s = ready("chrome-named-page");
     scripts_on(&mut s);
     s.run("ai.allow", &json!({"account":"sample","reach":"off"})).unwrap();
@@ -60,16 +59,8 @@ fn a_named_page_on_chrome_says_chrome_takes_a_tab_number() {
     let chat =
         s.run("assistant.send", &json!({"text":"Read the named page","browserRoute":"chrome-tab"})).unwrap()["chat"].as_str().unwrap().to_owned();
     let (q, _) = question(&mut s);
-    s.connect_chrome(&chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
-    let binding = s
-        .take_jobs()
-        .into_iter()
-        .find_map(|j| match j {
-            Job::Ai { work: AiWork::ChromeConnect { binding, .. } } => Some(binding),
-            _ => None,
-        })
-        .unwrap();
-    s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
+    super::chrome::connect(&mut s, &chat);
+    s.take_jobs();
     calls(&mut s, q, "", &[("read_named", json!({}))]);
     let jobs = s.take_jobs();
     assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeAction { .. } | AiWork::Browser { .. } })));
@@ -106,7 +97,6 @@ fn a_browser_request_from_run_script_says_to_call_the_kept_script_as_a_tool() {
 #[cfg(target_os = "macos")]
 #[test]
 fn chrome_unconnected_is_told_and_a_script_on_an_unknown_tab_is_refused() {
-    use mailcraft_model::job::Secret;
     let mut s = ready("chrome-other-site");
     scripts_on(&mut s);
     s.run("ai.allow", &json!({"account":"sample","reach":"off"})).unwrap();
@@ -117,16 +107,8 @@ fn chrome_unconnected_is_told_and_a_script_on_an_unknown_tab_is_refused() {
         s.run("assistant.send", &json!({"text":"Go to the other site","browserRoute":"chrome-tab"})).unwrap()["chat"].as_str().unwrap().to_owned();
     let (q, first) = question(&mut s);
     assert!(first.system.contains("but it isn't connected"), "{}", first.system);
-    s.connect_chrome(&chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
-    let binding = s
-        .take_jobs()
-        .into_iter()
-        .find_map(|j| match j {
-            Job::Ai { work: AiWork::ChromeConnect { binding, .. } } => Some(binding),
-            _ => None,
-        })
-        .unwrap();
-    s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
+    super::chrome::connect(&mut s, &chat);
+    s.take_jobs();
     calls(&mut s, q, "", &[("elsewhere", json!({}))]);
     let jobs = s.take_jobs();
     assert!(!jobs.iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeAction { .. } })), "not sent to Chrome");

@@ -3132,7 +3132,6 @@ count	occurrences	keer
 	The script is waiting for you to finish on this page.	Het script wacht tot u klaar bent op deze pagina.
 	Chrome tab	Chrome-tabblad
 	Disconnect tab	Tabblad loskoppelen
-	Pairing code from the MailCraft extension	Koppelcode uit de MailCraft-extensie
 	Open MCP servers	MCP-servers openen
 	Default browser	Standaardbrowser
 	Advanced browser settings	Geavanceerde browserinstellingen
@@ -3958,7 +3957,7 @@ which	{n} messages	{n} berichten
 	Writing a rule	Een regel schrijven
 	Writing style	Schrijfstijl
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Verbind Chrome via de MailCraft-extensie en voer de koppelcode in het gesprek in.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Kies Verbinden in de MailCraft-extensie in Chrome en sta het daarna toe in het gesprek.
 	This chat's skill only reads, so it can't use the browser.	De vaardigheid van deze chat leest alleen en kan de browser dus niet gebruiken.
 	Chrome is connected to this chat.	Chrome is met deze chat verbonden.
 	Sites approved in this chat: {sites}	Sites die in deze chat zijn goedgekeurd: {sites}
@@ -3972,3 +3971,6 @@ which	{n} messages	{n} berichten
 	Click in a Chrome tab	Klikken in een Chrome-tabblad
 	Go to a page in a Chrome tab	Naar een pagina gaan in een Chrome-tabblad
 	Let MailCraft's AI use {sites} in Chrome	De AI van MailCraft {sites} laten gebruiken in Chrome
+	Chrome wants to connect. Use it in this chat?	Chrome wil verbinden. In dit gesprek gebruiken?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Kies Verbinden in de MailCraft-extensie in Chrome om Chrome hier te gebruiken.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome wil verbinden: kies Chrome om het in dit gesprek toe te staan.

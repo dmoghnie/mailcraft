@@ -6,7 +6,7 @@
 #![cfg(target_os = "macos")]
 
 use super::*;
-use mailcraft_model::job::{BrowserResult, ChromeOp, Secret};
+use mailcraft_model::job::{BrowserResult, ChromeOp};
 
 /// Chrome as the browser of every chat, with the internet for scripts on.
 fn chrome_on(s: &mut Session) {
@@ -14,18 +14,26 @@ fn chrome_on(s: &mut Session) {
     s.run("ai.scriptBrowser", &json!({"on": true, "endpoint": "chrome-tab"})).unwrap();
 }
 
-/// Chrome connected to chat `chat`, as the extension took its code: the connection's binding.
-fn connect(s: &mut Session, chat: &str) -> u64 {
-    s.connect_chrome(chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
-    // Looked at in place: a question queued stays for the test to read.
-    let binding = s
-        .jobs
-        .iter()
-        .find_map(|j| match j {
-            Job::Ai { work: AiWork::ChromeConnect { binding, .. } } => Some(*binding),
-            _ => None,
-        })
-        .unwrap();
+/// Chrome asks to connect, as its extension's Connect was chosen (request `request`).
+fn chrome_asks(s: &mut Session, request: u64) {
+    s.apply(Event::Ai { done: AiDone::ChromeAsked { request, profile: "Chrome".into() } });
+}
+
+/// The binding allowed for Chrome's request `request` (looked at in place: a question queued
+/// stays for the test to read).
+fn accepted(s: &Session, request: u64) -> Option<u64> {
+    s.jobs.iter().find_map(|j| match j {
+        Job::Ai { work: AiWork::ChromeAccept { request: r, binding, .. } } if *r == request => Some(*binding),
+        _ => None,
+    })
+}
+
+/// Chrome connected to chat `chat`, as the person allowed its request there: the connection's
+/// binding.
+pub(super) fn connect(s: &mut Session, chat: &str) -> u64 {
+    chrome_asks(s, 1);
+    s.allow_chrome(chat).unwrap();
+    let binding = accepted(s, 1).unwrap();
     s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
     binding
 }
@@ -253,4 +261,69 @@ fn chrome_answers_only_the_chat_holding_it_and_an_answer_after_it_disconnects_is
     let said = results(&asked);
     assert!(said.iter().all(|r| r.error && r.content.contains("disconnected") && !r.content.contains("stale")), "{said:?}");
     assert!(s.chrome_share(&owner).is_none() && s.chrome_share(&other).is_none());
+}
+
+/// Chrome's Connect asks in the chat on Chrome (and in Activity): allowed there, the connection
+/// is the chat's and its tools are offered; asked again, it's the newer request the chat takes.
+#[test]
+fn chrome_asking_is_allowed_in_a_chat_on_chrome_the_newest_request_taken() {
+    let mut s = ready("chrome-asks");
+    chrome_on(&mut s);
+    let chat = send(&mut s, None, "Use my Chrome");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "Connect Chrome first.", &[]);
+    assert!(s.allow_chrome(&chat).is_err(), "nothing asks yet");
+    chrome_asks(&mut s, 4);
+    assert_eq!(s.chrome_asking(), Some("Chrome"));
+    assert!(s.notices.last().is_some_and(|n| n.text.contains("Chrome wants to connect")), "said in Activity");
+    assert!(s.chrome_may_allow(&chat));
+    chrome_asks(&mut s, 5);
+    s.allow_chrome(&chat).unwrap();
+    assert_eq!(accepted(&s, 4), None, "the request replaced isn't the one taken");
+    let binding = accepted(&s, 5).expect("the newest request taken");
+    assert_eq!(s.chrome_asking(), None, "answered");
+    assert!(!s.chrome_may_allow(&chat), "it holds Chrome now");
+    assert_eq!(s.chrome_share(&chat).map(|c| c.connected), Some(false), "until Chrome hears so");
+    s.apply(Event::Ai { done: AiDone::ChromeConnection { binding, connected: true } });
+    send(&mut s, Some(&chat), "Connected");
+    let (_, asked) = question(&mut s);
+    assert!(asked.tools.iter().any(|t| t.name == "chrome_tabs"), "Chrome's tools offered");
+}
+
+/// Denied, or ended in Chrome or by time, the request is gone and can't be allowed.
+#[test]
+fn chrome_asking_denied_or_ended_is_gone() {
+    let mut s = ready("chrome-denied");
+    chrome_on(&mut s);
+    let chat = send(&mut s, None, "Use my Chrome");
+    s.take_jobs();
+    chrome_asks(&mut s, 7);
+    s.deny_chrome();
+    let refused = s.take_jobs().into_iter().any(|j| matches!(j, Job::Ai { work: AiWork::ChromeRefuse { request: 7 } }));
+    assert!(refused, "Chrome is told");
+    assert_eq!(s.chrome_asking(), None);
+    assert!(s.allow_chrome(&chat).is_err());
+    chrome_asks(&mut s, 8);
+    s.apply(Event::Ai { done: AiDone::ChromeAskEnded { request: 7 } });
+    assert_eq!(s.chrome_asking(), Some("Chrome"), "an older request's end leaves the newer");
+    s.apply(Event::Ai { done: AiDone::ChromeAskEnded { request: 8 } });
+    assert_eq!(s.chrome_asking(), None, "two minutes unanswered, or withdrawn in Chrome");
+    assert!(s.allow_chrome(&chat).is_err());
+    assert!(s.chrome_share(&chat).is_none());
+}
+
+/// A run arriving mail started, or a chat whose browser isn't Chrome, never takes Chrome.
+#[test]
+fn a_mail_started_chat_never_takes_chromes_request() {
+    let mut s = ready("chrome-by-mail");
+    chrome_on(&mut s);
+    let by_mail = s.assistant_begin("A reply came", &[], "l1", "sample", true).unwrap();
+    chrome_asks(&mut s, 2);
+    assert!(!s.chrome_may_allow(&by_mail));
+    assert!(s.allow_chrome(&by_mail).is_err());
+    let other = send(&mut s, None, "Elsewhere");
+    s.run("assistant.browser", &json!({"chat": other, "browserRoute": "cef"})).unwrap();
+    assert!(!s.chrome_may_allow(&other) && s.allow_chrome(&other).is_err(), "its browser isn't Chrome");
+    assert_eq!(s.chrome_asking(), Some("Chrome"), "still waiting for a chat that may take it");
+    assert_eq!(accepted(&s, 2), None);
 }

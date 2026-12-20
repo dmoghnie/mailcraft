@@ -1,7 +1,7 @@
-// One connection to MailCraft for this Chrome profile, owned by one chat. It stays in memory:
-// losing either side of the native port ends it. MailCraft asks the person before each new site
-// (host); every action names the site it was approved for, and is refused when the tab is no
-// longer on it.
+// One connection to MailCraft for this Chrome profile: Connect asks MailCraft, and the person
+// allows it in one chat there. It stays in memory: losing either side of the native port ends
+// it. MailCraft asks the person before each new site (host); every action names the site it was
+// approved for, and is refused when the tab is no longer on it.
 const ACCESS = {origins:["https://*/*"]};
 const HOST = "org.mailcraft.chrome_tab";
 const LOAD_WAIT_MS = 10000;
@@ -31,7 +31,7 @@ function revoke(l, reason) {
     notify();
 }
 function status() {
-    return {active:!!link,attached:!!link?.chat,paused:!!link?.paused,chat:link?.chat,code:link?.code,
+    return {active:!!link,attached:!!link?.chat,asked:!!link?.asked,paused:!!link?.paused,chat:link?.chat,
         driven:link ? link.driven.size : 0,error:lastError};
 }
 // The site of an HTTPS address with no name or password in it; null for any other.
@@ -174,8 +174,18 @@ async function act(l, message) {
         return {ok:false,reason};
     } finally { l.busy = false; }
 }
+// What the popup says when the connection ended, by the host's reason.
+const ENDED = {
+    "not-running": "MailCraft isn't running. Open MailCraft and choose Connect again.",
+    denied: "MailCraft declined the connection.",
+    expired: "No one allowed the connection in MailCraft within two minutes. Choose Connect to ask again.",
+    replaced: "A newer Connect replaced this request.",
+    disconnected: "Chrome disconnected from MailCraft.",
+};
 async function connect() {
-    if (link || connecting) return;
+    if (link?.chat || connecting) return;
+    // A second Connect while MailCraft hasn't answered asks again, in place of the first.
+    if (link) revoke(link,"");
     connecting = true;
     try {
         if (!(await chrome.permissions.contains(ACCESS))) {
@@ -183,7 +193,7 @@ async function connect() {
             return;
         }
         const port = chrome.runtime.connectNative(HOST);
-        const l = {port,paused:false,generation:0,busy:false,driven:new Set()};
+        const l = {port,paused:false,generation:0,busy:false,driven:new Set(),asked:false};
         link = l;
         lastError = "";
         port.onDisconnect.addListener(() => {
@@ -192,20 +202,21 @@ async function connect() {
         });
         port.onMessage.addListener(async (m) => {
             if (link !== l) return;
-            if (m.type === "offered") l.code = m.code;
+            if (m.type === "asked") l.asked = true;
             else if (m.type === "attached") {
                 // Also when MailCraft moves the connection to another chat.
-                l.code = "";
                 l.chat = m.chat;
                 mark(l);
             } else if (m.type === "action") {
                 const reply = await act(l,m);
                 if (link === l) port.postMessage({type:"reply",id:m.id,...reply});
                 return;
-            } else if (m.type === "disconnected") revoke(l,"Chrome disconnected from MailCraft.");
+            } else if (m.type === "disconnected") {
+                revoke(l,ENDED[m.reason] || "Chrome disconnected from MailCraft.");
+            }
             notify();
         });
-        port.postMessage({type:"offer"});
+        port.postMessage({type:"connect"});
     } catch {
         lastError = "Chrome could not reach MailCraft. Check that its native host is registered.";
     } finally { connecting = false; }

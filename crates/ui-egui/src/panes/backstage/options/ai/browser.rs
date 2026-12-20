@@ -18,7 +18,7 @@ pub(super) fn settings(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
     let saved_provider = target.to_string();
     let location = match &target {
         BrowserTarget::Cef | BrowserTarget::AgentBrowser => tl!("Opens in the Browser view of each chat."),
-        BrowserTarget::ChromeTab => tl!("Connect Chrome with the MailCraft extension, then enter its pairing code in the chat."),
+        BrowserTarget::ChromeTab => tl!("Choose Connect in the MailCraft extension in Chrome, then allow it in the chat."),
         BrowserTarget::Mcp(_) => tl!("The selected MCP server controls the browser. Check its connection in MCP servers."),
         BrowserTarget::Endpoint(_) => tl!("Connects to a browser on this computer. Check its address in advanced browser settings."),
     };

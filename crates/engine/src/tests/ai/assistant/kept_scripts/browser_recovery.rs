@@ -311,13 +311,13 @@ fn outcome_wait_returns_closed_after_the_driver_disconnects() {
 #[cfg(target_os = "macos")]
 #[test]
 fn selecting_the_same_default_chrome_provider_keeps_the_grant_until_the_chat_switches_provider() {
-    use mailcraft_model::job::Secret;
     let mut s = ready("chrome-default");
     scripts_on(&mut s);
     s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
     s.run("ai.scriptBrowser", &json!({"on":true,"endpoint":"chrome-tab"})).unwrap();
     let chat = send(&mut s, None, "Use my browser");
-    s.connect_chrome(&chat, Secret(format!("{}.{}", "1".repeat(32), "2".repeat(32)))).unwrap();
+    s.apply(Event::Ai { done: AiDone::ChromeAsked { request: 1, profile: "Chrome".into() } });
+    s.allow_chrome(&chat).unwrap();
     s.run("assistant.browser", &json!({"chat":chat,"alternate":false})).unwrap();
     assert_eq!(s.chrome_share(&chat).map(|c| c.connected), Some(false), "waiting on the extension");
     s.run("assistant.browser", &json!({"chat":chat,"browserRoute":"cef"})).unwrap();

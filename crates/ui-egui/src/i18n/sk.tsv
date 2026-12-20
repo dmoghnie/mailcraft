@@ -3151,7 +3151,6 @@ count	occurrences	opakovaní
 	The script is waiting for you to finish on this page.	Skript čaká, kým dokončíte prácu na tejto stránke.
 	Chrome tab	Karta Chrome
 	Disconnect tab	Odpojiť kartu
-	Pairing code from the MailCraft extension	Párovací kód z rozšírenia MailCraft
 	Open MCP servers	Otvoriť servery MCP
 	Default browser	Predvolený prehliadač
 	Advanced browser settings	Rozšírené nastavenia prehliadača
@@ -3977,7 +3976,7 @@ which	{n} messages	správy ({n})
 	Writing a rule	Písanie pravidla
 	Writing style	Štýl písania
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Pripojte Chrome pomocou rozšírenia MailCraft a zadajte jeho párovací kód v čete.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	V rozšírení MailCraft v Chrome vyberte Pripojiť a potom to povoľte v konverzácii.
 	This chat's skill only reads, so it can't use the browser.	Zručnosť tohto chatu iba číta, preto nemôže používať prehliadač.
 	Chrome is connected to this chat.	Chrome je pripojený k tomuto chatu.
 	Sites approved in this chat: {sites}	Stránky schválené v tomto chate: {sites}
@@ -3991,3 +3990,6 @@ which	{n} messages	správy ({n})
 	Click in a Chrome tab	Kliknúť na karte Chrome
 	Go to a page in a Chrome tab	Prejsť na stránku v karte Chrome
 	Let MailCraft's AI use {sites} in Chrome	Povoliť AI MailCraft používať {sites} v Chrome
+	Chrome wants to connect. Use it in this chat?	Chrome sa chce pripojiť. Použiť ho v tejto konverzácii?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Ak chcete tu použiť Chrome, v rozšírení MailCraft v Chrome vyberte Pripojiť.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome sa chce pripojiť: vyberte Chrome, ak to chcete v tejto konverzácii povoliť.

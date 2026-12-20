@@ -474,6 +474,8 @@ pub struct ChatHead {
 pub struct Assistant {
     /// Each chat's Chrome connection, by chat (`window/chrome.rs`).
     chrome_tabs: HashMap<String, window::ChromeLink>,
+    /// Chrome's request to connect, while it waits for the person.
+    chrome_ask: Option<window::ChromeAsk>,
     /// Kept scripts' Chrome actions in flight, by action: the chat, connection and operation of each.
     chrome_actions: HashMap<u64, (String, u64, mailcraft_model::job::ChromeOp)>,
     /// The chat's own Chrome tools' calls waiting for Chrome ([`tools::ChromeState`]).

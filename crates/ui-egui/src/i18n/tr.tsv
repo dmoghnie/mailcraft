@@ -3137,7 +3137,6 @@ count	occurrences	kez
 	The script is waiting for you to finish on this page.	Betik bu sayfadaki işleminizi bitirmenizi bekliyor.
 	Chrome tab	Chrome sekmesi
 	Disconnect tab	Sekmenin bağlantısını kes
-	Pairing code from the MailCraft extension	MailCraft uzantısındaki eşleştirme kodu
 	Open MCP servers	MCP sunucularını aç
 	Default browser	Varsayılan tarayıcı
 	Advanced browser settings	Gelişmiş tarayıcı ayarları
@@ -3963,7 +3962,7 @@ which	{n} messages	{n} ileti
 	Writing a rule	Kural yazma
 	Writing style	Yazım üslubu
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Chrome’u MailCraft uzantısıyla bağlayın ve eşleştirme kodunu sohbete girin.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Chrome'daki MailCraft uzantısında Bağlan'ı seçin, ardından sohbette izin verin.
 	This chat's skill only reads, so it can't use the browser.	Bu sohbetin becerisi yalnızca okur, bu yüzden tarayıcıyı kullanamaz.
 	Chrome is connected to this chat.	Chrome bu sohbete bağlı.
 	Sites approved in this chat: {sites}	Bu sohbette onaylanan siteler: {sites}
@@ -3977,3 +3976,6 @@ which	{n} messages	{n} ileti
 	Click in a Chrome tab	Bir Chrome sekmesinde tıkla
 	Go to a page in a Chrome tab	Bir Chrome sekmesinde bir sayfaya git
 	Let MailCraft's AI use {sites} in Chrome	MailCraft'ın yapay zekâsının Chrome'da {sites} kullanmasına izin ver
+	Chrome wants to connect. Use it in this chat?	Chrome bağlanmak istiyor. Bu sohbette kullanılsın mı?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Chrome'u burada kullanmak için Chrome'daki MailCraft uzantısında Bağlan'ı seçin.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome bağlanmak istiyor: bu sohbette izin vermek için Chrome'u seçin.

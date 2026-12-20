@@ -181,6 +181,7 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking
         saved_ui,
         theme: None,
         organisation: (organisation, org_logo),
+        chrome: false,
     };
     let startup::assemble::Assembled {
         app,

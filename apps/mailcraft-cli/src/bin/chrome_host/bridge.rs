@@ -1,27 +1,21 @@
-//! A Chrome port and a retained MailCraft claim socket jointly own one Chrome profile's
-//! connection: the chat that claimed it reads, clicks and navigates in its HTTPS tabs, each
-//! operation naming the site MailCraft approved for it.
-use super::{
-    frame,
-    local::{self, Endpoint, Peer, respond},
-};
+//! One Chrome profile's connection to MailCraft: Chrome's port on one side, MailCraft's socket on
+//! the other. The host says hello, MailCraft asks the person, and once a chat is allowed the
+//! actions MailCraft sends go to Chrome, one at a time, each checked against the policy sent
+//! with it; Chrome's replies go back with only what MailCraft may be told.
+use super::{frame, local};
 use mailcraft_engine::model::job::{BrowserNetworkPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::{
-    io::{self, Read},
+    io::{self, BufReader},
     os::unix::net::UnixStream,
-    sync::mpsc::{self, Receiver, SyncSender},
+    sync::mpsc::{self, Receiver, Sender, SyncSender},
     time::{Duration, Instant},
 };
-use subtle::ConstantTimeEq;
 
-const TICK: Duration = Duration::from_millis(5);
+const TICK: Duration = Duration::from_millis(250);
 const ACTION_TIMEOUT: Duration = Duration::from_secs(25);
-const MAX_PEERS: usize = 8;
-
-fn same_secret(given: &Value, expected: &str) -> bool {
-    given.as_str().is_some_and(|s| bool::from(s.as_bytes().ct_eq(expected.as_bytes())))
-}
+/// Why the connection ended, as the extension says it: MailCraft's own words, or one of these.
+const REASONS: [&str; 5] = ["denied", "expired", "replaced", "disconnected", "closed"];
 
 fn policy_list(value: &Value) -> Option<Vec<String>> {
     let entries = value.as_array()?;
@@ -52,7 +46,7 @@ fn permitted(request: &Value) -> Option<ChromeOp> {
     (!op.sites().iter().any(|site| policy.denies(site))).then_some(op)
 }
 
-/// A chat's name as the extension shows it: one line, at most 160 bytes.
+/// A chat's or profile's name as the extension shows it: one line, at most 160 bytes.
 fn label(value: &Value) -> Option<&str> {
     value.as_str().filter(|s| !s.trim().is_empty() && s.len() <= 160 && !s.chars().any(char::is_control))
 }
@@ -83,175 +77,138 @@ fn send(output: &SyncSender<Output>, message: Value) -> io::Result<()> {
     }
 }
 
+/// What came in, from Chrome or from MailCraft; `None`: that side closed.
+enum Came {
+    Chrome(Option<Value>),
+    MailCraft(Option<Value>),
+}
+
+/// The action Chrome works on: its number with Chrome, MailCraft's for it, and until when.
 struct Pending {
-    stream: UnixStream,
-    id: u64,
+    seq: u64,
+    asked: Value,
     deadline: Instant,
 }
 
-fn connection_ended(stream: &mut UnixStream) -> bool {
-    // After its request a connection must remain idle until the host replies or ends the lease.
-    !matches!(stream.read(&mut [0u8;1]), Err(e) if e.kind()==io::ErrorKind::WouldBlock)
-}
-
-struct Grant {
-    code: Option<String>,
-    lease: String,
-    owner: Option<UnixStream>,
+struct Bridge {
+    mailcraft: UnixStream,
+    output: SyncSender<Output>,
     pending: Option<Pending>,
     seq: u64,
-    expires: Instant,
 }
 
-impl Grant {
-    fn challenge(&self, peer: &mut Peer, request: &Value) -> io::Result<()> {
-        let nonce = request["nonce"]
-            .as_str()
-            .filter(|s| s.len() == 32 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
-            .ok_or_else(frame::invalid)?;
-        if request["type"] != "challenge" {
-            return Err(frame::invalid());
+impl Bridge {
+    fn reply(&self, id: &Value, reply: Value) -> io::Result<()> {
+        let mut message = json!({"type":"reply","id":id});
+        if let (Some(m), Some(r)) = (message.as_object_mut(), reply.as_object()) {
+            m.extend(r.clone());
         }
-        // Prove we are the host the user paired with before receiving any bearer secret or page data.
-        let secret = match self.code.as_deref() {
-            Some(code) => code.split_once('.').map(|(_, secret)| secret).ok_or_else(frame::invalid)?,
-            None => &self.lease,
-        };
-        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes());
-        let tag = ring::hmac::sign(&key, nonce.as_bytes());
-        let proof: String = tag.as_ref().iter().map(|b| format!("{b:02x}")).collect();
-        respond(&mut peer.stream, &json!({"ok":true,"proof":proof}))?;
-        peer.challenge_complete();
+        local::write_line(&self.mailcraft, &message)
+    }
+
+    /// A message from MailCraft: `Err` ends the connection, with why when MailCraft said.
+    fn on_mailcraft(&mut self, message: Value) -> Result<(), &'static str> {
+        match message["type"].as_str() {
+            Some("asked") => send(&self.output, json!({"type":"asked"})).map_err(|_| "closed"),
+            Some("attached") => {
+                let chat = label(&message["chat"]).ok_or("closed")?;
+                send(&self.output, json!({"type":"attached","chat":chat})).map_err(|_| "closed")
+            }
+            Some("ended") => Err(message["reason"].as_str().and_then(|r| REASONS.iter().find(|w| **w == r).copied()).unwrap_or("closed")),
+            Some("action") if message["id"].as_u64().is_some() => {
+                let id = message["id"].clone();
+                let Some(op) = permitted(&message) else {
+                    return self.reply(&id, json!({"ok":false,"error":"action unavailable in Chrome"})).map_err(|_| "closed");
+                };
+                if self.pending.is_some() {
+                    return self.reply(&id, json!({"ok":false,"error":"a Chrome action is already in progress"})).map_err(|_| "closed");
+                }
+                self.seq = self.seq.checked_add(1).ok_or("closed")?;
+                let action = json!({"type":"action","id":self.seq,"op":op,"allowed":message["allowed"],"blocked":message["blocked"]});
+                send(&self.output, action).map_err(|_| "closed")?;
+                self.pending = Some(Pending { seq: self.seq, asked: id, deadline: Instant::now() + ACTION_TIMEOUT });
+                Ok(())
+            }
+            _ => Err("closed"),
+        }
+    }
+
+    /// A message from Chrome: `Err` ends the connection.
+    fn on_chrome(&mut self, message: Value) -> Result<(), &'static str> {
+        match message["type"].as_str() {
+            Some("disconnect") => Err("disconnected"),
+            Some("reply") => {
+                let id = message["id"].as_u64().ok_or("closed")?;
+                match self.pending.take() {
+                    Some(call) if call.seq == id => {
+                        let reply = match (message["ok"].as_bool(), message.get("result")) {
+                            (Some(true), Some(result)) => json!({"ok":true,"result":result}),
+                            (Some(false), _) => json!({"ok":false,"error":refusal(&message["reason"])}),
+                            _ => return Err("closed"),
+                        };
+                        self.reply(&call.asked, reply).map_err(|_| "closed")
+                    }
+                    // An answer after its action timed out is let go; one never asked for isn't.
+                    other if id >= 1 && id <= self.seq => {
+                        self.pending = other;
+                        Ok(())
+                    }
+                    _ => Err("closed"),
+                }
+            }
+            _ => Err("closed"),
+        }
+    }
+
+    /// The action Chrome hasn't answered in time is refused to MailCraft.
+    fn timed_out(&mut self) -> Result<(), &'static str> {
+        if let Some(call) = self.pending.take_if(|p| Instant::now() >= p.deadline) {
+            return self.reply(&call.asked, json!({"ok":false,"error":"Chrome didn't answer in time."})).map_err(|_| "closed");
+        }
         Ok(())
     }
 
-    fn owner_closed(&mut self) -> bool {
-        let Some(stream) = self.owner.as_mut() else { return false };
-        // The successful claim connection stays open and never carries another message.
-        connection_ended(stream)
-    }
-
-    fn request(&mut self, mut stream: UnixStream, request: Value, output: &SyncSender<Output>) -> io::Result<bool> {
-        let reject = |stream: &mut UnixStream, reason: &str| {
-            let _ = respond(stream, &json!({"ok":false,"error":reason}));
-            Ok(true)
-        };
-        if request["type"] == "claim" {
-            let Some(label) = label(&request["chat"]) else {
-                return reject(&mut stream, "invalid chat");
-            };
-            if !self.code.as_ref().is_some_and(|code| same_secret(&request["code"], code)) {
-                return reject(&mut stream, "pairing unavailable");
+    fn serve(&mut self, came: &Receiver<Came>) -> &'static str {
+        loop {
+            let done = match came.recv_timeout(TICK) {
+                Ok(Came::MailCraft(Some(message))) => self.on_mailcraft(message),
+                Ok(Came::Chrome(Some(message))) => self.on_chrome(message),
+                Ok(Came::MailCraft(None)) => Err("closed"),
+                Ok(Came::Chrome(None)) => Err("disconnected"),
+                Err(mpsc::RecvTimeoutError::Timeout) => Ok(()),
+                Err(mpsc::RecvTimeoutError::Disconnected) => Err("closed"),
             }
-            // Consume before any writes: an interrupted claim can never be replayed.
-            self.code = None;
-            send(output, json!({"type":"attached","chat":label}))?;
-            respond(&mut stream, &json!({"ok":true,"lease":self.lease}))?;
-            self.owner = Some(stream);
-            return Ok(true);
+            .and_then(|()| self.timed_out());
+            if let Err(why) = done {
+                return why;
+            }
         }
-        if self.owner_closed() {
-            return Ok(false);
-        }
-        if self.owner.is_none() || !same_secret(&request["lease"], &self.lease) {
-            return reject(&mut stream, "Chrome connection unavailable");
-        }
-        if request["type"] == "disconnect" {
-            let _ = respond(&mut stream, &json!({"ok":true}));
-            return Ok(false);
-        }
-        if request["type"] == "label" {
-            // The connection moved to another chat in MailCraft: Chrome names that one now.
-            let Some(label) = label(&request["chat"]) else {
-                return reject(&mut stream, "invalid chat");
-            };
-            send(output, json!({"type":"attached","chat":label}))?;
-            let _ = respond(&mut stream, &json!({"ok":true}));
-            return Ok(true);
-        }
-        let Some(op) = (request["type"] == "action").then(|| permitted(&request)).flatten() else {
-            return reject(&mut stream, "action unavailable in Chrome");
-        };
-        if self.pending.is_some() {
-            return reject(&mut stream, "a Chrome action is already in progress");
-        }
-        self.seq = self.seq.checked_add(1).ok_or_else(frame::invalid)?;
-        send(output, json!({"type":"action","id":self.seq,"op":op,"allowed":request["allowed"],"blocked":request["blocked"]}))?;
-        self.pending = Some(Pending { stream, id: self.seq, deadline: Instant::now() + ACTION_TIMEOUT });
-        Ok(true)
-    }
-
-    fn chrome(&mut self, value: Value) -> io::Result<bool> {
-        if value["type"] == "disconnect" {
-            return Ok(false);
-        }
-        if value["type"] != "reply" || self.pending.as_ref().is_none_or(|p| Some(p.id) != value["id"].as_u64()) {
-            return Err(frame::invalid());
-        }
-        let mut call = self.pending.take().ok_or_else(frame::invalid)?;
-        let reply = match (value["ok"].as_bool(), value.get("result")) {
-            (Some(true), Some(result)) => json!({"ok":true,"result":result}),
-            (Some(false), _) => json!({"ok":false,"error":refusal(&value["reason"])}),
-            _ => return Err(frame::invalid()),
-        };
-        respond(&mut call.stream, &reply)?;
-        Ok(true)
     }
 }
 
-fn service(endpoint: &Endpoint, grant: &mut Grant, input: &Receiver<Value>, output: &SyncSender<Output>) -> io::Result<()> {
-    let mut peers: Vec<Peer> = Vec::new();
-    loop {
-        if grant.owner_closed()
-            || grant.code.is_some() && Instant::now() >= grant.expires
-            || grant.pending.as_mut().is_some_and(|p| Instant::now() >= p.deadline || connection_ended(&mut p.stream))
-        {
-            break;
-        }
-        match input.recv_timeout(TICK) {
-            Ok(value) => {
-                if grant.owner_closed() || !grant.chrome(value)? {
-                    break;
-                }
-            }
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
-            Err(mpsc::RecvTimeoutError::Disconnected) => break,
-        }
-        if peers.len() < MAX_PEERS {
-            match endpoint.listener.accept() {
-                Ok((stream, _)) => peers.push(Peer::new(stream)?),
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
-                Err(e) => return Err(e),
+fn reading(came: Sender<Came>, stream: UnixStream) -> io::Result<()> {
+    std::thread::Builder::new().name("chrome-mailcraft".into()).spawn(move || {
+        let mut reader = BufReader::new(stream);
+        loop {
+            let line = local::read_line(&mut reader).ok().flatten();
+            let end = line.is_none();
+            if came.send(Came::MailCraft(line)).is_err() || end {
+                break;
             }
         }
-        for i in (0..peers.len()).rev() {
-            match peers[i].request() {
-                Ok(Some(request)) if !peers[i].challenged => {
-                    if grant.challenge(&mut peers[i], &request).is_err() {
-                        peers.swap_remove(i);
-                    }
-                }
-                Ok(Some(request)) => {
-                    if !grant.request(peers.swap_remove(i).stream, request, output)? {
-                        return Ok(());
-                    }
-                }
-                Err(_) => {
-                    peers.swap_remove(i);
-                }
-                Ok(None) => {}
-            }
-        }
-    }
+    })?;
     Ok(())
 }
 
 pub(super) fn run() -> io::Result<()> {
-    let (tx, input) = mpsc::sync_channel(4);
+    let (tx, came) = mpsc::channel();
+    let chrome = tx.clone();
     std::thread::Builder::new().name("chrome-input".into()).spawn(move || {
         let mut stdin = io::stdin().lock();
-        while let Ok(Some(value)) = frame::read(&mut stdin) {
-            if tx.send(value).is_err() {
+        loop {
+            let value = frame::read(&mut stdin).ok().flatten();
+            let end = value.is_none();
+            if chrome.send(Came::Chrome(value)).is_err() || end {
                 break;
             }
         }
@@ -267,26 +224,21 @@ pub(super) fn run() -> io::Result<()> {
             }
         }
     })?;
-    let offer = input.recv_timeout(Duration::from_secs(30)).map_err(|_| frame::invalid())?;
-    if offer != json!({"type":"offer"}) {
-        return Err(frame::invalid());
-    }
-    let locator = local::secret()?;
-    let endpoint = Endpoint::new(&locator)?;
-    let code = format!("{locator}.{}", local::secret()?);
-    let mut grant = Grant {
-        code: Some(code.clone()),
-        lease: local::secret()?,
-        owner: None,
-        pending: None,
-        seq: 0,
-        expires: Instant::now() + Duration::from_secs(120),
+    let first = match came.recv_timeout(Duration::from_secs(30)) {
+        Ok(Came::Chrome(Some(value))) if value["type"] == "connect" => value,
+        _ => return Err(frame::invalid()),
     };
-    send(&output, json!({"type":"offered","code":code}))?;
-    let result = service(&endpoint, &mut grant, &input, &output);
-    if let Some(mut p) = grant.pending.take() {
-        let _ = respond(&mut p.stream, &json!({"ok":false,"error":"Chrome disconnected"}));
-    }
-    let _ = send(&output, json!({"type":"disconnected"}));
-    result
+    let profile = label(&first["profile"]).unwrap_or("Chrome");
+    let connected = local::socket_path().ok_or_else(frame::invalid).and_then(|path| local::connect(&path));
+    let Ok(mailcraft) = connected else {
+        // Nothing listens: MailCraft isn't running on this data folder.
+        return send(&output, json!({"type":"disconnected","reason":"not-running"}));
+    };
+    local::write_line(&mailcraft, &json!({"type":"hello","profile":profile}))?;
+    reading(tx, mailcraft.try_clone()?)?;
+    let mut bridge = Bridge { mailcraft, output, pending: None, seq: 0 };
+    let why = bridge.serve(&came);
+    let _ = bridge.mailcraft.shutdown(std::net::Shutdown::Both);
+    let _ = send(&bridge.output, json!({"type":"disconnected","reason":why}));
+    Ok(())
 }

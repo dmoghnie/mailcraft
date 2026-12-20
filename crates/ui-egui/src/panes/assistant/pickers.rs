@@ -1,6 +1,7 @@
 //! The model a chat asks and the browser it uses, each a chip of the box picked from those set
-//! up, and what they need said above the chat: why no model may be asked, Chrome to connect (or
-//! the connection, or another chat's to move here), a skill that can't use the browser.
+//! up, and what they need said above the chat: why no model may be asked, Chrome asking to
+//! connect (or the connection, or another chat's to move here), a skill that can't use the
+//! browser.
 
 use super::*;
 
@@ -114,6 +115,11 @@ pub(super) fn browser_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Opt
                 }
             }
         }
+        // Chrome asks to connect while this chat uses another browser: chosen, the chat asks.
+        if s.chrome_asking().is_some() && selected != "chrome-tab" {
+            ui.separator();
+            ui.label(RichText::new(tl!("Chrome wants to connect: choose Chrome to allow it in this chat.")).small().color(t.dim));
+        }
         if !said.is_empty() {
             ui.separator();
             for (text, trouble) in &said {
@@ -174,7 +180,8 @@ pub(super) fn notices(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&
 }
 
 /// Chrome, this chat's browser: the connection it holds (the sites approved in it, Disconnect);
-/// another chat's, to move here once the person says so (Use Chrome here); a pairing code.
+/// another chat's, to move here once the person says so (Use Chrome here); Chrome asking to
+/// connect, to allow here or deny; else how to connect it.
 fn chrome(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Vec<Action>) {
     let t = st.tokens;
     if let Some(share) = s.chrome_share(&chat.id) {
@@ -214,13 +221,22 @@ fn chrome(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Ve
             }
         });
     }
+    if s.chrome_asking().is_some() && s.chrome_may_allow(&chat.id) {
+        chrome_asks(ui, &chat.id, acts);
+        return;
+    }
+    ui.label(RichText::new(tl!("To use Chrome here, choose Connect in the MailCraft extension in Chrome.")).small().color(t.dim));
+}
+
+/// Chrome's request to connect, for the person to allow in this chat or deny.
+fn chrome_asks(ui: &mut Ui, chat: &str, acts: &mut Vec<Action>) {
     ui.horizontal_wrapped(|ui| {
-        let code = &mut st.assistant.chrome_code;
-        ui.label(tl!("Pairing code from the MailCraft extension"));
-        let edit = ui.add(widgets::line_edit(code).password(true).char_limit(65));
-        ui.ctx().accesskit_node_builder(edit.id, |n| n.set_label(tl!("Pairing code from the MailCraft extension")));
-        if ui.add_enabled(!code.is_empty(), egui::Button::new(tl!("Connect"))).clicked() {
-            acts.push(Action::ConnectChromeTab(chat.id.clone(), mailcraft_engine::model::job::Secret(std::mem::take(code))));
+        ui.label(tl!("Chrome wants to connect. Use it in this chat?"));
+        if ui.button(tl!("Allow")).clicked() {
+            acts.push(Action::AnswerChrome(Some(chat.to_owned())));
+        }
+        if ui.button(tl!("Deny")).clicked() {
+            acts.push(Action::AnswerChrome(None));
         }
     });
 }

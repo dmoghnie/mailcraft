@@ -3145,7 +3145,6 @@ count	occurrences	次
 	The script is waiting for you to finish on this page.	指令碼正在等候你完成此頁面上的操作。
 	Chrome tab	Chrome 分頁
 	Disconnect tab	中斷分頁連線
-	Pairing code from the MailCraft extension	MailCraft 擴充功能中的配對碼
 	Open MCP servers	開啟 MCP 伺服器
 	Default browser	預設瀏覽器
 	Advanced browser settings	進階瀏覽器設定
@@ -3971,7 +3970,7 @@ which	{n} messages	{n} 封郵件
 	Writing a rule	撰寫規則
 	Writing style	寫作風格
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	透過 MailCraft 擴充功能連接 Chrome，然後在聊天中輸入配對碼。
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	在 Chrome 的 MailCraft 擴充功能中選擇「連線」，然後在聊天中允許。
 	This chat's skill only reads, so it can't use the browser.	此聊天的技能只會讀取，因此無法使用瀏覽器。
 	Chrome is connected to this chat.	Chrome 已連接到此聊天。
 	Sites approved in this chat: {sites}	此聊天中已核准的網站：{sites}
@@ -3985,3 +3984,6 @@ which	{n} messages	{n} 封郵件
 	Click in a Chrome tab	在 Chrome 分頁中點選
 	Go to a page in a Chrome tab	在 Chrome 分頁中前往頁面
 	Let MailCraft's AI use {sites} in Chrome	允許 MailCraft 的 AI 在 Chrome 中使用 {sites}
+	Chrome wants to connect. Use it in this chat?	Chrome 想要連線。要在此聊天中使用嗎？
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	若要在此使用 Chrome，請在 Chrome 的 MailCraft 擴充功能中選擇「連線」。
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome 想要連線：選擇 Chrome 以在此聊天中允許。

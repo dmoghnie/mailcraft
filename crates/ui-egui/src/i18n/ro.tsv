@@ -3139,7 +3139,6 @@ count	occurrences	apariții
 	The script is waiting for you to finish on this page.	Scriptul așteaptă să terminați pe această pagină.
 	Chrome tab	Filă Chrome
 	Disconnect tab	Deconectează fila
-	Pairing code from the MailCraft extension	Cod de asociere din extensia MailCraft
 	Open MCP servers	Deschide serverele MCP
 	Default browser	Browser implicit
 	Advanced browser settings	Setări avansate ale browserului
@@ -3965,7 +3964,7 @@ which	{n} messages	mesajele ({n})
 	Writing a rule	Scrierea unei reguli
 	Writing style	Stil de scriere
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Conectați Chrome prin extensia MailCraft, apoi introduceți codul de asociere în conversație.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Alegeți Conectare în extensia MailCraft din Chrome, apoi permiteți conexiunea în conversație.
 	This chat's skill only reads, so it can't use the browser.	Abilitatea acestei conversații doar citește, așa că nu poate folosi browserul.
 	Chrome is connected to this chat.	Chrome este conectat la această conversație.
 	Sites approved in this chat: {sites}	Site-uri aprobate în această conversație: {sites}
@@ -3979,3 +3978,6 @@ which	{n} messages	mesajele ({n})
 	Click in a Chrome tab	Dă clic într-o filă Chrome
 	Go to a page in a Chrome tab	Mergi la o pagină într-o filă Chrome
 	Let MailCraft's AI use {sites} in Chrome	Permite IA MailCraft să folosească {sites} în Chrome
+	Chrome wants to connect. Use it in this chat?	Chrome vrea să se conecteze. Îl folosiți în această conversație?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Pentru a folosi Chrome aici, alegeți Conectare în extensia MailCraft din Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome vrea să se conecteze: alegeți Chrome pentru a-l permite în această conversație.

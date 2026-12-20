@@ -3137,7 +3137,6 @@ count	occurrences	Terminen
 	The script is waiting for you to finish on this page.	Das Skript wartet, bis Sie auf dieser Seite fertig sind.
 	Chrome tab	Chrome-Tab
 	Disconnect tab	Tab trennen
-	Pairing code from the MailCraft extension	Kopplungscode aus der MailCraft-Erweiterung
 	Open MCP servers	MCP-Server öffnen
 	Default browser	Standardbrowser
 	Advanced browser settings	Erweiterte Browsereinstellungen
@@ -3963,7 +3962,7 @@ which	{n} messages	{n} Nachrichten
 	Writing a rule	Regel schreiben
 	Writing style	Schreibstil
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Verbinden Sie Chrome über die MailCraft-Erweiterung und geben Sie dann den Kopplungscode im Chat ein.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Wählen Sie in der MailCraft-Erweiterung in Chrome „Verbinden“ und lassen Sie es dann im Chat zu.
 	This chat's skill only reads, so it can't use the browser.	Der Skill dieses Chats liest nur und kann den Browser daher nicht verwenden.
 	Chrome is connected to this chat.	Chrome ist mit diesem Chat verbunden.
 	Sites approved in this chat: {sites}	In diesem Chat freigegebene Websites: {sites}
@@ -3977,3 +3976,6 @@ which	{n} messages	{n} Nachrichten
 	Click in a Chrome tab	In einem Chrome-Tab klicken
 	Go to a page in a Chrome tab	In einem Chrome-Tab eine Seite aufrufen
 	Let MailCraft's AI use {sites} in Chrome	Die KI von MailCraft {sites} in Chrome verwenden lassen
+	Chrome wants to connect. Use it in this chat?	Chrome möchte sich verbinden. In diesem Chat verwenden?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Um Chrome hier zu verwenden, wählen Sie in der MailCraft-Erweiterung in Chrome „Verbinden“.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome möchte sich verbinden: Wählen Sie Chrome, um es in diesem Chat zuzulassen.

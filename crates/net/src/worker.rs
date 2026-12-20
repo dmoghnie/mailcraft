@@ -457,6 +457,9 @@ use data_files::{backups, compact, imports};
 use keys::{pgp, smime};
 
 pub use ai::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
+pub use ai::chrome_socket;
+#[cfg(target_os = "macos")]
+pub use ai::chrome_host_paths;
 #[cfg(test)]
 pub(crate) use changes::imap_set_subject;
 pub use credentials::{Credentials, MemoryCredentials};

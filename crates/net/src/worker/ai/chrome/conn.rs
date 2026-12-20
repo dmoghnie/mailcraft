@@ -1,0 +1,149 @@
+//! One connection from MailCraft's Chrome host: its hello, the person's answer waited for, then
+//! Chrome's replies to the actions sent, one at a time. Everything read is hostile: a line past
+//! its size, a hello that doesn't come in time, or anything but a reply to the action asked
+//! for ends the connection.
+use super::wire::{Lines, Read, write_line};
+use super::*;
+use std::os::unix::net::UnixStream;
+use std::sync::Weak;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// How long the host has to say hello.
+const HELLO_WITHIN: Duration = Duration::from_secs(5);
+/// How often a quiet connection looks at whether it's still wanted.
+const TICK: Duration = Duration::from_millis(250);
+/// The longest name of a Chrome profile shown, in bytes.
+const PROFILE_MOST: usize = 60;
+
+pub(in crate::worker::ai) struct Conn {
+    writer: Mutex<UnixStream>,
+    /// The action waiting for Chrome's reply, and where it goes.
+    waiting: Mutex<Option<(u64, mpsc::SyncSender<Result<Value, String>>)>>,
+    actions: AtomicU64,
+}
+
+impl Conn {
+    pub(super) fn new(stream: &UnixStream) -> std::io::Result<Conn> {
+        Ok(Conn { writer: Mutex::new(stream.try_clone()?), waiting: Mutex::new(None), actions: AtomicU64::new(0) })
+    }
+
+    pub(super) fn send(&self, value: &Value) -> std::io::Result<()> {
+        write_line(&lock(&self.writer), value)
+    }
+
+    /// The connection ended, the host told why (`denied`, `expired`, `replaced`,
+    /// `disconnected`, `closed`) when it still listens.
+    pub(super) fn end(&self, reason: &str) {
+        let writer = lock(&self.writer);
+        let _ = write_line(&writer, &json!({"type":"ended","reason":reason}));
+        let _ = writer.shutdown(std::net::Shutdown::Both);
+        drop(writer);
+        self.closed();
+    }
+
+    /// The connection is over: the action waiting, if any, learns so at once.
+    fn closed(&self) {
+        lock(&self.waiting).take();
+    }
+
+    /// A new action's id, and where its reply comes: none while another waits.
+    pub(super) fn expect(&self) -> Option<(u64, mpsc::Receiver<Result<Value, String>>)> {
+        let mut waiting = lock(&self.waiting);
+        if waiting.is_some() {
+            return None;
+        }
+        let id = self.actions.fetch_add(1, Ordering::AcqRel).checked_add(1)?;
+        let (tx, rx) = mpsc::sync_channel(1);
+        *waiting = Some((id, tx));
+        Some((id, rx))
+    }
+
+    /// Action `id` no longer waits.
+    pub(super) fn forget(&self, id: u64) {
+        let mut waiting = lock(&self.waiting);
+        if waiting.as_ref().is_some_and(|(w, _)| *w == id) {
+            *waiting = None;
+        }
+    }
+
+    /// Chrome's reply `value`, given to the action it answers: false when no action ever had
+    /// its id. One that came after its action stopped waiting is let go.
+    fn replied(&self, value: &Value) -> bool {
+        let id = value["id"].as_u64().unwrap_or(0);
+        id >= 1 && id <= self.actions.load(Ordering::Acquire) && {
+            self.answer(value);
+            true
+        }
+    }
+
+    fn answer(&self, value: &Value) {
+        let mut waiting = lock(&self.waiting);
+        match waiting.take() {
+            Some((id, tx)) if value["id"].as_u64() == Some(id) => {
+                let _ = tx.try_send(reply_of(value));
+            }
+            other => *waiting = other,
+        }
+    }
+}
+
+/// The profile's name as the hello gives it: one line of a few words, else "Chrome".
+pub(super) fn profile_of(hello: &Value) -> String {
+    hello["profile"]
+        .as_str()
+        .map(str::trim)
+        .filter(|p| !p.is_empty() && p.len() <= PROFILE_MOST && !p.chars().any(char::is_control))
+        .unwrap_or("Chrome")
+        .to_owned()
+}
+
+/// Serve the connection `stream` from a peer already checked, until it ends.
+pub(super) fn serve(stream: UnixStream, state: Weak<Mutex<State>>, sink: Sink) {
+    let Ok(conn) = Conn::new(&stream).map(Arc::new) else {
+        if let Some(state) = state.upgrade() {
+            let mut s = lock(&state);
+            s.open = s.open.saturating_sub(1);
+        }
+        return;
+    };
+    let _ = stream.set_read_timeout(Some(TICK));
+    let _ = lock(&conn.writer).set_write_timeout(Some(Duration::from_secs(2)));
+    let mut lines = Lines::new(stream, wire::LINE_MOST);
+    talk(&mut lines, &state, &sink, &conn);
+    lock(&conn.writer).shutdown(std::net::Shutdown::Both).ok();
+    conn.closed();
+    if let Some(state) = state.upgrade() {
+        ended(&state, &sink, &conn);
+    }
+}
+
+fn talk(lines: &mut Lines, state: &Weak<Mutex<State>>, sink: &Sink, conn: &Arc<Conn>) {
+    let until = Instant::now() + HELLO_WITHIN;
+    let hello = loop {
+        match lines.next() {
+            Read::Line(value) => break value,
+            Read::Idle if Instant::now() < until => {}
+            _ => return,
+        }
+    };
+    if hello["type"] != "hello" {
+        return;
+    }
+    let Some(shared) = state.upgrade() else { return };
+    if asking(&shared, sink, conn, profile_of(&hello)).is_none() || conn.send(&json!({"type":"asked"})).is_err() {
+        return;
+    }
+    drop(shared);
+    loop {
+        let Some(shared) = state.upgrade() else { return };
+        if !still_wanted(&shared, sink, conn) {
+            return;
+        }
+        drop(shared);
+        match lines.next() {
+            Read::Idle => {}
+            Read::Line(value) if value["type"] == "reply" && conn.replied(&value) => {}
+            _ => return,
+        }
+    }
+}

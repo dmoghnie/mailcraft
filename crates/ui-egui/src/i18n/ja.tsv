@@ -3133,7 +3133,6 @@ count	occurrences	回
 	The script is waiting for you to finish on this page.	このページでの操作が終わるまでスクリプトは待機します。
 	Chrome tab	Chrome タブ
 	Disconnect tab	タブの接続を解除
-	Pairing code from the MailCraft extension	MailCraft 拡張機能のペアリングコード
 	Open MCP servers	MCP サーバーを開く
 	Default browser	既定のブラウザー
 	Advanced browser settings	ブラウザーの詳細設定
@@ -3959,7 +3958,7 @@ which	{n} messages	{n} 件のメッセージ
 	Writing a rule	ルールの作成
 	Writing style	文体
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	MailCraft 拡張機能で Chrome を接続し、チャットにペアリングコードを入力してください。
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Chrome の MailCraft 拡張機能で［接続］を選び、チャットで許可してください。
 	This chat's skill only reads, so it can't use the browser.	このチャットのスキルは読み取りだけなので、ブラウザーを使えません。
 	Chrome is connected to this chat.	Chrome はこのチャットに接続されています。
 	Sites approved in this chat: {sites}	このチャットで承認したサイト: {sites}
@@ -3973,3 +3972,6 @@ which	{n} messages	{n} 件のメッセージ
 	Click in a Chrome tab	Chrome のタブでクリック
 	Go to a page in a Chrome tab	Chrome のタブでページに移動
 	Let MailCraft's AI use {sites} in Chrome	MailCraft の AI に Chrome で {sites} を使わせる
+	Chrome wants to connect. Use it in this chat?	Chrome が接続を求めています。このチャットで使いますか？
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	ここで Chrome を使うには、Chrome の MailCraft 拡張機能で［接続］を選んでください。
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome が接続を求めています。このチャットで許可するには Chrome を選んでください。

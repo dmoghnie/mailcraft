@@ -3132,7 +3132,6 @@ count	occurrences	פעמים
 	The script is waiting for you to finish on this page.	הסקריפט ממתין לסיום הפעולה שלך בדף הזה.
 	Chrome tab	כרטיסיית Chrome
 	Disconnect tab	ניתוק הכרטיסייה
-	Pairing code from the MailCraft extension	קוד התאמה מתוסף MailCraft
 	Open MCP servers	פתיחת שרתי MCP
 	Default browser	דפדפן ברירת המחדל
 	Advanced browser settings	הגדרות דפדפן מתקדמות
@@ -3958,7 +3957,7 @@ which	{n} messages	{n} הודעות
 	Writing a rule	כתיבת כלל
 	Writing style	סגנון כתיבה
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	יש לחבר את Chrome באמצעות התוסף MailCraft ולהזין את קוד ההתאמה שלו בשיחה.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	בחרו „התחברות” בתוסף MailCraft ב-Chrome, ואז אשרו זאת בשיחה.
 	This chat's skill only reads, so it can't use the browser.	המיומנות של הצ׳אט הזה רק קוראת, ולכן אינה יכולה להשתמש בדפדפן.
 	Chrome is connected to this chat.	Chrome מחובר לצ׳אט הזה.
 	Sites approved in this chat: {sites}	אתרים שאושרו בצ׳אט הזה: {sites}
@@ -3972,3 +3971,6 @@ which	{n} messages	{n} הודעות
 	Click in a Chrome tab	לחיצה בכרטיסייה ב־Chrome
 	Go to a page in a Chrome tab	מעבר לדף בכרטיסייה ב־Chrome
 	Let MailCraft's AI use {sites} in Chrome	לאפשר לבינה המלאכותית של MailCraft להשתמש ב־{sites} ב־Chrome
+	Chrome wants to connect. Use it in this chat?	Chrome מבקש להתחבר. להשתמש בו בשיחה הזו?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	כדי להשתמש כאן ב-Chrome, בחרו „התחברות” בתוסף MailCraft ב-Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome מבקש להתחבר: בחרו ב-Chrome כדי לאשר אותו בשיחה הזו.

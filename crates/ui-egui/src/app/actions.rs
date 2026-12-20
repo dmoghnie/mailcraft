@@ -223,7 +223,8 @@ pub enum Action {
     /// An outside AI agent's proposal waiting under this ticket answered: allowed (`Some(true)`),
     /// denied (`Some(false)`), or shown in the asking window to decide there (`None`).
     AgentProposal(u64, Option<bool>),
-    ConnectChromeTab(String, mailcraft_engine::model::job::Secret),
+    /// Chrome's request to connect allowed in this chat (`Some`), or denied (`None`).
+    AnswerChrome(Option<String>),
     DisconnectChromeTab(String),
     /// Bring the main window to the front (after acting from a message window).
     FocusMain,
@@ -484,11 +485,12 @@ impl MailApp {
             Action::Review => self.open_review(),
             Action::AgentProposal(ticket, Some(allow)) => self.ui.agents.answered.push((ticket, allow, false)),
             Action::AgentProposal(ticket, None) => self.proposal_show(ticket),
-            Action::ConnectChromeTab(chat, code) => {
-                if let Err(e) = self.session.connect_chrome(&chat, code) {
+            Action::AnswerChrome(Some(chat)) => {
+                if let Err(e) = self.session.allow_chrome(&chat) {
                     self.session.notice(e.to_string(), true);
                 }
             }
+            Action::AnswerChrome(None) => self.session.deny_chrome(),
             Action::DisconnectChromeTab(chat) => self.session.disconnect_chrome(&chat),
             Action::Open(k) => self.run("list.open", json!({"key": k.to_id()})),
             Action::Dialog(mut d) => {

@@ -84,8 +84,11 @@ uds_windows = "1.2"
 winsafe = { version = "0.0.29", default-features = false, features = ["advapi"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# Check the user on the connected Unix socket before exchanging any pairing data (MIT).
+# The user and process on the other end of Chrome's socket (MIT).
 nix = { version = "0.32", default-features = false, features = ["socket", "user"] }
+# The executable that process runs, as the kernel says (`proc_pidpath`), without `unsafe` here
+# (MIT).
+libproc = "0.15"
 
 [dev-dependencies]
 # The data file tests read Outlook's RTF bodies from the one copy the MIME tests keep.

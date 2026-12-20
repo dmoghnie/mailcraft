@@ -7,7 +7,7 @@ pub use browser::BrowserPane;
 pub(super) use browser::continuity::BrowserScope;
 pub use browser::internals as browser_internals;
 pub(super) use browser::{BrowserChecks, BrowserPages};
-pub(super) use chrome::ChromeLink;
+pub(super) use chrome::{ChromeAsk, ChromeLink};
 
 use std::ops::RangeInclusive;
 

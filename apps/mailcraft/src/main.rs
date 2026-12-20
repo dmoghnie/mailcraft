@@ -683,6 +683,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     saved_ui,
                     theme,
                     organisation: (organisation, org_logo),
+                    chrome: !sample,
                 };
                 let startup::assemble::Assembled {
                     mut app,

@@ -149,7 +149,7 @@ impl Session {
             );
         }
         if self.chrome_fits(chat) && !self.ai.assistant.chrome_tabs.contains_key(&chat.id) {
-            return "\nThe person chose Chrome as this chat's browser, but it isn't connected: when they want something done in Chrome, ask them to choose Connect in the MailCraft extension and enter its pairing code in this chat.".into();
+            return "\nThe person chose Chrome as this chat's browser, but it isn't connected: when they want something done in Chrome, ask them to choose Connect in the MailCraft extension and allow it in this chat.".into();
         }
         String::new()
     }
