@@ -1,0 +1,121 @@
+// The extension's worker (worker.js, tabs.js, files.js through api.js) with a fake `chrome` and
+// the page code run on a small DOM (dom.cjs): an action's answer carries its effects (new
+// tabs, a download started, the map's delta); several matches come back as a result naming
+// them; a refusal comes back as its reason alone; waits watch the tab's address.
+// Run: node --test packaging/tests/chrome-tab/
+"use strict";
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
+const {test} = require("node:test");
+const vm = require("node:vm");
+const {page} = require("./dom.cjs");
+
+const DIR = join(__dirname, "../../chrome-tab");
+const TAB = 7;
+const SITE = "mail.example";
+const event = () => {
+    const listeners = [];
+    return {listeners, addListener:(f) => listeners.push(f), removeListener:(f) => listeners.splice(listeners.indexOf(f) >>> 0, 1)};
+};
+
+// The worker over a fake Chrome whose tab TAB shows `built`'s page.
+function extension(built) {
+    const tabs = [{id:TAB, url:built.doc.location.href, title:"Inbox", status:"complete"}];
+    const pageContext = vm.createContext({...built.win, console});
+    const chrome = {
+        runtime:{onMessage:event(), sendMessage:async () => {}, id:"x", getURL:(p) => p},
+        tabs:{
+            get:async (id) => {
+                const tab = tabs.find((t) => t.id === id);
+                if (!tab) throw new Error("no tab");
+                return {...tab};
+            },
+            query:async () => tabs.map((t) => ({...t})),
+            onUpdated:event(), onRemoved:event(),
+            update:async () => {},
+        },
+        scripting:{
+            executeScript:async ({files, func, args}) => {
+                if (files) {
+                    for (const file of files) vm.runInContext(readFileSync(join(DIR, file), "utf8"), pageContext, {filename:file});
+                    return [{}];
+                }
+                // As the browser does: the function's source run in the page's world, its result copied.
+                const result = await vm.runInContext("(" + func.toString() + ")", pageContext)(...args);
+                return [{result:JSON.parse(JSON.stringify(result))}];
+            },
+        },
+        downloads:{onCreated:event(), onChanged:event()},
+        permissions:{contains:async () => true, onRemoved:event()},
+        action:{setBadgeText:async () => {}, setTitle:async () => {}},
+    };
+    const context = vm.createContext({chrome, console, URL, setTimeout, clearTimeout, setInterval, clearInterval});
+    for (const file of ["api.js", "tabs.js", "files.js", "worker.js"]) vm.runInContext(readFileSync(join(DIR, file), "utf8"), context, {filename:file});
+    context.held = {paused:false, chat:"c", busy:false, generation:0, driven:new Set(), files:new Map(), downloads:new Map(), lastUrl:new Map()};
+    vm.runInContext("link = held", context);
+    let id = 0;
+    const act = async (op) => JSON.parse(JSON.stringify(await context.act(context.held, {id:++id, op:{tab:TAB, host:SITE, ...op}, blocked:["blocked.example"], allowed:null})));
+    return {act, tabs, chrome};
+}
+
+function mailbox() {
+    return page("https://" + SITE + "/#inbox", (h) => [
+        h("div", {class:"toolbar", style:"display:flex"}, h("div", {class:"btn", style:"cursor:pointer"}, "Archive")),
+        h("div", {class:"list"}, ["Zoe: invoice", "Zoe: notes", "Sam: rushes"].map((text) => h("div", {class:"row"}, text))),
+        h("button", {style:"display:none"}, "Hidden"),
+    ]);
+}
+
+test("a click by ref answers with what it changed: the map's delta, a new tab, a download", async () => {
+    const built = mailbox();
+    const chrome = extension(built);
+    const map = await chrome.act({op:"snapshot"});
+    assert.equal(map.ok, true);
+    const row = map.result.items.find((i) => i.name === "Sam: rushes");
+    built.doc.querySelectorAll("div.row")[2].addEventListener("click", () => {
+        built.doc.querySelector("div.toolbar").append(built.h("button", {}, "Reply"));
+        chrome.tabs.push({id:9, url:"https://blocked.example/x", title:"", status:"complete"});
+        chrome.tabs.push({id:10, url:"https://files.example/y", title:"", status:"complete"});
+        for (const f of chrome.chrome.downloads.onCreated.listeners) f({id:1});
+    });
+    const clicked = await chrome.act({op:"click", target:{ref:row.ref}});
+    assert.equal(clicked.ok, true, JSON.stringify(clicked));
+    const r = clicked.result;
+    assert.deepEqual([r.done, r.ref, r.tab, r.host], ["click", row.ref, TAB, SITE]);
+    assert.equal(r.url, undefined, "the address didn't change");
+    assert.deepEqual(r.tabs, [{tab:9, host:null}, {tab:10, host:"files.example"}], "a blocked site's tab isn't named");
+    assert.equal(r.download, true);
+    assert.deepEqual(r.map.added.map((i) => i.name), ["Reply"]);
+});
+
+test("several matches come back named, with refs; a refusal comes back as its reason alone", async () => {
+    const built = mailbox();
+    const chrome = extension(built);
+    const several = await chrome.act({op:"click", target:{text:"Zoe"}});
+    assert.equal(several.ok, true);
+    assert.equal(several.result.refused, "several");
+    assert.deepEqual(several.result.matches.map((m) => m.name), ["Zoe: invoice", "Zoe: notes"]);
+    assert.deepEqual(await chrome.act({op:"click", target:{text:"Hidden"}}), {ok:false, reason:"absent"});
+    assert.deepEqual(await chrome.act({op:"click", target:{selector:"button"}}), {ok:false, reason:"hidden"});
+    assert.deepEqual(await chrome.act({op:"click", target:{ref:"e40"}}), {ok:false, reason:"stale"});
+    chrome.tabs[0].url = "https://elsewhere.example/";
+    assert.deepEqual(await chrome.act({op:"snapshot"}), {ok:false, reason:"site"}, "the tab moved on: nothing is read");
+});
+
+test("a wait for the address watches the tab, and one for text watches the page", async () => {
+    const built = mailbox();
+    const chrome = extension(built);
+    setTimeout(() => {
+        chrome.tabs[0].url = "https://" + SITE + "/#sent";
+        for (const f of chrome.chrome.tabs.onUpdated.listeners) f(TAB, {url:chrome.tabs[0].url}, {...chrome.tabs[0]});
+    }, 50);
+    const url = await chrome.act({op:"wait", until:{for:"url_changes"}, timeout_ms:2000});
+    assert.equal(url.result.met, true, JSON.stringify(url));
+    assert.equal(url.result.url, "https://" + SITE + "/#sent");
+    const timedOut = await chrome.act({op:"wait", until:{for:"url_contains", text:"drafts"}, timeout_ms:100});
+    assert.equal(timedOut.result.met, false);
+    setTimeout(() => built.doc.querySelector("div.toolbar").remove(), 50);
+    const gone = await chrome.act({op:"wait", until:{for:"gone", text:"Archive"}, timeout_ms:2000});
+    assert.equal(gone.result.met, true);
+});

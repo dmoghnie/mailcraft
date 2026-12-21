@@ -3982,6 +3982,11 @@ which	{n} messages	메시지 {n}개
 	Read a Chrome tab	Chrome 탭 읽기
 	Click in a Chrome tab	Chrome 탭에서 클릭
 	Go to a page in a Chrome tab	Chrome 탭에서 페이지로 이동
+	Look at a Chrome tab	Chrome 탭 보기
+	Type in a Chrome tab	Chrome 탭에서 입력
+	Choose an option in a Chrome tab	Chrome 탭에서 옵션 선택
+	Press a key in a Chrome tab	Chrome 탭에서 키 누르기
+	Wait in a Chrome tab	Chrome 탭에서 기다리기
 	Let MailCraft's AI use {sites} in Chrome	MailCraft AI가 Chrome에서 {sites}을(를) 사용하도록 허용
 	Send files from Word, Excel and other programs with MailCraft	Word, Excel 및 다른 프로그램의 파일을 MailCraft로 보내기
 	Sending a file by email from them opens a new message here, with the file attached	해당 프로그램에서 파일을 이메일로 보내면 파일이 첨부된 새 메시지가 여기에서 열립니다

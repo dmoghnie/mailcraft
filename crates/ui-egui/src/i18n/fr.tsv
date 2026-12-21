@@ -3983,6 +3983,11 @@ which	{n} messages	{n} messages
 	Read a Chrome tab	Lire un onglet Chrome
 	Click in a Chrome tab	Cliquer dans un onglet Chrome
 	Go to a page in a Chrome tab	Aller à une page dans un onglet Chrome
+	Look at a Chrome tab	Regarder un onglet Chrome
+	Type in a Chrome tab	Saisir dans un onglet Chrome
+	Choose an option in a Chrome tab	Choisir une option dans un onglet Chrome
+	Press a key in a Chrome tab	Appuyer sur une touche dans un onglet Chrome
+	Wait in a Chrome tab	Attendre dans un onglet Chrome
 	Let MailCraft's AI use {sites} in Chrome	Laisser l'IA de MailCraft utiliser {sites} dans Chrome
 	Send files from Word, Excel and other programs with MailCraft	Envoyer les fichiers de Word, d’Excel et d’autres programmes avec MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	Envoyer un fichier par e-mail depuis ces programmes ouvre ici un nouveau message avec le fichier joint

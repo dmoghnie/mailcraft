@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- A page for checking MailCraft Chrome control by hand (packaging/chrome-tab/README.md): a mail
+     list of plain divs with listeners and no links, a "PLEASE WAIT" overlay, fields, a select and
+     the controls the extension must leave to the person. Serve it over HTTPS on this computer;
+     nothing in it reaches the network. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>MailCraft fixture inbox</title>
+<style>
+  body { font: 14px system-ui; margin: 16px; }
+  .toolbar { display: flex; gap: 8px; }
+  .btn, .row { cursor: pointer; }
+  .row { display: flex; gap: 16px; padding: 6px; border-bottom: 1px solid #ddd; }
+  .overlay { position: fixed; inset: 0; background: rgb(255 255 255 / 0.9); display: grid; place-items: center; font-size: 28px; }
+</style>
+<div class="toolbar"><div class="btn" id="archive">Archive</div><div class="btn">Delete</div></div>
+<h2>Messages</h2>
+<div class="list"></div>
+<p id="opened">Nothing opened.</p>
+<label>Search mail <input type="search" id="search"></label>
+<label>Password <input type="password"></label>
+<label>Folder <select><option>Inbox</option><option>Archive</option></select></label>
+<form onsubmit="return false"><button type="submit">Send</button></form>
+<a href="https://elsewhere.example/">Away</a> <a href="#settings" target="_blank">Settings</a> <a href="#folders">Folders</a>
+<div class="overlay">PLEASE WAIT…</div>
+<script>
+  const mail = [["Zoe", "Invoice 4471", "10:02"], ["Sam", "Rushes for Friday", "09:40"], ["Zoe", "Storyboard notes", "Mon"], ["Ana", "Lunch?", "Sun"]];
+  const list = document.querySelector(".list");
+  for (const [from, subject, date] of mail) {
+    const row = document.createElement("div");
+    row.className = "row";
+    for (const text of [from, subject, date]) row.appendChild(Object.assign(document.createElement("div"), {textContent: text}));
+    row.addEventListener("click", () => { document.getElementById("opened").textContent = "Opened: " + subject; });
+    list.appendChild(row);
+  }
+  document.getElementById("archive").addEventListener("click", () => {
+    list.firstElementChild?.remove();
+    const undo = Object.assign(document.createElement("button"), {textContent: "Undo"});
+    document.querySelector(".toolbar").appendChild(undo);
+  });
+  document.getElementById("search").addEventListener("input", (e) => { document.title = "Searching " + e.target.value; });
+  setTimeout(() => document.querySelector(".overlay").remove(), 3000);
+</script>
+</html>

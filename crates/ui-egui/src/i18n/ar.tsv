@@ -3987,6 +3987,11 @@ which	{n} messages	{n} رسائل
 	Read a Chrome tab	قراءة علامة تبويب في Chrome
 	Click in a Chrome tab	النقر في علامة تبويب في Chrome
 	Go to a page in a Chrome tab	الانتقال إلى صفحة في علامة تبويب Chrome
+	Look at a Chrome tab	النظر إلى علامة تبويب في Chrome
+	Type in a Chrome tab	الكتابة في علامة تبويب في Chrome
+	Choose an option in a Chrome tab	اختيار خيار في علامة تبويب في Chrome
+	Press a key in a Chrome tab	الضغط على مفتاح في علامة تبويب في Chrome
+	Wait in a Chrome tab	الانتظار في علامة تبويب في Chrome
 	Let MailCraft's AI use {sites} in Chrome	السماح للذكاء الاصطناعي لـ MailCraft باستخدام {sites} في Chrome
 	Send files from Word, Excel and other programs with MailCraft	إرسال الملفات من Word وExcel والبرامج الأخرى باستخدام MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	إرسال ملف بالبريد الإلكتروني منها يفتح رسالة جديدة هنا مع إرفاق الملف

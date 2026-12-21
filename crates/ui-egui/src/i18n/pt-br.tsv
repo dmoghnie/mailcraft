@@ -3983,6 +3983,11 @@ which	{n} messages	{n} mensagens
 	Read a Chrome tab	Ler uma guia do Chrome
 	Click in a Chrome tab	Clicar em uma guia do Chrome
 	Go to a page in a Chrome tab	Ir para uma página em uma guia do Chrome
+	Look at a Chrome tab	Ver uma guia do Chrome
+	Type in a Chrome tab	Digitar em uma guia do Chrome
+	Choose an option in a Chrome tab	Escolher uma opção em uma guia do Chrome
+	Press a key in a Chrome tab	Pressionar uma tecla em uma guia do Chrome
+	Wait in a Chrome tab	Esperar em uma guia do Chrome
 	Let MailCraft's AI use {sites} in Chrome	Deixar a IA do MailCraft usar {sites} no Chrome
 	Send files from Word, Excel and other programs with MailCraft	Enviar arquivos do Word, do Excel e de outros programas com o MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	Enviar um arquivo por e-mail a partir deles abre aqui uma nova mensagem com o arquivo anexado

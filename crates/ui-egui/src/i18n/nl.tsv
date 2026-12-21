@@ -3978,6 +3978,11 @@ which	{n} messages	{n} berichten
 	Read a Chrome tab	Een Chrome-tabblad lezen
 	Click in a Chrome tab	Klikken in een Chrome-tabblad
 	Go to a page in a Chrome tab	Naar een pagina gaan in een Chrome-tabblad
+	Look at a Chrome tab	Een Chrome-tabblad bekijken
+	Type in a Chrome tab	Typen in een Chrome-tabblad
+	Choose an option in a Chrome tab	Een optie kiezen in een Chrome-tabblad
+	Press a key in a Chrome tab	Een toets indrukken in een Chrome-tabblad
+	Wait in a Chrome tab	Wachten in een Chrome-tabblad
 	Let MailCraft's AI use {sites} in Chrome	De AI van MailCraft {sites} laten gebruiken in Chrome
 	Send files from Word, Excel and other programs with MailCraft	Bestanden uit Word, Excel en andere programma's met MailCraft verzenden
 	Sending a file by email from them opens a new message here, with the file attached	Als u daar een bestand per e-mail verzendt, wordt hier een nieuw bericht met het bestand als bijlage geopend

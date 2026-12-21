@@ -13,9 +13,9 @@ use std::{
 };
 
 const TICK: Duration = Duration::from_millis(250);
-const ACTION_TIMEOUT: Duration = Duration::from_secs(25);
-/// A download or an upload, which may take a while.
-const FILE_TIMEOUT: Duration = Duration::from_secs(140);
+/// How much longer than MailCraft the host waits for Chrome's answer, so MailCraft's own time
+/// runs out first and says so.
+const ACTION_MARGIN: Duration = Duration::from_secs(20);
 /// Why the connection ended, as the extension says it: MailCraft's own words, or one of these.
 const REASONS: [&str; 5] = ["denied", "expired", "replaced", "disconnected", "closed"];
 
@@ -60,8 +60,18 @@ fn refusal(reason: &Value) -> &'static str {
         Some("paused") => "The person controls Chrome now. They return control in the MailCraft extension before you try again.",
         Some("site") => "That tab is no longer on that site, or the site is blocked. List the tabs again.",
         Some("element") => {
-            "No single visible element matched, or it is one left to the person: a form's submit, a password or file field, or a link to another site, a new window or a download (use chrome_download or chrome_upload for files)."
+            "That element is one left to the person: a form's submit, a password or file field, or a link to another site, a new window or a download (use chrome_download or chrome_upload for files)."
         }
+        Some("absent") => "No element matched. Take a new page map with chrome_snapshot, or try other words.",
+        Some("hidden") => {
+            "The element isn't visible: it may be scrolled away in a closed menu, or the page is still loading. Use chrome_wait, or take a new page map."
+        }
+        Some("stale") => "That ref is from an older page map: the page changed or went to another page. Take a new snapshot with chrome_snapshot.",
+        Some("covered") => "Something covers the element (an overlay or a dialog): wait for it to go with chrome_wait, or close it first.",
+        Some("disabled") => "The element is disabled.",
+        Some("not_field") => "That element isn't a text field or an editable area.",
+        Some("not_select") => "That element isn't a select: click it to open its menu, then click the option.",
+        Some("selector") => "That isn't a CSS selector Chrome takes.",
         Some("access") => "Chrome's access to HTTPS sites is off. The person chooses Connect in the MailCraft extension again.",
         Some("busy") => "Chrome is busy with another action. Try again.",
         Some("download") => "No download started from that link or address, or Chrome couldn't finish it.",
@@ -141,7 +151,7 @@ impl Bridge {
                 }
                 let action = json!({"type":"action","id":self.seq,"op":sent_op,"allowed":message["allowed"],"blocked":message["blocked"]});
                 send(&self.output, action).map_err(|_| "closed")?;
-                let wait = if op.moves_a_file() { FILE_TIMEOUT } else { ACTION_TIMEOUT };
+                let wait = Duration::from_millis(op.answer_within_ms()) + ACTION_MARGIN;
                 let download = matches!(op, ChromeOp::Download { .. });
                 self.pending = Some(Pending { seq: self.seq, asked: id, deadline: Instant::now() + wait, download, collected: None });
                 Ok(())

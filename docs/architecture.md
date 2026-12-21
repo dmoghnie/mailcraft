@@ -430,22 +430,44 @@ and `cargo xtask sizes` enforces them.
   it in a chat on Chrome (`AiWork::ChromeAccept`) or denies it (`ChromeRefuse`) within two
   minutes, one request at a time, a newer one replacing it. Allowed, the connection sends
   `ChromeOp`s (`model/src/job/ai/chrome.rs`): list
-  the HTTPS tabs, open a tab, and in one tab read its title, address or an element's text, click,
-  navigate, download a file (the host reads the file Chrome saved, at most 25 MB, and Chrome
-  deletes it) or upload one (sent to Chrome in parts of 512 KB, put into a file field or dropped,
-  never submitted), each naming the site it's approved for; the extension checks the site in the page
-  itself before acting, keeps the click guards and waits for a page to load. In the engine one
+  the HTTPS tabs, open a tab, and in one tab read its title, address or an element's text, take
+  its page map, click, type, choose an option, press a key, wait, navigate, download a file (the
+  host reads the file Chrome saved, at most 25 MB, and Chrome deletes it) or upload one (sent to
+  Chrome in parts of 512 KB, put into a file field or dropped, never submitted), each naming the
+  site it's approved for. An action names its element by a `ChromeTarget`
+  (`chrome/page.rs`): a ref from the map, a text with a role, or a CSS selector; a wait, by a
+  `ChromeWait`. The extension uses Chrome's `scripting` API alone (owner decision, 21 December
+  2026: never the debugger). Its page code (`page-map.js`, `page-act.js`, `page-run.js`,
+  standard DOM, injected from the package before each operation) checks the site in the page
+  itself before acting, lists what a person can act on (roles, controls, and boxes the page made
+  clickable: a pointer cursor, an inline handler, three or more rows alike), keeps refs per
+  document, clicks with the full pointer sequence at the element's centre and refuses one
+  something covers, types through the field's own setter, keeps the click guards, waits on a
+  MutationObserver, and after an action settles reports the map's delta; the worker (`tabs.js`)
+  adds the tab's address and title, new tabs and a download started. `api.js` is its one
+  adapter for `chrome.*` and `browser.*`. Its tests run under Node on a small DOM
+  (`packaging/tests/chrome-tab/`), outside the Rust gate. The host maps the extension's reasons
+  to MailCraft's own words and waits as long as each operation takes (`ChromeOp::answer_within_ms`);
+  the net layer refuses a page's answer over 1 MB. In the engine one
   chat holds a connection (`assistant/window/chrome.rs`, `assistant.moveChrome` moves it,
   forgetting its sites) with the sites approved there and each tab's site as last seen; the
   chat's tools (`assistant/tools/chrome.rs`) are offered, and told at once, only while it holds
   one, Chrome is its browser, and neither a skill that only reads, a helper nor a run arriving
   mail started keeps them from it; a site not approved is a proposal (never an Always allow
-  rule), one approved is sent at once, one call at a time per connection. Downloads and
+  rule), one approved is sent at once, one call at a time per connection. A page map counts as
+  reading the site. What an action changed moves the tab to the site it went to, so the next
+  action there asks for that site, and notes the tabs it opened (`chrome/came.rs`); what's said
+  of it (`chrome/said.rs`) gives an address or title only on an approved site, and matches that
+  were several as page data, fenced. Downloads and
   uploads (`assistant/tools/chrome/files.rs`) follow AI settings (`settings/chrome.rs`:
   `ai.chromeDownloads`, `ai.chromeUploads`, each approved, ask or off, the person's alone); a
   download becomes one of the chat's `MadeFile`s, an upload takes only a file the chat holds. What a page holds
   comes back fenced as data; the record keeps the site and sizes (`chrome tab`). A kept
-  script's `browser()` reaches the same connection on approved sites only (`script/web.rs`).
+  script's `browser()` reaches the same connection on approved sites only (`script/web.rs`),
+  `snapshot`, `click_label`, `click_role`, `replace_label`, `replace_role`, `wait_for` and a
+  click by a map's ref mapped onto Chrome's operations. The extension's store packages are built
+  by `packaging/chrome-tab-store/package.sh` (no `key`; the store's ID, once given, built into the
+  host as `MAILCRAFT_CHROME_STORE_ID`, which then accepts and registers both).
 - **Skills** (`assistant/skills.rs`, `ai-skills.json`, starting with MailCraft's own, kept in
   English and shown in the window's language): a name, what it does, instructions, its tools
   (every one, or those that read) and its model. `assistant.send {"skill"}` begins a chat with

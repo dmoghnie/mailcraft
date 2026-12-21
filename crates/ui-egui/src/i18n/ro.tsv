@@ -3985,6 +3985,11 @@ which	{n} messages	mesajele ({n})
 	Read a Chrome tab	Citește o filă Chrome
 	Click in a Chrome tab	Dă clic într-o filă Chrome
 	Go to a page in a Chrome tab	Mergi la o pagină într-o filă Chrome
+	Look at a Chrome tab	Privește o filă Chrome
+	Type in a Chrome tab	Tastează într-o filă Chrome
+	Choose an option in a Chrome tab	Alege o opțiune într-o filă Chrome
+	Press a key in a Chrome tab	Apasă o tastă într-o filă Chrome
+	Wait in a Chrome tab	Așteaptă într-o filă Chrome
 	Let MailCraft's AI use {sites} in Chrome	Permite IA MailCraft să folosească {sites} în Chrome
 	Send files from Word, Excel and other programs with MailCraft	Trimite fișierele din Word, Excel și alte programe cu MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	Trimiterea unui fișier prin e-mail din acestea deschide aici un mesaj nou, cu fișierul atașat

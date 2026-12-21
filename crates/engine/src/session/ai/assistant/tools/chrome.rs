@@ -1,7 +1,8 @@
-//! MailCraft's AI using the person's Chrome (owner decisions of 20 December 2026): the chat
-//! holding a Chrome connection (`window/chrome.rs`) lists its HTTPS tabs, opens a page in a new
-//! one, reads, clicks and goes to pages in one, and downloads files into the chat or uploads the
-//! chat's files there (`chrome/files.rs`), through these tools. The first time a chat
+//! MailCraft's AI using the person's Chrome (owner decisions of 20 and 21 December 2026): the
+//! chat holding a Chrome connection (`window/chrome.rs`) lists its HTTPS tabs, opens a page in a
+//! new one, takes a tab's page map and acts by its refs, waits for the page (`chrome/page.rs`),
+//! reads and goes to pages in one, and downloads files into the chat or uploads the chat's files
+//! there (`chrome/files.rs`), through these tools. The first time a chat
 //! uses a site (host), the person approves it on a card; after that the chat uses it unasked
 //! until the connection ends or moves to another chat. An approved site is never an Always
 //! allow rule (`changes/allowing.rs`). Never in a run arriving mail started, nor by a helper,
@@ -23,8 +24,11 @@ use crate::{AiReach, Session, SkillTools};
 
 mod came;
 mod files;
+mod page;
+mod said;
 
 use files::{CHROME_DOWNLOAD, CHROME_UPLOAD, UPLOADS_WAITING_MOST};
+use page::{CHROME_KEY, CHROME_SELECT, CHROME_SNAPSHOT, CHROME_TYPE, CHROME_WAIT};
 
 /// The tools' names.
 pub(in crate::session::ai::assistant) const CHROME_TABS: &str = "chrome_tabs";
@@ -32,8 +36,20 @@ pub(in crate::session::ai::assistant) const CHROME_OPEN: &str = "chrome_open";
 pub(in crate::session::ai::assistant) const CHROME_READ: &str = "chrome_read";
 pub(in crate::session::ai::assistant) const CHROME_CLICK: &str = "chrome_click";
 pub(in crate::session::ai::assistant) const CHROME_NAVIGATE: &str = "chrome_navigate";
-pub(in crate::session::ai::assistant) const CHROME_TOOLS: [&str; 7] =
-    [CHROME_TABS, CHROME_OPEN, CHROME_READ, CHROME_CLICK, CHROME_NAVIGATE, CHROME_DOWNLOAD, CHROME_UPLOAD];
+pub(in crate::session::ai::assistant) const CHROME_TOOLS: [&str; 12] = [
+    CHROME_TABS,
+    CHROME_OPEN,
+    CHROME_SNAPSHOT,
+    CHROME_CLICK,
+    CHROME_TYPE,
+    CHROME_SELECT,
+    CHROME_KEY,
+    CHROME_WAIT,
+    CHROME_READ,
+    CHROME_NAVIGATE,
+    CHROME_DOWNLOAD,
+    CHROME_UPLOAD,
+];
 /// The most proposals to use a site waiting at once, over all chats.
 const PROPOSALS_KEPT: usize = 64;
 
@@ -45,12 +61,12 @@ pub(in crate::session::ai::assistant) fn is_chrome_tool(tool: &str) -> bool {
 /// Chrome's tools, as the model is told them.
 pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
     let approve = "The first time this chat uses a site, the person approves it; then it is used without asking.";
-    let tab = json!({"type": "integer", "minimum": 1, "description": "The tab's number, as chrome_tabs gave it (the tab used last when not said)"});
+    let tab = json!({"type": "integer", "minimum": 1, "description": "The tab's number (the tab used last when not said)"});
     let tool = |name: &str, description: String, schema: Value| AiTool { name: name.into(), description, schema };
     let mut tools = vec![
         tool(
             CHROME_TABS,
-            "List the HTTPS tabs open in the person's Chrome: each one's number, its site, whether it's in front, and its title (only on sites approved in this chat). Use a tab's number with chrome_read, chrome_click and chrome_navigate.".into(),
+            "List the HTTPS tabs open in the person's Chrome: each one's number, its site, whether it's in front, and its title (only on sites approved in this chat).".into(),
             json!({"type": "object", "properties": {}, "additionalProperties": false}),
         ),
         tool(
@@ -58,32 +74,27 @@ pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
             format!("Open an HTTPS page in a new background tab of the person's Chrome, waiting for it to load; gives its tab number. {approve} Example: {{\"url\": \"https://example.org/\"}}."),
             json!({"type": "object", "properties": {"url": {"type": "string", "description": "The page's HTTPS address"}}, "required": ["url"], "additionalProperties": false}),
         ),
+    ];
+    tools.extend(page::tools(approve));
+    tools.extend([
         tool(
             CHROME_READ,
-            format!("Read a tab of the person's Chrome: its title, its address, or the text of the one visible element a CSS selector matches (the page's body when not said). {approve} Example: {{\"tab\": 12, \"what\": \"text\", \"selector\": \"main\"}}."),
+            format!("Read a tab's title, address, or the text of the one visible element a CSS selector matches (the page's body when not said). {approve} Example: {{\"tab\": 12, \"what\": \"text\", \"selector\": \"main\"}}."),
             json!({"type": "object", "properties": {
                 "tab": tab,
-                "what": {"type": "string", "enum": ["title", "url", "text"], "description": "What to read (text when not said)"},
-                "selector": {"type": "string", "maxLength": mailcraft_model::job::CHROME_SELECTOR_MOST, "description": "For text: a CSS selector matching one visible element"}},
+                "what": {"type": "string", "enum": ["title", "url", "text"]},
+                "selector": {"type": "string", "maxLength": mailcraft_model::job::CHROME_SELECTOR_MOST}},
                 "additionalProperties": false}),
         ),
         tool(
-            CHROME_CLICK,
-            format!("Click the one visible element a CSS selector matches in a tab of the person's Chrome. Never a form's submit button, a password or file field, or a link to another site, a new window or a download: those stay the person's (go to another site with chrome_navigate, download with chrome_download, upload with chrome_upload). {approve} Example: {{\"tab\": 12, \"selector\": \"button.next\"}}."),
-            json!({"type": "object", "properties": {
-                "tab": tab,
-                "selector": {"type": "string", "maxLength": mailcraft_model::job::CHROME_SELECTOR_MOST, "description": "A CSS selector matching one visible element"}},
-                "required": ["selector"], "additionalProperties": false}),
-        ),
-        tool(
             CHROME_NAVIGATE,
-            "Go to an HTTPS address in a tab of the person's Chrome, waiting for it to load; gives the site it ended on. The tab's site and the one it goes to are each approved the first time this chat uses them. Example: {\"tab\": 12, \"url\": \"https://example.org/orders\"}.".into(),
+            "Go to an HTTPS address in a tab, waiting for it to load. The tab's site and the one it goes to are each approved the first time this chat uses them. Example: {\"tab\": 12, \"url\": \"https://example.org/orders\"}.".into(),
             json!({"type": "object", "properties": {
                 "tab": tab,
                 "url": {"type": "string", "description": "The HTTPS address to go to"}},
                 "required": ["url"], "additionalProperties": false}),
         ),
-    ];
+    ]);
     tools.extend(files::tools());
     tools
 }
@@ -94,7 +105,12 @@ fn action_of(tool: &str) -> Phrase {
         CHROME_TABS => phrase!("List the Chrome tabs"),
         CHROME_OPEN => phrase!("Open a Chrome tab"),
         CHROME_READ => phrase!("Read a Chrome tab"),
+        CHROME_SNAPSHOT => phrase!("Look at a Chrome tab"),
         CHROME_CLICK => phrase!("Click in a Chrome tab"),
+        CHROME_TYPE => phrase!("Type in a Chrome tab"),
+        CHROME_SELECT => phrase!("Choose an option in a Chrome tab"),
+        CHROME_KEY => phrase!("Press a key in a Chrome tab"),
+        CHROME_WAIT => phrase!("Wait in a Chrome tab"),
         CHROME_DOWNLOAD => phrase!("Download a file in a Chrome tab"),
         CHROME_UPLOAD => phrase!("Upload a file in a Chrome tab"),
         _ => phrase!("Go to a page in a Chrome tab"),
@@ -158,12 +174,12 @@ impl Session {
     pub(in crate::session::ai::assistant) fn chrome_said(&self, chat: &Chat, tools: &[AiTool]) -> String {
         if tools.iter().any(|t| is_chrome_tool(&t.name)) {
             let scripts = if tools.iter().any(|t| t.name == script::RUN_SCRIPT) {
-                " A kept script's browser() reaches the same Chrome, only on sites approved here, in the tab given as `tab`: read_title, read_url, read_text, click and navigate."
+                " A kept script's browser() reaches the same Chrome, only on sites approved here, in the tab given as `tab`: read_title, read_url, read_text, snapshot, click (a selector, or a ref from snapshot), click_label, click_role, type, replace_label, replace_role, press_key, wait_for and navigate."
             } else {
                 ""
             };
             return format!(
-                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab, chrome_read, chrome_click and chrome_navigate work in one tab, chrome_download brings a file from a page into this chat, and chrome_upload puts one of this chat's files into a page. The first time this chat uses a site, the person approves it on a card; AI settings say whether downloads and uploads on approved sites are asked each time or off. Form submission, passwords and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
+                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab. In a tab, take chrome_snapshot first: its page map lists what can be acted on, each with a ref (e5). Then act by ref with chrome_click, chrome_type, chrome_select and chrome_key, and read what each says changed (the address, new tabs, items added with their refs), so a new map is rarely needed. After anything that loads, use chrome_wait. chrome_read reads a title, address or text, chrome_navigate goes to an address, chrome_download brings a file into this chat and chrome_upload puts one of its files into a page. The first time this chat uses a site, the person approves it on a card; AI settings say whether downloads and uploads on approved sites are asked each time or off. Form submission, passwords and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
             );
         }
         if self.chrome_fits(chat) && !self.ai.assistant.chrome_tabs.contains_key(&chat.id) {
@@ -228,9 +244,9 @@ impl Session {
                     _ => return Err("`what` is title, url or text".into()),
                 }
             }
-            CHROME_CLICK => {
+            CHROME_SNAPSHOT | CHROME_CLICK | CHROME_TYPE | CHROME_SELECT | CHROME_KEY | CHROME_WAIT => {
                 let (tab, host) = tab_site()?;
-                ChromeOp::Click { tab, host, selector: text("selector") }
+                page::op_of(call, tab, host).unwrap_or_else(|| Err("not a page map's tool".into()))?
             }
             CHROME_DOWNLOAD => {
                 let (tab, host) = tab_site()?;

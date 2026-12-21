@@ -3978,6 +3978,11 @@ which	{n} messages	{n} הודעות
 	Read a Chrome tab	קריאת כרטיסייה ב־Chrome
 	Click in a Chrome tab	לחיצה בכרטיסייה ב־Chrome
 	Go to a page in a Chrome tab	מעבר לדף בכרטיסייה ב־Chrome
+	Look at a Chrome tab	הצצה בכרטיסייה ב־Chrome
+	Type in a Chrome tab	הקלדה בכרטיסייה ב־Chrome
+	Choose an option in a Chrome tab	בחירת אפשרות בכרטיסייה ב־Chrome
+	Press a key in a Chrome tab	הקשה על מקש בכרטיסייה ב־Chrome
+	Wait in a Chrome tab	המתנה בכרטיסייה ב־Chrome
 	Let MailCraft's AI use {sites} in Chrome	לאפשר לבינה המלאכותית של MailCraft להשתמש ב־{sites} ב־Chrome
 	Send files from Word, Excel and other programs with MailCraft	שליחת קבצים מ-Word, מ-Excel ומתוכניות אחרות באמצעות MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	שליחת קובץ בדוא״ל מהן פותחת כאן הודעה חדשה עם הקובץ מצורף

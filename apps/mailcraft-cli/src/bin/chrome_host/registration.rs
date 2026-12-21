@@ -1,5 +1,6 @@
-//! Register only in the Chrome user-data directory explicitly named on the command line.
-use super::{EXTENSION_ORIGIN, frame::invalid};
+//! Register only in the Chrome user-data directory explicitly named on the command line, for the
+//! unpacked extension and, once MailCraft is built knowing its ID, the Chrome Web Store's.
+use super::{STORE_EXTENSION_ID, extension_origins, frame::invalid};
 use serde_json::json;
 use std::{
     fs,
@@ -26,7 +27,7 @@ pub(super) fn install(profile: &Path) -> io::Result<()> {
         "description":"Share a selected Chrome tab with one MailCraft chat",
         "path":std::env::current_exe()?.canonicalize()?,
         "type":"stdio",
-        "allowed_origins":[EXTENSION_ORIGIN],
+        "allowed_origins":extension_origins(STORE_EXTENSION_ID),
     }))
     .map_err(|_| invalid())?;
     let target = folder.join("org.mailcraft.chrome_tab.json");

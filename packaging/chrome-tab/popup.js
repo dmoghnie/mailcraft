@@ -13,7 +13,7 @@ function said(state) {
 }
 async function update(command = "status") {
     try {
-        const state = await chrome.runtime.sendMessage({command});
+        const state = await ext.runtime.sendMessage({command});
         element("connect").hidden = state.attached;
         element("pause").hidden = !state.attached;
         element("disconnect").hidden = !state.active;
@@ -26,7 +26,7 @@ async function update(command = "status") {
 // Chrome asks for access to HTTPS sites only from a click, so it is asked here, not in the worker.
 element("connect").onclick = async () => {
     let granted = false;
-    try { granted = await chrome.permissions.request(ACCESS); } catch { granted = false; }
+    try { granted = await ext.permissions.request(ACCESS); } catch { granted = false; }
     if (!granted) {
         element("status").textContent = "MailCraft needs access to your HTTPS sites to use your tabs. Choose Connect and allow it.";
         return;
@@ -34,7 +34,7 @@ element("connect").onclick = async () => {
     update("connect");
 };
 for (const id of ["pause","disconnect"]) element(id).onclick = () => update(id);
-chrome.runtime.onMessage.addListener((message) => {
+ext.runtime.onMessage.addListener((message) => {
     if (message.changed) update();
 });
 update();

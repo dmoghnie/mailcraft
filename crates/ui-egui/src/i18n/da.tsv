@@ -4620,3 +4620,8 @@ which	{n} messages	{n} meddelelser
 	Upload a file in a Chrome tab	Upload en fil i en Chrome-fane
 	Download a file from {site} in Chrome	Download en fil fra {site} i Chrome
 	Upload {name} to {site} in Chrome	Upload {name} til {site} i Chrome
+	Look at a Chrome tab	Se på en Chrome-fane
+	Type in a Chrome tab	Skriv i en Chrome-fane
+	Choose an option in a Chrome tab	Vælg en mulighed i en Chrome-fane
+	Press a key in a Chrome tab	Tryk på en tast i en Chrome-fane
+	Wait in a Chrome tab	Vent i en Chrome-fane

@@ -3996,6 +3996,11 @@ which	{n} messages	письма ({n})
 	Read a Chrome tab	Прочитать вкладку Chrome
 	Click in a Chrome tab	Нажать во вкладке Chrome
 	Go to a page in a Chrome tab	Перейти на страницу во вкладке Chrome
+	Look at a Chrome tab	Посмотреть вкладку Chrome
+	Type in a Chrome tab	Ввести текст во вкладке Chrome
+	Choose an option in a Chrome tab	Выбрать вариант во вкладке Chrome
+	Press a key in a Chrome tab	Нажать клавишу во вкладке Chrome
+	Wait in a Chrome tab	Подождать во вкладке Chrome
 	Let MailCraft's AI use {sites} in Chrome	Разрешить ИИ MailCraft использовать {sites} в Chrome
 	Send files from Word, Excel and other programs with MailCraft	Отправлять файлы из Word, Excel и других программ через MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	При отправке файла по почте из этих программ здесь открывается новое письмо с вложенным файлом

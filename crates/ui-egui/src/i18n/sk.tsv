@@ -3997,6 +3997,11 @@ which	{n} messages	správy ({n})
 	Read a Chrome tab	Prečítať kartu Chrome
 	Click in a Chrome tab	Kliknúť na karte Chrome
 	Go to a page in a Chrome tab	Prejsť na stránku v karte Chrome
+	Look at a Chrome tab	Pozrieť kartu Chrome
+	Type in a Chrome tab	Písať na karte Chrome
+	Choose an option in a Chrome tab	Vybrať možnosť na karte Chrome
+	Press a key in a Chrome tab	Stlačiť kláves na karte Chrome
+	Wait in a Chrome tab	Počkať na karte Chrome
 	Let MailCraft's AI use {sites} in Chrome	Povoliť AI MailCraft používať {sites} v Chrome
 	Send files from Word, Excel and other programs with MailCraft	Odosielať súbory z Wordu, Excelu a iných programov pomocou MailCraft
 	Sending a file by email from them opens a new message here, with the file attached	Odoslanie súboru e-mailom z týchto programov tu otvorí novú správu s priloženým súborom

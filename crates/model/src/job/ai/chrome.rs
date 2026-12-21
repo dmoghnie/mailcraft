@@ -1,6 +1,8 @@
 //! What MailCraft asks of the person's Chrome through its extension (`packaging/chrome-tab/`):
 //! list the HTTPS tabs, open one, and in one tab read, click or go to a page, download a file
-//! into the chat or upload one of the chat's files (owner decision, 2026-12-20). A tab's operation
+//! into the chat or upload one of the chat's files (owner decision, 2026-12-20); take its page
+//! map, act by its refs (click, type, choose an option, press a key) and wait for the page
+//! (owner decision, 2026-12-21: `page.rs`). A tab's operation
 //! names the site (`host`) MailCraft approved for it, and the extension acts only while that tab
 //! is still on it, so a page that changed meanwhile is never read or clicked. Debug says only an
 //! operation's name: its selector and address stay out of logs.
@@ -9,6 +11,13 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::ScriptHttp;
+
+mod page;
+
+pub use page::{
+    CHROME_FIND_TEXT_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_TYPE_MOST, CHROME_WAIT_MOST_MS, ChromeMapMode, ChromeTarget, ChromeWait,
+    chrome_ref_ok,
+};
 
 /// The longest CSS selector, and the longest address, in bytes.
 pub const CHROME_SELECTOR_MOST: usize = 4096;
@@ -43,10 +52,51 @@ pub enum ChromeOp {
         host: String,
         selector: String,
     },
+    /// The tab's page map: what a person can act on (and its text, `mode` text), each with a
+    /// ref, within the element `within` names when said, at most `most` items.
+    Snapshot {
+        tab: u32,
+        host: String,
+        #[serde(default, skip_serializing_if = "ChromeMapMode::is_default")]
+        mode: ChromeMapMode,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        within: Option<ChromeTarget>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        most: Option<u16>,
+    },
     Click {
         tab: u32,
         host: String,
-        selector: String,
+        target: ChromeTarget,
+    },
+    /// `text` typed into the field or editable element `target` names, in place of what it held.
+    Type {
+        tab: u32,
+        host: String,
+        target: ChromeTarget,
+        text: String,
+    },
+    /// The option of the select `target` names whose value or text is `option`.
+    Select {
+        tab: u32,
+        host: String,
+        target: ChromeTarget,
+        option: String,
+    },
+    /// One of [`CHROME_KEYS`] pressed on the focused element, or on `target`, focused first.
+    Key {
+        tab: u32,
+        host: String,
+        key: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        target: Option<ChromeTarget>,
+    },
+    /// Wait until `until`, at most `timeout_ms`.
+    Wait {
+        tab: u32,
+        host: String,
+        until: ChromeWait,
+        timeout_ms: u32,
     },
     /// Tab `tab`, on `host`, goes to `url`.
     Navigate {
@@ -127,8 +177,35 @@ impl ChromeOp {
             Self::ReadTitle { tab, host } | Self::ReadUrl { tab, host } => {
                 (tab_ok(tab) && site_ok(host)).then_some(()).ok_or("give a tab and its site")
             }
-            Self::ReadText { tab, host, selector } | Self::Click { tab, host, selector } => {
+            Self::ReadText { tab, host, selector } => {
                 (tab_ok(tab) && site_ok(host) && selector_ok(selector)).then_some(()).ok_or("give a tab, its site and a selector")
+            }
+            Self::Snapshot { tab, host, within, most, .. } => (tab_ok(tab)
+                && site_ok(host)
+                && within.as_ref().is_none_or(ChromeTarget::placed)
+                && most.is_none_or(|m| (1..=CHROME_MAP_ITEMS_MOST).contains(&m)))
+            .then_some(())
+            .ok_or("give a tab, its site, and for `within` a ref or a selector"),
+            Self::Click { tab, host, target } => {
+                (tab_ok(tab) && site_ok(host) && target.ok()).then_some(()).ok_or("give a tab, its site, and a ref, a text or a selector")
+            }
+            Self::Type { tab, host, target, text } => (tab_ok(tab) && site_ok(host) && target.ok() && text.len() <= CHROME_TYPE_MOST)
+                .then_some(())
+                .ok_or("give a tab, its site, the field, and at most 16 KB of text"),
+            Self::Select { tab, host, target, option } => {
+                (tab_ok(tab) && site_ok(host) && target.ok() && !option.trim().is_empty() && option.len() <= CHROME_FIND_TEXT_MOST)
+                    .then_some(())
+                    .ok_or("give a tab, its site, the select and its option")
+            }
+            Self::Key { tab, host, key, target } => {
+                (tab_ok(tab) && site_ok(host) && CHROME_KEYS.contains(&key.as_str()) && target.as_ref().is_none_or(ChromeTarget::ok))
+                    .then_some(())
+                    .ok_or("give a tab, its site, and Enter, Escape, Tab or an arrow key")
+            }
+            Self::Wait { tab, host, until, timeout_ms } => {
+                (tab_ok(tab) && site_ok(host) && until.ok() && (100..=CHROME_WAIT_MOST_MS).contains(timeout_ms))
+                    .then_some(())
+                    .ok_or("give a tab, its site, what to wait for, and at most 30 seconds")
             }
             Self::Navigate { tab, host, url } => {
                 (tab_ok(tab) && site_ok(host) && chrome_site(url).is_some()).then_some(()).ok_or("give a tab, its site and an HTTPS address")
@@ -160,7 +237,12 @@ impl ChromeOp {
             Self::ReadTitle { tab, .. }
             | Self::ReadUrl { tab, .. }
             | Self::ReadText { tab, .. }
+            | Self::Snapshot { tab, .. }
             | Self::Click { tab, .. }
+            | Self::Type { tab, .. }
+            | Self::Select { tab, .. }
+            | Self::Key { tab, .. }
+            | Self::Wait { tab, .. }
             | Self::Navigate { tab, .. }
             | Self::Download { tab, .. }
             | Self::Upload { tab, .. } => Some(*tab),
@@ -176,7 +258,12 @@ impl ChromeOp {
             Self::ReadTitle { host, .. }
             | Self::ReadUrl { host, .. }
             | Self::ReadText { host, .. }
+            | Self::Snapshot { host, .. }
             | Self::Click { host, .. }
+            | Self::Type { host, .. }
+            | Self::Select { host, .. }
+            | Self::Key { host, .. }
+            | Self::Wait { host, .. }
             | Self::Download { host, .. }
             | Self::Upload { host, .. } => {
                 sites.push(host.clone());
@@ -189,9 +276,26 @@ impl ChromeOp {
         sites
     }
 
-    /// Whether it gives what a page holds (its title, address or text), not only what was done.
+    /// Whether it gives what a page holds (its title, address, text or map), not only what was
+    /// done.
     pub fn reads_page(&self) -> bool {
-        matches!(self, Self::ListTabs {} | Self::ReadTitle { .. } | Self::ReadUrl { .. } | Self::ReadText { .. })
+        matches!(self, Self::ListTabs {} | Self::ReadTitle { .. } | Self::ReadUrl { .. } | Self::ReadText { .. } | Self::Snapshot { .. })
+    }
+
+    /// Whether it acts on a page, so the extension reports what changed after it settles: the
+    /// address, the title, new tabs, a download started, the page map's changes.
+    pub fn acts(&self) -> bool {
+        matches!(self, Self::OpenTab { .. } | Self::Click { .. } | Self::Type { .. } | Self::Select { .. } | Self::Key { .. } | Self::Navigate { .. })
+    }
+
+    /// How long MailCraft waits for Chrome's answer, in milliseconds: a file moved takes a while,
+    /// a wait its own time and the page's settling after.
+    pub fn answer_within_ms(&self) -> u64 {
+        match self {
+            Self::Download { .. } | Self::Upload { .. } => 120_000,
+            Self::Wait { timeout_ms, .. } => u64::from(*timeout_ms) + 8_000,
+            _ => 20_000,
+        }
     }
 
     pub fn name(&self) -> &'static str {
@@ -201,7 +305,12 @@ impl ChromeOp {
             Self::ReadTitle { .. } => "read_title",
             Self::ReadUrl { .. } => "read_url",
             Self::ReadText { .. } => "read_text",
+            Self::Snapshot { .. } => "snapshot",
             Self::Click { .. } => "click",
+            Self::Type { .. } => "type",
+            Self::Select { .. } => "select",
+            Self::Key { .. } => "key",
+            Self::Wait { .. } => "wait",
             Self::Navigate { .. } => "navigate",
             Self::Download { .. } => "download",
             Self::Upload { .. } => "upload",
@@ -241,7 +350,18 @@ mod tests {
             ChromeOp::OpenTab { url: "https://a.example/\nprivate-value".into() },
             ChromeOp::ReadTitle { tab: 0, host: "a.example".into() },
             ChromeOp::ReadTitle { tab: 1, host: "A.example".into() },
-            ChromeOp::Click { tab: 1, host: "a.example".into(), selector: " ".into() },
+            ChromeOp::Click { tab: 1, host: "a.example".into(), target: ChromeTarget::selector(" ") },
+            ChromeOp::Click { tab: 1, host: "a.example".into(), target: ChromeTarget::reference("private-value") },
+            ChromeOp::Key { tab: 1, host: "a.example".into(), key: "private-value".into(), target: None },
+            ChromeOp::Type { tab: 1, host: "a.example".into(), target: ChromeTarget::reference("e1"), text: "x".repeat(CHROME_TYPE_MOST + 1) },
+            ChromeOp::Wait { tab: 1, host: "a.example".into(), until: ChromeWait::Load {}, timeout_ms: CHROME_WAIT_MOST_MS + 1 },
+            ChromeOp::Snapshot {
+                tab: 1,
+                host: "a.example".into(),
+                mode: ChromeMapMode::Text,
+                within: Some(ChromeTarget::text("x", None)),
+                most: None,
+            },
             ChromeOp::Navigate { tab: 1, host: "a.example".into(), url: "javascript:private-value".into() },
         ] {
             assert!(!bad.checked().unwrap_err().contains("private-value"));
@@ -283,5 +403,29 @@ mod tests {
             assert!(!bad.checked().unwrap_err().contains("private-value"));
         }
         assert!(serde_json::from_value::<ChromeOp>(json!({"op":"read_title","tab":1,"host":"a.example","extra":1})).is_err());
+    }
+
+    #[test]
+    fn the_page_maps_operations_go_as_the_extension_reads_them_and_are_held_to_their_bounds() {
+        let click = ChromeOp::Click { tab: 2, host: "a.example".into(), target: ChromeTarget::reference("e7") };
+        assert_eq!(serde_json::to_value(&click).unwrap(), json!({"op":"click","tab":2,"host":"a.example","target":{"ref":"e7"}}));
+        let snap: ChromeOp =
+            serde_json::from_value(json!({"op":"snapshot","tab":2,"host":"a.example","mode":"text","within":{"selector":"main"}})).unwrap();
+        assert!(snap.clone().checked().is_ok() && snap.reads_page() && !snap.acts());
+        assert_eq!(snap.sites(), ["a.example"]);
+        let wait: ChromeOp =
+            serde_json::from_value(json!({"op":"wait","tab":2,"host":"a.example","until":{"for":"gone","text":"PLEASE WAIT"},"timeout_ms":30000}))
+                .unwrap();
+        assert_eq!(wait.answer_within_ms(), 38_000, "its own time, and the page's settling after");
+        assert!(wait.checked().is_ok());
+        let key = ChromeOp::Key { tab: 2, host: "a.example".into(), key: "Enter".into(), target: Some(ChromeTarget::reference("e3")) };
+        assert!(key.clone().checked().unwrap().acts() && format!("{key:?}") == "key");
+        let typed =
+            ChromeOp::Type { tab: 2, host: "a.example".into(), target: ChromeTarget::text("Search", Some("textbox")), text: "private-value".into() };
+        assert_eq!(format!("{typed:?}"), "type", "what's typed stays out of logs");
+        assert!(typed.checked().is_ok());
+        let select = ChromeOp::Select { tab: 2, host: "a.example".into(), target: ChromeTarget::selector("select"), option: " ".into() };
+        assert!(select.checked().is_err());
+        assert!(serde_json::from_value::<ChromeOp>(json!({"op":"click","tab":2,"host":"a.example","selector":"a"})).is_err(), "a target, now");
     }
 }
