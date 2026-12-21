@@ -223,6 +223,7 @@ impl Session {
             return Err(e);
         }
         self.ai.assistant.steps_anew(&id);
+        self.agent_rev_noted(&id);
         self.assistant_ask(&id)?;
         Ok(id)
     }

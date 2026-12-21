@@ -50,11 +50,18 @@ pub(in crate::session::ai) const MEMORY_DOC: &str = "memory.json";
 pub(in crate::session::ai) const MEMORY_VECTORS_DOC: &str = "memory-vectors.json";
 
 /// The chat files kept (their names), the list's, the standing instructions', the open loops',
-/// the commitments', memory's and its vectors'.
+/// the commitments', memory's, its vectors' and the agents'.
 fn chat_files(store: &Store) -> Vec<String> {
-    let others =
-        [HEADS_DOC, INSTRUCTIONS_DOC, mailcraft_model::loops::LOOPS_DOC, mailcraft_model::loops::COMMITMENTS_DOC, MEMORY_DOC, MEMORY_VECTORS_DOC]
-            .map(String::from);
+    let others = [
+        HEADS_DOC,
+        INSTRUCTIONS_DOC,
+        mailcraft_model::loops::LOOPS_DOC,
+        mailcraft_model::loops::COMMITMENTS_DOC,
+        MEMORY_DOC,
+        MEMORY_VECTORS_DOC,
+        crate::blueprints::AGENTS_DOC,
+    ]
+    .map(String::from);
     store.doc_names(CHAT_DOC).into_iter().filter(|n| n.ends_with(".json")).chain(others).collect()
 }
 

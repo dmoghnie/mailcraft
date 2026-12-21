@@ -47,6 +47,7 @@ pub use context::{
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
 pub use exchange::{HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReplyProgress, ReviewItem, ReviewOrigin};
+pub use kept::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
 pub use script::{HeldKey, KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
@@ -131,6 +132,14 @@ pub struct Chat {
     /// automation apply here, never matched by the chat's title.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub automation: Option<String>,
+    /// The agent it's an instance of, by id (`crate::blueprints`): none, the Assistant's, or an
+    /// automation's run kept before there were agents ([`Session::agent_of_chat`] finds it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    /// The `rev` its agent had as its last reply began: a reply under a newer one used a
+    /// definition the person changed since.
+    #[serde(skip_serializing_if = "is_zero_rev")]
+    pub agent_rev: u32,
     /// What each run changed, approved or under Always allow, with what puts it back.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub changesets: Vec<changes::Changeset>,
@@ -201,6 +210,10 @@ pub struct Chat {
     /// attached to a message: sealed with it, and deleted with it (owner decision 15).
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "tools::files_in")]
     pub files: Vec<MadeFile>,
+}
+
+fn is_zero_rev(rev: &u32) -> bool {
+    *rev == 0
 }
 
 /// A chat's versions from turn `at` on.
@@ -456,6 +469,10 @@ pub struct ChatHead {
     /// A helper's: the chat that started it, which shows it (`exchange/helpers.rs`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// The agent it's an instance of, by id, where its chat says so or it was found from the
+    /// automation it ran; none: found each time ([`Session::agent_of_chat`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
     pub id: String,
     pub title: String,
     pub created: i64,
@@ -555,6 +572,8 @@ pub struct Assistant {
     helpers: exchange::Helpers,
     /// The key the chats are sealed with, and the keychain it's kept in ([`kept::Lock`]).
     lock: kept::Lock,
+    /// The agents kept, once read (`kept/agents.rs`).
+    agents: kept::Agents,
 }
 
 impl Assistant {

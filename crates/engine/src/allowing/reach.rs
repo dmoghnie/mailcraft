@@ -11,11 +11,11 @@ use serde_json::Value;
 
 use crate::{CommandReach, CommandSpec};
 
-/// Commands about settings, accounts, rules, backups, servers, AI, scripts and reviews: what
+/// Commands about settings, accounts, rules, backups, servers, AI, scripts, reviews and agents: what
 /// they change is the person's to say, so none is ever undoable for the assistant, whatever Undo
 /// could do (a guard test holds every command to it).
-pub const PERSON_PREFIXES: [&str; 11] =
-    ["options.", "account.", "rules.", "backup.", "mcpServer.", "ai.", "assistant.", "automation.", "plugin.", "script.", "review."];
+pub const PERSON_PREFIXES: [&str; 12] =
+    ["options.", "account.", "rules.", "backup.", "mcpServer.", "ai.", "assistant.", "automation.", "plugin.", "script.", "review.", "agent."];
 
 /// Undoable commands Always allow never covers: they delete (into Deleted Items, which can be
 /// emptied for good, or a contact group) or move to Junk Email (often emptied, and some servers

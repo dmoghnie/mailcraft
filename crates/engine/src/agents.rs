@@ -68,7 +68,10 @@ pub const USERS_ONLY: [&str; 6] = ["pgp.confirmKnown", "pgp.import", "pgp.import
 /// deciding from the review inbox, many proposals at once. So is which folders it may save files
 /// into, and whether it asks first (fork issue 212); removing one only narrows that, so an agent may
 /// ask to. So is keeping a secret for scripts, changing where it may go, or removing it (issue #225).
-pub const PERSON_ONLY: [&str; 32] = [
+/// So is making or changing one of MailCraft's own agents, granting it something, or deleting it
+/// (issue #236: `agent.grant` and `agent.delete` are named before they exist, so neither can
+/// arrive reachable); listing them isn't.
+pub const PERSON_ONLY: [&str; 35] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -101,6 +104,9 @@ pub const PERSON_ONLY: [&str; 32] = [
     "ai.secretDelete",
     "ai.secretKeep",
     "ai.secretMove",
+    "agent.save",
+    "agent.grant",
+    "agent.delete",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -137,6 +143,9 @@ const MEMORY_PERSON_ONLY_SAID: &str =
 const FORM_PERSON_ONLY_SAID: &str = "Only the person using MailCraft fills in a form an MCP server asks them to";
 /// Why an agent can't add, change, remove or move a secret: a key or password is the person's
 /// to give, and the hosts it may go to theirs to say (issue #225).
+/// Why an agent can't make, change, grant or delete one of MailCraft's own agents: what one is
+/// told and may use is the person's to say (issue #236).
+const AGENT_PERSON_ONLY_SAID: &str = "Only the person using MailCraft makes or changes one of its agents, grants it something or deletes it (the Agents board)";
 const SECRET_PERSON_ONLY_SAID: &str = "Only the person using MailCraft keeps a secret for its AI, and says where it may go (AI settings › Assistant › Secrets): a key or password is theirs to give";
 
 pub mod always;
@@ -259,6 +268,7 @@ impl Session {
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "assistant.mcpAnswer" => FORM_PERSON_ONLY_SAID,
                 "ai.secretSave" | "ai.secretDelete" | "ai.secretKeep" | "ai.secretMove" => SECRET_PERSON_ONLY_SAID,
+                "agent.save" | "agent.grant" | "agent.delete" => AGENT_PERSON_ONLY_SAID,
                 "loop.approve"
                 | "loop.approveStart"
                 | "loop.decline"

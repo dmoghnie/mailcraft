@@ -2,6 +2,7 @@
 
 use super::*;
 
+mod agents;
 mod sealed;
 
 /// Chats are kept on this computer, each in its own file, read again after a restart; one

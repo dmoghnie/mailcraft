@@ -98,7 +98,8 @@ fn first_line(text: &str) -> String {
 impl Session {
     /// The automations due on their schedule run, and the runs that ended told of.
     pub(crate) fn automations_due(&mut self) {
-        self.automations_load();
+        // Each automation has its agent before it runs (the first time: the migration).
+        self.agents_load();
         let now = self.clock.now;
         let today = self.clock.local_day(now);
         let due: Vec<(String, i64)> = self
@@ -133,7 +134,7 @@ impl Session {
         if arrived.is_empty() {
             return;
         }
-        self.automations_load();
+        self.agents_load();
         let on: Vec<(String, String, Option<String>)> = self
             .ai
             .assistant
@@ -193,7 +194,11 @@ impl Session {
     /// for the time `slot` of its schedule: the chat's id, or why it couldn't begin (kept as its
     /// last run, and told of).
     fn automation_begin(&mut self, name: &str, arrived: &[MessageKey], slot: Option<i64>) -> Result<String, CmdError> {
+        self.agents_load();
         let a = self.automation_named(name)?;
+        // Its run is an instance of its agent, under the definition that agent has now.
+        let agent = a.agent.clone().filter(|id| self.agent(id).is_some());
+        let rev = agent.as_deref().and_then(|id| self.agent(id)).map_or(0, |x| x.rev);
         let context: Vec<ContextItem> = arrived.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect();
         let text = said_for(&a, slot.is_some(), !context.is_empty());
         let mut kept_chat = None;
@@ -203,6 +208,7 @@ impl Session {
             let c = self.assistant_chat(&chat)?;
             c.plugin_scope = scope;
             c.automation = Some(a.name.clone());
+            c.agent.clone_from(&agent);
             c.started_by_mail = !arrived.is_empty();
             c.automation_origin = Some(if c.started_by_mail {
                 crate::AutomationOrigin::MailArrival
@@ -228,6 +234,7 @@ impl Session {
             error: sent.as_ref().err().map(said),
             messages: context.len(),
             told: false,
+            rev,
         };
         self.automation_change(name, |a| {
             let mut next = a.clone();

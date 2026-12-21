@@ -59,6 +59,17 @@ pub struct Automation {
     /// Earlier runs whose outcome still needs to reach the window.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pending_reports: Vec<AutomationRun>,
+    /// The agent it's a trigger of, by id (`crate::blueprints`): none until it's given one,
+    /// the first time agents are read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+}
+
+impl Automation {
+    /// It, a trigger of agent `agent` where one is named; of the one it had where none is.
+    pub(super) fn of_agent(self, agent: Option<String>) -> Automation {
+        Automation { agent: agent.or(self.agent.clone()), ..self }
+    }
 }
 
 /// When an automation runs.
@@ -118,10 +129,18 @@ pub struct AutomationRun {
     /// It ended, and the person was told.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub told: bool,
+    /// The `rev` its agent had as it began: which definition it ran under. None (0) in a run
+    /// kept before there were agents.
+    #[serde(skip_serializing_if = "is_zero_rev")]
+    pub rev: u32,
 }
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
+}
+
+fn is_zero_rev(rev: &u32) -> bool {
+    *rev == 0
 }
 
 /// The automations as they run: those kept, once read, and what's to be told of them.
@@ -144,6 +163,12 @@ impl Automations {
     /// The automations kept, once read (the window's tick reads them).
     pub fn list(&self) -> &[Automation] {
         self.list.as_deref().unwrap_or_default()
+    }
+
+    /// Whether their file couldn't be read: nothing is saved over it, and no agent is made
+    /// for what it may hold.
+    pub(super) fn unread(&self) -> bool {
+        self.unread
     }
 }
 
@@ -244,7 +269,7 @@ impl Session {
     }
 
     /// The automations as they are now, kept in the data folder.
-    fn automations_put(&mut self, list: Vec<Automation>) -> Result<(), CmdError> {
+    pub(super) fn automations_put(&mut self, list: Vec<Automation>) -> Result<(), CmdError> {
         if self.ai.assistant.automations.unread {
             return Err(CmdError::Failed(
                 "the automations kept couldn't be read, so they aren't saved over: try again once MailCraft starts again".into(),
@@ -294,16 +319,24 @@ impl Session {
             last: old.and_then(|o| o.last.clone()),
             history: old.map(|o| o.history.clone()).unwrap_or_default(),
             pending_reports: old.map(|o| o.pending_reports.clone()).unwrap_or_default(),
+            agent: old.and_then(|o| o.agent.clone()),
             ..a
         };
         // In its old place, renamed or changed; a new one last.
         let at = list.iter().position(|k| Some(k.name.as_str()) == was).unwrap_or(others.len());
         let mut kept = others;
         kept.insert(at.min(kept.len()), a.clone());
+        // A new one is given an agent of its name, as those kept before there were agents
+        // were; a renamed one's agent follows its name.
+        let kept = self.agents_adopting(kept);
+        let a = kept.iter().find(|k| k.name == a.name).cloned().unwrap_or(a);
         self.automations_put(kept)?;
         // Renamed, it keeps what it's always allowed to do.
         if let Some(was) = was {
             self.always_rename_automation(was, &a.name);
+            if was != a.name {
+                self.agent_follows_automation(was, &a.name);
+            }
         }
         Ok(a)
     }
@@ -321,6 +354,8 @@ impl Session {
         self.automations_put(list)?;
         // Deleted, so is what it was always allowed to do: one made later under its name starts with none.
         self.always_forget_automation(name);
+        // And the agent made for it, once it has no other trigger: its chats are the Assistant's.
+        self.agent_forgets_automation(name);
         Ok(())
     }
 

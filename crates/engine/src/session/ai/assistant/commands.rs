@@ -23,6 +23,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     all.extend(plugins::commands());
     all.extend(super::skills::commands());
     all.extend(super::automations::commands());
+    all.extend(super::kept::agent_commands());
     all.extend(super::exchange::review::commands());
     all
 }

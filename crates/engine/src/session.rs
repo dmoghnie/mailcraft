@@ -66,6 +66,7 @@ pub use ai::{
     TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
     browser_internals, facts_from, money_of_text, money_said, secret_name_ok,
 };
+pub use ai::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
 pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};

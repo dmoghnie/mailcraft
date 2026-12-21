@@ -27,6 +27,13 @@ pub(crate) struct PluginScope {
     scripts: BTreeSet<String>,
 }
 
+impl PluginScope {
+    /// The plugin it's of, by id.
+    pub(crate) fn plugin(&self) -> &str {
+        &self.id
+    }
+}
+
 fn bundled_scripts(bundle: &Bundle) -> Result<BTreeSet<String>, CmdError> {
     if bundle.component(Resources::Scripts).is_none() {
         return Ok(BTreeSet::new());

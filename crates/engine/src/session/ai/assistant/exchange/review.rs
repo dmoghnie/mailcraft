@@ -37,6 +37,8 @@ pub enum ReviewOrigin {
 #[serde(rename_all = "camelCase")]
 pub struct ReviewItem {
     pub chat: String,
+    /// The agent its chat is an instance of, by id, so the inbox can group and its box count.
+    pub agent: String,
     pub title: String,
     pub origin: ReviewOrigin,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -146,6 +148,7 @@ impl Session {
         let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);
         ReviewItem {
             chat: chat.id.clone(),
+            agent: self.agent_of_chat(&chat.id),
             title: chat.title.clone(),
             origin: origin(chat),
             automation: chat.automation.clone(),

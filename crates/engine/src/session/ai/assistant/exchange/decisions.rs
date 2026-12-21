@@ -189,6 +189,7 @@ impl Session {
         if let Some(c) = a.chats.get(id) {
             a.traces.begin(c, now);
         }
+        self.agent_rev_noted(id);
         self.assistant_ask(id)
     }
 }

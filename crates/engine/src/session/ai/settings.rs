@@ -366,6 +366,11 @@ pub struct AiPrefs {
     /// may go to. Their values are in the keychain alone.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub secrets: Vec<NamedSecret>,
+    /// Each automation kept before there were agents was given one (`crate::blueprints`): set
+    /// once the agents' file and the automations are both kept, so an agents' file missing
+    /// after that is one lost, not one never made.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub agents_migrated: bool,
 }
 
 impl AiPrefs {

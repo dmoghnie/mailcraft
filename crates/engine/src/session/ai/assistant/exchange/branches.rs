@@ -111,6 +111,7 @@ impl Session {
         if let Some(c) = self.ai.assistant.chats.get(id) {
             self.ai.assistant.traces.begin(c, now);
         }
+        self.agent_rev_noted(id);
         self.assistant_changed(id);
         let asked = self.assistant_ask(id);
         if asked.is_err()

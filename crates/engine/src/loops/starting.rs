@@ -87,7 +87,7 @@ impl Session {
         let from = self.account(&start.account).map(|a| a.config.email.clone()).ok_or_else(|| CmdError::Params("no such account".into()))?;
         let by = CreatedBy::Chat { id: start.chat.clone() };
         let new = LoopItem::new(self.loop_id()?, &start.goal, &start.account, &from, by, now);
-        let new = LoopItem { started_by_mail: start.started_by_mail, ..new };
+        let new = LoopItem { started_by_mail: start.started_by_mail, agent: Some(self.agent_of_chat(&start.chat)), ..new };
         let approval = |recipients: Vec<String>, thread_ids: Vec<String>, subject_key: String| {
             ThreadApproval {
                 account: start.account.clone(),

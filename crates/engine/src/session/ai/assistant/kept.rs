@@ -8,8 +8,12 @@ use crate::{CmdError, Session};
 
 use mailcraft_store::{Store, StoreError};
 
+mod agents;
 mod lock;
 
+pub(super) use agents::Agents;
+pub(super) use agents::agent_commands;
+pub use agents::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(super) use lock::Lock;
 pub(in crate::session::ai) use lock::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write as write_sealed};
 
@@ -92,6 +96,7 @@ fn head_of(id: &str, chat: &Chat) -> Option<ChatHead> {
         unread: false,
         automation_origin: origin_of(chat),
         parent: chat.helper.as_ref().map(|h| h.parent.clone()),
+        agent: chat.agent.clone(),
         waits_on_you: Some(chat.waits_on_person()),
         id: id.to_string(),
         title: chat.title.clone(),
@@ -220,6 +225,7 @@ impl Session {
                 }
             }
             self.ai.assistant.chats.insert(id.to_string(), chat);
+            self.agent_head_filled(id);
         }
         self.ai.assistant.chats.get_mut(id).ok_or_else(|| CmdError::Params(format!("no chat {id}")))
     }
@@ -239,6 +245,7 @@ impl Session {
             unread: false,
             automation_origin: None,
             parent: None,
+            agent: None,
             id: id.clone(),
             title: title.clone(),
             created: now,
@@ -326,6 +333,10 @@ impl Session {
                 h.waits_on_you = Some(c.waits_on_person());
                 h.automation_origin = origin_of(c);
                 h.parent = c.helper.as_ref().map(|x| x.parent.clone());
+                // One found for it from the automation it ran stays where its chat names none.
+                if c.agent.is_some() {
+                    h.agent.clone_from(&c.agent);
+                }
                 if std::mem::take(&mut h.blank) {
                     h.created = c.created;
                 }
