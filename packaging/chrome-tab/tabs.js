@@ -25,11 +25,12 @@ function blocked(host, deny, allow) {
         (Array.isArray(allow) && !allow.some((domain) => typeof domain === "string" && name === domain.toLowerCase()));
 }
 // MailCraft's operation `op` in tab `tabId`'s top document, on the site `site` it was approved
-// for: the page code injected (it keeps its state between operations, per document), then run.
-// What it gives back: `{ok, result}`, or `{ok:false, why}`.
-async function pageRun(tabId, op, site) {
+// for, a form submitted only as the policy `forms` MailCraft sent says: the page code injected
+// (it keeps its state between operations, per document), then run. What it gives back:
+// `{ok, result}`, or `{ok:false, why}`.
+async function pageRun(tabId, op, site, forms = null) {
     await ext.scripting.executeScript({target:{tabId}, files:PAGE_FILES});
-    const [frame] = await ext.scripting.executeScript({target:{tabId}, func:(o, s) => globalThis.mailcraftPage.run(o, s), args:[op, site]});
+    const [frame] = await ext.scripting.executeScript({target:{tabId}, func:(o, s, f) => globalThis.mailcraftPage.run(o, s, f), args:[op, site, forms]});
     const answer = frame?.result;
     return answer && typeof answer === "object" && typeof answer.ok === "boolean" ? answer : {ok:false, why:"element"};
 }
@@ -121,7 +122,8 @@ async function tabFor(op, message) {
 
 // An operation in a tab's page. One that acts says what it changed; one that reads gives what
 // it read. A refusal comes back as `{ok:false, reason}`; an element several match, or an option
-// that isn't one, comes back as a result naming them (`refused`), for MailCraft to show fenced.
+// that isn't one, comes back as a result naming them (`refused`), for MailCraft to show fenced;
+// a form's submission to ask about, as one naming its button and the site it sends to.
 async function inTab(l, op, message) {
     const tab = await tabFor(op, message);
     const acts = ["click", "type", "select", "key", "navigate"].includes(op.op);
@@ -138,7 +140,7 @@ async function inTab(l, op, message) {
         } else if (op.op === "wait") {
             page = await waitIn(l, tab, op, message);
         } else {
-            page = await pageRun(tab.id, op, op.host);
+            page = await pageRun(tab.id, op, op.host, message.forms);
         }
     } catch (e) {
         was?.downloads.stop();
@@ -149,12 +151,19 @@ async function inTab(l, op, message) {
         if (page.why === "several" || page.why === "several_options" || page.why === "no_option") {
             return {refused:page.why, matches:page.matches, count:page.count, options:page.options};
         }
+        if (page.why === "form") return formAsked(page);
         throw new Error(page.why || "element");
     }
     l.driven.add(tab.id);
     mark(l);
     if (!acts) return page.result;
     return {...page.result, ...(await effects(l, tab.id, op.host, was, message))};
+}
+
+// A form's submission the page didn't make, for MailCraft to ask about: its button's text and
+// the site it sends to.
+function formAsked(page) {
+    return {refused:"form", site:typeof page.site === "string" ? page.site : "", button:typeof page.button === "string" ? page.button : "", ask:page.ask === true};
 }
 
 // A wait: for the address or the page's loading, watched here; for text or an element, in the

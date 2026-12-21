@@ -14,7 +14,7 @@ shows no "debugging this browser" bar, and the same code can run in Firefox and 
 | `tabs.js` | Tabs: listing, opening, an operation in a page, waits on the address, what an action changed. |
 | `files.js` | Downloads into a chat and uploads from it. |
 | `page-map.js` | Page code: the page map, its refs, finding an element by ref, text and role, or selector. |
-| `page-act.js` | Page code: click (the full pointer sequence), type, select, key, and the guards. |
+| `page-act.js` | Page code: click (the full pointer sequence), type, select, key, and the guards; a form submitted only as the policy MailCraft sends with the operation says. |
 | `page-run.js` | Page code: waits (a MutationObserver), settling, the map's delta, and the operations' dispatch. |
 | `popup.html`, `popup.js` | Connect, Take control, Disconnect. |
 
@@ -39,7 +39,7 @@ that DOM can't show is checked by hand in Chrome, on a local HTTPS page such as
 - [ ] While "PLEASE WAIT…" covers the page, a click says something covers the element; `chrome_wait` with `gone` returns once it goes.
 - [ ] Typing into the search field shows the text and fires the page's input listener; the password field is refused.
 - [ ] Choosing an option in the select changes it; Tab moves the focus to the next field.
-- [ ] A link to another site, a `target=_blank` link and the form's submit button are refused.
+- [ ] A link to another site and a `target=_blank` link are refused; the form's submit button (and Enter in its field) submits it with Submitting forms allowed, is asked about on a card with Ask each time, and is refused with Off.
 - [ ] After a click that loads another page, the old refs are stale and the answer says it's a new page.
 - [ ] Take control pauses it; Disconnect ends it; Chrome shows no debugging bar at any point.
 

@@ -440,7 +440,10 @@ and `cargo xtask sizes` enforces them.
   itself before acting, lists what a person can act on (roles, controls, and boxes the page made
   clickable: a pointer cursor, an inline handler, three or more rows alike), keeps refs per
   document, clicks with the full pointer sequence at the element's centre and refuses one
-  something covers, types through the field's own setter, keeps the click guards, waits on a
+  something covers, types through the field's own setter, keeps the click guards (a form
+  submitted only as the `ChromeFormPolicy` sent with the operation says: the person's
+  Submitting forms setting and the chat's approved sites; asked about, it names the button and
+  the site it sends to, and the engine asks on a card), waits on a
   MutationObserver, and after an action settles reports the map's delta; the worker (`tabs.js`)
   adds the tab's address and title, new tabs and a download started. `api.js` is its one
   adapter for `chrome.*` and `browser.*`. Its tests run under Node on a small DOM

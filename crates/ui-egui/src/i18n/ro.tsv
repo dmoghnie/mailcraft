@@ -3990,7 +3990,9 @@ which	{n} messages	mesajele ({n})
 	Downloads in Chrome	Descărcări în Chrome
 	Uploads in Chrome	Încărcări în Chrome
 	A file from a site into the chat, kept there as the chat's files are	Un fișier de pe un site în conversație, păstrat acolo ca fișierele conversației
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Un fișier din conversație, pus în câmpul de fișier sau zona de plasare a unui site. Trimiterea formularului rămâne a dvs.
+	A file the chat holds, put into a site's file field or drop area	Un fișier din conversație, pus în câmpul de fișier sau zona de plasare a unui site
+	Submitting forms	Trimiterea formularelor
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Butonul de trimitere al unui formular sau Enter într-un formular, pe un site aprobat de conversație. Parolele rămân ale dvs.
 	Allowed on approved sites	Permis pe site-urile aprobate
 	Ask each time	Întreabă de fiecare dată
 	Site approval	Aprobarea site-urilor
@@ -4004,5 +4006,7 @@ which	{n} messages	mesajele ({n})
 	Upload a file in a Chrome tab	Încarcă un fișier într-o filă Chrome
 	Download a file from {site} in Chrome	Descarcă un fișier de pe {site} în Chrome
 	Upload {name} to {site} in Chrome	Încarcă {name} pe {site} în Chrome
+	Submit “{button}” on {site} in Chrome	Trimite „{button}” pe {site} în Chrome
+	Submit a form on {site} in Chrome	Trimite un formular pe {site} în Chrome
 	Chrome download	Descărcare Chrome
 	Chrome upload	Încărcare Chrome

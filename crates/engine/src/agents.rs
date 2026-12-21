@@ -38,7 +38,7 @@ const PEOPLE_MAX: usize = 50;
 /// to say alone, too (and so are files moved in Chrome unasked): an agent, a script or the
 /// assistant granting it would ask no one; and so is
 /// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 25] = [
+pub const PERSON_ONLY: [&str; 26] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -54,6 +54,7 @@ pub const PERSON_ONLY: [&str; 25] = [
     "assistant.allowPause",
     "ai.chromeDownloads",
     "ai.chromeUploads",
+    "ai.chromeForms",
     "loop.approve",
     "loop.approveStart",
     "loop.decline",
@@ -207,7 +208,7 @@ impl Session {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
                 "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
-                "assistant.allow" | "assistant.allowPause" | "ai.chromeDownloads" | "ai.chromeUploads" => ALWAYS_PERSON_ONLY_SAID,
+                "assistant.allow" | "assistant.allowPause" | "ai.chromeDownloads" | "ai.chromeUploads" | "ai.chromeForms" => ALWAYS_PERSON_ONLY_SAID,
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "assistant.mcpAnswer" => FORM_PERSON_ONLY_SAID,
                 "loop.approve"

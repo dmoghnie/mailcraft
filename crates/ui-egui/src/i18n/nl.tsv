@@ -3983,7 +3983,9 @@ which	{n} messages	{n} berichten
 	Downloads in Chrome	Downloads in Chrome
 	Uploads in Chrome	Uploads in Chrome
 	A file from a site into the chat, kept there as the chat's files are	Een bestand van een site in het gesprek, daar bewaard zoals de bestanden van het gesprek
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Een bestand uit het gesprek, in het bestandsveld of neerzetgebied van een site gezet. Het formulier versturen blijft aan u
+	A file the chat holds, put into a site's file field or drop area	Een bestand uit het gesprek, in het bestandsveld of neerzetgebied van een site gezet
+	Submitting forms	Formulieren versturen
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	De verzendknop van een formulier, of Enter in een formulier, op een site die het gesprek heeft goedgekeurd. Wachtwoorden blijven aan u
 	Allowed on approved sites	Toegestaan op goedgekeurde sites
 	Ask each time	Elke keer vragen
 	Site approval	Goedkeuring van sites
@@ -3997,5 +3999,7 @@ which	{n} messages	{n} berichten
 	Upload a file in a Chrome tab	Een bestand uploaden in een Chrome-tabblad
 	Download a file from {site} in Chrome	Een bestand van {site} downloaden in Chrome
 	Upload {name} to {site} in Chrome	{name} uploaden naar {site} in Chrome
+	Submit “{button}” on {site} in Chrome	„{button}” versturen op {site} in Chrome
+	Submit a form on {site} in Chrome	Een formulier versturen op {site} in Chrome
 	Chrome download	Chrome-download
 	Chrome upload	Chrome-upload

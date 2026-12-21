@@ -4002,7 +4002,9 @@ which	{n} messages	správy ({n})
 	Downloads in Chrome	Sťahovanie v Chrome
 	Uploads in Chrome	Nahrávanie v Chrome
 	A file from a site into the chat, kept there as the chat's files are	Súbor zo stránky do konverzácie, uložený tam ako súbory konverzácie
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Súbor z konverzácie vložený do poľa súboru alebo oblasti pustenia na stránke. Odoslanie formulára zostáva na vás
+	A file the chat holds, put into a site's file field or drop area	Súbor z konverzácie vložený do poľa súboru alebo oblasti pustenia na stránke
+	Submitting forms	Odosielanie formulárov
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Tlačidlo odoslania formulára alebo Enter vo formulári, na stránke schválenej v konverzácii. Heslá zostávajú na vás
 	Allowed on approved sites	Povolené na schválených stránkach
 	Ask each time	Pýtať sa zakaždým
 	Site approval	Schvaľovanie stránok
@@ -4016,5 +4018,7 @@ which	{n} messages	správy ({n})
 	Upload a file in a Chrome tab	Nahrať súbor na karte Chrome
 	Download a file from {site} in Chrome	Stiahnuť súbor z {site} v Chrome
 	Upload {name} to {site} in Chrome	Nahrať {name} na {site} v Chrome
+	Submit “{button}” on {site} in Chrome	Odoslať „{button}“ na {site} v Chrome
+	Submit a form on {site} in Chrome	Odoslať formulár na {site} v Chrome
 	Chrome download	Sťahovanie v Chrome
 	Chrome upload	Nahrávanie v Chrome

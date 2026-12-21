@@ -3988,7 +3988,9 @@ which	{n} messages	{n} ileti
 	Downloads in Chrome	Chrome'da indirmeler
 	Uploads in Chrome	Chrome'da yüklemeler
 	A file from a site into the chat, kept there as the chat's files are	Bir siteden sohbete gelen dosya, sohbetin dosyaları gibi orada saklanır
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Sohbetteki bir dosya, bir sitenin dosya alanına veya bırakma alanına konur. Formu göndermek size kalır
+	A file the chat holds, put into a site's file field or drop area	Sohbetteki bir dosya, bir sitenin dosya alanına veya bırakma alanına konur
+	Submitting forms	Form gönderme
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Sohbetin onayladığı bir sitede bir formun gönder düğmesi veya formda Enter. Parolalar size kalır
 	Allowed on approved sites	Onaylı sitelerde izin verilir
 	Ask each time	Her seferinde sor
 	Site approval	Site onayı
@@ -4002,5 +4004,7 @@ which	{n} messages	{n} ileti
 	Upload a file in a Chrome tab	Bir Chrome sekmesinde dosya yükle
 	Download a file from {site} in Chrome	Chrome'da {site} sitesinden dosya indir
 	Upload {name} to {site} in Chrome	Chrome'da {name} dosyasını {site} sitesine yükle
+	Submit “{button}” on {site} in Chrome	Chrome'da {site} sitesinde “{button}” gönder
+	Submit a form on {site} in Chrome	Chrome'da {site} sitesinde bir form gönder
 	Chrome download	Chrome indirmesi
 	Chrome upload	Chrome yüklemesi

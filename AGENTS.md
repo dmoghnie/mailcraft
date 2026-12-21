@@ -146,9 +146,15 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   downloads into the chat and uploads of the chat's files on approved sites, as the owner
   decided (`tools/chrome/files.rs`: a download kept as the chat's made files are, within their
   20 files and 20 MB, at most 25 MB, Chrome's copy deleted; an upload only of a file the chat
-  holds, at most 20 MB, never submitting the form). AI settings › Always allowed › Chrome says
-  how: downloads and uploads each "Allowed on approved sites" (the default), "Ask each time" (a
-  card naming the file and the site) or "Off", changed by the person alone. The
+  holds, at most 20 MB, never submitting the form), and submit forms (a submit button clicked,
+  Enter in a form, a download's submit button: `tools/chrome/forms.rs`, signed off by the owner
+  on 21 December 2026). AI settings › Always allowed › Chrome says how: downloads, uploads and
+  "Submitting forms" each "Allowed on approved sites" (the default), "Ask each time" (a card
+  naming the file and the site, or the button and the site) or "Off", changed by the person
+  alone. The page decides a submission by the policy MailCraft sends with each operation
+  (`ChromeFormPolicy`: the setting and the chat's approved sites; a kept script's `browser()`
+  sends it off, so it never submits); a form sending to a site the chat hasn't approved asks for
+  that site first, a blocked one is refused, and one sending elsewhere than HTTPS is the person's. The
   first time a chat uses a site (host) the person approves it on a card; then it's used unasked
   until the connection ends (Disconnect, MailCraft quits) or moves, never as an Always allow
   rule; a page map reads the site, so it needs the site approved as a read does. Every action
@@ -159,8 +165,8 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   their native messaging (`packaging/chrome-tab/README.md`). Store packages are prepared
   (`packaging/chrome-tab-store/`), never published but by the owner. Never in runs arriving
   mail started or helpers, nor under a skill that only reads; never a domain blocked for
-  scripts; the web's account gate as above; no form submission, password
-  fields or links that open elsewhere (files move only through the two operations above); the
+  scripts; the web's account gate as above; no password or file fields, form resets or links
+  that open elsewhere (files move only through the two operations above); the
   person can take control or disconnect in Chrome. The record keeps the site, purpose, sizes and
   outcome, never a path, query, file name or page. Tested against fakes and local fixtures only, never a real site.
 - HTML mail is converted to text; never load remote content without an explicit user action.

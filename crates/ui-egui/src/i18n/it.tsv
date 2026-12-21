@@ -3987,7 +3987,9 @@ which	{n} messages	{n} messaggi
 	Downloads in Chrome	Download in Chrome
 	Uploads in Chrome	Caricamenti in Chrome
 	A file from a site into the chat, kept there as the chat's files are	Un file da un sito nella chat, conservato lì come i file della chat
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Un file della chat, messo nel campo file o nell’area di rilascio di un sito. L’invio del modulo resta a te
+	A file the chat holds, put into a site's file field or drop area	Un file della chat, messo nel campo file o nell’area di rilascio di un sito
+	Submitting forms	Invio di moduli
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Il pulsante di invio di un modulo, o Invio in un modulo, su un sito approvato dalla chat. Le password restano a te
 	Allowed on approved sites	Consentito sui siti approvati
 	Ask each time	Chiedi ogni volta
 	Site approval	Approvazione dei siti
@@ -4001,5 +4003,7 @@ which	{n} messages	{n} messaggi
 	Upload a file in a Chrome tab	Carica un file in una scheda di Chrome
 	Download a file from {site} in Chrome	Scarica un file da {site} in Chrome
 	Upload {name} to {site} in Chrome	Carica {name} su {site} in Chrome
+	Submit “{button}” on {site} in Chrome	Invia «{button}» su {site} in Chrome
+	Submit a form on {site} in Chrome	Invia un modulo su {site} in Chrome
 	Chrome download	Download in Chrome
 	Chrome upload	Caricamento in Chrome

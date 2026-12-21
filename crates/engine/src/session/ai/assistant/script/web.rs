@@ -266,9 +266,9 @@ impl Session {
             let Some(binding) = script.chrome_binding else { return Ok(Answer::Stopped("Chrome is disconnected.".into())) };
             self.ai.assistant.chrome_actions.insert(id, (chat.id.clone(), binding, op.clone()));
             self.ai.assistant.script_http_lines.insert(id, line);
-            self.jobs.push(Job::Ai {
-                work: AiWork::ChromeAction { id, binding, op, allowed, blocked: self.prefs.ai.script_blocked_hosts.clone(), remaining_ms },
-            });
+            // A kept script never submits a form: its policy is off (`tools/chrome/forms.rs`).
+            let (blocked, forms) = (self.prefs.ai.script_blocked_hosts.clone(), mailcraft_model::job::ChromeFormPolicy::default());
+            self.jobs.push(Job::Ai { work: AiWork::ChromeAction { id, binding, op, allowed, blocked, forms, remaining_ms } });
             return Err(Wait::Browser(id));
         }
         if let Some(hosts) = &allowed {

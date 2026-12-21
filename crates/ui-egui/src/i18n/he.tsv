@@ -3983,7 +3983,9 @@ which	{n} messages	{n} הודעות
 	Downloads in Chrome	הורדות ב-Chrome
 	Uploads in Chrome	העלאות ב-Chrome
 	A file from a site into the chat, kept there as the chat's files are	קובץ מאתר אל השיחה, שנשמר בה כמו קובצי השיחה
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	קובץ שבשיחה, שמוכנס לשדה קובץ או לאזור שחרור באתר. שליחת הטופס נשארת בידיכם
+	A file the chat holds, put into a site's file field or drop area	קובץ שבשיחה, שמוכנס לשדה קובץ או לאזור שחרור באתר
+	Submitting forms	שליחת טפסים
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	כפתור השליחה של טופס, או Enter בטופס, באתר שהשיחה אישרה. סיסמאות נשארות בידיכם
 	Allowed on approved sites	מותר באתרים שאושרו
 	Ask each time	לשאול בכל פעם
 	Site approval	אישור אתרים
@@ -3997,5 +3999,7 @@ which	{n} messages	{n} הודעות
 	Upload a file in a Chrome tab	העלאת קובץ בכרטיסיית Chrome
 	Download a file from {site} in Chrome	הורדת קובץ מ-{site} ב-Chrome
 	Upload {name} to {site} in Chrome	העלאת {name} אל {site} ב-Chrome
+	Submit “{button}” on {site} in Chrome	שליחת “{button}” באתר {site} ב-Chrome
+	Submit a form on {site} in Chrome	שליחת טופס באתר {site} ב-Chrome
 	Chrome download	הורדה ב-Chrome
 	Chrome upload	העלאה ב-Chrome
