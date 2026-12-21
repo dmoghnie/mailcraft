@@ -2,7 +2,7 @@
 // text, attributes, a few selectors, computed styles (display, visibility, opacity, cursor,
 // inherited as browsers do), a simple layout (blocks stack, flex rows sit side by side, fixed
 // boxes cover the window), events that bubble, a MutationObserver, and the form controls the
-// page code uses. It is what the page code needs, not a browser: what it can't show (real
+// page code uses (a submit button's click, and requestSubmit, submit its form: `doc.submitted`). It is what the page code needs, not a browser: what it can't show (real
 // layout, a framework's listeners, focus rules) is on the manual checklist.
 "use strict";
 
@@ -206,6 +206,8 @@ class Element extends Node {
             for (const fn of e._listeners.get(event.type) || []) fn.call(e, event);
             if (!event.bubbles || event.stopped) break;
         }
+        // A click's activation, as a browser's: a form's submit button submits it.
+        if (event.type === "click" && !event.defaultPrevented && this.form && ["submit", "image"].includes(this.type)) this.form.requestSubmit(this);
         return !event.defaultPrevented;
     }
     focus() {
@@ -220,6 +222,7 @@ function box(left, top, width, height) {
 
 class FormControl extends Element {
     get form() { return this.closest("form"); }
+    click() { this.dispatchEvent(new MouseEvent("click", {bubbles:true, cancelable:true})); }
     get type() { return (this.getAttribute("type") || (this.localName === "button" ? "submit" : "text")).toLowerCase(); }
     get labels() {
         const doc = this.ownerDocument;
@@ -276,11 +279,19 @@ class HTMLLabelElement extends Element {
         return id ? this.ownerDocument.getElementById(id) : this.querySelector("input") || this.querySelector("select") || this.querySelector("textarea");
     }
 }
+// A form: submitted (its submit event, then recorded with its button) unless a listener stops it.
+class HTMLFormElement extends Element {
+    requestSubmit(submitter) {
+        if (submitter && (submitter.form !== this || !["submit", "image"].includes(submitter.type))) throw new TypeError("not this form's submit button");
+        const event = new Event("submit", {bubbles:true, cancelable:true, submitter});
+        if (this.dispatchEvent(event)) this.ownerDocument.submitted.push({form:this, submitter:submitter || null});
+    }
+}
 class HTMLIFrameElement extends Element {
     get contentDocument() { return this._content || null; }
 }
 const CLASSES = {input:HTMLInputElement, textarea:HTMLTextAreaElement, select:HTMLSelectElement, option:HTMLOptionElement,
-    a:HTMLAnchorElement, label:HTMLLabelElement, iframe:HTMLIFrameElement, button:FormControl};
+    a:HTMLAnchorElement, label:HTMLLabelElement, iframe:HTMLIFrameElement, button:FormControl, form:HTMLFormElement};
 
 class MutationObserver {
     constructor(callback) { this.callback = callback; this.root = null; }
@@ -297,6 +308,7 @@ class Document {
         this.events = [];
         this.scrolled = [];
         this.setterCalls = [];
+        this.submitted = [];
         this._observers = new Set();
         this.title = "";
         this.documentElement = new Element(this, "html");

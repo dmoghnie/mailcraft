@@ -3676,15 +3676,15 @@ count	occurrences	Terminen
 	From the mail of {accounts}: a model is told it only where that mail may go	Aus der E-Mail von {accounts}: ein Modell erfährt es nur, wo diese E-Mail hin darf
 	Their address	Die Adresse
 	The project's name	Name des Projekts
-	Delete all memory?	Gesamten Speicher löschen?
+	Delete all memory?	Gesamtes Gedächtnis löschen?
 	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Alles, was die KI von MailCraft sich merkt, wird gelöscht, auch Ihr Schreibstil und der Verlauf ihrer Änderungen. Das kann nicht rückgängig gemacht werden.
 	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Was die KI von MailCraft zwischen Chats behält: Fakten über Ihre Arbeit, die Menschen, mit denen Sie zu tun haben, und wie Sie Dinge erledigt haben möchten
 	Memory	Gedächtnis
 	Let MailCraft's AI remember	Die KI von MailCraft sich Dinge merken lassen
 	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Sie schreibt Erinnerungen bei der Arbeit, ohne zu fragen. Jede steht hier, um sie zu ändern, rückgängig zu machen oder zu löschen. Eine Erinnerung aus der E-Mail eines Kontos geht nur an ein Modell, an das die E-Mail dieses Kontos gehen darf
 	Everything it remembers, your writing style and the record of its changes. This can't be undone	Alles, was sie sich merkt, Ihr Schreibstil und der Verlauf ihrer Änderungen. Das kann nicht rückgängig gemacht werden
-	Delete all memory	Gesamten Speicher löschen
-	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Der Speicher ist mit einem Schlüssel verschlüsselt, den der Schlüsselbund dieses Computers nicht hat. Er öffnet sich nur auf dem Computer, auf dem er gespeichert wurde.
+	Delete all memory	Gesamtes Gedächtnis löschen
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Das Gedächtnis ist mit einem Schlüssel verschlüsselt, den der Schlüsselbund dieses Computers nicht hat. Es öffnet sich nur auf dem Computer, auf dem es gespeichert wurde.
 	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Geschrieben bei Läufen, die eintreffende E-Mail gestartet hat, oder aus Ihren Entscheidungen gelernt. Keine wird verwendet, bis Sie sie behalten
 	To review	Zu prüfen
 	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Angeheftete werden jedem Chat mitgeteilt; die anderen schlägt die KI von MailCraft nach, wenn sie sie braucht
@@ -3708,7 +3708,7 @@ count	occurrences	Terminen
 	Changed “{text}”	„{text}“ geändert
 	Forgot “{text}”	„{text}“ vergessen
 	Memory deleted	Erinnerung gelöscht
-	All memory deleted	Gesamter Speicher gelöscht
+	All memory deleted	Gesamtes Gedächtnis gelöscht
 	Undone	Rückgängig gemacht
 	Looked in memory	Im Gedächtnis nachgesehen
 	Remembered	Gemerkt
@@ -4605,7 +4605,9 @@ which	{n} messages	{n} Nachrichten
 	Downloads in Chrome	Downloads in Chrome
 	Uploads in Chrome	Uploads in Chrome
 	A file from a site into the chat, kept there as the chat's files are	Eine Datei von einer Website in den Chat, dort aufbewahrt wie die Dateien des Chats
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Eine Datei aus dem Chat, in das Dateifeld oder den Ablagebereich einer Website gelegt. Das Absenden des Formulars bleibt Ihnen
+	A file the chat holds, put into a site's file field or drop area	Eine Datei aus dem Chat, in das Dateifeld oder den Ablagebereich einer Website gelegt
+	Submitting forms	Formulare absenden
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Die Absenden-Schaltfläche eines Formulars oder die Eingabetaste in einem Formular, auf einer Website, die der Chat freigegeben hat. Passwörter bleiben Ihnen
 	Allowed on approved sites	Auf freigegebenen Websites erlaubt
 	Ask each time	Jedes Mal fragen
 	Site approval	Freigabe von Websites
@@ -4619,10 +4621,13 @@ which	{n} messages	{n} Nachrichten
 	Upload a file in a Chrome tab	Eine Datei in einem Chrome-Tab hochladen
 	Download a file from {site} in Chrome	Eine Datei von {site} in Chrome herunterladen
 	Upload {name} to {site} in Chrome	{name} in Chrome auf {site} hochladen
+	Submit “{button}” on {site} in Chrome	„{button}“ auf {site} in Chrome absenden
+	Submit a form on {site} in Chrome	Ein Formular auf {site} in Chrome absenden
 	Chrome download	Chrome-Download
 	Chrome upload	Chrome-Upload
 	Choose whether MailCraft's AI downloads files in Chrome	Wählen, ob die KI von MailCraft in Chrome Dateien herunterlädt
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Wählen, ob die KI von MailCraft die Dateien des Chats in Chrome hochlädt
+	Choose whether MailCraft's AI submits forms in Chrome	Wählen, ob die KI von MailCraft Formulare in Chrome absendet
 	Forget a site approved for Chrome in a chat	Eine für Chrome in einem Chat freigegebene Website vergessen
 	Folders for files	Ordner für Dateien
 	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Wo die KI von MailCraft die Dateien speichern darf, die ein Chat erstellt oder herunterlädt, in Unterordnern, die sie benennt. Nichts wird überschrieben oder geöffnet, und nie in Läufen, die eingehende E-Mails gestartet haben

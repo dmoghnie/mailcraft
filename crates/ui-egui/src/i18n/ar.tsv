@@ -4609,7 +4609,9 @@ which	{n} messages	{n} رسائل
 	Downloads in Chrome	التنزيلات في Chrome
 	Uploads in Chrome	الرفع في Chrome
 	A file from a site into the chat, kept there as the chat's files are	ملف من موقع إلى المحادثة، يُحفظ فيها كما تُحفظ ملفات المحادثة
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	ملف تحمله المحادثة، يوضع في حقل ملف أو منطقة إفلات في موقع. إرسال النموذج يبقى لك
+	A file the chat holds, put into a site's file field or drop area	ملف تحمله المحادثة، يوضع في حقل ملف أو منطقة إفلات في موقع
+	Submitting forms	إرسال النماذج
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	زر إرسال نموذج، أو Enter في نموذج، على موقع وافقت عليه المحادثة. كلمات المرور تبقى لك
 	Allowed on approved sites	مسموح على المواقع الموافق عليها
 	Ask each time	اسأل في كل مرة
 	Site approval	الموافقة على المواقع
@@ -4623,10 +4625,13 @@ which	{n} messages	{n} رسائل
 	Upload a file in a Chrome tab	رفع ملف في علامة تبويب Chrome
 	Download a file from {site} in Chrome	تنزيل ملف من {site} في Chrome
 	Upload {name} to {site} in Chrome	رفع {name} إلى {site} في Chrome
+	Submit “{button}” on {site} in Chrome	إرسال «{button}» على {site} في Chrome
+	Submit a form on {site} in Chrome	إرسال نموذج على {site} في Chrome
 	Chrome download	تنزيل في Chrome
 	Chrome upload	رفع في Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي ينزّل الملفات في Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرفع ملفات المحادثة في Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرسل النماذج في Chrome
 	Forget a site approved for Chrome in a chat	نسيان موقع تمت الموافقة عليه لـ Chrome في محادثة
 	Folders for files	مجلدات للملفات
 	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	حيث يمكن لذكاء MailCraft الاصطناعي حفظ الملفات التي تنشئها محادثة أو تنزّلها، في مجلدات فرعية يسمّيها. لا يُكتب فوق أي ملف ولا يُفتح، ولا يحدث ذلك أبدًا في التشغيلات التي بدأها بريد وارد

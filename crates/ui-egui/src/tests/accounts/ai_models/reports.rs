@@ -69,3 +69,34 @@ fn replies_are_shown_step_by_step_on_the_record_page() {
         assert!(has(&texts, line), "{line}: {texts:?}");
     }
 }
+
+/// The Record page names each account a question's mail came from by its address, also when a
+/// chat held several (the record keeps their ids between commas: they were shown as "a1, a5"),
+/// and a page read in a Chrome tab by its site alone, with no empty name before it (" · at …").
+#[test]
+fn the_record_names_every_account_and_leaves_out_what_a_record_hasnt() {
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = options("ai-options-record-names", "record");
+    local_model(&mut a);
+    let asked = |purpose: &str, profile: &str, model: &str, server: &str, account: Option<&str>| mailcraft_engine::AiLogEntry {
+        at: NOW,
+        purpose: purpose.into(),
+        profile: profile.into(),
+        server: server.into(),
+        model: model.into(),
+        account: account.map(str::to_string),
+        sent: 2048,
+        received: 512,
+        outcome: "answered".into(),
+    };
+    a.session.ai.log.push_back((1, asked("assistant", "Local", "llama3.2", "localhost:11434", Some("sample, gone"))));
+    a.session.ai.log.push_back((2, asked("chrome tab", "", "", "pages.example", None)));
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    let lines: Vec<&str> = texts.iter().flat_map(|t| t.lines()).collect();
+    assert!(lines.contains(&"Mail of riley@studio.example, gone"), "every account, by its address: {lines:?}");
+    assert!(lines.contains(&"pages.example"), "the site alone: {lines:?}");
+    assert!(!lines.iter().any(|l| l.trim_start().starts_with('·') || l.contains(" at pages.example")), "{lines:?}");
+}

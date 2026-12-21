@@ -123,18 +123,24 @@ fn a_new_rules_drop_downs_read_in_order_then_add() {
     assert!(order.windows(2).all(|w| w[0] < w[1]), "from the start: {order:?}");
 }
 
-/// The Chrome card: downloads and uploads each picked from their three choices (allowed on
-/// approved sites at first), how sites are approved, and the connection's sites.
+/// The Chrome card: downloads, uploads and submitting forms each picked from their three choices
+/// (allowed on approved sites at first), how sites are approved, and the connection's sites.
 #[cfg(target_os = "macos")]
 #[test]
-fn the_chrome_card_sets_downloads_and_uploads_and_shows_the_connection() {
+fn the_chrome_card_sets_downloads_uploads_and_forms_and_shows_the_connection() {
     use mailcraft_engine::ChromeFiles;
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
     let (mut a, ctx) = allowing("always-chrome");
     let shown = drawn_strings(&ctx, &mut a, TALL);
-    for label in
-        ["Downloads in Chrome", "Uploads in Chrome", "Allowed on approved sites", "Site approval", "Per site", "Chrome isn't connected to a chat"]
-    {
+    for label in [
+        "Downloads in Chrome",
+        "Uploads in Chrome",
+        "Submitting forms",
+        "Allowed on approved sites",
+        "Site approval",
+        "Per site",
+        "Chrome isn't connected to a chat",
+    ] {
         assert!(has(&shown, label), "{label}: {shown:?}");
     }
     assert!(shown.iter().any(|s| s.contains("Approvals last until the connection ends or moves")), "{shown:?}");
@@ -148,6 +154,16 @@ fn the_chrome_card_sets_downloads_and_uploads_and_shows_the_connection() {
         click_named(&ctx, &mut a, choice);
         frame(&ctx, &mut a, vec![]);
         assert_eq!((a.session.prefs.ai.chrome_downloads, a.session.prefs.ai.chrome_uploads), want, "{setting}: {choice}");
+    }
+    assert!(shown.iter().any(|s| s.contains("Enter in a form")), "{shown:?}");
+    assert_eq!(a.session.prefs.ai.chrome_forms, ChromeFiles::Approved, "allowed on approved sites at first");
+    for (choice, want) in [("Ask each time", ChromeFiles::Ask), ("Off", ChromeFiles::Off), ("Allowed on approved sites", ChromeFiles::Approved)] {
+        click_named(&ctx, &mut a, "Submitting forms");
+        frame(&ctx, &mut a, vec![]);
+        click_named(&ctx, &mut a, choice);
+        frame(&ctx, &mut a, vec![]);
+        assert_eq!(a.session.prefs.ai.chrome_forms, want, "Submitting forms: {choice}");
+        assert_eq!((a.session.prefs.ai.chrome_downloads, a.session.prefs.ai.chrome_uploads), (ChromeFiles::Approved, ChromeFiles::Off), "only forms");
     }
     // A chat holding Chrome, no site approved in it yet.
     a.run("ai.scriptWeb", json!({"on": true}));

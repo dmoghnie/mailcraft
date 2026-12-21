@@ -4604,7 +4604,9 @@ which	{n} messages	메시지 {n}개
 	Downloads in Chrome	Chrome에서 다운로드
 	Uploads in Chrome	Chrome에서 업로드
 	A file from a site into the chat, kept there as the chat's files are	사이트에서 채팅으로 가져온 파일. 채팅의 파일처럼 보관됩니다
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	채팅의 파일을 사이트의 파일 필드나 놓기 영역에 넣습니다. 양식 제출은 직접 합니다
+	A file the chat holds, put into a site's file field or drop area	채팅의 파일을 사이트의 파일 필드나 놓기 영역에 넣습니다
+	Submitting forms	양식 제출
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	채팅이 승인한 사이트에서 양식의 제출 버튼이나 양식 안의 Enter. 비밀번호는 직접 입력합니다
 	Allowed on approved sites	승인된 사이트에서 허용
 	Ask each time	매번 묻기
 	Site approval	사이트 승인
@@ -4618,10 +4620,13 @@ which	{n} messages	메시지 {n}개
 	Upload a file in a Chrome tab	Chrome 탭에서 파일 업로드
 	Download a file from {site} in Chrome	Chrome에서 {site}의 파일 다운로드
 	Upload {name} to {site} in Chrome	Chrome에서 {name}을(를) {site}에 업로드
+	Submit “{button}” on {site} in Chrome	Chrome에서 {site}의 “{button}” 제출
+	Submit a form on {site} in Chrome	Chrome에서 {site}의 양식 제출
 	Chrome download	Chrome 다운로드
 	Chrome upload	Chrome 업로드
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft AI가 Chrome에서 파일을 다운로드할지 선택
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft AI가 Chrome에서 채팅의 파일을 업로드할지 선택
+	Choose whether MailCraft's AI submits forms in Chrome	MailCraft AI가 Chrome에서 양식을 제출할지 선택
 	Forget a site approved for Chrome in a chat	채팅에서 Chrome용으로 승인한 사이트 잊기
 	Folders for files	파일 저장 폴더
 	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	MailCraft AI가 채팅에서 만들거나 다운로드한 파일을 저장할 수 있는 곳으로, 하위 폴더 이름은 AI가 정합니다. 덮어쓰거나 열지 않으며, 수신 메일로 시작된 실행에서는 절대 저장하지 않습니다

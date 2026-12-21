@@ -74,11 +74,6 @@ pub struct HelperOf {
     pub told_all: bool,
 }
 
-/// The most steps chat `chat` takes in a reply: a helper's fewer.
-pub(in crate::session::ai::assistant) fn steps_most(chat: &Chat) -> u32 {
-    if chat.helper.is_some() { HELPER_STEPS_MOST } else { STEPS_MOST }
-}
-
 impl Session {
     /// Whether a helper may ever be given tool `name`: none that sends, approves, starts a
     /// helper, writes memory, runs a command, starts or moves an open loop, or runs or keeps a

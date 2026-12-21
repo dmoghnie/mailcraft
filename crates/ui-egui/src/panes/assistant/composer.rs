@@ -218,8 +218,8 @@ fn tokens(s: &Session, chat: &Chat) -> Option<(String, bool)> {
     let counted = context.reported_input.filter(|n| *n >= context.estimated_input);
     let used = counted.unwrap_or(context.estimated_input);
     let capacity = u64::from(context.window.saturating_sub(context.output_reserve));
-    let used_text = if counted.is_some() { used.to_string() } else { format!("≈{used}") };
-    let mut line = tf!("Latest input: {used} / {capacity} tokens", used = used_text, capacity = capacity);
+    let used_text = if counted.is_some() { crate::i18n::number(used) } else { format!("≈{}", crate::i18n::number(used)) };
+    let mut line = tf!("Latest input: {used} / {capacity} tokens", used = used_text, capacity = crate::i18n::number(capacity));
     if context.turns_omitted > 0 {
         line = format!("{line} · {}", tf!("Earlier turns summarized: {n}", n = context.turns_omitted));
     }

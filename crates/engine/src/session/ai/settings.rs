@@ -353,6 +353,10 @@ pub struct AiPrefs {
     /// until the person adds one.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "folders::folders_in")]
     pub save_folders: Vec<SaveFolder>,
+    /// Forms submitted in Chrome (a submit button clicked, Enter in a form): on sites the chat
+    /// approved unless the person says otherwise (owner decision, 2026-12-21).
+    #[serde(skip_serializing_if = "ChromeFiles::is_default")]
+    pub chrome_forms: ChromeFiles,
 }
 
 impl AiPrefs {

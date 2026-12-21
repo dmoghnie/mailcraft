@@ -4601,7 +4601,9 @@ which	{n} messages	{n} 件のメッセージ
 	Downloads in Chrome	Chrome でのダウンロード
 	Uploads in Chrome	Chrome でのアップロード
 	A file from a site into the chat, kept there as the chat's files are	サイトからチャットへのファイル。チャットのファイルと同じように保存されます
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	チャットのファイルをサイトのファイル欄やドロップ領域に入れます。フォームの送信はご自身で行います
+	A file the chat holds, put into a site's file field or drop area	チャットのファイルをサイトのファイル欄やドロップ領域に入れます
+	Submitting forms	フォームの送信
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	チャットで承認したサイトでの、フォームの送信ボタンやフォーム内での Enter。パスワードはご自身で入力します
 	Allowed on approved sites	承認済みのサイトで許可
 	Ask each time	毎回確認する
 	Site approval	サイトの承認
@@ -4615,10 +4617,13 @@ which	{n} messages	{n} 件のメッセージ
 	Upload a file in a Chrome tab	Chrome のタブでファイルをアップロード
 	Download a file from {site} in Chrome	Chrome で {site} からファイルをダウンロード
 	Upload {name} to {site} in Chrome	Chrome で {name} を {site} にアップロード
+	Submit “{button}” on {site} in Chrome	Chrome で {site} の「{button}」を送信
+	Submit a form on {site} in Chrome	Chrome で {site} のフォームを送信
 	Chrome download	Chrome のダウンロード
 	Chrome upload	Chrome のアップロード
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft の AI が Chrome でファイルをダウンロードするかを選択
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft の AI が Chrome でチャットのファイルをアップロードするかを選択
+	Choose whether MailCraft's AI submits forms in Chrome	MailCraft の AI が Chrome でフォームを送信するかを選択
 	Forget a site approved for Chrome in a chat	チャットで Chrome 用に承認したサイトを削除
 	Folders for files	ファイルの保存先フォルダー
 	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	MailCraft の AI が、チャットで作成またはダウンロードしたファイルを保存できる場所です。サブフォルダーの名前は AI が付けます。上書きや開くことはせず、受信メールで始まった実行では保存しません

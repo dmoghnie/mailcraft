@@ -4595,9 +4595,12 @@ which	{n} messages	{n} meddelelser
 	Write the message from a few words with MailCraft's AI	Skriv meddelelsen ud fra få ord med MailCrafts AI
 	Choose whether MailCraft's AI downloads files in Chrome	Vælg, om MailCrafts AI henter filer i Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Vælg, om MailCrafts AI uploader chattens filer i Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Vælg, om MailCrafts AI indsender formularer i Chrome
 	Forget a site approved for Chrome in a chat	Glem et websted, der er godkendt til Chrome i en chat
 	A file from a site into the chat, kept there as the chat's files are	En fil fra et websted ind i chatten, gemt dér som chattens filer
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	En fil, chatten har, lagt i et websteds filfelt eller slipområde. At sende formularen er stadig op til dig
+	A file the chat holds, put into a site's file field or drop area	En fil, chatten har, lagt i et websteds filfelt eller slipområde
+	Submitting forms	Indsendelse af formularer
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	En formulars indsendelsesknap, eller Enter i en formular, på et websted, chatten har godkendt. Adgangskoder er stadig op til dig
 	Allowed on approved sites	Tilladt på godkendte websteder
 	Approved in “{chat}”	Godkendt i ”{chat}”
 	Ask each time	Spørg hver gang
@@ -4620,6 +4623,8 @@ which	{n} messages	{n} meddelelser
 	Upload a file in a Chrome tab	Upload en fil i en Chrome-fane
 	Download a file from {site} in Chrome	Download en fil fra {site} i Chrome
 	Upload {name} to {site} in Chrome	Upload {name} til {site} i Chrome
+	Submit “{button}” on {site} in Chrome	Indsend “{button}” på {site} i Chrome
+	Submit a form on {site} in Chrome	Indsend en formular på {site} i Chrome
 	Look at a Chrome tab	Se på en Chrome-fane
 	Type in a Chrome tab	Skriv i en Chrome-fane
 	Choose an option in a Chrome tab	Vælg en mulighed i en Chrome-fane

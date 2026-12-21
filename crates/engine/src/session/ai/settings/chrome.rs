@@ -1,6 +1,7 @@
 //! What MailCraft's AI may do with files in the person's Chrome (owner decision, 2026-12-20):
-//! downloads into a chat, and uploads of a chat's files, each allowed on the sites the chat
-//! already approved (as the owner chose), asked each time, or off. Sites themselves are approved
+//! downloads into a chat, and uploads of a chat's files; and whether it submits forms there
+//! (owner decision, 2026-12-21). Each is allowed on the sites the chat already approved (as the
+//! owner chose), asked each time, or off. Sites themselves are approved
 //! one by one in the chat, and an approval lasts until the connection ends or moves; the person
 //! can forget one here. Changing these is the person's alone (`agents::PERSON_ONLY`).
 
@@ -11,7 +12,8 @@ use crate::{CmdError, CommandSpec, Session, p};
 
 const WHERE: &str = "AI settings";
 
-/// How a file may go between a chat and a site in Chrome.
+/// How one of these may be done in Chrome: a file moved between a chat and a site, or a form
+/// submitted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ChromeFiles {
@@ -45,7 +47,8 @@ impl ChromeFiles {
 
 /// The settings as the commands answer them.
 pub(crate) fn chrome_shown(s: &Session) -> Value {
-    json!({"downloads": s.prefs.ai.chrome_downloads.code(), "uploads": s.prefs.ai.chrome_uploads.code()})
+    let ai = &s.prefs.ai;
+    json!({"downloads": ai.chrome_downloads.code(), "uploads": ai.chrome_uploads.code(), "forms": ai.chrome_forms.code()})
 }
 
 fn mode(v: &Value) -> Result<ChromeFiles, CmdError> {
@@ -64,6 +67,11 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             Ok(chrome_shown(s))
         })
         .params(r#"{"mode": "approved"|"ask"|"off"} (approved: on sites the chat approved, unasked; ask: a card for each; off: never)"#),
+        CommandSpec::new("ai.chromeForms", "Choose whether MailCraft's AI submits forms in Chrome", WHERE, |s, v| {
+            s.prefs.ai.chrome_forms = mode(v)?;
+            Ok(chrome_shown(s))
+        })
+        .params(r#"{"mode": "approved"|"ask"|"off"} (approved: on sites the chat approved, unasked; ask: a card naming the button and the site; off: never. Passwords stay the person's whatever it says)"#),
         CommandSpec::new("ai.chromeForgetSite", "Forget a site approved for Chrome in a chat", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?;
             let site = p::req_str(v, "site")?;

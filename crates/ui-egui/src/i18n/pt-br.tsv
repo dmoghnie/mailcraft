@@ -4605,7 +4605,9 @@ which	{n} messages	{n} mensagens
 	Downloads in Chrome	Downloads no Chrome
 	Uploads in Chrome	Envios no Chrome
 	A file from a site into the chat, kept there as the chat's files are	Um arquivo de um site para o chat, guardado ali como os arquivos do chat
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Um arquivo do chat, colocado no campo de arquivo ou na área de soltar de um site. Enviar o formulário continua com você
+	A file the chat holds, put into a site's file field or drop area	Um arquivo do chat, colocado no campo de arquivo ou na área de soltar de um site
+	Submitting forms	Envio de formulários
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	O botão de envio de um formulário, ou Enter em um formulário, em um site que o chat aprovou. As senhas continuam com você
 	Allowed on approved sites	Permitido em sites aprovados
 	Ask each time	Perguntar sempre
 	Site approval	Aprovação de sites
@@ -4619,10 +4621,13 @@ which	{n} messages	{n} mensagens
 	Upload a file in a Chrome tab	Enviar um arquivo em uma guia do Chrome
 	Download a file from {site} in Chrome	Baixar um arquivo de {site} no Chrome
 	Upload {name} to {site} in Chrome	Enviar {name} para {site} no Chrome
+	Submit “{button}” on {site} in Chrome	Enviar “{button}” em {site} no Chrome
+	Submit a form on {site} in Chrome	Enviar um formulário em {site} no Chrome
 	Chrome download	Download no Chrome
 	Chrome upload	Envio no Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	Escolher se a IA do MailCraft baixa arquivos no Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Escolher se a IA do MailCraft envia os arquivos do chat no Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Escolher se a IA do MailCraft envia formulários no Chrome
 	Forget a site approved for Chrome in a chat	Esquecer um site aprovado para o Chrome em um chat
 	Folders for files	Pastas para arquivos
 	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Onde a IA do MailCraft pode salvar os arquivos que um chat cria ou baixa, em subpastas que ela nomeia. Nada é sobrescrito nem aberto, e nunca em execuções iniciadas por e-mail recebido
