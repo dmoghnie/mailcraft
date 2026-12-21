@@ -841,6 +841,7 @@ impl Session {
         self.save_needs_me();
         self.save_triage();
         self.save_spam_check();
+        self.save_filed();
         self.save_traces();
         self.save_digest();
         self.save_chats();

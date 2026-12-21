@@ -10,6 +10,7 @@ use crate::waiting::until;
 use crate::worker::tests::{imap_account, no_smtp, pop_account};
 
 mod kinds;
+mod made;
 mod once;
 
 /// [`until`], and on timing out, what `server` says of where its side stood.

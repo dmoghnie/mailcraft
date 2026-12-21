@@ -4659,6 +4659,15 @@ which	{n} messages	{n} üzenet
 	Save {count} files in the folder {folder}: {files}	{count} fájl mentése a(z) {folder} mappába: {files}
 	Saved {path} in the folder {folder}	{path} mentve a(z) {folder} mappába
 	Saved {count} files in the folder {folder}	{count} fájl mentve a(z) {folder} mappába
+	Filing documents as messages	Dokumentumok iktatása üzenetként
+	Filed documents	Iktatott dokumentumok
+	Filed as a message	Üzenetként iktatva
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	A MailCraft MI-je iktatta, forrás: {source}. Ezt az üzenetet senki sem küldte, ezért nem lehet rá válaszolni.
+	Filed by MailCraft's AI from {source} on {date}	A MailCraft MI-je iktatta, forrás: {source}, ekkor: {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	{file} ({size}) iktatása üzenetként ide: {folder}, forrás: {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	{count} dokumentum iktatása üzenetként ide: {folder}, forrás: {source}: {files}{before}
+	 (filed before, on {date})	 (korábban már iktatva: {date})
+	 ({n} of them filed before)	 (közülük {n} korábban már iktatva)
 	a private key	egy privát kulcs
 	a sign-in token	egy bejelentkezési token
 	a key or password	egy kulcs vagy jelszó

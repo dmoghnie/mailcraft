@@ -4672,6 +4672,15 @@ which	{n} messages	письма ({n})
 	Save {count} files in the folder {folder}: {files}	Сохранить файлы ({count}) в папку {folder}: {files}
 	Saved {path} in the folder {folder}	{path} сохранён в папку {folder}
 	Saved {count} files in the folder {folder}	Файлы ({count}) сохранены в папку {folder}
+	Filing documents as messages	Сохранение документов как писем
+	Filed documents	Сохранённые документы
+	Filed as a message	Сохранено как письмо
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Сохранено ИИ MailCraft, источник: {source}. Это письмо никто не отправлял, поэтому на него нельзя ответить.
+	Filed by MailCraft's AI from {source} on {date}	Сохранено ИИ MailCraft, источник: {source}, {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Сохранить {file} ({size}) в папку {folder} как письмо из источника «{source}»: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Сохранить документы ({count}) в папку {folder} как письма из источника «{source}»: {files}{before}
+	 (filed before, on {date})	 (уже сохранялось {date})
+	 ({n} of them filed before)	 (из них уже сохранялись: {n})
 	a private key	закрытый ключ
 	a sign-in token	токен входа
 	a key or password	ключ или пароль

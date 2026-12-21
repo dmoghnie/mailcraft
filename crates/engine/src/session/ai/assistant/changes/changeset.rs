@@ -77,6 +77,8 @@ fn kept_safe(u: &Undo) -> bool {
         Undo::Ops { ops } | Undo::FollowUp { ops, .. } => marks(ops),
         // A subject put back (`mail.editSubject`, which `run_command` may run): only words change.
         Undo::Move { .. } | Undo::DraftSaved { .. } | Undo::TaskMade { .. } | Undo::TaskWas { .. } | Undo::Subject { .. } => true,
+        // Deletes only what MailCraft's own list says it filed, whatever the record names.
+        Undo::Filed { .. } => true,
         _ => false,
     }
 }

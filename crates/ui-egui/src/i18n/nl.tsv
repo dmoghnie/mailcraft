@@ -4654,6 +4654,15 @@ which	{n} messages	{n} berichten
 	Save {count} files in the folder {folder}: {files}	{count} bestanden in de map {folder} opslaan: {files}
 	Saved {path} in the folder {folder}	{path} opgeslagen in de map {folder}
 	Saved {count} files in the folder {folder}	{count} bestanden opgeslagen in de map {folder}
+	Filing documents as messages	Documenten als berichten opbergen
+	Filed documents	Opgeborgen documenten
+	Filed as a message	Als bericht opgeborgen
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Opgeborgen door de AI van MailCraft, afkomstig van {source}. Niemand heeft dit bericht verzonden, dus het kan niet worden beantwoord.
+	Filed by MailCraft's AI from {source} on {date}	Opgeborgen door de AI van MailCraft, afkomstig van {source}, op {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	{file} ({size}) in {folder} opbergen als bericht van {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	{count} documenten in {folder} opbergen als berichten van {source}: {files}{before}
+	 (filed before, on {date})	 (al opgeborgen op {date})
+	 ({n} of them filed before)	 ({n} daarvan al opgeborgen)
 	a private key	een privésleutel
 	a sign-in token	een aanmeldtoken
 	a key or password	een sleutel of wachtwoord

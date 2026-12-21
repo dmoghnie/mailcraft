@@ -2,10 +2,12 @@
 //! what a saved one asks of its sending (its importance, a read receipt, the message it
 //! answers or forwards).
 
+mod filed;
 mod follow_up;
 pub mod made;
 pub mod reply;
 
+pub use filed::{FILED_DOMAIN, FILED_HEADER, Filed, filed_address, filed_message, filed_slug, is_filed_address};
 pub use follow_up::{FOLLOW_UP_HEADER, FollowUpField, draft_follow_up, follow_up_field, read_follow_up};
 
 use super::*;

@@ -327,6 +327,14 @@ pub enum Event {
         failed: Vec<(MessageKey, String)>,
         moved: bool,
     },
+    /// What [`Job::FileMade`] did: the messages in the folder now (`done`), by their
+    /// Message-IDs, and those that aren't, and why.
+    MadeFiled {
+        account: String,
+        folder: String,
+        done: Vec<String>,
+        failed: Vec<(String, String)>,
+    },
     /// A message file read ([`Job::ReadMessageFile`]): the message, or why it can't be read.
     MessageFileRead {
         path: String,

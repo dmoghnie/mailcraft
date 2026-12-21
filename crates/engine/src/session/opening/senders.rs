@@ -189,6 +189,11 @@ impl Session {
     /// in a window, or from another folder, needn't be in the list; an Exchange listing doesn't
     /// carry `List-Id`), or as its list entry does.
     pub(crate) fn message_warning(&mut self, key: &MessageKey, from: &EmailAddress, bulk: bool) -> Option<SenderWarning> {
+        // A document MailCraft's AI filed here bears its source's name by MailCraft's own hand
+        // (fork issue 228): no one poses as them, though the person may know them by an address.
+        if self.shared_of(key).is_some_and(|m| self.filed_by_ai(&m).is_some()) {
+            return None;
+        }
         let listed = bulk || self.summary(key).is_some_and(|m| m.bulk);
         self.sender_warning_listed(from, listed)
     }
@@ -220,6 +225,8 @@ impl Session {
                 SenderAddresses::Strangers => !s.check.knows(email),
                 SenderAddresses::Never => false,
             };
-        SenderMarks { address, warning: s.check.check(&m.from, m.bulk).is_some(), external: self.is_external(email) }
+        // Not on what MailCraft's AI filed itself, under its source's name (fork issue 228).
+        let warning = s.check.check(&m.from, m.bulk).is_some() && self.filed_by_ai(m).is_none();
+        SenderMarks { address, warning, external: self.is_external(email) }
     }
 }

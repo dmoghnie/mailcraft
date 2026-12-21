@@ -210,6 +210,23 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   back each file's path inside the folder and its size, never what's in it. The record keeps the
   folder's own name, size, purpose and outcome, never a file's name, its path or contents.
   Tested on temporary folders only.
+- **Documents MailCraft's AI files as messages** (fork issue 228): the files a chat holds go
+  into a mail folder only through `file_as_message`
+  (`engine/src/session/ai/assistant/changes/filing.rs`), each wrapped in a message that carries
+  it (`mime/src/outgoing/filed.rs`): from its source's name over an address under
+  `filed.mailcraft.invalid`, which no mail goes to, with no `Reply-To`, marked
+  `X-MailCraft-Filed`, and saying in its text that nobody sent it. A reply to one addresses no
+  one. A mailbox change as the others are: a card (each file, its size, the folder, the source,
+  the subject), made once approved, deleted again by Undo, and one Always allow may cover; never
+  into Drafts, Deleted Items or Junk Email, never in runs arriving mail started, by helpers, or
+  under a skill that only reads; a kept script's call is the model's own. The file goes to the
+  account's own mail server and nowhere else. What was filed is kept in `ai-filed.json`
+  (account, source, item id, a hash of the file, folder, Message-ID, when: never a file's name,
+  a subject or contents), so the same item isn't filed twice in an account, and so Undo deletes
+  only what that list names, still from that address: a record naming any other message deletes
+  nothing. The header and the address are only written, never trusted when read. The record
+  keeps the folder's name, the size, purpose and outcome. Tested on the sample mailbox and the
+  in-memory IMAP server.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.

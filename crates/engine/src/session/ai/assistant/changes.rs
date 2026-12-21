@@ -4,7 +4,8 @@
 //! and is undone with Undo as the window's own changes are. A message written is opened for the
 //! person to send. Those to the calendar, the contacts, the tasks and the notes are
 //! `pim_changes.rs`'s; a new folder, and the moves into it proposed with it, `new_folder.rs`'s; a
-//! new rule, `new_rule.rs`'s; a rule changed or deleted, `rule_changes.rs`'s.
+//! new rule, `new_rule.rs`'s; a rule changed or deleted, `rule_changes.rs`'s; a document filed
+//! as a message, `filing.rs`'s.
 
 use mailcraft_mime::ReplyMode;
 use mailcraft_model::{Flag, FolderRole, MessageKey, Op, addr};
@@ -19,6 +20,7 @@ use crate::session::MoveTarget;
 mod allowing;
 mod changeset;
 mod draft;
+mod filing;
 mod follow_up;
 mod instructions;
 mod loop_send;
@@ -33,6 +35,8 @@ pub(super) use changeset::MADE_BY_ALWAYS;
 pub use changeset::{Changeset, MadeBy};
 pub(super) use draft::SAVE_DRAFTS;
 use draft::Written;
+use filing::Filing;
+pub(super) use filing::{FILE_AS_MESSAGE, FiledKept, tool as file_as_message_tool};
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 pub(super) use loop_send::card_line as loop_card_line;
@@ -91,6 +95,8 @@ pub(super) enum Change {
     },
     /// A mail folder made.
     Folder(NewFolder),
+    /// Documents filed in a mail folder, each as a message (`filing.rs`).
+    File(Box<Filing>),
     /// A rule added, for its account.
     Rule(Box<mailcraft_model::organize::Rule>),
     /// A rule changed: as it was, and as it will be.
@@ -136,6 +142,8 @@ impl Change {
     pub(super) fn touches(&self) -> usize {
         match self {
             Change::Command { touches, .. } => *touches,
+            // The messages it makes.
+            Change::File(f) => f.len(),
             c => c.ids().len(),
         }
     }
@@ -157,6 +165,7 @@ impl Change {
             | Change::Retire { .. }
             | Change::Instructions { .. }
             | Change::Folder(_)
+            | Change::File(_)
             | Change::Rule(_)
             | Change::RuleChanged { .. }
             | Change::RuleDeleted(_) => Vec::new(),
@@ -209,6 +218,7 @@ impl Change {
             Change::Command { label, params, .. } => super::commands::run_command::card_line(label, params),
             Change::Instructions { account, text } => s.instructions_line(account.as_deref(), text),
             Change::Folder(f) => f.what(s),
+            Change::File(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
             Change::RuleChanged { was, now } => rule_changes::change_line(s, was, now),
             Change::RuleDeleted(r) => rule_changes::delete_line(s, r),
@@ -286,6 +296,7 @@ impl Session {
                 Ok(Change::Move { keys, to: MoveTarget::Role(r) })
             }
             CREATE_FOLDER => self.new_folder_of(chat, input, checked),
+            FILE_AS_MESSAGE => self.filing_of(chat, input, checked),
             ADD_RULE => self.new_rule_of(chat, input, checked),
             CHANGE_RULE => self.rule_change_of(chat, input, checked),
             DELETE_RULE => self.rule_deletion_of(chat, input),
@@ -450,6 +461,7 @@ impl Session {
             Change::StartLoop(start, _) => self.loop_start_approved(&start).map_err(|e| said(&e)),
             Change::Command { id, label, params, .. } => self.command_made(&id, label, &params),
             Change::Folder(f) => self.make_folder(f),
+            Change::File(f) => self.filing_made(*f),
             Change::Rule(r) => self.add_rule_made(*r),
             Change::RuleChanged { was, now } => self.change_rule_made(*was, *now),
             Change::RuleDeleted(r) => self.delete_rule_made(*r),
@@ -493,7 +505,7 @@ impl Session {
         let account = account.or_else(|| reply_to.as_ref().map(|k| self.sending_account(k.account.clone())));
         let c = self.new_compose(account.as_deref()).map_err(|e| said(&e))?;
         let to = match (&answered, to.is_empty()) {
-            (Some(m), true) => m.from.to_string(),
+            (Some(m), true) => draft::answered_to(m),
             _ => to,
         };
         if let Ok(list) = addr::parse_list(&to) {
