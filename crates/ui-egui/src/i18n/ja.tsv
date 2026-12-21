@@ -4620,3 +4620,7 @@ which	{n} messages	{n} 件のメッセージ
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft の AI が Chrome でファイルをダウンロードするかを選択
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft の AI が Chrome でチャットのファイルをアップロードするかを選択
 	Forget a site approved for Chrome in a chat	チャットで Chrome 用に承認したサイトを削除
+	Helper	ヘルパー
+	Next run {when}	次回の実行 {when}
+	Cost today: {cost}	今日の費用: {cost}
+	Channels: {names}	チャンネル: {names}

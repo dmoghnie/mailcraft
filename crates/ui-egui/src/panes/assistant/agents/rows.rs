@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use mailcraft_engine::{Automation, ChatHead, Session};
+use mailcraft_engine::{Automation, AutomationOrigin, ChatHead, Session};
 
 use super::super::switcher::{self, Standing};
 use super::store::StoreSession;
@@ -22,6 +22,10 @@ const RUNNING_FOR: i64 = 120;
 pub(crate) enum Kind {
     Chat,
     Automation,
+    /// A chat an open loop woke the agent in.
+    Loop,
+    /// A helper the assistant asked (`delegate`): on the board, under the chat that started it.
+    Helper,
     /// A kept script acting in the agents' store.
     Script,
     /// An agent connected over MCP, acting in the agents' store.
@@ -34,6 +38,8 @@ impl Kind {
         match self {
             Kind::Chat => tl!("Chat"),
             Kind::Automation => tl!("Automation"),
+            Kind::Loop => tl!("Open loop"),
+            Kind::Helper => tl!("Helper"),
             Kind::Script => tl!("Kept script"),
             Kind::Connected => tl!("Connected agent"),
         }
@@ -99,6 +105,8 @@ pub(crate) struct Row {
     /// A chat sealed with a key this computer's keychain hasn't (gap 41): its name and dates
     /// can't be read here, and it doesn't open.
     pub locked: bool,
+    /// A helper's: the chat that started it, by id.
+    pub parent: Option<String>,
 }
 
 /// Every agent, those needing the person first, then those running, the newest first in each.
@@ -151,7 +159,13 @@ fn chat_row(s: &Session, head: &ChatHead, handoffs: &HashSet<&str>) -> Row {
     let name = switcher::chat_name(head);
     // A locked one: why it can't be read, in place of what it's doing.
     let doing = if head.locked { switcher::locked_why().to_string() } else { doing(s, head, standing) };
-    Row { key: Key::Chat(head.id.clone()), name, doing, kind: Kind::Chat, state: State::of(standing), when: head.updated, locked: head.locked }
+    let kind = match (&head.parent, head.automation_origin) {
+        (Some(_), _) => Kind::Helper,
+        (None, Some(AutomationOrigin::Loop)) => Kind::Loop,
+        (None, _) => Kind::Chat,
+    };
+    let (key, state, when, locked, parent) = (Key::Chat(head.id.clone()), State::of(standing), head.updated, head.locked, head.parent.clone());
+    Row { key, name, doing, kind, state, when, locked, parent }
 }
 
 /// The first line of `text`, as a row shows it.
@@ -183,7 +197,7 @@ fn automation_row(s: &Session, a: &Automation, handoffs: &HashSet<&str>) -> Row 
         State::Idle | State::Done => crate::backstage::when_said(s, &a.when),
     };
     let when = last.map_or(a.after, |r| r.at);
-    Row { key: Key::Automation(a.name.clone()), name: a.name.clone(), doing, kind: Kind::Automation, state, when, locked: false }
+    Row { key: Key::Automation(a.name.clone()), name: a.name.clone(), doing, kind: Kind::Automation, state, when, locked: false, parent: None }
 }
 
 fn session_row(s: &Session, x: &StoreSession, asking: &[i64]) -> Row {
@@ -210,5 +224,5 @@ fn session_row(s: &Session, x: &StoreSession, asking: &[i64]) -> Row {
     } else {
         (crate::app::agent_who(x.id, &x.agent), if script { Kind::Script } else { Kind::Connected })
     };
-    Row { key: Key::Session(x.id), name, doing, kind, state, when: x.ended.unwrap_or(x.at), locked: false }
+    Row { key: Key::Session(x.id), name, doing, kind, state, when: x.ended.unwrap_or(x.at), locked: false, parent: None }
 }

@@ -206,6 +206,12 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   fades: nothing blinks. Send / Receive's own progress window goes the same way, a moment after
   all is done well (not while the pointer is over it, nor when something failed); Esc puts it
   away, and a click outside it once nothing is under way.
+- **The Agents board** (`panes/assistant/agents/board.rs`): where the assistant has room for
+  two boxes side by side, its agents are boxes (`SURFACE_RADIUS`, `GAP_M` apart) in a grid, the
+  list's search and filters over them; narrower, the list. A box is one Tab stop, named as the
+  list's row and described by the rest; arrow keys go from box to box. Click or Enter expands it
+  in place, Collapse or Esc puts the board back as it was, the keyboard on that box. Nothing
+  moves the keyboard by itself, whatever moves the boxes.
 - What a list holds is said under its name, quietly ("1,234 items · 12 unread", or "3 selected"
   while several are; after the name in the single-line list), and a folder's on hover in the
   folder pane (`list/counts.rs`): what the status bar's counts were for. The folder pane's own

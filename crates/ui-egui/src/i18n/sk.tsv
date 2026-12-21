@@ -4638,3 +4638,7 @@ which	{n} messages	správy ({n})
 	Choose whether MailCraft's AI downloads files in Chrome	Vybrať, či AI MailCraftu sťahuje súbory v Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Vybrať, či AI MailCraftu nahráva súbory konverzácie v Chrome
 	Forget a site approved for Chrome in a chat	Zabudnúť stránku schválenú pre Chrome v konverzácii
+	Helper	Pomocník
+	Next run {when}	Ďalšie spustenie {when}
+	Cost today: {cost}	Náklady dnes: {cost}
+	Channels: {names}	Kanály: {names}

@@ -4624,3 +4624,7 @@ which	{n} messages	{n} ileti
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft yapay zekâsının Chrome'da dosya indirip indirmeyeceğini seç
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft yapay zekâsının sohbetin dosyalarını Chrome'da yükleyip yüklemeyeceğini seç
 	Forget a site approved for Chrome in a chat	Bir sohbette Chrome için onaylanmış bir siteyi unut
+	Helper	Yardımcı
+	Next run {when}	Sonraki çalışma {when}
+	Cost today: {cost}	Bugünkü maliyet: {cost}
+	Channels: {names}	Kanallar: {names}

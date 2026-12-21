@@ -17,17 +17,17 @@ const ROW_H: f32 = 48.0;
 /// The most room a row keeps at its end for its state, kind and when.
 const END_W: f32 = 168.0;
 /// The dot that shows a row's state beside its words.
-const DOT_R: f32 = 4.0;
+pub(super) const DOT_R: f32 = 4.0;
 /// How far a row's words sit in from its sides, and a filter's words from its round ends:
 /// between `GAP_S` and `GAP_M`, on the 4-point grid.
-const INSET: f32 = 12.0;
+pub(super) const INSET: f32 = 12.0;
 /// How far a row's two lines sit in from its top and bottom, and a filter's count from its words.
-const TIGHT: f32 = GAP_S / 2.0;
+pub(super) const TIGHT: f32 = GAP_S / 2.0;
 /// The most a search holds.
 const QUERY_MOST: usize = 256;
 
 /// The colour of a state's dot (its words say it too).
-fn state_ink(t: &Tokens, state: State) -> egui::Color32 {
+pub(super) fn state_ink(t: &Tokens, state: State) -> egui::Color32 {
     match state {
         State::NeedsYou => t.warn,
         State::Running => t.ok,
@@ -38,12 +38,29 @@ fn state_ink(t: &Tokens, state: State) -> egui::Color32 {
 }
 
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row], acts: &mut Vec<Action>) {
+    let all: Vec<&Row> = rows.iter().collect();
+    let listed = search_and_filters(st, ui, &all);
+    if listed.is_empty() {
+        nothing_listed(ui, &st.tokens, rows.is_empty());
+        return;
+    }
+    egui::ScrollArea::vertical().auto_shrink(false).id_salt("assistant-agents-list").show_rows(ui, ROW_H, listed.len(), |ui, range| {
+        for r in listed.get(range).unwrap_or_default() {
+            row(s, st, ui, r, acts);
+        }
+    });
+}
+
+/// The box to search the agents and the filters by state under it, each saying how many of
+/// `rows` the search leaves are in that state; then what the store said. The rows the search and
+/// the filter leave. The list's and the board's alike.
+pub(super) fn search_and_filters<'a>(st: &mut UiState, ui: &mut Ui, rows: &[&'a Row]) -> Vec<&'a Row> {
     let t = st.tokens;
     let view = &mut st.assistant.agents;
     let search = ui.add(widgets::line_edit(&mut view.query).hint_text(tl!("Search agents")).char_limit(QUERY_MOST).desired_width(f32::INFINITY));
     ui.ctx().accesskit_node_builder(search.id, |node| node.set_label(tl!("Search agents")));
     ui.add_space(GAP_S);
-    let left: Vec<&Row> = found(rows, &st.assistant.agents).collect();
+    let left: Vec<&Row> = rows.iter().copied().filter(|r| found(r, &st.assistant.agents)).collect();
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(GAP_S, TIGHT);
         let all = std::iter::once((None, tl!("All"), left.len()));
@@ -56,21 +73,18 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row], act
     });
     super::store_said(st, ui);
     ui.add_space(GAP_S);
-    let listed: Vec<&Row> = left.into_iter().filter(|r| st.assistant.agents.state.is_none_or(|x| r.state == x)).collect();
-    if listed.is_empty() {
-        let said = if rows.is_empty() {
-            tl!("Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here")
-        } else {
-            tl!("No agent matches")
-        };
-        widgets::empty_state(ui, &t, Icon::Sparkle, said);
-        return;
-    }
-    egui::ScrollArea::vertical().auto_shrink(false).id_salt("assistant-agents-list").show_rows(ui, ROW_H, listed.len(), |ui, range| {
-        for r in listed.get(range).unwrap_or_default() {
-            row(s, st, ui, r, acts);
-        }
-    });
+    left.into_iter().filter(|r| st.assistant.agents.state.is_none_or(|x| r.state == x)).collect()
+}
+
+/// Nothing to list: nothing works in the background yet (`none`), or nothing the search and
+/// filter leave.
+pub(super) fn nothing_listed(ui: &mut Ui, t: &Tokens, none: bool) {
+    let said = if none {
+        tl!("Nothing works in the background yet: chats with MailCraft's AI, its automations and the agents you connect are listed here")
+    } else {
+        tl!("No agent matches")
+    };
+    widgets::empty_state(ui, t, Icon::Sparkle, said);
 }
 
 /// A filter over the list: its state's words and how many agents are in it; lit while on.

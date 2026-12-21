@@ -4624,3 +4624,7 @@ which	{n} messages	{n} üzenet
 	Choose whether MailCraft's AI downloads files in Chrome	Annak kiválasztása, hogy a MailCraft MI-je letölthet-e fájlokat a Chrome-ban
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Annak kiválasztása, hogy a MailCraft MI-je feltöltheti-e a csevegés fájljait a Chrome-ban
 	Forget a site approved for Chrome in a chat	Egy csevegésben a Chrome-hoz jóváhagyott webhely elfelejtése
+	Helper	Segítő
+	Next run {when}	Következő futás: {when}
+	Cost today: {cost}	Mai költség: {cost}
+	Channels: {names}	Csatornák: {names}

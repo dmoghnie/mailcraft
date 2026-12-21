@@ -4629,3 +4629,7 @@ which	{n} messages	{n} 封邮件
 	Choose whether MailCraft's AI downloads files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中下载文件
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中上传对话的文件
 	Forget a site approved for Chrome in a chat	忘记在对话中为 Chrome 批准的网站
+	Helper	协助者
+	Next run {when}	下次运行 {when}
+	Cost today: {cost}	今日费用: {cost}
+	Channels: {names}	频道: {names}

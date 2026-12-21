@@ -4,7 +4,11 @@
 //! MailCraft's AI (each as the switcher says it stands), its automations and, on a desktop
 //! computer, the kept scripts and connected agents acting in the agents' store; filters over the
 //! list pick a state, each with its count, and a box searches them. Picked, an agent's details are
-//! beside the list (under it, in a narrow pane), with what can be done to it (`detail.rs`).
+//! in place of the list, with what can be done to it and the way back (`detail.rs`).
+//!
+//! A pane with room for two boxes side by side (the expanded assistant's, or one dragged wide)
+//! shows them as a board instead (`board.rs`): a box each, which expands in place to its chat
+//! or details and collapses back. The narrow pane keeps the list.
 //!
 //! Where there's no agents' store (the browser, the phones) it lists the chats and automations
 //! alone: the store's sessions come from the desktop app, through the local requests File ›
@@ -12,18 +16,20 @@
 
 use std::collections::HashSet;
 
-use egui::{Margin, RichText, Ui};
+use egui::{RichText, Ui};
 use mailcraft_engine::Session;
 
 use crate::icons::Icon;
-use crate::sizes::GAP_S;
 use crate::{Action, UiState, widgets};
 
+mod board;
 mod detail;
 mod list;
 mod rows;
 pub(crate) mod store;
 
+#[cfg(test)]
+pub(crate) use board::box_id;
 pub(crate) use rows::{Key, Row, State};
 
 /// How often the agents' store's list is read again while the view is shown, in seconds: a
@@ -34,10 +40,6 @@ const READ_EVERY: f64 = 10.0;
 const ANSWER_LOOK_MS: u64 = 100;
 /// The most failed chats read from this computer in one frame, for their rows to say why.
 const FAILED_READ_EACH: usize = 8;
-/// The least room the list takes beside an agent's details, and the details beside the list:
-/// with less, the details take the view, with a way back to the list.
-const LIST_LEAST: f32 = 280.0;
-const DETAIL_LEAST: f32 = 300.0;
 
 /// The Agents view as the person left it.
 #[derive(Default)]
@@ -46,7 +48,7 @@ pub(crate) struct AgentsView {
     pub state: Option<State>,
     /// The search, as typed.
     pub query: String,
-    /// The agent picked: its details are beside the list.
+    /// The agent picked: its details are in place of the list (on the board, the box expanded).
     pub picked: Option<Key>,
     /// The session the person is asked to confirm ending (it can't be undone).
     pub ending: Option<i64>,
@@ -58,6 +60,31 @@ pub(crate) struct AgentsView {
     /// When the store's list was last asked for (the window's time).
     read_at: Option<f64>,
     pub(crate) store: store::Store,
+    /// The board as the person left it: the box expanded, where the keyboard goes back to, and
+    /// its scroll.
+    pub(crate) board: board::Board,
+}
+
+impl AgentsView {
+    /// Esc on the board: the box expanded collapses, unless a text box in it had the keyboard
+    /// (Esc leaves that first) or the board wasn't drawn last frame (`pass`: this frame's).
+    /// Whether it did.
+    pub(crate) fn collapse_on_escape(&mut self, pass: u64) -> bool {
+        let b = &self.board;
+        if b.open.is_none() || b.typing || b.drawn.is_none_or(|at| at.saturating_add(1) < pass) {
+            return false;
+        }
+        self.collapse();
+        true
+    }
+
+    /// The box expanded collapses back to the board: the keyboard goes back to it, and the
+    /// board scrolls back to where it was.
+    pub(crate) fn collapse(&mut self) {
+        self.board.collapse();
+        self.picked = None;
+        self.ending = None;
+    }
 }
 
 /// The Agents tab, after the chat's own: lit while the view is shown.
@@ -104,10 +131,10 @@ fn every_row(s: &Session, st: &UiState) -> Vec<Row> {
     rows::gather(s, sessions, &asking)
 }
 
-/// The rows the search leaves.
-fn found<'a>(rows: &'a [Row], view: &AgentsView) -> impl Iterator<Item = &'a Row> {
+/// Whether the search leaves row `r`.
+fn found(r: &Row, view: &AgentsView) -> bool {
     let query = view.query.trim().to_lowercase();
-    rows.iter().filter(move |r| query.is_empty() || r.name.to_lowercase().contains(&query) || r.doing.to_lowercase().contains(&query))
+    query.is_empty() || r.name.to_lowercase().contains(&query) || r.doing.to_lowercase().contains(&query)
 }
 
 /// What the store answered taken in, its list asked for again every [`READ_EVERY`] seconds, and
@@ -158,41 +185,28 @@ fn keep_up(s: &mut Session, st: &mut UiState, ui: &Ui) {
     });
 }
 
-/// The view: the list, and beside it (or, narrow, instead of it) the details of the agent picked.
+/// The view: a board of boxes where there's room for one, else the list, and in place of it the
+/// details of the agent picked.
 pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     keep_up(s, st, ui);
-    let s: &Session = s;
     let rows = every_row(s, st);
+    if ui.available_width() >= board::LEAST {
+        board::show(s, st, ui, &rows, acts);
+        return;
+    }
+    let s: &Session = s;
     let picked = st.assistant.agents.picked.as_ref().and_then(|k| rows.iter().find(|r| &r.key == k)).cloned();
     let Some(picked) = picked else {
         list::show(s, st, ui, &rows, acts);
         return;
     };
-    let room = ui.available_width();
-    if room < LIST_LEAST + DETAIL_LEAST {
-        // Narrow: the details, with the way back to the list first.
-        if widgets::tiny_icon_button_named(ui, Icon::Back, tl!("All agents"), &st.tokens).clicked() {
-            st.assistant.agents.picked = None;
-            st.assistant.agents.ending = None;
-            return;
-        }
-        detail::show(s, st, ui, &picked, acts);
+    // The details, with the way back to the list first.
+    if widgets::tiny_icon_button_named(ui, Icon::Back, tl!("All agents"), &st.tokens).clicked() {
+        st.assistant.agents.picked = None;
+        st.assistant.agents.ending = None;
         return;
     }
-    // The list at the view's start (its right, right to left), a gap between it and the details.
-    let gap = GAP_S as i8;
-    let (start, margin) = if crate::i18n::current().rtl() {
-        (egui::Panel::right("assistant-agents"), Margin { left: gap, ..Margin::ZERO })
-    } else {
-        (egui::Panel::left("assistant-agents"), Margin { right: gap, ..Margin::ZERO })
-    };
-    start
-        .resizable(true)
-        .default_size((room / 2.0).floor())
-        .size_range(LIST_LEAST..=room - DETAIL_LEAST)
-        .frame(egui::Frame::new().inner_margin(margin))
-        .show(ui, |ui| list::show(s, st, ui, &rows, acts));
-    egui::CentralPanel::default().frame(egui::Frame::new()).show(ui, |ui| detail::show(s, st, ui, &picked, acts));
+    detail::show(s, st, ui, &picked, acts);
 }
 
 /// What the store said of its list, under the filters: being read (until its first answer: it's

@@ -4623,3 +4623,7 @@ which	{n} messages	메시지 {n}개
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft AI가 Chrome에서 파일을 다운로드할지 선택
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft AI가 Chrome에서 채팅의 파일을 업로드할지 선택
 	Forget a site approved for Chrome in a chat	채팅에서 Chrome용으로 승인한 사이트 잊기
+	Helper	하위 도우미
+	Next run {when}	다음 실행 {when}
+	Cost today: {cost}	오늘 비용: {cost}
+	Channels: {names}	채널: {names}

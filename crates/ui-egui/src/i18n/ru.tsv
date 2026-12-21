@@ -4637,3 +4637,7 @@ which	{n} messages	письма ({n})
 	Choose whether MailCraft's AI downloads files in Chrome	Выбрать, скачивает ли ИИ MailCraft файлы в Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Выбрать, отправляет ли ИИ MailCraft файлы чата в Chrome
 	Forget a site approved for Chrome in a chat	Забыть сайт, одобренный для Chrome в чате
+	Helper	Исполнитель
+	Next run {when}	Следующий запуск {when}
+	Cost today: {cost}	Стоимость сегодня: {cost}
+	Channels: {names}	Каналы: {names}

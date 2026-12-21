@@ -4626,3 +4626,7 @@ which	{n} messages	mesajele ({n})
 	Choose whether MailCraft's AI downloads files in Chrome	Alege dacă AI-ul MailCraft descarcă fișiere în Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Alege dacă AI-ul MailCraft încarcă fișierele conversației în Chrome
 	Forget a site approved for Chrome in a chat	Uită un site aprobat pentru Chrome într-o conversație
+	Helper	Ajutor
+	Next run {when}	Următoarea rulare {when}
+	Cost today: {cost}	Cost azi: {cost}
+	Channels: {names}	Canale: {names}

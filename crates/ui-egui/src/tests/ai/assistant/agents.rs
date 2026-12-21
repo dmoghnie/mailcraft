@@ -12,6 +12,8 @@ use mailcraft_engine::model::{AiAnswer, AiDone};
 use super::*;
 use crate::{DirectoryRequest, DirectoryRow, DirectoryView, StorageReply, StorageWork};
 
+mod board;
+
 /// The sample app with a model on this computer, a chat answered and an automation kept, the
 /// assistant's pane open.
 fn ready_agents(name: &str) -> (MailApp, egui::Context) {
@@ -177,7 +179,7 @@ fn an_automation_is_paused_and_resumed_from_its_details() {
     pick(&ctx, &mut a, "Morning digest, Automation, Idle, ");
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "Schedule") && has(&t, "Recent activity") && has(&t, "Open"), "its details: {t:?}");
-    assert!(has(&t, "Sort the newsletters"), "beside the list: {t:?}");
+    assert!(!has(&t, "Sort the newsletters"), "its box expanded, in place of the board: {t:?}");
     click_named(&ctx, &mut a, "Pause");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.ai.assistant.automations().iter().all(|x| x.off), "turned off");
@@ -199,7 +201,8 @@ fn a_chat_opens_in_the_chat_view_and_stays_unread_until_then() {
     let chat = a.ui.assistant.chat.clone().expect("the chat begun");
     a.ui.assistant.select_chat(None);
     model_says(&mut a, &chat, "Found two.", None, &[]);
-    open_view(&ctx, &mut a);
+    // The narrow pane's list: its details are the list's (on the board, a chat's box is its chat).
+    press(&ctx, &mut a, Role::Button, "Agents");
     pick(&ctx, &mut a, "Find the invoices, Chat, Done, ");
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "Model") && has(&t, "Storage use"), "{t:?}");
@@ -310,7 +313,7 @@ fn the_stores_sessions_are_listed_with_their_details_and_one_is_ended() {
         r.reply.send(Ok(Vec::new())).ok().unwrap();
     }
     settle(&ctx, &mut a);
-    assert_eq!(starting(&ctx, &mut a, "Planner, Connected agent, Done, ").len(), 1);
+    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Connected agent · Done"), "its box, expanded, says it ended");
     assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.name() == Some("End session…")), "nothing more to end");
     // Open: its page in File › Info.
     click_named(&ctx, &mut a, "Open");
@@ -602,7 +605,7 @@ fn an_end_the_store_refuses_is_said_and_the_list_stays() {
     settle(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "The session couldn't be ended") && !has(&t, "Agent storage couldn't be read"), "{t:?}");
-    assert_eq!(starting(&ctx, &mut a, "Planner, Connected agent, Running, ").len(), 1, "the list as it was");
+    assert!(has(&t, "Connected agent · Running"), "the session as it was: {t:?}");
     let mut again = None;
     while let Some(r) = a.take_local_directory_request() {
         if r.view == DirectoryView::Agents && r.before.is_none() {

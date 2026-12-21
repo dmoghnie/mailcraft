@@ -4619,3 +4619,7 @@ which	{n} messages	{n} הודעות
 	Choose whether MailCraft's AI downloads files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מורידה קבצים ב-Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מעלה את קבצי השיחה ב-Chrome
 	Forget a site approved for Chrome in a chat	שכחת אתר שאושר ל-Chrome בשיחה
+	Helper	עוזר
+	Next run {when}	ההרצה הבאה {when}
+	Cost today: {cost}	עלות היום: {cost}
+	Channels: {names}	ערוצים: {names}

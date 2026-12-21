@@ -45,6 +45,15 @@ impl MailApp {
             ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
             return;
         }
+        // Esc on the Agents board: the box expanded collapses back to it (issue #217).
+        if self.ui.assistant.agents_open
+            && !egui::Popup::is_any_open(ctx)
+            && ctx.input(|i| i.key_pressed(Key::Escape))
+            && self.ui.assistant.agents.collapse_on_escape(ctx.cumulative_pass_nr())
+        {
+            ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
+            return;
+        }
         let typing = ctx.text_edit_focused();
         self.attachments_let_go(ctx);
         // Text selected in a message (its body, headers): Ctrl+A and Ctrl+C are the text's.

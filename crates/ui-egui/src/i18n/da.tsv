@@ -4625,3 +4625,7 @@ which	{n} messages	{n} meddelelser
 	Choose an option in a Chrome tab	Vælg en mulighed i en Chrome-fane
 	Press a key in a Chrome tab	Tryk på en tast i en Chrome-fane
 	Wait in a Chrome tab	Vent i en Chrome-fane
+	Helper	Hjælper
+	Next run {when}	Næste kørsel {when}
+	Cost today: {cost}	Udgift i dag: {cost}
+	Channels: {names}	Kanaler: {names}

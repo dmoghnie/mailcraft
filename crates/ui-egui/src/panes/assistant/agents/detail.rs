@@ -1,9 +1,10 @@
-//! The details of the agent picked, beside the list: what it acts as (a session of the agents'
-//! store), its model, the tasks it holds, its channels, its storage use and its recent activity,
-//! as far as each is known for its kind; and what can be done to it. Open shows its chat, or its
-//! session's page in File › Info; Pause and Resume turn an automation off and on; End session…
-//! ends a session of the store, asked first in red (it can't be undone, issue 137's way); Try
-//! again runs a failed automation again, or asks a failed chat's model again where it can be.
+//! The details of the agent picked, in place of the list (on the board, its box expanded): what
+//! it acts as (a session of the agents' store), its model, the tasks it holds, its channels, its
+//! storage use and its recent activity, as far as each is known for its kind; and what can be
+//! done to it. Open shows its chat, or its session's page in File › Info; Pause and Resume turn
+//! an automation off and on; End session… ends a session of the store, asked first in red (it
+//! can't be undone, issue 137's way); Try again runs a failed automation again, or asks a failed
+//! chat's model again where it can be.
 
 use egui::{RichText, Ui};
 use mailcraft_engine::Session;

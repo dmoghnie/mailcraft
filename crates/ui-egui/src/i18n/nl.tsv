@@ -4619,3 +4619,7 @@ which	{n} messages	{n} berichten
 	Choose whether MailCraft's AI downloads files in Chrome	Kiezen of de AI van MailCraft bestanden downloadt in Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Kiezen of de AI van MailCraft de bestanden van de chat uploadt in Chrome
 	Forget a site approved for Chrome in a chat	Een voor Chrome goedgekeurde site in een chat vergeten
+	Helper	Helper
+	Next run {when}	Volgende keer {when}
+	Cost today: {cost}	Kosten vandaag: {cost}
+	Channels: {names}	Kanalen: {names}

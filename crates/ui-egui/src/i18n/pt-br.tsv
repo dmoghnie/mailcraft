@@ -4624,3 +4624,7 @@ which	{n} messages	{n} mensagens
 	Choose whether MailCraft's AI downloads files in Chrome	Escolher se a IA do MailCraft baixa arquivos no Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Escolher se a IA do MailCraft envia os arquivos do chat no Chrome
 	Forget a site approved for Chrome in a chat	Esquecer um site aprovado para o Chrome em um chat
+	Helper	Ajudante
+	Next run {when}	Próxima execução {when}
+	Cost today: {cost}	Custo hoje: {cost}
+	Channels: {names}	Canais: {names}
