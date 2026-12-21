@@ -138,7 +138,11 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   `proc_pidpath`, through `libproc`); MailCraft then asks in a chat on Chrome, which the person
   allows or denies (two minutes, one request at a time, the newest replacing the one before;
   never in a run arriving mail started or a helper). Its tools (`engine/src/session/ai/assistant/tools/chrome.rs`)
-  list the HTTPS tabs, open a page in a new tab, read, click and go to pages in one, and make
+  list the HTTPS tabs, open a page in a new tab, read and go to pages in one, take a tab's page
+  map and act by its refs, by an element's text and role or by a CSS selector (click as a
+  person's pointer does, type through the field's own setter, choose an option, press a key),
+  wait for the page, and say what each action changed (`tools/chrome/page.rs`; signed off by the
+  owner on 21 December 2026), and make
   downloads into the chat and uploads of the chat's files on approved sites, as the owner
   decided (`tools/chrome/files.rs`: a download kept as the chat's made files are, within their
   20 files and 20 MB, at most 25 MB, Chrome's copy deleted; an upload only of a file the chat
@@ -147,9 +151,15 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   card naming the file and the site) or "Off", changed by the person alone. The
   first time a chat uses a site (host) the person approves it on a card; then it's used unasked
   until the connection ends (Disconnect, MailCraft quits) or moves, never as an Always allow
-  rule. Every action names its approved site, and the extension acts only while the tab is still
-  on it. Never in runs arriving mail started or helpers, nor under a skill that only reads; never
-  a domain blocked for scripts; the web's account gate as above; no form submission, password
+  rule; a page map reads the site, so it needs the site approved as a read does. Every action
+  names its approved site, and the extension acts only while the tab is still on it. The
+  extension uses Chrome's `scripting` API alone, never its debugger or remote debugging (no
+  `debugger` permission, no "debugging this browser" bar); its page code (`page-*.js`) is
+  standard DOM behind one adapter (`api.js`), so Firefox and Safari need only a manifest and
+  their native messaging (`packaging/chrome-tab/README.md`). Store packages are prepared
+  (`packaging/chrome-tab-store/`), never published but by the owner. Never in runs arriving
+  mail started or helpers, nor under a skill that only reads; never a domain blocked for
+  scripts; the web's account gate as above; no form submission, password
   fields or links that open elsewhere (files move only through the two operations above); the
   person can take control or disconnect in Chrome. The record keeps the site, purpose, sizes and
   outcome, never a path, query, file name or page. Tested against fakes and local fixtures only, never a real site.
