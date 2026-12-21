@@ -2775,6 +2775,8 @@ count	occurrences	apariții
 	Questions: {n}	Întrebări: {n}
 	Queue	Pune la coadă
 	Ran a script	A rulat un script
+	Checked a script	A verificat un script
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) face pașii următori: modelul pentru scripturi și browser
 	Read a message	A citit un mesaj
 	Read a file	A citit un fișier
 	Looked at files	S-a uitat la fișiere
@@ -2862,6 +2864,9 @@ count	occurrences	apariții
 	The mail in your Inboxes on this computer, newest first, read by the model for quick decisions where its account's mail may go. What looks like spam waits for you; nothing is moved	E-mailurile din Inboxurile tale de pe acest computer, cele mai noi primele, citite de modelul pentru decizii rapide acolo unde e-mailurile contului pot ajunge. Ce pare spam te așteaptă; nimic nu e mutat
 	The message says a file is attached, but none is.	Mesajul spune că are un fișier atașat, dar nu are niciunul.
 	The model for questions	Modelul pentru întrebări
+	Model for scripts and the browser	Model pentru scripturi și browser
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Scripturi și lucru într-un browser: de la primul astfel de pas dintr-o conversație, acest model face pașii următori ai răspunsului. Dacă nu alegi niciunul, modelul propriu al conversației
+	The chat's own model	Modelul propriu al conversației
 	The newest questions MailCraft's AI asked: when, what for, which model, whose mail and how much. What they said isn't kept	Cele mai noi întrebări puse de AI-ul MailCraft: când, pentru ce, ce model, e-mailurile cui și cât. Ce au spus nu se păstrează
 	The program reads its key from it, if it takes one	Programul își citește cheia de acolo, dacă primește una
 	The program runs with your permissions: add only one you trust	Programul rulează cu permisiunile tale: adaugă doar unul în care ai încredere
@@ -3874,6 +3879,8 @@ count	occurrences	apariții
 	Flag {which} for follow-up{due}{reminder}	Marchează {which} pentru urmărire{due}{reminder}
 	Follow the skill “{skill}”	Urmează abilitatea „{skill}”
 	Handed the open loop to the person	A predat bucla deschisă persoanei
+	It compiles	Se compilează
+	It doesn't compile	Nu se compilează
 	Keep the script {name}: {about}	Păstrează scriptul {name}: {about}
 	Kept the open loop's notes	A păstrat notițele buclei deschise
 	List folders	Listează dosarele

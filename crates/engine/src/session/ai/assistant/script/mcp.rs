@@ -195,6 +195,7 @@ impl Session {
             input,
             by_always: false,
             undone: false,
+            next_model: None,
         };
         match chat.run_mut(&run.call) {
             Some(r) => *r = run,

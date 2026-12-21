@@ -59,6 +59,7 @@ fn proposed_in(s: &mut Session, account: &str, input: Value) {
         input: Value::Null,
         by_always: false,
         undone: false,
+        next_model: None,
     };
     let chat = crate::Chat {
         id: "c1".into(),

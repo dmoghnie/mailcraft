@@ -2192,6 +2192,8 @@ count	occurrences	פעמים
 	Longest answer, in tokens	התשובה הארוכה ביותר, בטוקנים
 	Takes in at once, in tokens	קולט בבת אחת, בטוקנים
 	Ran a script	הריץ סקריפט
+	Checked a script	בדק סקריפט
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) מבצע את השלבים הבאים: המודל לסקריפטים ולדפדפן
 	Keep a script	שמירת סקריפט
 	Scripts	סקריפטים
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	סקריפטים שה-AI של MailCraft שמר כדי להריץ שוב, ואלה של MailCraft עצמו. מודל שהרשית לו לכתוב ולהריץ סקריפטים יכול להריץ אותם; שינוי שאחד מהם מבקש ממתין לאישורך
@@ -2360,6 +2362,9 @@ count	occurrences	פעמים
 	Model for pictures	מודל לתמונות
 	Pictures in mail: a model that sees them. None chosen, the model for questions	תמונות בדואר: מודל שרואה אותן. אם לא נבחר מודל, המודל לשאלות
 	The model for questions	המודל לשאלות
+	Model for scripts and the browser	מודל לסקריפטים ולדפדפן
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	סקריפטים ועבודה בדפדפן: מהשלב הראשון מסוג זה בשיחה, המודל הזה מבצע את השלבים הבאים של התשובה. אם לא נבחר מודל, המודל של השיחה עצמה
+	The chat's own model	המודל של השיחה עצמה
 	Reading the file…	קורא את הקובץ…
 	The file couldn't be read: {error}	לא ניתן היה לקרוא את הקובץ: {error}
 	Close the file's summary	סגירת סיכום הקובץ
@@ -3867,6 +3872,8 @@ count	occurrences	פעמים
 	Flag {which} for follow-up{due}{reminder}	סמן את {which} למעקב{due}{reminder}
 	Follow the skill “{skill}”	לפעול לפי המיומנות „{skill}”
 	Handed the open loop to the person	העביר את המעקב הפתוח לאדם
+	It compiles	מתקמפל
+	It doesn't compile	לא מתקמפל
 	Keep the script {name}: {about}	שמור את הסקריפט {name}: {about}
 	Kept the open loop's notes	שמר את הערות המעקב הפתוח
 	List folders	הצג את התיקיות

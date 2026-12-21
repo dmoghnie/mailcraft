@@ -2197,6 +2197,8 @@ count	occurrences	ocorrências
 	Longest answer, in tokens	Resposta mais longa, em tokens
 	Takes in at once, in tokens	Recebe de uma vez, em tokens
 	Ran a script	Executou um script
+	Checked a script	Verificou um script
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) dá os próximos passos: o modelo para scripts e o navegador
 	Keep a script	Guardar um script
 	Scripts	Scripts
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Scripts que a IA do MailCraft guardou para executar de novo, e os do próprio MailCraft. Um modelo que você deixa escrever e executar scripts pode executá-los; uma alteração que um deles pedir aguarda sua aprovação
@@ -2365,6 +2367,9 @@ count	occurrences	ocorrências
 	Model for pictures	Modelo para imagens
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Imagens nos e-mails: um modelo que as vê. Se nenhum for escolhido, o modelo para perguntas
 	The model for questions	O modelo para perguntas
+	Model for scripts and the browser	Modelo para scripts e o navegador
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Scripts e trabalho em um navegador: a partir do primeiro passo desse tipo em uma conversa, este modelo dá os próximos passos da resposta. Se nenhum for escolhido, o modelo da própria conversa
+	The chat's own model	O modelo da própria conversa
 	Reading the file…	Lendo o arquivo…
 	The file couldn't be read: {error}	Não foi possível ler o arquivo: {error}
 	Close the file's summary	Fechar o resumo do arquivo
@@ -3872,6 +3877,8 @@ count	occurrences	ocorrências
 	Flag {which} for follow-up{due}{reminder}	Sinalizar {which} para acompanhamento{due}{reminder}
 	Follow the skill “{skill}”	Seguir a habilidade “{skill}”
 	Handed the open loop to the person	Passou o acompanhamento aberto para a pessoa
+	It compiles	Compila
+	It doesn't compile	Não compila
 	Keep the script {name}: {about}	Guardar o script {name}: {about}
 	Kept the open loop's notes	Guardou as notas do acompanhamento aberto
 	List folders	Listar as pastas

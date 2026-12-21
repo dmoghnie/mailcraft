@@ -434,6 +434,18 @@ pub struct ToolRun {
     /// A change made, undone since from its chat (its card's Undo, or Undo all).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub undone: bool,
+    /// The model that took the reply's next steps from this call on: the one for scripts and
+    /// the browser (`exchange/switching.rs`). None: the chat's model went on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_model: Option<NextModel>,
+}
+
+/// A model that takes a reply's next steps: its profile's name, and its provider (its server).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NextModel {
+    pub name: String,
+    pub provider: String,
 }
 
 impl ToolRun {
@@ -509,6 +521,9 @@ pub struct Assistant {
     /// The chats whose reply reached a limit, by id: its model is asked once more, to sum up,
     /// with no more tools run ([`exchange`]'s `limits.rs`).
     wrapping: HashMap<String, ReplyLimit>,
+    /// The chats whose reply went on to scripts or the browser, by id: the model for that
+    /// takes its next steps, until the reply ends ([`exchange`]'s `switching.rs`).
+    scripting: HashSet<String>,
     /// The questions summing up chats' first turns, by question: the chat, and how many turns;
     /// and the chats' turns asked about this run, by chat and how many, not asked about again.
     summarising: HashMap<u64, (String, usize)>,
@@ -616,10 +631,11 @@ impl Assistant {
     }
 
     /// Chat `id`'s reply begins again (the person said something, or asked again): its steps
-    /// are counted anew.
+    /// are counted anew, and it begins on the chat's own model.
     fn steps_anew(&mut self, id: &str) {
         self.steps.remove(id);
         self.wrapping.remove(id);
+        self.scripting.remove(id);
     }
 
     /// Whether question `q` was let go: its chat stopped or deleted.

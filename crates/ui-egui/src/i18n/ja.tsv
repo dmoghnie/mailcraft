@@ -2192,6 +2192,8 @@ count	occurrences	回
 	Longest answer, in tokens	最長の回答 (トークン数)
 	Takes in at once, in tokens	一度に受け取れる量 (トークン数)
 	Ran a script	スクリプトを実行しました
+	Checked a script	スクリプトを確認しました
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) が以降のステップを担当します: スクリプトとブラウザー用のモデル
 	Keep a script	スクリプトを保存
 	Scripts	スクリプト
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	MailCraft の AI が再び実行するために保存したスクリプトと、MailCraft 自身のスクリプトです。スクリプトの作成と実行を許可したモデルが実行できます。スクリプトが求める変更はあなたの承認を待ちます
@@ -2360,6 +2362,9 @@ count	occurrences	回
 	Model for pictures	画像用のモデル
 	Pictures in mail: a model that sees them. None chosen, the model for questions	メールの画像: 画像を認識できるモデル。選ばなければ質問用のモデル
 	The model for questions	質問用のモデル
+	Model for scripts and the browser	スクリプトとブラウザー用のモデル
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	スクリプトとブラウザーでの作業: チャットで最初にそれを行ったステップから、返信の以降のステップをこのモデルが担当します。選ばなければチャット自身のモデル
+	The chat's own model	チャット自身のモデル
 	Reading the file…	ファイルを読み取っています…
 	The file couldn't be read: {error}	ファイルを読み取れませんでした: {error}
 	Close the file's summary	ファイルの要約を閉じる
@@ -3868,6 +3873,8 @@ count	occurrences	回
 	Flag {which} for follow-up{due}{reminder}	{which}にフラグを設定{due}{reminder}
 	Follow the skill “{skill}”	スキル「{skill}」に従う
 	Handed the open loop to the person	進行中のループを本人に引き継ぎました
+	It compiles	コンパイルできます
+	It doesn't compile	コンパイルできません
 	Keep the script {name}: {about}	スクリプト {name} を保存: {about}
 	Kept the open loop's notes	進行中のループのメモを保存しました
 	List folders	フォルダーを一覧表示

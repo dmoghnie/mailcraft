@@ -13,6 +13,11 @@ use super::run::{Runner, With};
 use super::*;
 use crate::{CmdError, CmdResult, CommandSpec, p};
 
+mod proposing;
+mod shipped;
+
+pub(super) use self::shipped::shipped;
+
 /// The tool that keeps a script.
 pub(in crate::session::ai::assistant) const KEEP_SCRIPT: &str = "keep_script";
 /// The most scripts kept: each is a tool a model is told of.
@@ -41,6 +46,7 @@ const TAKEN: &[&str] = &[
     super::secrets::SECRET,
     RUN_SCRIPT,
     KEEP_SCRIPT,
+    CHECK_SCRIPT,
     FIND_TOOLS,
     CALL_MCP_TOOL,
     super::super::skills::USE_SKILL,
@@ -247,6 +253,10 @@ pub(in crate::session::ai::assistant) fn checked(s: KeptScript) -> Result<KeptSc
     if code.is_empty() || code.chars().count() > SOURCE_MOST {
         return Err(format!("a script's code is from 1 to {SOURCE_MOST} characters"));
     }
+    // Each place it doesn't compile, by the code's own lines (`check.rs`).
+    if let Some(why) = super::check::body_refused(&code) {
+        return Err(why);
+    }
     let kept = KeptScript {
         name,
         about,
@@ -289,10 +299,10 @@ pub(in crate::session::ai::assistant) fn kept_tools(kept: &[KeptScript]) -> Vec<
 pub(in crate::session::ai::assistant) fn keep_tool() -> AiTool {
     AiTool {
         name: KEEP_SCRIPT.into(),
-        description: "Propose keeping a script that worked, to run again: a tool of its own, and a function other scripts call by its name with one map (waiting_on_me(#{days: 7})). Its code is a function's body, what it's called with being the map `params` (params.days), and it ends with what it gives. On a managed desktop browser, the first browser() action can set session to chat and page to a stable name. Later calls stay on that page. To fix an existing script, including a pinned script, use its current name and set replace to true. Read it with inspect-script first, then supply its revision and full updated definition. The person reviews the code and approves the change. Only a kept script run as its own tool may call http() when script internet access is enabled, except on blocked domains. With local browser access also enabled it may use browser(#{action, ...}) to drive its own page.".into(),
+        description: "Propose keeping a script that worked, to run again: a tool of its own, and a function other scripts call by its name with one map (waiting_on_me(#{days: 7})). Its code is a function's body, what it's called with being the map `params` (params.days), and it ends with what it gives. On a managed desktop browser, the first browser() action can set session to chat and page to a stable name. Later calls stay on that page. To fix an existing script, including a pinned script, use its current name, set replace to true and give its full updated definition. One this chat kept itself needs no revision while no one else changed it; any other, read with inspect-script first and supply its revision. The person reviews the code and approves the change. Only a kept script run as its own tool may call http() when script internet access is enabled, except on blocked domains. With local browser access also enabled it may use browser(#{action, ...}) to drive its own page.".into(),
         schema: json!({"type": "object", "properties": {
             "name": {"type": "string", "description": "Lower-case letters, digits and _ (waiting_on_me)"},
-            "revision": {"type":"string","description":"Revision returned by inspect-script"},
+            "revision": {"type":"string","description":"Revision returned by inspect-script (not needed for a script this chat kept)"},
             "replace": {"type":"boolean","description":"Update an existing script in place after approval"},
             "about": {"type": "string", "description": "What it does and gives, for whoever calls it"},
             "params": {"type": "array", "description": "What it takes: each thing's name, what it is, its JSON type and whether it's needed, e.g. [{\"name\": \"days\", \"about\": \"How many days old at least\", \"kind\": \"integer\"}]", "items": {"type": "object", "properties": {
@@ -300,129 +310,6 @@ pub(in crate::session::ai::assistant) fn keep_tool() -> AiTool {
                 "kind": {"type": "string", "enum": contracts::PARAM_KINDS, "description": "Its JSON type (any when not said)"},
                 "required": {"type": "boolean", "description": "The script needs it (false when not said)"}}, "required": ["name", "about"], "additionalProperties": false}},
             "script": {"type": "string", "description": "Its code, in Rhai"}}, "required": ["name", "about", "script"]}),
-    }
-}
-
-/// The scripts MailCraft starts with, copies the person can change, turn off or delete.
-pub(super) fn shipped() -> Vec<KeptScript> {
-    let param = |name: &str, about: &str, kind: &str, required: bool| ScriptParam {
-        name: name.into(),
-        about: about.into(),
-        kind: Some(kind.into()),
-        required,
-    };
-    let days = |at_first: u32| param("days", &format!("How many days old at least ({at_first} when not said)"), "integer", false);
-    let script = |name: &str, about: &str, params: Vec<ScriptParam>, code: &str| KeptScript {
-        name: name.into(),
-        about: about.into(),
-        params,
-        code: code.trim().into(),
-        off: false,
-        pinned: false,
-        creator: ScriptCreator::MailCraft,
-        agent_created: false,
-        ..Default::default()
-    };
-    vec![
-        script(
-            "waiting_on_me",
-            "Mail in the Inbox from people (not lists or mass senders) not answered yet, older than some days: each one's id, sender, subject and when it came.",
-            vec![days(3)],
-            WAITING_ON_ME,
-        ),
-        script(
-            "waiting_on_them",
-            "Mail the person sent that has no answer yet, older than some days: each one's id, who it went to, subject and when. Follow-ups can then be proposed with write_message.",
-            vec![days(3)],
-            WAITING_ON_THEM,
-        ),
-        script(
-            "person_history",
-            "A person's recent mail both ways, their contact card and the events they're in.",
-            vec![
-                param("who", "Their address, or a name", "string", true),
-                param("days", "How far back, in days (90 when not said)", "integer", false),
-            ],
-            PERSON_HISTORY,
-        ),
-        script("today", "The day ahead: events in the next day, tasks late or due, flagged mail, and important mail unread.", Vec::new(), TODAY),
-        script("tidy", "Proposes moving newsletters and other mail from lists in the Inbox, older than some days, to Archive.", vec![days(30)], TIDY),
-    ]
-}
-
-const WAITING_ON_ME: &str = r#"
-let days = if "days" in params { params.days } else { 3 };
-let before = now() - days * 86400;
-let found = find_messages(#{folder: "inbox", limit: 50});
-let waiting = found.messages.filter(|m| !m.answered && !m.bulk && m.date < before);
-waiting.map(|m| #{id: m.id, from: m.from, subject: m.subject, when: m.when})
-"#;
-
-const WAITING_ON_THEM: &str = r#"
-let days = if "days" in params { params.days } else { 3 };
-let before = now() - days * 86400;
-let found = find_messages(#{query: "is:awaiting", limit: 50});
-let waiting = found.messages.filter(|m| m.date < before);
-waiting.map(|m| #{id: m.id, to: m.to, subject: m.subject, when: m.when})
-"#;
-
-const PERSON_HISTORY: &str = r#"
-let who = params.who;
-let days = if "days" in params { params.days } else { 90 };
-let since = now() - days * 86400;
-let row = |m| #{id: m.id, subject: m.subject, when: m.when, files: m.files};
-let from_them = find_messages(#{query: `from:${who}`, limit: 20}).messages.filter(|m| m.date >= since);
-let to_them = find_messages(#{query: `to:${who}`, limit: 20}).messages.filter(|m| m.date >= since);
-#{
-    people: find_people(#{query: who, limit: 5}).people,
-    from_them: from_them.map(row),
-    to_them: to_them.map(row),
-    events: find_events(#{query: `attendee:${who}`, when: "all", limit: 10}).events
-}
-"#;
-
-const TODAY: &str = r#"
-let soon = now() + 86400;
-let events = find_events(#{when: "upcoming", limit: 20}).events.filter(|e| e.start < soon);
-let tasks = find_tasks(#{limit: 50}).tasks.filter(|t| !t.done && (t.late || type_of(t.due) == "string"));
-let row = |m| #{id: m.id, from: m.from, subject: m.subject, when: m.when};
-#{
-    events: events.map(|e| #{id: e.id, when: e.when, summary: e.summary, location: e.location}),
-    tasks: tasks.map(|t| #{id: t.id, title: t.title, due: t.due, late: t.late}),
-    flagged: find_messages(#{query: "is:flagged", limit: 20}).messages.map(row),
-    important_unread: find_messages(#{query: "is:unread is:important", limit: 20}).messages.map(row)
-}
-"#;
-
-const TIDY: &str = r#"
-let days = if "days" in params { params.days } else { 30 };
-let before = now() - days * 86400;
-let old = find_messages(#{folder: "inbox", limit: 50}).messages.filter(|m| m.bulk && m.date < before);
-if old.len() == 0 {
-    return "Nothing to tidy.";
-}
-let ids = old.map(|m| m.id);
-move_messages(#{ids: ids, folder: "archive"});
-`Proposed for Archive, from lists: ${ids.len()}`
-"#;
-
-/// A kept script as `keep_script` was called with, and the code's own lines.
-fn keep_input(input: &Value) -> KeptScript {
-    let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
-    let params = input
-        .get("params")
-        .and_then(Value::as_array)
-        .map_or_else(Vec::new, |ps| ps.iter().filter_map(|p| serde_json::from_value::<ScriptParam>(p.clone()).ok()).collect());
-    KeptScript {
-        name: s("name"),
-        about: s("about"),
-        params,
-        code: s("script"),
-        off: false,
-        pinned: false,
-        agent_created: true,
-        creator: ScriptCreator::Assistant,
-        ..Default::default()
     }
 }
 
@@ -695,40 +582,6 @@ impl Session {
             .map(|k| if k.name == name { KeptScript { off: !on, retired: k.retired && !on, ..k.clone() } } else { k.clone() })
             .collect();
         self.kept_put(kept)
-    }
-
-    pub(in crate::session::ai::assistant) fn script_base(&mut self, input: &Value) -> Option<String> {
-        self.kept_load();
-        let name = input["name"].as_str()?.trim();
-        let k = self.kept_loaded().iter().find(|k| k.name == name)?;
-        k.revision()
-    }
-
-    /// What `keep_script` proposes, checked: a new name, code that compiles.
-    pub(in crate::session::ai::assistant) fn keep_of(&mut self, chat: &str, input: &Value) -> Result<KeptScript, String> {
-        let mut s = checked(keep_input(input))?;
-        super::secrets::literal_refused(&s.code)?;
-        s.origin_chat = Some(chat.to_owned());
-        self.kept_load();
-        let replace = input.get("replace").and_then(Value::as_bool).unwrap_or(false);
-        if let Some(expected) = input.get("revision") {
-            let current = self.script_base(input);
-            if !replace || current.is_none() || expected.as_str() != current.as_deref() {
-                return Err("The saved script changed or its revision is invalid. Read it again before editing.".into());
-            }
-        }
-        if let Some(existing) = self.kept_loaded().iter().find(|k| k.name == s.name) {
-            if !replace {
-                return Err(format!("{} is kept already. To propose editing it, use the same name with replace=true.", s.name));
-            }
-            if input.get("revision").is_none() {
-                return Err("Read the saved definition with inspect-script and include its revision before proposing an edit.".into());
-            }
-            s.off = existing.off;
-        } else if replace {
-            return Err(format!("no script named {} is kept to replace", s.name));
-        }
-        Ok(s)
     }
 
     /// A kept script called as a tool: run as `run_script` runs, what it was called with its

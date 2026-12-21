@@ -391,18 +391,37 @@ and `cargo xtask sizes` enforces them.
   functions alone merged in, so nothing outside one runs), and a model that may run scripts as
   tools of their own, run as `run_script` is. The assistant proposes a new script with `keep_script` and a free name.
   In a new chat, `inspect-script` reads one saved definition and its revision by name. The assistant
-  supplies that revision, the updated definition and `replace: true`. A stale revision requires a fresh read.
+  supplies that revision, the updated definition and `replace: true`. A stale revision requires a fresh read,
+  but for a script the chat kept itself: while what's kept is what its own last approved `keep_script` gave
+  (`kept/proposing.rs`), no one else changed it, and the edit needs no revision.
   Both paths check that the code compiles and require approval. An edit preserves the script’s
   pin and enabled state. Options and the `script.*` commands also support pinning, editing,
   disabling and deleting scripts. A pinned script must be unpinned before deletion. `script.run`
   (`script/agents.rs`) runs one at once for the CLI, reading every account
-  (`AiProfile::agent`) and changing nothing.
+  (`AiProfile::agent`) and changing nothing. `check_script` (`script/check.rs`) compiles a script
+  and runs none of it. Rhai's compiler stops at its first error, so the check also reads the
+  script by its words and marks for the habits of other languages (`check/scan.rs`: `null`, `?:`,
+  `=>`, named arguments, types, escapes), each said with its line, column and what to write
+  instead, and compiles it once more with those mended for the first error past them. A script
+  that doesn't compile as it's run or kept is told the same places. The examples `run_script`
+  shows are constants that tests run.
+- **A model per kind of work in a chat** (`assistant/exchange/switching.rs`, `AiTask::Scripting`):
+  where a model is chosen for scripts and the browser, a reply's first step that calls
+  `run_script`, `check_script`, `keep_script`, a kept script or a `chrome_` tool hands the reply
+  to it: that step's calls are made for it, their first card says so (`ToolRun::next_model`, its
+  name and its server), and it's asked from then on, until the model answers without calling a
+  tool or a reply begins again (`Assistant::scripting`, cleared with the steps' count). It's
+  chosen as any task's model is: along its fallbacks, the first within its budget that the
+  chat's mail may go to, else the chat's own goes on. The chat reads the same accounts either
+  way: the model takes over only where every account the chat's own model may read may go to
+  it too, and it reads no other (`AiProfile::only_accounts`). A script hands over only to a
+  model that may run scripts. A helper keeps its model.
 - **Helpers** (`assistant/exchange/helpers/`, owner decisions 9 and 13): `delegate`, a deferred
   tool, hands a self-contained part of a reply to a helper, a chat of its own (`Chat::helper`,
   `HelperOf`) linked to the call that started it, hidden from the chat list and deleted with its
   parent. It asks the model for quick decisions unless the chat model names another, along its
   fallbacks to the first that may have the mail it needs. It reads the accounts its parent may
-  read, narrowed as asked, that its own model may have (`AiProfile::helper_accounts`, checked
+  read, narrowed as asked, that its own model may have (`AiProfile::only_accounts`, checked
   in `AiPrefs::allows` like a plugin's narrowing), and calls only the tools fixed as it starts:
   never `delegate` (depth 1), a loop's tools, commands, scripts, skills or writes to memory
   (`tool_call` refuses any other by name). Two work at once in all chats, six a reply, started

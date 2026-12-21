@@ -3129,6 +3129,8 @@ count	occurrences	forekomster
 	Longest answer, in tokens	Længste svar, i tokens
 	Takes in at once, in tokens	Modtager på én gang, i tokens
 	Ran a script	Kørte et script
+	Checked a script	Kontrollerede et script
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) tager de næste trin: modellen til scripts og browseren
 	Keep a script	Gem et script
 	Scripts	Scripts
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Scripts, som MailCrafts AI har gemt for at køre dem igen, og MailCrafts egne. En model, du lader skrive og køre scripts, kan køre dem; en ændring, et script kræver, venter på din godkendelse
@@ -3295,6 +3297,9 @@ count	occurrences	forekomster
 	Model for pictures	Model til billeder
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Billeder i mail: en model, der kan se dem. Er ingen valgt, bruges modellen til spørgsmål
 	The model for questions	Modellen til spørgsmål
+	Model for scripts and the browser	Model til scripts og browseren
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Scripts og arbejde i en browser: fra en chats første trin af den slags tager denne model svarets næste trin. Er ingen valgt, bruges chattens egen model
+	The chat's own model	Chattens egen model
 	Reading the file…	Læser filen…
 	The file couldn't be read: {error}	Filen kunne ikke læses: {error}
 	Close the file's summary	Luk filens opsummering
@@ -4320,6 +4325,8 @@ count	occurrences	forekomster
 	Flag {which} for follow-up{due}{reminder}	Sæt opfølgningsflag på {which}{due}{reminder}
 	Follow the skill “{skill}”	Følg færdigheden ”{skill}”
 	Handed the open loop to the person	Overdrog den åbne sag til dig
+	It compiles	Det kan kompileres
+	It doesn't compile	Det kan ikke kompileres
 	Keep the script {name}: {about}	Behold scriptet {name}: {about}
 	Kept the open loop's notes	Gemte den åbne sags noter
 	List folders	Vis mapper

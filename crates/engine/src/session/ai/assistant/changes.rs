@@ -331,7 +331,7 @@ impl Session {
                 let parents = serde_json::from_value(facts["observedParents"].clone()).map_err(|_| "unknown script callers")?;
                 Ok(Change::Retire { name: name.to_owned(), revision: s("revision").ok_or("missing revision")?.to_owned(), parents })
             }
-            script::KEEP_SCRIPT => self.keep_of(&chat.id, input).map(|k| Change::Keep(Box::new(k), input["replace"].as_bool() == Some(true))),
+            script::KEEP_SCRIPT => self.keep_of(chat, input).map(|k| Change::Keep(Box::new(k), input["replace"].as_bool() == Some(true))),
             other => self
                 .pim_change_of(chat, other, input)
                 .unwrap_or_else(|| Err(format!("there's no tool `{}`", other.chars().take(64).collect::<String>()))),

@@ -227,6 +227,7 @@ fn a_mail_woken_run_that_read_other_mail_is_asked() {
         input: serde_json::Value::Null,
         by_always: false,
         undone: false,
+        next_model: None,
     };
     let woken = |messages| crate::Chat { id: "c1".into(), started_by_mail: true, runs: vec![run(messages)], ..crate::Chat::default() };
     let l = dana_loop(1, &account, true);
@@ -270,6 +271,7 @@ fn a_mail_woken_run_that_read_anything_but_mail_is_asked() {
         input: serde_json::Value::Null,
         by_always: false,
         undone: false,
+        next_model: None,
     };
     let woken = |runs| crate::Chat { id: "c1".into(), started_by_mail: true, runs, ..crate::Chat::default() };
     let l = dana_loop(1, &account, true);

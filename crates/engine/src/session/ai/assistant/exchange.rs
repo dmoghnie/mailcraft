@@ -25,6 +25,7 @@ mod pending;
 mod plan;
 pub(super) mod review;
 mod scope;
+mod switching;
 pub use helpers::HelperOf;
 pub(super) use helpers::{DELEGATE, Helpers};
 pub use limits::ReplyProgress;
@@ -65,12 +66,16 @@ const MANY_UNSCRIPTED: &str = "You look at the mail one search at a time, and ea
 
 impl Session {
     /// The profile chat `chat` asks: the one it names, or the one chat work goes to (along its
-    /// fallbacks, the first allowed every account whose mail is in the chat).
+    /// fallbacks, the first allowed every account whose mail is in the chat); and, once its
+    /// reply went on to scripts or the browser, the one for that (`switching.rs`).
     pub(super) fn assistant_profile(&self, chat: &Chat) -> Result<AiProfile, CmdError> {
-        self.scoped_profile(chat, self.base_profile(chat)?)
+        let own = self.own_profile(chat)?;
+        let asked = self.switched_profile(chat, &own).unwrap_or(own);
+        self.scoped_profile(chat, asked)
     }
 
-    fn base_profile(&self, chat: &Chat) -> Result<AiProfile, CmdError> {
+    /// The chat's own model: the one it names, or the one chat work goes to.
+    fn own_profile(&self, chat: &Chat) -> Result<AiProfile, CmdError> {
         let ai = &self.prefs.ai;
         let off = |p: &AiProfile| {
             CmdError::Disabled(format!(
@@ -466,6 +471,10 @@ impl Session {
         let now = self.clock.now;
         // Answered without calling a tool: what the person said meanwhile is said next.
         let ended = matches!(&answer, Ok(a) if a.calls.is_empty());
+        if ended {
+            // And asked of the chat's own model, where another took this reply's steps.
+            self.scripting_ends(&id);
+        }
         match answer {
             Err(e) => {
                 chat.error = Some(e);
@@ -545,6 +554,9 @@ impl Session {
         // Summing up, it calls no more tools.
         let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
         let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
+        // Scripts or the browser begin: the model for them takes it from here, these calls too,
+        // as it's the one that reads what they give (`switching.rs`).
+        let handed = if limit.is_none() { self.scripting_begins(chat, &calls) } else { None };
         let profile = self.assistant_profile(chat);
         let stop = limit.map(|l| self.limit_said(chat, l));
         let start = chat.runs.len();
@@ -561,6 +573,9 @@ impl Session {
             let mut run = run_of(call, outcome);
             if run.state == RunState::Proposed && call.name == script::KEEP_SCRIPT && call.input["replace"] == true {
                 run.script_base = self.script_base(&call.input);
+            }
+            if let Some((_, next)) = handed.as_ref().filter(|(at, _)| *at == call.id) {
+                run.next_model = Some(next.clone());
             }
             chat.runs.push(run);
         }
@@ -709,6 +724,7 @@ pub(super) fn run_of(call: &AiToolCall, outcome: Outcome) -> ToolRun {
         input: serde_json::Value::Null,
         by_always: false,
         undone: false,
+        next_model: None,
     }
 }
 

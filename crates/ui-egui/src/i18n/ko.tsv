@@ -2195,6 +2195,8 @@ count	occurrences	회
 	Longest answer, in tokens	가장 긴 답변(토큰)
 	Takes in at once, in tokens	한 번에 받는 양(토큰)
 	Ran a script	스크립트를 실행함
+	Checked a script	스크립트를 확인함
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) 모델이 다음 단계를 맡습니다: 스크립트와 브라우저용 모델
 	Keep a script	스크립트 보관
 	Scripts	스크립트
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	MailCraft AI가 다시 실행하려고 보관한 스크립트와 MailCraft 자체 스크립트입니다. 스크립트 작성 및 실행을 허용한 모델이 실행할 수 있으며, 스크립트가 요청하는 변경은 승인을 기다립니다
@@ -2363,6 +2365,9 @@ count	occurrences	회
 	Model for pictures	사진용 모델
 	Pictures in mail: a model that sees them. None chosen, the model for questions	메일의 사진: 사진을 볼 수 있는 모델. 선택하지 않으면 질문용 모델
 	The model for questions	질문용 모델
+	Model for scripts and the browser	스크립트와 브라우저용 모델
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	스크립트와 브라우저 작업: 채팅에서 처음 그런 단계가 나오면 이 모델이 답변의 다음 단계를 맡습니다. 선택하지 않으면 채팅 자체의 모델
+	The chat's own model	채팅 자체의 모델
 	Reading the file…	파일을 읽는 중…
 	The file couldn't be read: {error}	파일을 읽지 못했습니다: {error}
 	Close the file's summary	파일 요약 닫기
@@ -3871,6 +3876,8 @@ count	occurrences	회
 	Flag {which} for follow-up{due}{reminder}	{which}에 후속 조치 플래그 지정{due}{reminder}
 	Follow the skill “{skill}”	“{skill}” 스킬 따르기
 	Handed the open loop to the person	진행 중인 루프를 사용자에게 넘김
+	It compiles	컴파일됩니다
+	It doesn't compile	컴파일되지 않습니다
 	Keep the script {name}: {about}	스크립트 {name} 보관: {about}
 	Kept the open loop's notes	진행 중인 루프의 메모를 저장함
 	List folders	폴더 목록 보기

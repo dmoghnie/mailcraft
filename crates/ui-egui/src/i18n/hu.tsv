@@ -2196,6 +2196,8 @@ count	occurrences	előfordulás
 	Longest answer, in tokens	Leghosszabb válasz, tokenben
 	Takes in at once, in tokens	Egyszerre befogad, tokenben
 	Ran a script	Szkriptet futtatott
+	Checked a script	Szkriptet ellenőrzött
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) teszi meg a következő lépéseket: a szkriptek és a böngésző modellje
 	Keep a script	Szkript megtartása
 	Scripts	Szkriptek
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	A MailCraft MI-je által újrafuttatásra megtartott szkriptek, és a MailCraft sajátjai. Az a modell, amely szkripteket írhat és futtathat, futtathatja őket; az általuk kért változtatás a jóváhagyására vár
@@ -2364,6 +2366,9 @@ count	occurrences	előfordulás
 	Model for pictures	Modell képekhez
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Képek a levelekben: egy modell, amely látja őket. Ha nincs kiválasztva, a kérdésekhez használt modell
 	The model for questions	A kérdésekhez használt modell
+	Model for scripts and the browser	Modell szkriptekhez és a böngészőhöz
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Szkriptek és munka a böngészőben: egy csevegés első ilyen lépésétől ez a modell teszi meg a válasz további lépéseit. Ha nincs kiválasztva, a csevegés saját modellje
+	The chat's own model	A csevegés saját modellje
 	Reading the file…	A fájl olvasása…
 	The file couldn't be read: {error}	A fájlt nem sikerült beolvasni: {error}
 	Close the file's summary	A fájl összefoglalójának bezárása
@@ -3872,6 +3877,8 @@ count	occurrences	előfordulás
 	Flag {which} for follow-up{due}{reminder}	{which} megjelölése követésre{due}{reminder}
 	Follow the skill “{skill}”	A(z) „{skill}” készség követése
 	Handed the open loop to the person	Átadta a nyitott ügyet a felhasználónak
+	It compiles	Lefordul
+	It doesn't compile	Nem fordul le
 	Keep the script {name}: {about}	A(z) {name} szkript megtartása: {about}
 	Kept the open loop's notes	Elmentette a nyitott ügy jegyzeteit
 	List folders	Mappák listázása

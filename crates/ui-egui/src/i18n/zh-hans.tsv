@@ -2201,6 +2201,8 @@ count	occurrences	次
 	Longest answer, in tokens	最长回答（token 数）
 	Takes in at once, in tokens	一次能接收的量（token 数）
 	Ran a script	运行了脚本
+	Checked a script	检查了脚本
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model}（{provider}）接手后续步骤：用于脚本和浏览器的模型
 	Keep a script	保留脚本
 	Scripts	脚本
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	MailCraft 的 AI 为再次运行而保留的脚本，以及 MailCraft 自带的脚本。允许编写并运行脚本的模型可以运行它们；脚本要求的更改会等待你的批准
@@ -2369,6 +2371,9 @@ count	occurrences	次
 	Model for pictures	用于图片的模型
 	Pictures in mail: a model that sees them. None chosen, the model for questions	邮件中的图片：能看懂图片的模型。未选择时，使用用于提问的模型
 	The model for questions	用于提问的模型
+	Model for scripts and the browser	用于脚本和浏览器的模型
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	脚本和浏览器中的操作：从对话中第一个这类步骤起，由此模型执行回复的后续步骤。未选择时，使用对话自己的模型
+	The chat's own model	对话自己的模型
 	Reading the file…	正在读取文件…
 	The file couldn't be read: {error}	无法读取文件：{error}
 	Close the file's summary	关闭文件摘要
@@ -3877,6 +3882,8 @@ count	occurrences	次
 	Flag {which} for follow-up{due}{reminder}	为{which}设置后续标志{due}{reminder}
 	Follow the skill “{skill}”	遵循技能“{skill}”
 	Handed the open loop to the person	将进行中的跟进交给了本人
+	It compiles	可以编译
+	It doesn't compile	无法编译
 	Keep the script {name}: {about}	保留脚本 {name}：{about}
 	Kept the open loop's notes	保存了进行中的跟进的笔记
 	List folders	列出文件夹

@@ -2196,6 +2196,8 @@ count	occurrences	occurrences
 	Longest answer, in tokens	Réponse la plus longue, en jetons
 	Takes in at once, in tokens	Prend en une fois, en jetons
 	Ran a script	A exécuté un script
+	Checked a script	A vérifié un script
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) prend les étapes suivantes : le modèle pour les scripts et le navigateur
 	Keep a script	Conserver un script
 	Scripts	Scripts
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Les scripts que l'IA de MailCraft a gardés pour les exécuter à nouveau, et ceux de MailCraft. Un modèle que vous laissez écrire et exécuter des scripts peut les exécuter ; une modification demandée par l'un d'eux attend votre accord
@@ -2364,6 +2366,9 @@ count	occurrences	occurrences
 	Model for pictures	Modèle pour les images
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Images dans les e-mails : un modèle qui les voit. Si aucun n’est choisi, le modèle pour les questions
 	The model for questions	Le modèle pour les questions
+	Model for scripts and the browser	Modèle pour les scripts et le navigateur
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Scripts et travail dans un navigateur : dès la première étape de ce type dans une discussion, ce modèle prend les étapes suivantes de la réponse. Si aucun n’est choisi, le modèle propre à la discussion
+	The chat's own model	Le modèle propre à la discussion
 	Reading the file…	Lecture du fichier…
 	The file couldn't be read: {error}	Le fichier n’a pas pu être lu : {error}
 	Close the file's summary	Fermer le résumé du fichier
@@ -3872,6 +3877,8 @@ count	occurrences	occurrences
 	Flag {which} for follow-up{due}{reminder}	Marquer {which} pour suivi{due}{reminder}
 	Follow the skill “{skill}”	Suivre la compétence « {skill} »
 	Handed the open loop to the person	A confié le suivi en cours à la personne
+	It compiles	Il compile
+	It doesn't compile	Il ne compile pas
 	Keep the script {name}: {about}	Conserver le script {name} : {about}
 	Kept the open loop's notes	A enregistré les notes du suivi en cours
 	List folders	Lister les dossiers

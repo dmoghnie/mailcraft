@@ -372,6 +372,12 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             });
         }
     });
+    // From this step on the reply is another model's: the one for scripts and the browser.
+    if let Some(next) = &run.next_model {
+        let said =
+            tf!("{model} ({provider}) takes the next steps: the model for scripts and the browser", model = next.name, provider = next.provider);
+        ui.add(egui::Label::new(RichText::new(said).small().color(t.dim)).wrap());
+    }
 }
 
 /// The tools whose change deletes: their Approve is red, as every button that deletes is.
@@ -465,6 +471,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "update_memory" => tl!("Changed a memory"),
         "forget_memory" => tl!("Forgot a memory"),
         SCRIPT => tl!("Ran a script"),
+        "check_script" => tl!("Checked a script"),
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),
         FIND_TOOLS => tl!("Looked for tools"),

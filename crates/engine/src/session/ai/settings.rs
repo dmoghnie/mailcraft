@@ -88,10 +88,14 @@ pub enum AiTask {
     /// of an account's mail) nor one it falls back to (another model's vectors can't be
     /// compared with its own).
     Meaning,
+    /// Scripts and the browser in a chat: once a reply writes, checks or runs a script, or
+    /// drives Chrome, this model takes its next steps (`assistant/exchange/switching.rs`). None
+    /// chosen, the chat's own model goes on.
+    Scripting,
 }
 
 impl AiTask {
-    pub const ALL: [AiTask; 4] = [AiTask::Chat, AiTask::Decision, AiTask::Vision, AiTask::Meaning];
+    pub const ALL: [AiTask; 5] = [AiTask::Chat, AiTask::Decision, AiTask::Vision, AiTask::Meaning, AiTask::Scripting];
 
     pub fn code(self) -> &'static str {
         match self {
@@ -99,6 +103,7 @@ impl AiTask {
             AiTask::Decision => "decision",
             AiTask::Vision => "vision",
             AiTask::Meaning => "meaning",
+            AiTask::Scripting => "scripting",
         }
     }
 
@@ -195,10 +200,12 @@ pub struct AiProfile {
     /// Applies only to the transient profile used while running a scoped plugin.
     #[serde(skip)]
     pub(crate) plugin_accounts: Option<BTreeSet<String>>,
-    /// Applies only to the transient profile a helper chat asks (`assistant/exchange/helpers.rs`):
-    /// the accounts whose mail it may read, never more than its parent's.
+    /// Applies only to a transient profile: the accounts whose mail it may read, and no other.
+    /// A helper chat's (`assistant/exchange/helpers.rs`), never more than its parent's; and the
+    /// model for scripts and the browser's in a chat (`assistant/exchange/switching.rs`), never
+    /// more than the chat's own model's.
     #[serde(skip)]
-    pub(crate) helper_accounts: Option<BTreeSet<String>>,
+    pub(crate) only_accounts: Option<BTreeSet<String>>,
 }
 
 impl AiProfile {
@@ -461,8 +468,9 @@ impl AiPrefs {
 
     /// Whether `profile` may be asked about mail of `account`.
     pub fn allows(&self, profile: &AiProfile, account: Option<&str>) -> bool {
-        // A helper reads no account beyond its own (a question holding no mail it may ask).
-        if profile.helper_accounts.as_ref().is_some_and(|ids| account.is_some_and(|id| !ids.contains(id))) {
+        // A helper reads no account beyond its own, nor the model for scripts beyond its chat's
+        // own model's (a question holding no mail either may ask).
+        if profile.only_accounts.as_ref().is_some_and(|ids| account.is_some_and(|id| !ids.contains(id))) {
             return false;
         }
         if profile.plugin_accounts.as_ref().is_some_and(|ids| account.is_none_or(|id| !ids.contains(id))) {
@@ -520,7 +528,9 @@ impl AiPrefs {
         // it's the only one.
         let embeds = self.uses.get(&AiTask::Meaning);
         let first_model = || self.profiles.iter().find(|p| Some(&p.id) != embeds).or_else(|| self.profiles.first());
-        let first = chosen(task).or_else(|| (task == AiTask::Vision).then(|| chosen(AiTask::Chat)).flatten()).or_else(first_model);
+        // None chosen for pictures, or for scripts and the browser: the one for questions.
+        let as_chat = matches!(task, AiTask::Vision | AiTask::Scripting);
+        let first = chosen(task).or_else(|| as_chat.then(|| chosen(AiTask::Chat)).flatten()).or_else(first_model);
         let Some(first) = first else { return Err("no model is set up: add one in AI settings".into()) };
         self.allowed_from(first, account, spent).ok_or_else(|| {
             if let Some(used) = spent.get(&first.id) {

@@ -44,6 +44,7 @@ impl Session {
                     input: named_in_full(chat, input),
                     by_always: false,
                     undone: false,
+                    next_model: None,
                 })
             })
             .collect();
