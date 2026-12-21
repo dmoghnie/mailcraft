@@ -23,6 +23,7 @@ mod readiness;
 pub use meaning::{FileMeanings, MeaningVectors, Nearby, NearestAsk, VectorsError, VectorsState};
 pub(super) use meaning::{FilesTaken, Passes as MeaningPasses};
 mod script_http;
+mod script_secrets;
 mod web;
 pub(super) use browser::BrowserWorkers;
 #[cfg(test)]

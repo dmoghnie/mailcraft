@@ -33,7 +33,7 @@ pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen,
     Automations, BROWSER_STEPS_MOST, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST,
     COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem,
-    Fork, HelperOf, INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem,
+    Fork, HeldKey, HelperOf, INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem,
     PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem,
     ReviewOrigin, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill,
     SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
@@ -59,11 +59,13 @@ pub use rule_words::RuleProposal;
 pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
 pub use servers::{McpSampling, McpServer, ServerTools};
+#[doc(hidden)]
+pub use settings::credentials_against;
 pub use settings::{
-    AiPrefs, AiProfile, AiReach, AiSection, AiTask, ChromeFiles, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions,
-    local_url as ai_url_is_local,
+    AiPrefs, AiProfile, AiReach, AiSection, AiTask, ChromeFiles, NamedSecret, REPLY_MINUTES_MOST, SECRET_HOSTS_MOST, SECRETS_MOST, STANDING_MOST,
+    StandingInstructions, local_url as ai_url_is_local, secret_name_ok,
 };
-pub(crate) use settings::{always_commands, chrome_commands, standing_commands, web_commands};
+pub(crate) use settings::{always_commands, chrome_commands, secret_commands, standing_commands, web_commands};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::{SPAM_FOUND_MOST, SpamCheck, SpamCheckState, SpamFound, TriageSuggestion};

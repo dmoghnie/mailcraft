@@ -29,9 +29,10 @@ pub use ai::{
     AiWork, BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult,
     BrowserTarget, CHROME_DOWNLOAD_MOST, CHROME_FIND_TEXT_MOST, CHROME_FORM_SITES_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_SELECTOR_MOST,
     CHROME_TYPE_MOST, CHROME_UPLOAD_MOST, CHROME_WAIT_MOST_MS, ChromeFormPolicy, ChromeMapMode, ChromeOp, ChromeSubmit, ChromeTarget, ChromeWait,
-    ModelLimits, NearestIn, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST, ScriptHttp, ScriptHttpResponse, WEB_HIT_CHARS,
-    WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage, WebPageKind,
-    WebProvider, WebSearch, browser_key_code, chrome_file_name_ok, chrome_mime_ok, chrome_ref_ok, chrome_site,
+    ModelLimits, NearestIn, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST, SCRIPT_FILE_MOST, ScriptHttp,
+    ScriptHttpResponse, ScriptSecret, WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS,
+    WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch, browser_key_code, chrome_file_name_ok, chrome_mime_ok, chrome_ref_ok,
+    chrome_site,
 };
 pub use backup::{BackupAsk, BackupFailure, BackupKey, BackupLock, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};

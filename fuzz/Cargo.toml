@@ -16,6 +16,7 @@ bin = [
     { name = "picture_fit", bench = false, test = false, doc = false, path = "fuzz_targets/attachments/picture_fit.rs" }, # a picture drawn smaller to send to MailCraft's AI
     { name = "ai_script", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script.rs" }, # the scripts MailCraft's AI writes, run against made-up answers
     { name = "ai_script_answer", bench = false, test = false, doc = false, path = "fuzz_targets/ai/script_answer.rs" }, # a model's answer to a script's question asked with a JSON Schema
+    { name = "ai_credentials", bench = false, test = false, doc = false, path = "fuzz_targets/ai/credentials.rs" }, # what's said to MailCraft's AI, or a script's code, looked through for a key or password
     { name = "ai_web_answer", bench = false, test = false, doc = false, path = "fuzz_targets/ai/web_answer.rs" }, # a search provider's answer, or a page fetched, for MailCraft's AI
     { name = "ai_chat_file", bench = false, test = false, doc = false, path = "fuzz_targets/ai/chat_file.rs" }, # a chat with MailCraft's AI as it's kept, sealed or plain
     { name = "ai_memory_file", bench = false, test = false, doc = false, path = "fuzz_targets/ai/memory_file.rs" }, # what MailCraft's AI remembers, as it's kept

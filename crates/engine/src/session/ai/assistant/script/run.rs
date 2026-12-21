@@ -191,6 +191,10 @@ impl Runner {
             r.borrow_mut().call(Call { name: "script_review_facts".into(), input: json!({"name":name}) })
         });
         let r = replay.clone();
+        engine.register_fn(super::secrets::SECRET, move |name: &str| {
+            r.borrow_mut().call(Call { name: super::secrets::SECRET.into(), input: json!({"name": name}) })
+        });
+        let r = replay.clone();
         engine.register_fn("http", move |m: Map| r.borrow_mut().call(Call { name: "http".into(), input: to_json(&Dynamic::from_map(m)) }));
         let r = replay.clone();
         engine.register_fn("browser", move |m: Map| {
@@ -256,6 +260,7 @@ impl Runner {
         });
         engine.register_fn("now", move || now);
         strings::register(&mut engine, STRING_MOST);
+        super::values::register_json(&mut engine);
         let params = with.params.cloned();
         let own = engine.compile_with_scope(&scope_of(params.as_ref()), source).map_err(|e| format!("the script doesn't compile: {e}. {RHAI}"))?;
         // Their functions alone: what's outside one never runs.

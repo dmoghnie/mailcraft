@@ -16,7 +16,7 @@ pub use chrome::{
     chrome_mime_ok, chrome_ref_ok, chrome_site,
 };
 pub use pictures::{AiPages, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST};
-pub use script_http::{ScriptHttp, ScriptHttpResponse};
+pub use script_http::{SCRIPT_FILE_MOST, ScriptHttp, ScriptHttpResponse, ScriptSecret};
 pub use web::{
     WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage,
     WebPageKind, WebProvider, WebSearch,

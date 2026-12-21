@@ -65,8 +65,9 @@ pub const USERS_ONLY: [&str; 6] = ["pgp.confirmKnown", "pgp.import", "pgp.import
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too (and so are files moved in Chrome unasked): an agent, a script or the
 /// assistant granting it would ask no one; and so is
-/// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 26] = [
+/// deciding from the review inbox, many proposals at once. So is keeping a secret for scripts,
+/// changing where it may go, or removing it (issue #225).
+pub const PERSON_ONLY: [&str; 30] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -93,6 +94,10 @@ pub const PERSON_ONLY: [&str; 26] = [
     "options.commitments",
     "review.decide",
     "assistant.mcpAnswer",
+    "ai.secretSave",
+    "ai.secretDelete",
+    "ai.secretKeep",
+    "ai.secretMove",
 ];
 
 /// Why an agent can't run one of [`PERSON_ONLY`]: an MCP server's, a backup's, and saying
@@ -124,6 +129,9 @@ const MEMORY_PERSON_ONLY_SAID: &str =
 /// Why an agent can't fill in a form an MCP server asked the person to: it asks them, for what
 /// only they know or agree to.
 const FORM_PERSON_ONLY_SAID: &str = "Only the person using MailCraft fills in a form an MCP server asks them to";
+/// Why an agent can't add, change, remove or move a secret: a key or password is the person's
+/// to give, and the hosts it may go to theirs to say (issue #225).
+const SECRET_PERSON_ONLY_SAID: &str = "Only the person using MailCraft keeps a secret for its AI, and says where it may go (AI settings › Assistant › Secrets): a key or password is theirs to give";
 
 pub mod always;
 
@@ -243,6 +251,7 @@ impl Session {
                 "assistant.allow" | "assistant.allowPause" | "ai.chromeDownloads" | "ai.chromeUploads" | "ai.chromeForms" => ALWAYS_PERSON_ONLY_SAID,
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "assistant.mcpAnswer" => FORM_PERSON_ONLY_SAID,
+                "ai.secretSave" | "ai.secretDelete" | "ai.secretKeep" | "ai.secretMove" => SECRET_PERSON_ONLY_SAID,
                 "loop.approve"
                 | "loop.approveStart"
                 | "loop.decline"
