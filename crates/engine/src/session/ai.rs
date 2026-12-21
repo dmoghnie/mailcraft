@@ -37,6 +37,7 @@ pub use assistant::{
     PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace, ReportProposal, ReportSaid,
     ReviewItem, ReviewOrigin, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview,
     ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
+    chrome_step,
 };
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};

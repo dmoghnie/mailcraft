@@ -157,6 +157,45 @@ fn each_kind_of_agent_has_its_box() {
     assert!(said(&planner).contains("Channels: ops"), "{}", said(&planner));
 }
 
+/// What a box says its agent is doing is in words, never a tool's own name (issue #235): a
+/// kept script's step by its name in words, at work ("Last step: …") and done; Chrome's as the
+/// chat's lines say them; and so in its details' recent activity.
+#[test]
+fn a_boxs_line_says_a_step_in_words_never_a_tools_name() {
+    use crate::panes::assistant::step_said;
+    assert_eq!(step_said("postscanmail_check"), "Ran postscanmail check");
+    assert_eq!(step_said("chrome_key"), "Press a key in a Chrome tab");
+    assert_eq!(step_said("chrome_read"), "Read a Chrome tab");
+    assert_eq!(step_said("find_messages"), "Searched the mail");
+    for tool in ["chrome_snapshot", "chrome_click", "chrome_wait", "weekly-report", "mcp__files__read", "run_script", "delegate"] {
+        let said = step_said(tool);
+        assert!(!said.contains('_') && said != tool && said.contains(' '), "{tool}: {said}");
+    }
+    let (mut a, ctx) = ready_agents("agents-board-words");
+    a.run("assistant.send", json!({"text": "Check the mail scan"}));
+    let chat = a.ui.assistant.chat.clone().expect("the chat begun");
+    // A script it had kept is gone: the call is refused, its line the tool's own name.
+    model_says(&mut a, &chat, "", None, &[("postscanmail_check", json!({}))]);
+    assert_eq!(a.session.ai.assistant.chat(&chat).and_then(|c| c.runs.last()).map(|r| r.what.as_str()), Some("postscanmail_check"));
+    a.ui.assistant.select_chat(None);
+    open_view(&ctx, &mut a);
+    let said = |n: &Named| n.description.clone().unwrap_or_default();
+    let working = box_named(&ctx, &mut a, "Check the mail scan, Chat, Running, ");
+    assert!(said(&working).contains("Last step: Ran postscanmail check"), "{}", said(&working));
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Last step: Ran postscanmail check") && !has(&t, "postscanmail_check"), "{t:?}");
+    model_says(&mut a, &chat, "It's gone.", None, &[]);
+    settle(&ctx, &mut a);
+    let done = box_named(&ctx, &mut a, "Check the mail scan, Chat, Done, ");
+    assert!(said(&done).contains("Ran postscanmail check") && !said(&done).contains("postscanmail_check"), "{}", said(&done));
+    // Its details' recent activity, in the narrow pane's list, says it so too.
+    a.ui.assistant.expanded = false;
+    settle(&ctx, &mut a);
+    pick(&ctx, &mut a, "Check the mail scan, Chat, ");
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Recent activity") && has(&t, "Ran postscanmail check") && !has(&t, "postscanmail_check"), "{t:?}");
+}
+
 /// The boxes go as the list's rows do: those waiting for the person first, then those at work,
 /// then the rest.
 #[test]

@@ -96,13 +96,13 @@ fn state_said(s: &Session, r: &Row) -> String {
     }
 }
 
-/// The last step of chat `chat`'s trail: its last tool's line, read or as its record says it.
+/// The last step of chat `chat`'s trail: its last tool's line, read or as its record says it,
+/// in words either way, never a tool's own name (`turns::step_said`).
 fn last_step(s: &Session, chat: &str) -> Option<String> {
     if let Some(run) = s.ai.assistant.chat(chat).and_then(|c| c.runs.last()) {
-        let line = turns::run_line(run);
-        return Some(if line.trim().is_empty() { turns::tool_title(&run.tool).to_string() } else { line });
+        return Some(turns::step_line(run));
     }
-    s.latest_chat_trace(chat)?.tools.last().map(|t| turns::tool_title(&t.tool).to_string())
+    s.latest_chat_trace(chat)?.tools.last().map(|t| turns::step_said(&t.tool))
 }
 
 /// The decisions waiting for the person: the changes the review inbox lists from its chats (an

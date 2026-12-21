@@ -20,6 +20,7 @@ mod saving;
 mod seeing;
 mod web;
 
+pub use chrome::chrome_step;
 pub(super) use chrome::{CHROME_TOOLS, ChromeState, is_chrome_tool};
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
 pub(super) use files::{READ_FILE, size_text};

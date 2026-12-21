@@ -412,6 +412,30 @@ pub(crate) fn run_line(run: &ToolRun) -> String {
     crate::i18n::line(run.line.as_ref(), &run.what)
 }
 
+/// What a step taken with `tool` is called where only its tool is known (a reply's record, a
+/// run whose line is its tool's own name): words, never the tool's name (issue #235).
+/// Chrome's are their cards' lines ("Press a key in a Chrome tab"); a tool with a title, its
+/// title; any other is a kept script or a server's tool, by its name in words ("Ran
+/// postscanmail check").
+pub(crate) fn step_said(tool: &str) -> String {
+    if let Some(line) = mailcraft_engine::chrome_step(tool) {
+        return crate::i18n::phrase(&line);
+    }
+    let title = tool_title(tool);
+    if title != tool {
+        return title.to_string();
+    }
+    let words = tool.split(['_', '-']).filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ");
+    tf!("Ran {name}", name = words)
+}
+
+/// What `run` did, in a line, where steps are listed: its own line; or, where it has none, or
+/// only its tool's name (a call refused before it began), the step in words ([`step_said`]).
+pub(crate) fn step_line(run: &ToolRun) -> String {
+    let line = run_line(run);
+    if line.trim().is_empty() || line.trim() == run.tool { step_said(&run.tool) } else { line }
+}
+
 /// The tools that write memory at once, unasked: each card has its Undo.
 const MEMORY_WRITES: [&str; 3] = ["remember", "update_memory", "forget_memory"];
 

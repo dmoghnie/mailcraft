@@ -215,7 +215,8 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   list's search and filters over them; narrower, the list. A box is one Tab stop, named as the
   list's row and described by the rest; arrow keys go from box to box. Click or Enter expands it
   in place, Collapse or Esc puts the board back as it was, the keyboard on that box. Nothing
-  moves the keyboard by itself, whatever moves the boxes.
+  moves the keyboard by itself, whatever moves the boxes. What an agent is doing is said in
+  words, as the chat's lines say it, never by a tool's own name (`turns::step_said`).
 - What a list holds is said under its name, quietly ("1,234 items · 12 unread", or "3 selected"
   while several are; after the name in the single-line list), and a folder's on hover in the
   folder pane (`list/counts.rs`): what the status bar's counts were for. The folder pane's own

@@ -119,6 +119,13 @@ fn action_of(tool: &str) -> Phrase {
     }
 }
 
+/// What a step of Chrome's tool `tool` does, as its card's line says it, without its sites: for
+/// where only a step's tool is known (a reply's record, as the Agents board reads it). None for
+/// a tool that isn't Chrome's.
+pub fn chrome_step(tool: &str) -> Option<Phrase> {
+    is_chrome_tool(tool).then(|| action_of(tool))
+}
+
 /// What a card asking for a file moved says: its file (an upload's) and site.
 fn transfer_of(op: &ChromeOp) -> Option<Phrase> {
     match op {
