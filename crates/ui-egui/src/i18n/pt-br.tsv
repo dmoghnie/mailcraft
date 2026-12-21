@@ -4705,3 +4705,5 @@ which	{n} messages	{n} mensagens
 	Grants	Permissões concedidas
 	No conversations yet	Nenhuma conversa ainda
 	Agents' settings couldn't be read: their grants were reset	Não foi possível ler as configurações dos agentes: as permissões deles foram redefinidas
+	List the agents of MailCraft's AI	Listar os agentes da IA do MailCraft
+	Rename an agent, or say what it's for	Renomear um agente ou dizer para que ele serve

@@ -4705,3 +4705,5 @@ which	{n} messages	{n} üzenet
 	Grants	Megadott engedélyek
 	No conversations yet	Még nincsenek beszélgetések
 	Agents' settings couldn't be read: their grants were reset	Az ügynökök beállításait nem sikerült beolvasni: az engedélyeik alaphelyzetbe kerültek
+	List the agents of MailCraft's AI	A MailCraft MI ügynökeinek felsorolása
+	Rename an agent, or say what it's for	Ügynök átnevezése, vagy annak megadása, mire való

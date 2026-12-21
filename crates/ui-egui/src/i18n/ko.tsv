@@ -4704,3 +4704,5 @@ which	{n} messages	메시지 {n}개
 	Grants	부여한 권한
 	No conversations yet	아직 대화가 없습니다
 	Agents' settings couldn't be read: their grants were reset	에이전트 설정을 읽을 수 없습니다: 부여한 권한이 초기화되었습니다
+	List the agents of MailCraft's AI	MailCraft AI의 에이전트 나열
+	Rename an agent, or say what it's for	에이전트 이름 바꾸기 또는 용도 적기

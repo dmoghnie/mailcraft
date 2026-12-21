@@ -4700,3 +4700,5 @@ which	{n} messages	{n} הודעות
 	Grants	הרשאות שניתנו
 	No conversations yet	אין עדיין שיחות
 	Agents' settings couldn't be read: their grants were reset	לא ניתן היה לקרוא את הגדרות הסוכנים: ההרשאות שלהם אופסו
+	List the agents of MailCraft's AI	הצגת הסוכנים של הבינה המלאכותית של MailCraft
+	Rename an agent, or say what it's for	שינוי שם של סוכן, או ציון ייעודו

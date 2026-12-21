@@ -79,6 +79,15 @@ impl MailApp {
         self.ui.assistant.agents_open = true;
     }
 
+    /// Agent `id` of the Agents tab shown as a click on it shows it (`--cmd
+    /// 'ui.agents={"agent":"assistant"}'`, to look at it): on the board, its box expanded.
+    pub fn open_agent(&mut self, id: &str) {
+        let key = crate::panes::assistant::agents::Key::Agent(id.to_string());
+        let agents = &mut self.ui.assistant.agents;
+        agents.pick(&key);
+        agents.board.open = Some(key);
+    }
+
     /// The script being written, run as it is now, and what it gave shown in its dialog.
     pub(super) fn try_script(&mut self, p: &Value) {
         let ran = self.session.run("script.run", p).map_err(|e| e.to_string().trim_start_matches("bad parameters: ").to_string());

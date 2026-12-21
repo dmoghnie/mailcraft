@@ -4701,3 +4701,5 @@ which	{n} messages	{n} 件のメッセージ
 	Grants	付与した権限
 	No conversations yet	会話はまだありません
 	Agents' settings couldn't be read: their grants were reset	エージェントの設定を読み込めませんでした: 付与した権限はリセットされました
+	List the agents of MailCraft's AI	MailCraft の AI のエージェントを一覧表示
+	Rename an agent, or say what it's for	エージェントの名前を変更、または用途を記述

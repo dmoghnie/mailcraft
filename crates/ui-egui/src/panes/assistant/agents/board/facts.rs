@@ -44,7 +44,8 @@ pub(in crate::panes::assistant::agents) fn of(s: &Session, st: &UiState, r: &Row
         }
         What::Client(sessions) => {
             let mut quiet = vec![tf!("Last active {when}", when = crate::i18n::date(&dates::when_text(r.when, &s.clock)))];
-            let mut channels: Vec<String> = sessions.iter().filter_map(|x| st.assistant.agents.board.channels.get(&x.id)).flatten().cloned().collect();
+            let mut channels: Vec<String> =
+                sessions.iter().filter_map(|x| st.assistant.agents.board.channels.get(&x.id)).flatten().cloned().collect();
             channels.sort();
             channels.dedup();
             if !channels.is_empty() {
@@ -162,7 +163,8 @@ pub(in crate::panes::assistant::agents) fn grants_said(s: &Session, b: &AgentBox
         tf!("Mail: {names}", names = read.iter().map(|id| account_said(s, id)).collect::<Vec<_>>().join(", "))
     };
     let mut parts = vec![mail];
-    let chrome_set_up = ai.script_browser_on && [Some(ai.browser_endpoint()), ai.script_browser_alternate.clone()].contains(&Some(BrowserTarget::ChromeTab));
+    let chrome_set_up =
+        ai.script_browser_on && [Some(ai.browser_endpoint()), ai.script_browser_alternate.clone()].contains(&Some(BrowserTarget::ChromeTab));
     if agent.grants.chrome.may_use && chrome_set_up {
         parts.push(tl!("Chrome").to_string());
     }

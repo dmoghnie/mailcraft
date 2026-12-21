@@ -4718,3 +4718,5 @@ which	{n} messages	письма ({n})
 	Grants	Выданные разрешения
 	No conversations yet	Бесед пока нет
 	Agents' settings couldn't be read: their grants were reset	Не удалось прочитать настройки агентов: их разрешения сброшены
+	List the agents of MailCraft's AI	Показать агентов ИИ MailCraft
+	Rename an agent, or say what it's for	Переименовать агента или указать, для чего он нужен

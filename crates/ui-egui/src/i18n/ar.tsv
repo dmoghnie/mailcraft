@@ -4709,3 +4709,5 @@ which	{n} messages	{n} رسائل
 	Grants	الأذونات الممنوحة
 	No conversations yet	لا توجد محادثات بعد
 	Agents' settings couldn't be read: their grants were reset	تعذّرت قراءة إعدادات الوكلاء: أُعيد ضبط أذوناتهم
+	List the agents of MailCraft's AI	سرد وكلاء الذكاء الاصطناعي في MailCraft
+	Rename an agent, or say what it's for	إعادة تسمية وكيل، أو ذكر الغرض منه

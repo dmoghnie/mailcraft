@@ -4710,3 +4710,5 @@ which	{n} messages	{n} 封邮件
 	Grants	已授予的权限
 	No conversations yet	还没有对话
 	Agents' settings couldn't be read: their grants were reset	无法读取代理的设置: 其权限已重置
+	List the agents of MailCraft's AI	列出 MailCraft AI 的代理
+	Rename an agent, or say what it's for	重命名代理，或说明其用途

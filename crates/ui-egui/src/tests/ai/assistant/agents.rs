@@ -138,7 +138,8 @@ fn the_agents_tab_has_no_conversations_heading_over_it() {
     a.run("assistant.send", json!({"text": "Find the invoices"}));
     a.ui.assistant.expanded = true;
     settle(&ctx, &mut a);
-    let heading = |ctx: &egui::Context, a: &mut MailApp| named(ctx, a, size()).iter().any(|n| n.role == Role::Button && n.name() == Some("Conversations"));
+    let heading =
+        |ctx: &egui::Context, a: &mut MailApp| named(ctx, a, size()).iter().any(|n| n.role == Role::Button && n.name() == Some("Conversations"));
     assert!(heading(&ctx, &mut a), "the Chat tab's list of conversations");
     open_view(&ctx, &mut a);
     assert!(!heading(&ctx, &mut a), "none over the board");
@@ -621,7 +622,11 @@ fn kept_scripts_sessions_arent_listed_and_a_clients_sessions_are_one_agent() {
     // Expanded, its sessions are listed, the newest at work shown; another is picked.
     pick(&ctx, &mut a, "Claude Code, Working");
     while let Some(r) = a.take_local_directory_request() {
-        assert!(matches!(r.view, DirectoryView::Events(9) | DirectoryView::Channels(9) | DirectoryView::Held(9)), "the session at work's details: {:?}", r.view);
+        assert!(
+            matches!(r.view, DirectoryView::Events(9) | DirectoryView::Channels(9) | DirectoryView::Held(9)),
+            "the session at work's details: {:?}",
+            r.view
+        );
         r.reply.send(Ok(Vec::new())).ok().unwrap();
         a.ui.assistant.agents.store.poll();
     }

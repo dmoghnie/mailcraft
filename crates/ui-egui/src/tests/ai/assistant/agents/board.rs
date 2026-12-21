@@ -100,7 +100,10 @@ fn old_chats(a: &mut MailApp, n: usize) {
 fn fifty_chats_are_one_box_the_assistants_and_each_automation_has_its_own() {
     let (mut a, ctx) = ready_agents_with("agents-board-fifty", |a| old_chats(a, 50));
     a.run("automation.save", json!({"name": "Invoices", "job": "File each invoice", "when": {"kind": "arrives", "query": "subject:invoice"}}));
-    a.run("automation.save", json!({"name": "Weekly tidy", "job": "Archive what's done", "when": {"kind": "daily", "at": "10:00", "days": [0]}, "off": true}));
+    a.run(
+        "automation.save",
+        json!({"name": "Weekly tidy", "job": "Archive what's done", "when": {"kind": "daily", "at": "10:00", "days": [0]}, "off": true}),
+    );
     open_view(&ctx, &mut a);
     let all = boxes(&ctx, &mut a);
     let names: Vec<String> = all.iter().filter_map(|n| n.name().map(str::to_string)).collect();
@@ -210,7 +213,8 @@ fn the_boxes_are_ordered_the_assistant_then_waiting_working_idle_paused() {
     // One at work, one that proposed a change.
     a.run("automation.run", json!({"name": "Receipts"}));
     a.run("automation.run", json!({"name": "Invoices"}));
-    let run = a.session.ai.assistant.automations().iter().find(|x| x.name == "Invoices").and_then(|x| x.last.as_ref()?.chat.clone()).expect("its run");
+    let run =
+        a.session.ai.assistant.automations().iter().find(|x| x.name == "Invoices").and_then(|x| x.last.as_ref()?.chat.clone()).expect("its run");
     model_says(&mut a, &run, "", None, &[("add_task", json!({"title": "Pay the print shop"}))]);
     open_view(&ctx, &mut a);
     let order: Vec<String> = boxes(&ctx, &mut a).iter().filter_map(|n| n.name().map(str::to_string)).collect();
@@ -233,7 +237,9 @@ fn a_box_expands_to_its_summary_and_its_chat_side_by_side_and_collapses_back() {
     assert_eq!(a.ui.assistant.agents.board.open, Some(assistant.clone()));
     assert!(a.ui.assistant.agents_open, "still the Agents tab");
     let t = drawn_strings(&ctx, &mut a, size());
-    for what in ["Collapse", "Your own chats", "Needs you (1)", "Conversations", "New chat", "Running (0)", "Waiting for you (1)", "Earlier (1)", "Grants"] {
+    for what in
+        ["Collapse", "Your own chats", "Needs you (1)", "Conversations", "New chat", "Running (0)", "Waiting for you (1)", "Earlier (1)", "Grants"]
+    {
         assert!(has(&t, what), "{what}: {t:?}");
     }
     assert!(!has(&t, "Morning digest"), "filling the board: {t:?}");
@@ -243,7 +249,8 @@ fn a_box_expands_to_its_summary_and_its_chat_side_by_side_and_collapses_back() {
     let names = named(&ctx, &mut a, size());
     let left_of = |name: &str| names.iter().find(|n| n.name() == Some(name)).and_then(|n| n.rect).unwrap_or_else(|| panic!("no {name}")).left();
     assert!(left_of("Waiting for you (1)") < left_of("Approve"), "the summary before the chat");
-    let (summary, card) = (names.iter().find(|n| n.name() == Some("Waiting for you (1)")).unwrap(), names.iter().find(|n| n.name() == Some("Approve")).unwrap());
+    let (summary, card) =
+        (names.iter().find(|n| n.name() == Some("Waiting for you (1)")).unwrap(), names.iter().find(|n| n.name() == Some("Approve")).unwrap());
     assert!(summary.rect.unwrap().right() <= card.rect.unwrap().left(), "side by side, not one over the other");
     click_named(&ctx, &mut a, "Approve");
     settle(&ctx, &mut a);
@@ -330,7 +337,11 @@ fn an_outside_client_has_one_box_for_its_sessions() {
     ];
     store_lists(&ctx, &mut a, sessions);
     let order: Vec<String> = boxes(&ctx, &mut a).iter().filter_map(|n| n.name().map(str::to_string)).collect();
-    assert_eq!(order, ["Assistant, Idle", "Morning digest, Idle", "Planner, Working"], "one box for the client, after MailCraft's own; none for a script");
+    assert_eq!(
+        order,
+        ["Assistant, Idle", "Morning digest, Idle", "Planner, Working"],
+        "one box for the client, after MailCraft's own; none for a script"
+    );
     let planner = box_named(&ctx, &mut a, "Planner, Working");
     assert!(said(&planner).starts_with("Connected agent, Sessions: 1 at work · 1 ended, Agenda, Last active "), "{}", said(&planner));
     // Its channels, once its details read them, are in its box.
@@ -407,8 +418,12 @@ fn arrow_keys_move_between_boxes() {
     let rects: Vec<egui::Rect> = order.iter().filter_map(|n| n.rect).collect();
     let columns = rects.iter().filter(|r| r.top() == rects[0].top()).count();
     assert!(columns >= 2 && columns < rects.len(), "more than one line of boxes: {columns} of {}", rects.len());
-    let keys: Vec<Key> =
-        order.iter().filter_map(|n| n.name()).map(|name| name.split(", ").next().unwrap_or_default().to_string()).map(|name| agent_key(&mut a, &name)).collect();
+    let keys: Vec<Key> = order
+        .iter()
+        .filter_map(|n| n.name())
+        .map(|name| name.split(", ").next().unwrap_or_default().to_string())
+        .map(|name| agent_key(&mut a, &name))
+        .collect();
     focus_on(&ctx, &mut a, &keys[0]);
     pressing(&ctx, &mut a, egui::Key::ArrowLeft);
     assert_eq!(focused(&ctx), Some(box_id(&keys[0])), "at the start: stays");
@@ -436,7 +451,8 @@ fn a_change_of_state_doesnt_take_the_keyboard() {
     let before = box_named(&ctx, &mut a, "Morning digest, ").rect;
     // Another agent comes to need the person, before the one with the keyboard; a chat begins.
     a.run("automation.run", json!({"name": "Invoices"}));
-    let run = a.session.ai.assistant.automations().iter().find(|x| x.name == "Invoices").and_then(|x| x.last.as_ref()?.chat.clone()).expect("its run");
+    let run =
+        a.session.ai.assistant.automations().iter().find(|x| x.name == "Invoices").and_then(|x| x.last.as_ref()?.chat.clone()).expect("its run");
     model_says(&mut a, &run, "", None, &[("add_task", json!({"title": "Pay the print shop"}))]);
     working_chat(&mut a, "Find the invoices");
     settle(&ctx, &mut a);
@@ -552,6 +568,12 @@ fn the_agents_tab_opens_from_the_command_line() {
     settle(&ctx, &mut a);
     assert!(a.ui.assistant.agents_open && a.ui.assistant.expanded);
     box_named(&ctx, &mut a, "Morning digest, Idle");
+    // One agent named: its box expanded, as a click expands it.
+    a.open_agent("assistant");
+    settle(&ctx, &mut a);
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Collapse") && has(&t, "Earlier (1)") && !has(&t, "Morning digest"), "{t:?}");
+    a.ui.assistant.agents.collapse();
     a.open_agents(false);
     settle(&ctx, &mut a);
     assert!(a.ui.assistant.agents_open && !a.ui.assistant.expanded);

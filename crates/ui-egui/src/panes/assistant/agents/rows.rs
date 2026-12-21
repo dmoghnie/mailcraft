@@ -134,7 +134,7 @@ pub(crate) fn gather(s: &Session, boxes: Vec<AgentBox>, store: &[StoreSession], 
     let handoffs: HashSet<&str> = s.browser_handoff_chats().collect();
     let agents = boxes.into_iter().map(|b| agent_row(s, b, &handoffs));
     let mut clients = client_rows(s, store, asking);
-    clients.sort_by(|a, b| a.state.cmp(&b.state).then(b.when.cmp(&a.when)));
+    clients.sort_by_key(|r| (r.state, std::cmp::Reverse(r.when)));
     agents.chain(clients).collect()
 }
 

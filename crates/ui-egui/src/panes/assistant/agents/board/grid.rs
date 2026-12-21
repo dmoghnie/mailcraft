@@ -147,6 +147,17 @@ fn lines(f: &Facts) -> Vec<Line> {
     out
 }
 
+/// The most rows a line of a box wraps to: a model's name with where it runs and its cost, or
+/// the accounts it reads, is read whole in a narrow box; past them it ends in "…".
+const ROWS_MOST: usize = 2;
+
+/// `text` wrapped at whole words into at most [`ROWS_MOST`] rows of `width`.
+fn wrapped(ui: &Ui, text: &str, font: egui::FontId, color: egui::Color32, width: f32) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple(text.to_owned(), font, color, width.max(1.0));
+    job.wrap = egui::text::TextWrapping { max_width: width.max(1.0), max_rows: ROWS_MOST, break_anywhere: false, overflow_character: Some('…') };
+    ui.painter().layout_job(job)
+}
+
 /// A box laid out: its lines' words, and how tall it is.
 struct Drawn {
     name: std::sync::Arc<egui::Galley>,
@@ -172,7 +183,7 @@ impl Drawn {
                     Ink::Waiting => (theme::semibold(CAPTION), t.warn),
                     Ink::Doing => (theme::regular(BODY), if failed { t.danger } else { t.text }),
                 };
-                crate::widgets::one_line(ui, &line.text, font, ink, inner)
+                wrapped(ui, &line.text, font, ink, inner)
             })
             .collect();
         let first = name.size().y.max(state.size().y);

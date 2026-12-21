@@ -4718,3 +4718,5 @@ which	{n} messages	wiadomości ({n})
 	Grants	Przyznane uprawnienia
 	No conversations yet	Brak konwersacji
 	Agents' settings couldn't be read: their grants were reset	Nie udało się odczytać ustawień agentów: ich uprawnienia zostały zresetowane
+	List the agents of MailCraft's AI	Wyświetl agentów AI MailCraft
+	Rename an agent, or say what it's for	Zmień nazwę agenta lub podaj, do czego służy

@@ -8,9 +8,9 @@ use egui::{RichText, Ui};
 use mailcraft_engine::Session;
 use mailcraft_engine::model::dates;
 
+use super::Row;
 use super::rows::session_state;
 use super::store::{Detail, Part, StoreSession};
-use super::Row;
 use crate::sizes::{BODY, CAPTION, GAP_M, GAP_S, SUBTITLE};
 use crate::theme::{self, Tokens};
 use crate::{Action, UiState, backstage, widgets};
@@ -49,7 +49,8 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &m
                 let run = other.run.trim();
                 let label = [tf!("Session {id}", id = other.id), run.to_string(), state_said(s, st, other).to_string()];
                 let label = label.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
-                let row = ui.push_id(("assistant-agent-session", other.id), |ui| ui.add(egui::Button::selectable(other.id == x.id, label).truncate()));
+                let row =
+                    ui.push_id(("assistant-agent-session", other.id), |ui| ui.add(egui::Button::selectable(other.id == x.id, label).truncate()));
                 if row.inner.clicked() {
                     st.assistant.agents.session = Some(other.id);
                     st.assistant.agents.ending = None;

@@ -35,6 +35,8 @@ const SUMMARY_W: f32 = 320.0;
 const CHAT_LEAST: f32 = 400.0;
 /// A conversation's row: its name over what started it, when and what it cost.
 const ROW_H: f32 = 44.0;
+/// The room either side of the line between the two columns: [`GAP_S`], as a margin takes it.
+const GAP_S_I8: i8 = 8;
 
 /// The conversation of the agent picked that's shown.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -108,9 +110,20 @@ pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, r: &Row, b: &
     let chat = chat_shown(st, b);
     if two_columns(ui) {
         st.assistant.agents.reading = false;
-        let side = if crate::i18n::current().rtl() { egui::Panel::right("assistant-agent-summary") } else { egui::Panel::left("assistant-agent-summary") };
-        side.resizable(false).exact_size(SUMMARY_W).frame(egui::Frame::new()).show(ui, |ui| summary(s, st, ui, b, chat.as_deref(), acts));
-        conversation_of(s, st, ui, b, chat.as_deref(), acts);
+        let (t, rtl) = (st.tokens, crate::i18n::current().rtl());
+        let side = if rtl { egui::Panel::right("assistant-agent-summary") } else { egui::Panel::left("assistant-agent-summary") };
+        // One line between the two columns, and room either side of it.
+        let gap = egui::Margin { left: if rtl { GAP_S_I8 } else { 0 }, right: if rtl { 0 } else { GAP_S_I8 }, top: 0, bottom: 0 };
+        let column = side
+            .resizable(false)
+            .show_separator_line(false)
+            .exact_size(SUMMARY_W)
+            .frame(egui::Frame::new().inner_margin(gap))
+            .show(ui, |ui| summary(s, st, ui, b, chat.as_deref(), acts));
+        let edge = column.response.rect;
+        ui.painter().vline(if rtl { edge.left() } else { edge.right() }, edge.y_range(), Stroke::new(1.0, t.border));
+        let gap = egui::Margin { left: if rtl { 0 } else { GAP_S_I8 }, right: if rtl { GAP_S_I8 } else { 0 }, top: 0, bottom: 0 };
+        egui::Frame::new().inner_margin(gap).show(ui, |ui| conversation_of(s, st, ui, b, chat.as_deref(), acts));
     } else if st.assistant.agents.reading {
         let t = st.tokens;
         crate::bidi::horizontal(ui, |ui| {
@@ -163,7 +176,8 @@ fn buttons_width(ui: &Ui, b: &AgentBox) -> f32 {
     if !triggers_usable(b) {
         return 0.0;
     }
-    let w = |label: &str| ui.painter().layout_no_wrap(tl!(label).to_string(), theme::regular(BODY), egui::Color32::PLACEHOLDER).size().x + 24.0 + GAP_S;
+    let w =
+        |label: &str| ui.painter().layout_no_wrap(tl!(label).to_string(), theme::regular(BODY), egui::Color32::PLACEHOLDER).size().x + 24.0 + GAP_S;
     let turn = if b.triggers.iter().all(|x| x.off) { w("Resume") } else { w("Pause") };
     if b.triggers.len() == 1 { turn + w("Run now") } else { turn }
 }
@@ -289,7 +303,11 @@ fn needs_you(st: &mut UiState, ui: &mut Ui, b: &AgentBox) {
         .iter()
         .filter(|i| i.agent == b.agent.id)
         .map(|i| {
-            let what = if i.what.is_empty() { crate::panes::assistant::turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
+            let what = if i.what.is_empty() {
+                crate::panes::assistant::turns::tool_title(&i.tool).to_string()
+            } else {
+                crate::i18n::line(i.line.as_ref(), &i.what)
+            };
             (i.chat.clone(), what)
         })
         .collect();
@@ -298,7 +316,9 @@ fn needs_you(st: &mut UiState, ui: &mut Ui, b: &AgentBox) {
     }
     heading(ui, &t, &counted(tl!("Needs you"), items.len()));
     for (n, (chat, what)) in items.into_iter().enumerate() {
-        let link = ui.push_id(("assistant-agent-needs", n), |ui| ui.add(egui::Label::new(RichText::new(&what).color(t.accent)).truncate().sense(Sense::click())));
+        let link = ui.push_id(("assistant-agent-needs", n), |ui| {
+            ui.add(egui::Label::new(RichText::new(&what).color(t.accent)).truncate().sense(Sense::click()))
+        });
         if link.inner.on_hover_text(&what).clicked() {
             pick(st, Pick::Chat(chat));
         }
@@ -384,12 +404,15 @@ fn started_by(origin: Option<AutomationOrigin>) -> Option<&'static str> {
 fn instance(s: &Session, ui: &mut Ui, t: &Tokens, i: &AgentInstance, on: bool, cost: Option<u64>, handoffs: &HashSet<&str>) -> egui::Response {
     let head = s.ai.assistant.heads().find(|h| h.id == i.chat);
     let title = head.map(switcher::chat_name).unwrap_or_default();
-    let ended = head.filter(|_| Group::of(i.standing) == Group::Earlier).and_then(|h| switcher::Standing::of(s, h, handoffs.contains(h.id.as_str())).said());
+    let ended =
+        head.filter(|_| Group::of(i.standing) == Group::Earlier).and_then(|h| switcher::Standing::of(s, h, handoffs.contains(h.id.as_str())).said());
     let when = if i.locked { tl!("Locked").to_string() } else { crate::i18n::date(&dates::when_text(i.updated, &s.clock)) };
     let cost = cost.map(mailcraft_engine::money_said);
-    let under: Vec<String> = started_by(i.origin).map(str::to_string).into_iter().chain(ended.map(str::to_string)).chain([when]).chain(cost).collect();
+    let under: Vec<String> =
+        started_by(i.origin).map(str::to_string).into_iter().chain(ended.map(str::to_string)).chain([when]).chain(cost).collect();
     let under = under.join(" · ");
-    let (rect, resp) = ui.push_id(("assistant-agent-conversation", &i.chat), |ui| ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click())).inner;
+    let (rect, resp) =
+        ui.push_id(("assistant-agent-conversation", &i.chat), |ui| ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click())).inner;
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &title));
     ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(under.as_str()));
     let p = ui.painter();

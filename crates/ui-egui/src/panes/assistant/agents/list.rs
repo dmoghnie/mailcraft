@@ -81,7 +81,7 @@ pub(super) fn nothing_listed(st: &mut UiState, ui: &mut Ui) {
     let t = st.tokens;
     widgets::empty_state(ui, &t, Icon::Sparkle, tl!("No agent matches"));
     ui.vertical_centered(|ui| {
-        if widgets::secondary_button(ui, "Clear search", &t, true).clicked() {
+        if widgets::pane_button(ui, widgets::ButtonKind::Secondary, "Clear search", &t, true).clicked() {
             st.assistant.agents.query.clear();
             st.assistant.agents.state = None;
         }

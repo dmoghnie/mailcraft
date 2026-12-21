@@ -4705,3 +4705,5 @@ which	{n} messages	{n} ileti
 	Grants	Verilen izinler
 	No conversations yet	Henüz konuşma yok
 	Agents' settings couldn't be read: their grants were reset	Aracıların ayarları okunamadı: izinleri sıfırlandı
+	List the agents of MailCraft's AI	MailCraft yapay zekâsının aracılarını listele
+	Rename an agent, or say what it's for	Bir aracıyı yeniden adlandır veya ne işe yaradığını belirt
