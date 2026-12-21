@@ -323,16 +323,14 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
         RunState::Ran | RunState::PutOff => (tool_icon(&run.tool), t.dim, None),
         RunState::Failed => (Icon::Warning, t.warn, Some(tl!("Couldn't be done"))),
         RunState::Waiting => (Icon::Clock, t.dim, Some(waiting_for(chat, run))),
-        RunState::Proposed => (tool_icon(&run.tool), t.accent, Some(tl!("Needs your approval"))),
+        // In the text's colour: the accent is the card's main button's alone.
+        RunState::Proposed => (tool_icon(&run.tool), t.text, Some(tl!("Needs your approval"))),
         RunState::Done => (Icon::Done, t.ok, Some(tl!("Done"))),
         RunState::Declined => (Icon::Close, t.faint, Some(tl!("Declined"))),
     };
     ui.add_space(sizes::GAP_S / 2.0);
-    let frame = egui::Frame::new()
-        .fill(if proposed { t.accent_soft } else { t.chrome })
-        .stroke(Stroke::new(1.0, if proposed { t.accent } else { t.border }))
-        .corner_radius(6)
-        .inner_margin(Margin::symmetric(8, 6));
+    let (fill, line) = t.card();
+    let frame = egui::Frame::new().fill(fill).stroke(line).corner_radius(6).inner_margin(Margin::symmetric(8, 6));
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
@@ -362,7 +360,7 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
         if proposed {
             ui.add_space(sizes::GAP_S / 2.0);
             ui.horizontal_wrapped(|ui| {
-                if widgets::pane_button(ui, approve_kind(&run.tool), tl!("Approve"), t, true).clicked() {
+                if widgets::pane_button(ui, approve_kind(&run.tool), &approve_label(chat, run), t, true).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": true})));
                 }
                 if widgets::pane_button(ui, ButtonKind::Secondary, tl!("Decline"), t, true).clicked() {
@@ -374,8 +372,33 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
     });
 }
 
-/// The tools whose change deletes: their Approve is red, as every button that deletes is.
+/// The tools whose change deletes: their Approve is red and says Delete, as every button that
+/// deletes does.
 const DELETES: [&str; 3] = ["delete_messages", "delete_items", "delete_rule"];
+
+/// What the button approving proposal `run` says: Approve; where the change deletes, what it
+/// does, with how many when several ("Delete", "Delete 3": owner decision, 2026-12-21).
+pub(super) fn approve_label(chat: &Chat, run: &ToolRun) -> String {
+    if !DELETES.contains(&run.tool.as_str()) {
+        return tl!("Approve").to_string();
+    }
+    match deleted(chat, run) {
+        n if n > 1 => tf!("Delete {n}", n = n),
+        _ => tl!("Delete").to_string(),
+    }
+}
+
+/// How many things deletion `run` names: its messages, else the ids its call gave (a
+/// script's change, its own input), each once.
+fn deleted(chat: &Chat, run: &ToolRun) -> usize {
+    if !run.messages.is_empty() {
+        return run.messages.len();
+    }
+    let own = || chat.turns.iter().flat_map(|turn| &turn.turn.calls).find(|call| call.id == run.call).map(|call| &call.input);
+    let input = if run.input.is_null() { own() } else { Some(&run.input) };
+    let ids = input.and_then(|i| i.get("ids")).and_then(serde_json::Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    ids.iter().filter_map(serde_json::Value::as_str).collect::<std::collections::BTreeSet<_>>().len()
+}
 
 /// What approving a proposal of `tool` is drawn as: red where it deletes, else the card's main
 /// button. Neither is pressed by Enter: a card has no default.

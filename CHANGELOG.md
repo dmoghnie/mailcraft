@@ -243,6 +243,7 @@ on GitHub.
 - What a chat takes of its model's window is a short line beside **Send** ("30k of 115k · openrouter.ai"), whole however narrow the pane; the exact figures, the model and its address are on hover and in a panel it opens.
 - In the assistant's chat, what you said sits at the pane's end on a quiet grey, with **Edit** under it; a change's **Approve**, **Decline** and **Approve all** are as tall as the pane's other buttons, **Approve** red where the change deletes; and a draft's card has **Decline** after **Open draft**, as every proposal's card does.
 - Scrolled back in a chat while the answer comes, the chat stays where you are, and **Jump to latest** takes you back to its end.
+- A change of MailCraft's AI that deletes says so on its card's button: **Delete**, or **Delete 3** for several, in red, where it said **Approve**. A card waiting for your approval looks as the other cards do, with no tint or coloured line round it: the app colour is on its main button alone.
 - In Chrome, MailCraft's AI gets past what stopped it in live use (#229): a ref from an older page map still finds its element, by its role and name, when exactly one element has them, and says which ref it has now; a click that something covers names the dialog or overlay and gives its close button's ref; and a read or a wait Chrome didn't answer in time is asked once more by itself, where a click, typing, a key, a form, going to a page, a download or an upload never is. Reload the extension (now 0.5.0) in Chrome after updating MailCraft.
 
 ### Fixed

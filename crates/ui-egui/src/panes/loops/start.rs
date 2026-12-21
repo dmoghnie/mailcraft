@@ -3,7 +3,7 @@
 //! many follow-ups without asking, for how many days, which the person may change before they
 //! approve. Approve runs `loop.approveStart` with them, Decline `assistant.decide`.
 
-use egui::{Margin, RichText, Stroke, Ui};
+use egui::{Margin, RichText, Ui};
 use mailcraft_engine::loops::{APPROVAL_DAYS_DEFAULT, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST};
 use mailcraft_engine::{Chat, ToolRun};
 use serde_json::{Value, json};
@@ -53,49 +53,45 @@ pub(crate) fn card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, input: &
     let id = egui::Id::unique(("loop-start", &chat.id, &run.call));
     let mut c = ui.data(|d| d.get_temp::<Terms>(id)).unwrap_or_else(|| Terms::of(input));
     ui.add_space(4.0);
-    egui::Frame::new().fill(t.accent_soft).stroke(Stroke::new(1.0, t.accent)).corner_radius(SURFACE_RADIUS).inner_margin(Margin::same(12)).show(
-        ui,
-        |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(RichText::new(tl!("Start an open loop")).font(theme::semibold(BODY)).color(t.text));
-            let goal = input.get("goal").and_then(Value::as_str).unwrap_or_default();
-            ui.add(egui::Label::new(RichText::new(goal).font(theme::regular(BODY)).color(t.text)).wrap());
-            let people = people(input);
-            match input.get("body").and_then(Value::as_str).filter(|b| !b.trim().is_empty()) {
-                // The first message, all of it, and whom it goes to: what's approved is what was
-                // read (owner decision 1).
-                Some(body) => {
-                    ui.add_space(GAP_S);
-                    // An answer naming no one goes to whom its line says (the conversation's).
-                    let to = if people.is_empty() { run_line(run) } else { tf!("To: {names}", names = people) };
-                    ui.add(egui::Label::new(RichText::new(to).font(theme::regular(CAPTION)).color(t.text)).wrap());
-                    let subject = input.get("subject").and_then(Value::as_str).unwrap_or_default();
-                    super::approval::message(t, ui, &format!("{}-{}", chat.id, run.call), subject, body);
-                }
-                // None: it follows a conversation already there, as its line says.
-                None if !run.what.is_empty() => {
-                    ui.add(egui::Label::new(RichText::new(run_line(run)).font(theme::regular(CAPTION)).color(t.dim)).wrap());
-                }
-                None => {}
+    let (fill, line) = t.card();
+    egui::Frame::new().fill(fill).stroke(line).corner_radius(SURFACE_RADIUS).inner_margin(Margin::same(12)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.label(RichText::new(tl!("Start an open loop")).font(theme::semibold(BODY)).color(t.text));
+        let goal = input.get("goal").and_then(Value::as_str).unwrap_or_default();
+        ui.add(egui::Label::new(RichText::new(goal).font(theme::regular(BODY)).color(t.text)).wrap());
+        let people = people(input);
+        match input.get("body").and_then(Value::as_str).filter(|b| !b.trim().is_empty()) {
+            // The first message, all of it, and whom it goes to: what's approved is what was
+            // read (owner decision 1).
+            Some(body) => {
+                ui.add_space(GAP_S);
+                // An answer naming no one goes to whom its line says (the conversation's).
+                let to = if people.is_empty() { run_line(run) } else { tf!("To: {names}", names = people) };
+                ui.add(egui::Label::new(RichText::new(to).font(theme::regular(CAPTION)).color(t.text)).wrap());
+                let subject = input.get("subject").and_then(Value::as_str).unwrap_or_default();
+                super::approval::message(t, ui, &format!("{}-{}", chat.id, run.call), subject, body);
             }
-            ui.add_space(GAP_S);
-            terms(t, ui, &mut c.follow_ups, &mut c.days);
-            if !people.is_empty() {
-                ui.add(
-                    egui::Label::new(RichText::new(allowed_said(&people, c.follow_ups, c.days)).font(theme::regular(CAPTION)).color(t.text)).wrap(),
-                );
+            // None: it follows a conversation already there, as its line says.
+            None if !run.what.is_empty() => {
+                ui.add(egui::Label::new(RichText::new(run_line(run)).font(theme::regular(CAPTION)).color(t.dim)).wrap());
             }
-            ui.add_space(GAP_S);
-            ui.horizontal(|ui| {
-                if widgets::primary_button(ui, tl!("Approve"), t, true).clicked() {
-                    acts.push(Action::Run("loop.approveStart", approved(&chat.id, &run.call, c)));
-                }
-                if widgets::secondary_button(ui, tl!("Decline"), t, true).clicked() {
-                    acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
-                }
-            });
-        },
-    );
+            None => {}
+        }
+        ui.add_space(GAP_S);
+        terms(t, ui, &mut c.follow_ups, &mut c.days);
+        if !people.is_empty() {
+            ui.add(egui::Label::new(RichText::new(allowed_said(&people, c.follow_ups, c.days)).font(theme::regular(CAPTION)).color(t.text)).wrap());
+        }
+        ui.add_space(GAP_S);
+        ui.horizontal(|ui| {
+            if widgets::primary_button(ui, tl!("Approve"), t, true).clicked() {
+                acts.push(Action::Run("loop.approveStart", approved(&chat.id, &run.call, c)));
+            }
+            if widgets::secondary_button(ui, tl!("Decline"), t, true).clicked() {
+                acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
+            }
+        });
+    });
     ui.data_mut(|d| d.insert_temp(id, c));
 }
 
