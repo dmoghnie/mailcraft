@@ -481,6 +481,25 @@ and `cargo xtask sizes` enforces them.
   keeping the chat's model. From a skill that only reads, a switch to one that may propose
   changes is proposed, for the person to approve as a change is; a plugin's chat keeps its own.
   `skill.*` lists, changes, turns off and deletes them, as Options' Skills card does.
+- **Agents are the blueprints, chats are agents in operation** (`engine/src/blueprints.rs`, the
+  record alone, with no session: `Agent`, what one read back from its file may hold, and which
+  agents the automations are given; the session's part is `assistant/kept/agents.rs`, which
+  depends on it and never the reverse). An agent is a named, standing definition (what it's
+  for, its instructions, model, tools, the accounts it may read, its grants); one is built in,
+  the Assistant, made from code each time. The others are kept in `ai-agents.json`, sealed as
+  the chats are, read when first wanted. That first read is the migration: each automation is
+  given an agent of its name and names it (`Automation::agent`), and nothing else is written.
+  Conversations point at their agent, never the reverse: a chat names it (`Chat::agent`) or,
+  kept before there were agents, has it found each time (`kept/agents/resolving.rs`: a chat
+  naming none is the Assistant's, a run its automation's, a helper its parent's, a loop's chat
+  its loop's). A run and a chat keep the `rev` their agent had (`AutomationRun::rev`,
+  `Chat::agent_rev`). The record's instructions, model, tools, accounts and grants are kept and
+  shown but not enforced yet, and an agent made for an automation starts as wide as automations
+  always were, so nothing runs differently. A damaged file is set aside and the agents made
+  again with nothing granted, which the person is told; one locked or unreadable is shown from
+  the automations and never written over. `agent.list` reads each agent as the Agents board
+  shows it (`kept/agents/reading.rs`); what makes, changes, grants or deletes one is the
+  person's alone.
 - **Chats stay on this computer**: `assistant.json` lists them, each in `assistant-<id>.json`
   (read when first wanted, its file removed when it's deleted); never in the record or the log.
   Where the app gives the session the system keychain (`Session::lock_chats_with`), each file is
