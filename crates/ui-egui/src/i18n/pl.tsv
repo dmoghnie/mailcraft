@@ -4738,3 +4738,52 @@ which	{n} messages	wiadomości ({n})
 	Rename an agent, or say what it's for	Zmień nazwę agenta lub podaj, do czego służy
 	Delete {n}	Usuń {n}
 	Ran {name}	Uruchomił {name}
+	Make or change an agent of MailCraft's AI	Utwórz lub zmień agenta AI MailCraft
+	Delete an agent of MailCraft's AI	Usuń agenta AI MailCraft
+	Pause or resume an agent of MailCraft's AI	Wstrzymaj lub wznów agenta AI MailCraft
+	Grant an agent of MailCraft's AI something	Przyznaj uprawnienie agentowi AI MailCraft
+	Take a grant away from an agent of MailCraft's AI	Odbierz uprawnienie agentowi AI MailCraft
+	Give the agent a name	Nadaj agentowi nazwę
+	Choose at least one account	Wybierz co najmniej jedno konto
+	Edit agent	Edytuj agenta
+	New agent	Nowy agent
+	What it's for	Do czego służy
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Przekazywane jego modelowi w każdej konwersacji, po Twoich stałych instrukcjach. Konwersacja uwzględnia zmianę przy następnej odpowiedzi
+	Tools	Narzędzia
+	All tools	Wszystkie narzędzia
+	It finds and reads: it proposes no change	Wyszukuje i czyta: nie proponuje żadnych zmian
+	The changes it proposes wait for your approval	Proponowane przez niego zmiany czekają na Twoją zgodę
+	Every account, also those added later	Wszystkie konta, także dodane później
+	Delete agent…	Usuń agenta…
+	The chat model	Model czatu
+	Delete the agent {name}?	Usunąć agenta {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Jego wyzwalacze i to, co ma zawsze dozwolone, znikają razem z nim. Jego konwersacje zostają zachowane jako konwersacje Asystenta. Tej operacji nie można cofnąć.
+	Delete agent	Usuń agenta
+	Folders it may save files into	Foldery, w których może zapisywać pliki
+	Every folder, also those added later	Wszystkie foldery, także dodane później
+	Secrets its scripts may use	Sekrety, których mogą używać jego skrypty
+	Every secret, also those added later	Wszystkie sekrety, także dodane później
+	MCP servers it may call	Serwery MCP, które może wywoływać
+	Every server, also those added later	Wszystkie serwery, także dodane później
+	The web	Internet
+	Searching, reading pages and its scripts' requests	Wyszukiwanie, czytanie stron i żądania jego skryptów
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	W Ustawieniach AI nie ma jeszcze nic do przyznania: foldery do zapisywania, sekrety, serwery MCP i internet dodaje się tam
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Zawsze z pytaniem: wysyłanie, usuwanie, reguły, ustawienia i wszystko, co zmieniłoby uruchomienie rozpoczęte przez przychodzącą pocztę
+	Save the agent, then add what starts it: a time each day, or mail arriving	Zapisz agenta, a potem dodaj to, co go uruchamia: godzinę każdego dnia albo przychodzącą pocztę
+	No trigger yet: it works when you write to it	Nie ma jeszcze wyzwalacza: działa, gdy do niego napiszesz
+	Add trigger	Dodaj wyzwalacz
+	Change a trigger	Zmień wyzwalacz
+	Add a trigger	Dodaj wyzwalacz
+	A new conversation of {agent}	Nowa konwersacja agenta {agent}
+	Agent:	Agent:
+	Agent: {name}	Agent: {name}
+	Folder: {name}	Folder: {name}
+	Secret: {name}	Sekret: {name}
+	MCP server: {name}	Serwer MCP: {name}
+	No longer always allowed: {change}	Już nie zawsze dozwolone: {change}
+	Grant revoked: {grant}	Uprawnienie odebrane: {grant}
+	Always allowed in {trigger}: {change}	Zawsze dozwolone w wyzwalaczu {trigger}: {change}
+	Always allowed: {change}	Zawsze dozwolone: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nic więcej nie przyznano: „Edytuj agenta” przyznaje foldery, sekrety, serwery MCP i internet
+	This agent's instructions changed {when}	Instrukcje tego agenta zmieniono: {when}
+	in agent “{name}”	w agencie „{name}”

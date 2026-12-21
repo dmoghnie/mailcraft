@@ -4730,3 +4730,52 @@ which	{n} messages	{n} 封邮件
 	Rename an agent, or say what it's for	重命名代理，或说明其用途
 	Delete {n}	删除 {n} 项
 	Ran {name}	运行了 {name}
+	Make or change an agent of MailCraft's AI	创建或更改 MailCraft AI 的代理
+	Delete an agent of MailCraft's AI	删除 MailCraft AI 的代理
+	Pause or resume an agent of MailCraft's AI	暂停或继续 MailCraft AI 的代理
+	Grant an agent of MailCraft's AI something	向 MailCraft AI 的代理授予权限
+	Take a grant away from an agent of MailCraft's AI	撤销 MailCraft AI 的代理的权限
+	Give the agent a name	请为代理命名
+	Choose at least one account	请至少选择一个帐户
+	Edit agent	编辑代理
+	New agent	新建代理
+	What it's for	用途
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	在每次对话中，于你的常驻指令之后告知它的模型。对话会在下一次回复时采用更改
+	Tools	工具
+	All tools	所有工具
+	It finds and reads: it proposes no change	它只查找和读取：不提议任何更改
+	The changes it proposes wait for your approval	它提议的更改等待你批准
+	Every account, also those added later	所有帐户，包括以后添加的
+	Delete agent…	删除代理…
+	The chat model	对话模型
+	Delete the agent {name}?	要删除代理 {name} 吗？
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	它的触发器和始终允许的内容会一并删除。它的对话会保留，归为助手的对话。此操作无法撤消。
+	Delete agent	删除代理
+	Folders it may save files into	可保存文件的文件夹
+	Every folder, also those added later	所有文件夹，包括以后添加的
+	Secrets its scripts may use	其脚本可使用的机密
+	Every secret, also those added later	所有机密，包括以后添加的
+	MCP servers it may call	可调用的 MCP 服务器
+	Every server, also those added later	所有服务器，包括以后添加的
+	The web	网络
+	Searching, reading pages and its scripts' requests	搜索、阅读网页及其脚本的请求
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	AI 设置中还没有可授予的内容：可保存到的文件夹、机密、MCP 服务器和网络都在那里添加
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	始终询问：发送、删除、规则、设置，以及由收到的邮件启动的运行要更改的一切
+	Save the agent, then add what starts it: a time each day, or mail arriving	保存代理，然后添加启动它的条件：每天的某个时间，或收到邮件时
+	No trigger yet: it works when you write to it	还没有触发器：你给它写消息时它才工作
+	Add trigger	添加触发器
+	Change a trigger	更改触发器
+	Add a trigger	添加触发器
+	A new conversation of {agent}	{agent} 的新对话
+	Agent:	代理：
+	Agent: {name}	代理：{name}
+	Folder: {name}	文件夹：{name}
+	Secret: {name}	机密：{name}
+	MCP server: {name}	MCP 服务器：{name}
+	No longer always allowed: {change}	不再始终允许：{change}
+	Grant revoked: {grant}	已撤销权限：{grant}
+	Always allowed in {trigger}: {change}	在 {trigger} 中始终允许：{change}
+	Always allowed: {change}	始终允许：{change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	没有授予其他权限：可在“编辑代理”中授予文件夹、机密、MCP 服务器和网络
+	This agent's instructions changed {when}	此代理的指令已更改：{when}
+	in agent “{name}”	在代理“{name}”中

@@ -4724,3 +4724,52 @@ which	{n} messages	{n} messaggi
 	Rename an agent, or say what it's for	Rinomina un agente, o indica a cosa serve
 	Delete {n}	Elimina {n}
 	Ran {name}	Ha eseguito {name}
+	Make or change an agent of MailCraft's AI	Crea o modifica un agente dell'IA di MailCraft
+	Delete an agent of MailCraft's AI	Elimina un agente dell'IA di MailCraft
+	Pause or resume an agent of MailCraft's AI	Metti in pausa o riprendi un agente dell'IA di MailCraft
+	Grant an agent of MailCraft's AI something	Concedi un'autorizzazione a un agente dell'IA di MailCraft
+	Take a grant away from an agent of MailCraft's AI	Togli un'autorizzazione a un agente dell'IA di MailCraft
+	Give the agent a name	Dai un nome all'agente
+	Choose at least one account	Scegli almeno un account
+	Edit agent	Modifica agente
+	New agent	Nuovo agente
+	What it's for	A cosa serve
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Comunicate al suo modello in ogni conversazione, dopo le tue istruzioni permanenti. Una conversazione recepisce una modifica alla sua prossima risposta
+	Tools	Strumenti
+	All tools	Tutti gli strumenti
+	It finds and reads: it proposes no change	Cerca e legge: non propone alcuna modifica
+	The changes it proposes wait for your approval	Le modifiche che propone attendono la tua approvazione
+	Every account, also those added later	Tutti gli account, anche quelli aggiunti in seguito
+	Delete agent…	Elimina agente…
+	The chat model	Il modello della chat
+	Delete the agent {name}?	Eliminare l'agente {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	I suoi attivatori e ciò che gli è consentito sempre vanno via con lui. Le sue conversazioni restano, come quelle dell'Assistente. Non si può annullare.
+	Delete agent	Elimina agente
+	Folders it may save files into	Cartelle in cui può salvare file
+	Every folder, also those added later	Tutte le cartelle, anche quelle aggiunte in seguito
+	Secrets its scripts may use	Segreti che i suoi script possono usare
+	Every secret, also those added later	Tutti i segreti, anche quelli aggiunti in seguito
+	MCP servers it may call	Server MCP che può chiamare
+	Every server, also those added later	Tutti i server, anche quelli aggiunti in seguito
+	The web	Il web
+	Searching, reading pages and its scripts' requests	Ricerca, lettura di pagine e richieste dei suoi script
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	Le Impostazioni IA non hanno ancora nulla da concedere: cartelle in cui salvare, segreti, server MCP e il web si aggiungono lì
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Sempre chiesto: inviare, eliminare, regole, impostazioni e tutto ciò che modificherebbe un'esecuzione avviata da posta in arrivo
+	Save the agent, then add what starts it: a time each day, or mail arriving	Salva l'agente, poi aggiungi ciò che lo avvia: un'ora ogni giorno, o l'arrivo di posta
+	No trigger yet: it works when you write to it	Ancora nessun attivatore: lavora quando gli scrivi
+	Add trigger	Aggiungi attivatore
+	Change a trigger	Modifica un attivatore
+	Add a trigger	Aggiungi un attivatore
+	A new conversation of {agent}	Una nuova conversazione di {agent}
+	Agent:	Agente:
+	Agent: {name}	Agente: {name}
+	Folder: {name}	Cartella: {name}
+	Secret: {name}	Segreto: {name}
+	MCP server: {name}	Server MCP: {name}
+	No longer always allowed: {change}	Non più consentito sempre: {change}
+	Grant revoked: {grant}	Autorizzazione revocata: {grant}
+	Always allowed in {trigger}: {change}	Consentito sempre in {trigger}: {change}
+	Always allowed: {change}	Consentito sempre: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nient'altro è concesso: «Modifica agente» concede cartelle, segreti, server MCP e il web
+	This agent's instructions changed {when}	Le istruzioni di questo agente sono cambiate: {when}
+	in agent “{name}”	nell'agente «{name}»

@@ -4725,3 +4725,52 @@ which	{n} messages	{n} üzenet
 	Rename an agent, or say what it's for	Ügynök átnevezése, vagy annak megadása, mire való
 	Delete {n}	{n} törlése
 	Ran {name}	Lefuttatta: {name}
+	Make or change an agent of MailCraft's AI	A MailCraft MI egy ügynökének létrehozása vagy módosítása
+	Delete an agent of MailCraft's AI	A MailCraft MI egy ügynökének törlése
+	Pause or resume an agent of MailCraft's AI	A MailCraft MI egy ügynökének szüneteltetése vagy folytatása
+	Grant an agent of MailCraft's AI something	Engedély megadása a MailCraft MI egy ügynökének
+	Take a grant away from an agent of MailCraft's AI	Engedély visszavonása a MailCraft MI egy ügynökétől
+	Give the agent a name	Adjon nevet az ügynöknek
+	Choose at least one account	Válasszon legalább egy fiókot
+	Edit agent	Ügynök szerkesztése
+	New agent	Új ügynök
+	What it's for	Mire való
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	A modellje minden beszélgetésben megkapja, az Ön állandó utasításai után. A beszélgetés a következő válaszától veszi át a módosítást
+	Tools	Eszközök
+	All tools	Minden eszköz
+	It finds and reads: it proposes no change	Keres és olvas: nem javasol módosítást
+	The changes it proposes wait for your approval	Az általa javasolt módosítások az Ön jóváhagyására várnak
+	Every account, also those added later	Minden fiók, a később hozzáadottak is
+	Delete agent…	Ügynök törlése…
+	The chat model	A csevegés modellje
+	Delete the agent {name}?	Törli a(z) {name} ügynököt?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Az indítói és mindaz, ami számára mindig engedélyezett, vele együtt törlődnek. A beszélgetései megmaradnak, az Asszisztens beszélgetéseiként. Ez nem vonható vissza.
+	Delete agent	Ügynök törlése
+	Folders it may save files into	Mappák, ahová fájlokat menthet
+	Every folder, also those added later	Minden mappa, a később hozzáadottak is
+	Secrets its scripts may use	Titkok, amelyeket a szkriptjei használhatnak
+	Every secret, also those added later	Minden titok, a később hozzáadottak is
+	MCP servers it may call	MCP-kiszolgálók, amelyeket meghívhat
+	Every server, also those added later	Minden kiszolgáló, a később hozzáadottak is
+	The web	A web
+	Searching, reading pages and its scripts' requests	Keresés, oldalak olvasása és a szkriptjei kérései
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	Az MI-beállításokban még nincs mit megadni: a mentési mappák, a titkok, az MCP-kiszolgálók és a web ott adhatók hozzá
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Mindig rákérdez: küldés, törlés, szabályok, beállítások és bármi, amit egy beérkező levél által indított futás módosítana
+	Save the agent, then add what starts it: a time each day, or mail arriving	Mentse az ügynököt, majd adja hozzá, ami elindítja: egy időpontot minden nap, vagy levél érkezését
+	No trigger yet: it works when you write to it	Még nincs indító: akkor dolgozik, amikor ír neki
+	Add trigger	Indító hozzáadása
+	Change a trigger	Indító módosítása
+	Add a trigger	Indító hozzáadása
+	A new conversation of {agent}	{agent} új beszélgetése
+	Agent:	Ügynök:
+	Agent: {name}	Ügynök: {name}
+	Folder: {name}	Mappa: {name}
+	Secret: {name}	Titok: {name}
+	MCP server: {name}	MCP-kiszolgáló: {name}
+	No longer always allowed: {change}	Már nem mindig engedélyezett: {change}
+	Grant revoked: {grant}	Engedély visszavonva: {grant}
+	Always allowed in {trigger}: {change}	Mindig engedélyezett ({trigger}): {change}
+	Always allowed: {change}	Mindig engedélyezett: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Más engedély nincs megadva: az „Ügynök szerkesztése” pontban adhatók meg mappák, titkok, MCP-kiszolgálók és a web
+	This agent's instructions changed {when}	Az ügynök utasításai módosultak: {when}
+	in agent “{name}”	a(z) „{name}” ügynökben

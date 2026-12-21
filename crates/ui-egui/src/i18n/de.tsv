@@ -4725,3 +4725,52 @@ which	{n} messages	{n} Nachrichten
 	Rename an agent, or say what it's for	Einen Agenten umbenennen oder angeben, wofür er da ist
 	Delete {n}	{n} löschen
 	Ran {name}	{name} ausgeführt
+	Make or change an agent of MailCraft's AI	Einen Agenten der KI von MailCraft erstellen oder ändern
+	Delete an agent of MailCraft's AI	Einen Agenten der KI von MailCraft löschen
+	Pause or resume an agent of MailCraft's AI	Einen Agenten der KI von MailCraft pausieren oder fortsetzen
+	Grant an agent of MailCraft's AI something	Einem Agenten der KI von MailCraft etwas freigeben
+	Take a grant away from an agent of MailCraft's AI	Einem Agenten der KI von MailCraft eine Freigabe entziehen
+	Give the agent a name	Geben Sie dem Agenten einen Namen
+	Choose at least one account	Wählen Sie mindestens ein Konto aus
+	Edit agent	Agent bearbeiten
+	New agent	Neuer Agent
+	What it's for	Wofür er da ist
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Wird seinem Modell in jeder Unterhaltung mitgeteilt, nach Ihren dauerhaften Anweisungen. Eine Unterhaltung übernimmt eine Änderung bei ihrer nächsten Antwort
+	Tools	Werkzeuge
+	All tools	Alle Werkzeuge
+	It finds and reads: it proposes no change	Er sucht und liest: Er schlägt keine Änderung vor
+	The changes it proposes wait for your approval	Die Änderungen, die er vorschlägt, warten auf Ihre Genehmigung
+	Every account, also those added later	Alle Konten, auch später hinzugefügte
+	Delete agent…	Agent löschen…
+	The chat model	Das Chat-Modell
+	Delete the agent {name}?	Agent {name} löschen?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Seine Auslöser und alles, was für ihn immer zugelassen ist, werden mit ihm gelöscht. Seine Unterhaltungen bleiben erhalten, als die des Assistenten. Dies kann nicht rückgängig gemacht werden.
+	Delete agent	Agent löschen
+	Folders it may save files into	Ordner, in denen er Dateien speichern darf
+	Every folder, also those added later	Alle Ordner, auch später hinzugefügte
+	Secrets its scripts may use	Geheimnisse, die seine Skripte verwenden dürfen
+	Every secret, also those added later	Alle Geheimnisse, auch später hinzugefügte
+	MCP servers it may call	MCP-Server, die er aufrufen darf
+	Every server, also those added later	Alle Server, auch später hinzugefügte
+	The web	Das Web
+	Searching, reading pages and its scripts' requests	Suchen, Seiten lesen und die Anfragen seiner Skripte
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	In den KI-Einstellungen gibt es noch nichts freizugeben: Ordner zum Speichern, Geheimnisse, MCP-Server und das Web werden dort hinzugefügt
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Immer erfragt: Senden, Löschen, Regeln, Einstellungen und alles, was ein von eingehender E-Mail gestarteter Lauf ändern würde
+	Save the agent, then add what starts it: a time each day, or mail arriving	Speichern Sie den Agenten und fügen Sie dann hinzu, was ihn startet: eine Uhrzeit an jedem Tag oder eintreffende E-Mails
+	No trigger yet: it works when you write to it	Noch kein Auslöser: Er arbeitet, wenn Sie ihm schreiben
+	Add trigger	Auslöser hinzufügen
+	Change a trigger	Auslöser ändern
+	Add a trigger	Auslöser hinzufügen
+	A new conversation of {agent}	Eine neue Unterhaltung von {agent}
+	Agent:	Agent:
+	Agent: {name}	Agent: {name}
+	Folder: {name}	Ordner: {name}
+	Secret: {name}	Geheimnis: {name}
+	MCP server: {name}	MCP-Server: {name}
+	No longer always allowed: {change}	Nicht mehr immer zugelassen: {change}
+	Grant revoked: {grant}	Freigabe entzogen: {grant}
+	Always allowed in {trigger}: {change}	Immer zugelassen in {trigger}: {change}
+	Always allowed: {change}	Immer zugelassen: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Sonst ist nichts freigegeben: Unter „Agent bearbeiten“ lassen sich Ordner, Geheimnisse, MCP-Server und das Web freigeben
+	This agent's instructions changed {when}	Die Anweisungen dieses Agenten wurden geändert: {when}
+	in agent “{name}”	im Agenten „{name}“

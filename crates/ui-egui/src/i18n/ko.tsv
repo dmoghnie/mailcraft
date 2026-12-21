@@ -4724,3 +4724,52 @@ which	{n} messages	메시지 {n}개
 	Rename an agent, or say what it's for	에이전트 이름 바꾸기 또는 용도 적기
 	Delete {n}	{n}개 삭제
 	Ran {name}	{name} 실행함
+	Make or change an agent of MailCraft's AI	MailCraft AI의 에이전트 만들기 또는 변경
+	Delete an agent of MailCraft's AI	MailCraft AI의 에이전트 삭제
+	Pause or resume an agent of MailCraft's AI	MailCraft AI의 에이전트 일시 중지 또는 다시 시작
+	Grant an agent of MailCraft's AI something	MailCraft AI의 에이전트에 권한 부여
+	Take a grant away from an agent of MailCraft's AI	MailCraft AI의 에이전트에서 권한 취소
+	Give the agent a name	에이전트에 이름을 지정하세요
+	Choose at least one account	계정을 하나 이상 선택하세요
+	Edit agent	에이전트 편집
+	New agent	새 에이전트
+	What it's for	용도
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	상시 지시 다음에, 모든 대화에서 모델에 전달됩니다. 변경 내용은 대화의 다음 답변부터 반영됩니다
+	Tools	도구
+	All tools	모든 도구
+	It finds and reads: it proposes no change	찾고 읽기만 합니다: 변경을 제안하지 않습니다
+	The changes it proposes wait for your approval	제안한 변경은 승인을 기다립니다
+	Every account, also those added later	모든 계정, 나중에 추가되는 계정 포함
+	Delete agent…	에이전트 삭제…
+	The chat model	채팅 모델
+	Delete the agent {name}?	에이전트 {name}을(를) 삭제할까요?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	트리거와 항상 허용된 항목도 함께 삭제됩니다. 대화는 도우미의 대화로 유지됩니다. 되돌릴 수 없습니다.
+	Delete agent	에이전트 삭제
+	Folders it may save files into	파일을 저장할 수 있는 폴더
+	Every folder, also those added later	모든 폴더, 나중에 추가되는 폴더 포함
+	Secrets its scripts may use	스크립트가 사용할 수 있는 시크릿
+	Every secret, also those added later	모든 시크릿, 나중에 추가되는 시크릿 포함
+	MCP servers it may call	호출할 수 있는 MCP 서버
+	Every server, also those added later	모든 서버, 나중에 추가되는 서버 포함
+	The web	웹
+	Searching, reading pages and its scripts' requests	검색, 페이지 읽기, 스크립트의 요청
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	AI 설정에 아직 부여할 항목이 없습니다: 저장할 폴더, 시크릿, MCP 서버, 웹은 그곳에서 추가합니다
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	항상 물음: 보내기, 삭제, 규칙, 설정, 도착한 메일로 시작된 실행이 변경하려는 모든 것
+	Save the agent, then add what starts it: a time each day, or mail arriving	에이전트를 저장한 다음 시작 조건을 추가하세요: 매일 정해진 시각 또는 메일 도착
+	No trigger yet: it works when you write to it	아직 트리거가 없습니다: 메시지를 쓰면 작동합니다
+	Add trigger	트리거 추가
+	Change a trigger	트리거 변경
+	Add a trigger	트리거 추가
+	A new conversation of {agent}	{agent}의 새 대화
+	Agent:	에이전트:
+	Agent: {name}	에이전트: {name}
+	Folder: {name}	폴더: {name}
+	Secret: {name}	시크릿: {name}
+	MCP server: {name}	MCP 서버: {name}
+	No longer always allowed: {change}	더 이상 항상 허용되지 않음: {change}
+	Grant revoked: {grant}	권한 취소됨: {grant}
+	Always allowed in {trigger}: {change}	{trigger}에서 항상 허용: {change}
+	Always allowed: {change}	항상 허용: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	그 밖에 부여된 것은 없습니다: '에이전트 편집'에서 폴더, 시크릿, MCP 서버, 웹을 부여합니다
+	This agent's instructions changed {when}	이 에이전트의 지시 사항이 변경됨: {when}
+	in agent “{name}”	에이전트 “{name}”에서

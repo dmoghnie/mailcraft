@@ -4725,3 +4725,52 @@ which	{n} messages	{n} mensagens
 	Rename an agent, or say what it's for	Renomear um agente ou dizer para que ele serve
 	Delete {n}	Excluir {n}
 	Ran {name}	Executou {name}
+	Make or change an agent of MailCraft's AI	Criar ou alterar um agente da IA do MailCraft
+	Delete an agent of MailCraft's AI	Excluir um agente da IA do MailCraft
+	Pause or resume an agent of MailCraft's AI	Pausar ou retomar um agente da IA do MailCraft
+	Grant an agent of MailCraft's AI something	Conceder uma permissão a um agente da IA do MailCraft
+	Take a grant away from an agent of MailCraft's AI	Retirar uma permissão de um agente da IA do MailCraft
+	Give the agent a name	Dê um nome ao agente
+	Choose at least one account	Escolha pelo menos uma conta
+	Edit agent	Editar agente
+	New agent	Novo agente
+	What it's for	Para que serve
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Informadas ao modelo dele em cada conversa, depois das suas instruções permanentes. Uma conversa adota uma alteração na próxima resposta
+	Tools	Ferramentas
+	All tools	Todas as ferramentas
+	It finds and reads: it proposes no change	Ele encontra e lê: não propõe nenhuma alteração
+	The changes it proposes wait for your approval	As alterações que ele propõe aguardam sua aprovação
+	Every account, also those added later	Todas as contas, inclusive as adicionadas depois
+	Delete agent…	Excluir agente…
+	The chat model	O modelo de conversa
+	Delete the agent {name}?	Excluir o agente {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Os gatilhos dele e o que ele sempre tem permissão para fazer vão junto. As conversas dele são mantidas, como do Assistente. Isso não pode ser desfeito.
+	Delete agent	Excluir agente
+	Folders it may save files into	Pastas em que ele pode salvar arquivos
+	Every folder, also those added later	Todas as pastas, inclusive as adicionadas depois
+	Secrets its scripts may use	Segredos que os scripts dele podem usar
+	Every secret, also those added later	Todos os segredos, inclusive os adicionados depois
+	MCP servers it may call	Servidores MCP que ele pode chamar
+	Every server, also those added later	Todos os servidores, inclusive os adicionados depois
+	The web	A web
+	Searching, reading pages and its scripts' requests	Pesquisar, ler páginas e as solicitações dos scripts dele
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	As Configurações de IA ainda não têm nada para conceder: pastas para salvar, segredos, servidores MCP e a web são adicionados lá
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Sempre perguntado: enviar, excluir, regras, configurações e tudo o que uma execução iniciada por um e-mail recebido alteraria
+	Save the agent, then add what starts it: a time each day, or mail arriving	Salve o agente e depois adicione o que o inicia: um horário a cada dia, ou a chegada de e-mail
+	No trigger yet: it works when you write to it	Nenhum gatilho ainda: ele trabalha quando você escreve para ele
+	Add trigger	Adicionar gatilho
+	Change a trigger	Alterar um gatilho
+	Add a trigger	Adicionar um gatilho
+	A new conversation of {agent}	Uma nova conversa de {agent}
+	Agent:	Agente:
+	Agent: {name}	Agente: {name}
+	Folder: {name}	Pasta: {name}
+	Secret: {name}	Segredo: {name}
+	MCP server: {name}	Servidor MCP: {name}
+	No longer always allowed: {change}	Não é mais sempre permitido: {change}
+	Grant revoked: {grant}	Permissão revogada: {grant}
+	Always allowed in {trigger}: {change}	Sempre permitido em {trigger}: {change}
+	Always allowed: {change}	Sempre permitido: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nada mais foi concedido: “Editar agente” concede pastas, segredos, servidores MCP e a web
+	This agent's instructions changed {when}	As instruções deste agente mudaram: {when}
+	in agent “{name}”	no agente “{name}”
