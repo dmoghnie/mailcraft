@@ -6,6 +6,7 @@ use super::*;
 
 mod asks;
 mod checking;
+mod editing;
 
 /// The model asked may run scripts.
 pub(super) fn scripts_on(s: &mut Session) {

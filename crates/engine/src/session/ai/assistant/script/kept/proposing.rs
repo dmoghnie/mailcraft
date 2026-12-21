@@ -1,5 +1,8 @@
 //! What `keep_script` proposes: a new script, or an edit of one kept, held to the definition
-//! its revision names.
+//! its revision names. A chat that edits a script it kept itself names none (issue #227): what
+//! it kept last is the definition it knows, and while that's still what's kept, no one else
+//! changed it. A chat spent its steps reading its own script again after each edit, or failed
+//! with the revision it read before its last one.
 
 use super::*;
 
@@ -23,6 +26,16 @@ fn keep_input(input: &Value) -> KeptScript {
     }
 }
 
+/// The revision of what `chat` last kept under `name` itself, by a `keep_script` of its own the
+/// person approved: the definition as that call gave it. None: it kept none by that name.
+fn own_revision(chat: &Chat, name: &str) -> Option<String> {
+    let calls = chat.turns.iter().rev().filter(|t| t.turn.role == AiRole::Assistant).flat_map(|t| t.turn.calls.iter().rev());
+    let kept = calls
+        .filter(|c| c.name == KEEP_SCRIPT && c.input.get("name").and_then(Value::as_str).map(str::trim) == Some(name))
+        .find(|c| chat.run(&c.id).is_some_and(|r| r.state == RunState::Done))?;
+    checked(keep_input(&kept.input)).ok()?.revision()
+}
+
 impl Session {
     pub(in crate::session::ai::assistant) fn script_base(&mut self, input: &Value) -> Option<String> {
         self.kept_load();
@@ -31,24 +44,29 @@ impl Session {
         k.revision()
     }
 
-    /// What `keep_script` proposes, checked: a new name, code that compiles.
-    pub(in crate::session::ai::assistant) fn keep_of(&mut self, chat: &str, input: &Value) -> Result<KeptScript, String> {
+    /// What `keep_script` proposes in `chat`, checked: a new name, code that compiles. An edit
+    /// names the revision it read (`inspect-script`), which must be the one kept now; one of a
+    /// script the chat kept itself, still as it kept it, needs none, and one it names from
+    /// before its own last edit is let pass. Changed by anyone else since, it's refused.
+    pub(in crate::session::ai::assistant) fn keep_of(&mut self, chat: &Chat, input: &Value) -> Result<KeptScript, String> {
         let mut s = checked(keep_input(input))?;
         super::secrets::literal_refused(&s.code)?;
-        s.origin_chat = Some(chat.to_owned());
+        s.origin_chat = Some(chat.id.clone());
         self.kept_load();
         let replace = input.get("replace").and_then(Value::as_bool).unwrap_or(false);
-        if let Some(expected) = input.get("revision") {
-            let current = self.script_base(input);
-            if !replace || current.is_none() || expected.as_str() != current.as_deref() {
-                return Err("The saved script changed or its revision is invalid. Read it again before editing.".into());
-            }
+        let current = self.script_base(input);
+        // The chat's own, as it left it: the latest revision is the one it knows.
+        let own = current.is_some() && own_revision(chat, &s.name) == current;
+        if let Some(expected) = input.get("revision")
+            && (!replace || current.is_none() || (expected.as_str() != current.as_deref() && !own))
+        {
+            return Err("The saved script changed or its revision is invalid. Read it again before editing.".into());
         }
         if let Some(existing) = self.kept_loaded().iter().find(|k| k.name == s.name) {
             if !replace {
                 return Err(format!("{} is kept already. To propose editing it, use the same name with replace=true.", s.name));
             }
-            if input.get("revision").is_none() {
+            if input.get("revision").is_none() && !own {
                 return Err("Read the saved definition with inspect-script and include its revision before proposing an edit.".into());
             }
             s.off = existing.off;

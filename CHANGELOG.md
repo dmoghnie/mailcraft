@@ -244,6 +244,7 @@ on GitHub.
 - What a chat takes of its model's window is a short line beside **Send** ("30k of 115k · openrouter.ai"), whole however narrow the pane; the exact figures, the model and its address are on hover and in a panel it opens.
 - In the assistant's chat, what you said sits at the pane's end on a quiet grey, with **Edit** under it; a change's **Approve**, **Decline** and **Approve all** are as tall as the pane's other buttons, **Approve** red where the change deletes; and a draft's card has **Decline** after **Open draft**, as every proposal's card does.
 - Scrolled back in a chat while the answer comes, the chat stays where you are, and **Jump to latest** takes you back to its end.
+- MailCraft's AI edits a script it kept in the same chat without reading it again first (#227): while the script is still as that chat kept it, the edit is proposed at once, where it was refused for want of a fresh revision after every edit. Changed by anyone else since (you, another chat, an agent), it's still refused until the script is read again, and an edit overtaken before you approve it isn't made.
 
 ### Fixed
 
