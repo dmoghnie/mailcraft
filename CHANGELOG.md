@@ -234,6 +234,7 @@ on GitHub.
 
 ### Fixed
 
+- A commitment in **Open loops** keeps its words whole in a narrow pane (beside the assistant, or in German): its buttons go on a line under them instead of cutting them to a letter or two.
 - Token counts in **AI settings › Record**, **How the replies went** and a chat's latest input line are grouped as the language writes numbers (32,768; 32.768 in German), as **Spending** writes them.
 - An AI agent's `search_mail` reads the files' names of the messages downloaded, as the search box does: `attachment:invoice` finds a message with a file `invoice.pdf`, not one that only says "invoice", and a word that is only in a file's name is found. So are the words and files of a message attached to another. (#530)
 - Search finds the words a plain text message wraps in the middle (`format=flowed` with `delsp=yes`, as Apple Mail sends): they were kept as two. It finds the words of an HTML message sent with an empty plain text too. Both are so for the messages downloaded from now on. (#530)

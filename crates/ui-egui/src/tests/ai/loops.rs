@@ -244,3 +244,47 @@ fn open_loops_lists_the_commitments() {
         }
     }
 }
+
+/// Beside the assistant, at the window's usual size and in German, the buttons of a commitment
+/// owed to the person took the row and cut its words to a letter or two ("Re…"): they go under
+/// the words when they'd leave them too little room.
+#[test]
+fn a_commitments_words_stay_whole_beside_its_buttons_in_a_narrow_pane() {
+    use mailcraft_engine::loops::{Commitment, Owes};
+    const OWED: &str = "Return the signed contract";
+    let size = egui::vec2(1280.0, 800.0);
+    let _german = crate::tests::windows::layout::Dressed::new(size, "de");
+    let (mut a, _) = app("open-loops-commitments-narrow");
+    let ctx = egui::Context::default();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    let owed = Commitment {
+        id: "k0000000001".into(),
+        account: "sample".into(),
+        who: Owes::Them,
+        what: OWED.into(),
+        person: Some("Dana".into()),
+        people: vec![DANA.into()],
+        message_id: "<k1@client.example>".into(),
+        root_id: "<k1@client.example>".into(),
+        key: "sample:1:1:INBOX".into(),
+        subject: "Contract".into(),
+        found: NOW - 600,
+        changed: NOW - 600,
+        ..Commitment::default()
+    };
+    a.session.commitment_keep_for_tests(owed).unwrap();
+    a.run("ai.allow", json!({"account": "sample", "reach": "local"}));
+    a.run("ai.saveProfile", json!({"name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small"}));
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("folder.loops", json!({}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let out = sized_frame(&ctx, &mut a, size, vec![]);
+    let texts: Vec<String> = texts_in(&out.shapes).into_iter().map(|d| d.text).collect();
+    assert!(has(&texts, "Mit offenem Vorgang nachfassen"), "its buttons: {texts:?}");
+    // A label cut short keeps its whole text but is laid out narrower than it: "Re…".
+    let whole = ctx.fonts_mut(|f| f.layout_no_wrap(OWED.to_string(), crate::theme::regular(crate::sizes::BODY), egui::Color32::WHITE).size().x);
+    let drawn = texts_in(&out.shapes).into_iter().find(|d| d.text == OWED).map(|d| d.rect.width()).expect("its words");
+    assert!(drawn >= whole - 1.0, "its words cut to {drawn} of {whole}");
+}
