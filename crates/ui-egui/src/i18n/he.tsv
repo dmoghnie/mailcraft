@@ -4647,3 +4647,32 @@ which	{n} messages	{n} הודעות
 	Save {count} files in the folder {folder}: {files}	שמירת {count} קבצים בתיקייה {folder}: {files}
 	Saved {path} in the folder {folder}	{path} נשמר בתיקייה {folder}
 	Saved {count} files in the folder {folder}	{count} קבצים נשמרו בתיקייה {folder}
+	a private key	מפתח פרטי
+	a sign-in token	אסימון התחברות
+	a key or password	מפתח או סיסמה
+	an API key or token	מפתח API או אסימון
+	Add a secret	הוספת סוד
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	סקריפטים קוראים אותו לפי שמו עם secret(), רק בבקשת רשת אל המארחים שלמטה. הוא שמור במחזיק המפתחות ולעולם אינו מוצג למודל.
+	Change a secret	שינוי סוד
+	Keep it as a secret?	לשמור אותו כסוד?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	מה שעמדת לשלוח נראה כמו {kind}, ולכן לא נשלח. אם יישמר כסוד, הצ'אט יקבל רק את שמו, וסקריפטים ישלחו אותו רק אל המארחים שלמטה.
+	Move the key to a secret	העברת המפתח לסוד
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} מכיל {kind} בשורה {line}. לאחר ההעברה לסוד, הסקריפט קורא אותו לפי שמו עם secret(), והגרסאות הקודמות שלו כבר לא מכילות אותו.
+	Hosts it may go to	מארחים שאליהם מותר לשלוח אותו
+	The key or password	המפתח או הסיסמה
+	Keep as a secret	שמירה כסוד
+	Remove the secret {name}?	להסיר את הסוד {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	הערך שלו יישכח, וסקריפטים שקוראים אותו לא יוכלו עוד. לא ניתן לבטל פעולה זו.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	מפתחות API וסיסמאות שהסקריפטים שלך משתמשים בהם, שמורים במחזיק המפתחות. סקריפט קורא אחד מהם לפי שמו עם secret(), רק בבקשת רשת אל המארחים שציינת: אף מודל לא רואה אותו לעולם
+	Secrets	סודות
+	Goes to {hosts}	נשלח אל {hosts}
+	Not kept in the keychain: {error}	לא נשמר במחזיק המפתחות: {error}
+	Its name, the hosts it may go to, and its value	שמו, המארחים שאליהם מותר לשלוח אותו, והערך שלו
+	{script} holds a key	{script} מכיל מפתח
+	{kind} on line {line}: keep it as a secret instead	{kind} בשורה {line}: עדיף לשמור אותו כסוד
+	Move to a secret…	העברה לסוד…
+	Keep a pasted key as a secret	שמירת מפתח שהודבק כסוד
+	Keep a secret for MailCraft's AI	שמירת סוד עבור הבינה המלאכותית של MailCraft
+	List the secrets kept for MailCraft's AI	הצגת הסודות השמורים עבור הבינה המלאכותית של MailCraft
+	Move a key out of a kept script into a secret	העברת מפתח מסקריפט שמור לסוד
+	Remove a secret kept for MailCraft's AI	הסרת סוד ששמור עבור הבינה המלאכותית של MailCraft

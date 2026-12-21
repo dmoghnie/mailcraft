@@ -4666,3 +4666,32 @@ which	{n} messages	správy ({n})
 	Save {count} files in the folder {folder}: {files}	Uložiť súbory ({count}) do priečinka {folder}: {files}
 	Saved {path} in the folder {folder}	{path} uložené do priečinka {folder}
 	Saved {count} files in the folder {folder}	Súbory ({count}) uložené do priečinka {folder}
+	a private key	súkromný kľúč
+	a sign-in token	prihlasovací token
+	a key or password	kľúč alebo heslo
+	an API key or token	kľúč API alebo token
+	Add a secret	Pridať tajomstvo
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Skripty ho čítajú podľa názvu cez secret(), len vo webovej požiadavke na hostiteľov nižšie. Je uložené v kľúčenke a nikdy sa neukáže modelu.
+	Change a secret	Zmeniť tajomstvo
+	Keep it as a secret?	Uchovať ako tajomstvo?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	To, čo ste chceli odoslať, vyzerá ako {kind}, takže sa to neodoslalo. Uchované ako tajomstvo dostane chat len jeho názov a skripty ho odošlú len hostiteľom nižšie.
+	Move the key to a secret	Presunúť kľúč do tajomstva
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} obsahuje {kind} na riadku {line}. Po presunutí do tajomstva ho skript číta podľa názvu cez secret() a jeho staršie verzie ho už neobsahujú.
+	Hosts it may go to	Hostitelia, ku ktorým môže ísť
+	The key or password	Kľúč alebo heslo
+	Keep as a secret	Uchovať ako tajomstvo
+	Remove the secret {name}?	Odstrániť tajomstvo {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Jeho hodnota sa zabudne a skripty, ktoré ho čítajú, to už nebudú môcť. Túto akciu nemožno vrátiť späť.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	Kľúče API a heslá, ktoré používajú vaše skripty, uložené v kľúčenke. Skript ich číta podľa názvu cez secret(), len vo webovej požiadavke na hostiteľov, ktorých zadáte: žiadny model ich nikdy neuvidí
+	Secrets	Tajomstvá
+	Goes to {hosts}	Ide k {hosts}
+	Not kept in the keychain: {error}	Neuložené v kľúčenke: {error}
+	Its name, the hosts it may go to, and its value	Jeho názov, hostitelia, ku ktorým môže ísť, a jeho hodnota
+	{script} holds a key	{script} obsahuje kľúč
+	{kind} on line {line}: keep it as a secret instead	{kind} na riadku {line}: radšej ho uchovajte ako tajomstvo
+	Move to a secret…	Presunúť do tajomstva…
+	Keep a pasted key as a secret	Uchovať vložený kľúč ako tajomstvo
+	Keep a secret for MailCraft's AI	Uchovať tajomstvo pre AI MailCraftu
+	List the secrets kept for MailCraft's AI	Zobraziť tajomstvá uchované pre AI MailCraftu
+	Move a key out of a kept script into a secret	Presunúť kľúč z uchovaného skriptu do tajomstva
+	Remove a secret kept for MailCraft's AI	Odstrániť tajomstvo uchované pre AI MailCraftu

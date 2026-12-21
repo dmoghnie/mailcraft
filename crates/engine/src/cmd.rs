@@ -165,6 +165,7 @@ pub fn registry() -> Registry {
     all.extend(crate::session::standing_commands());
     all.extend(crate::session::always_commands());
     all.extend(crate::session::web_commands());
+    all.extend(crate::session::secret_commands());
     all.extend(crate::session::chrome_commands());
     all.extend(crate::session::folder_commands());
     all.extend(crate::session::drafting_commands());

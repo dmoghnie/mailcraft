@@ -360,6 +360,36 @@ impl Store {
         Ok(state)
     }
 
+    /// Every revision kept of every plugin, each source file ending in `.ext` rewritten by
+    /// `rewrite` where it gives new text: what a key moved out of a script's code leaves behind
+    /// (issue #225), so no earlier version still holds it. The revision numbers and approvals
+    /// stay as they are. How many files were rewritten.
+    pub fn plugin_rewrite_sources(&self, ext: &str, rewrite: impl Fn(&str) -> Option<String>) -> Result<usize> {
+        let _guard = lock(&self.plugin_writes);
+        let mut changed = 0;
+        for id in self.plugin_ids()? {
+            let Some(state) = self.plugin_state(&id)? else { continue };
+            for revision in 1..=state.revision {
+                let folder = self.plugin_folder(&id)?.join(revision.to_string());
+                let Some(manifest) = self.plugin_read(&folder.join("manifest.json"))? else { continue };
+                let Ok(Revision { filenames, .. }) = serde_json::from_slice::<Revision>(&manifest) else { continue };
+                for name in filenames.iter().filter(|f| resource_name(f) && f.ends_with(&format!(".{ext}"))) {
+                    let path = folder.join(name);
+                    let Some(bytes) = self.plugin_read(&path)? else { continue };
+                    let Ok(text) = String::from_utf8(bytes) else { continue };
+                    if let Some(next) = rewrite(&text).filter(|n| *n != text) {
+                        self.plugin_write(&path, next.as_bytes())?;
+                        changed += 1;
+                    }
+                }
+            }
+        }
+        if changed > 0 {
+            self.plugin_generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        Ok(changed)
+    }
+
     /// Approval applies only to the exact revision shown.
     pub fn plugin_enable(&self, id: &str, revision: u64, enabled: bool) -> Result<State> {
         let _guard = lock(&self.plugin_writes);
@@ -414,6 +444,28 @@ mod tests {
         let copy = other.plugin_put(&exported, None).unwrap();
         assert_eq!(other.plugin_revision(&a.id, copy.revision).unwrap(), a);
         assert!(!copy.enabled);
+    }
+
+    /// A key moved out of a script leaves no earlier revision holding it; the revisions and
+    /// their approval stay.
+    #[test]
+    fn sources_are_rewritten_in_every_revision() {
+        let store = Store::memory();
+        let a = example();
+        let mut b = a.clone();
+        b.files.insert("answer.rhai".into(), "let k = \"sk-key-1234\"; 21*2".into());
+        let first = store.plugin_put(&b, None).unwrap();
+        store.plugin_enable(&b.id, first.revision, true).unwrap();
+        let mut c = b.clone();
+        c.files.insert("answer.rhai".into(), "let k = \"sk-key-1234\"; 6*7".into());
+        let second = store.plugin_put(&c, Some(first.revision)).unwrap();
+        let n = store.plugin_rewrite_sources("rhai", |t| t.contains("sk-key-1234").then(|| t.replace("\"sk-key-1234\"", "secret(\"k\")"))).unwrap();
+        assert_eq!(n, 2);
+        for r in [first.revision, second.revision] {
+            let code = &store.plugin_revision(&a.id, r).unwrap().files["answer.rhai"];
+            assert!(!code.contains("sk-key-1234") && code.contains("secret(\"k\")"), "{code}");
+        }
+        assert_eq!(store.plugin_state(&a.id).unwrap(), Some(second));
     }
 
     #[test]

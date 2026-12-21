@@ -4648,3 +4648,32 @@ which	{n} messages	{n} 件のメッセージ
 	Save {count} files in the folder {folder}: {files}	{count} 個のファイルをフォルダー {folder} に保存: {files}
 	Saved {path} in the folder {folder}	{path} をフォルダー {folder} に保存しました
 	Saved {count} files in the folder {folder}	{count} 個のファイルをフォルダー {folder} に保存しました
+	a private key	秘密鍵
+	a sign-in token	サインイン用トークン
+	a key or password	キーまたはパスワード
+	an API key or token	API キーまたはトークン
+	Add a secret	シークレットを追加
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	スクリプトは secret() で名前を指定して読み取り、下のホストへの Web リクエストでのみ使います。キーチェーンに保存され、モデルに見せることはありません。
+	Change a secret	シークレットを変更
+	Keep it as a secret?	シークレットとして保存しますか?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	送信しようとした内容は{kind}のようなので、送信しませんでした。シークレットとして保存すると、チャットには名前だけが伝わり、スクリプトは下のホストにだけ送ります。
+	Move the key to a secret	キーをシークレットに移す
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} の {line} 行目に{kind}があります。シークレットに移すと、スクリプトは secret() で名前を指定して読み取り、以前のバージョンにも残りません。
+	Hosts it may go to	送信を許可するホスト
+	The key or password	キーまたはパスワード
+	Keep as a secret	シークレットとして保存
+	Remove the secret {name}?	シークレット {name} を削除しますか?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	値は破棄され、それを読むスクリプトは使えなくなります。元に戻せません。
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	スクリプトが使う API キーとパスワード。キーチェーンに保存されます。スクリプトは secret() で名前を指定して読み取り、指定したホストへの Web リクエストでのみ使います: モデルが見ることはありません
+	Secrets	シークレット
+	Goes to {hosts}	送信先: {hosts}
+	Not kept in the keychain: {error}	キーチェーンに保存されていません: {error}
+	Its name, the hosts it may go to, and its value	名前、送信を許可するホスト、値
+	{script} holds a key	{script} にキーがあります
+	{kind} on line {line}: keep it as a secret instead	{line} 行目の{kind}: シークレットとして保存してください
+	Move to a secret…	シークレットに移す…
+	Keep a pasted key as a secret	貼り付けたキーをシークレットとして保存
+	Keep a secret for MailCraft's AI	MailCraft の AI 用シークレットを保存
+	List the secrets kept for MailCraft's AI	MailCraft の AI 用シークレットを一覧表示
+	Move a key out of a kept script into a secret	保存済みスクリプトのキーをシークレットに移す
+	Remove a secret kept for MailCraft's AI	MailCraft の AI 用シークレットを削除

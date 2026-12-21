@@ -49,8 +49,8 @@ pub use job::{
     AiWork, Checked, CheckedAt, DRAFT_KEY_NOT_READY, DRAFT_NO_KEY, DRAFT_NOT_ENCRYPTED, DRAFT_NOT_KEPT, DRAFTS_HELD, DirectoryPerson, DsnAsk, Event,
     FailureKind, FollowUpDay, HeldKey, Job, KeysFor, LOCAL_CERTIFICATE, McpAction, McpAnswer, McpAsk, McpDone, McpField, McpFieldKind, McpLets,
     McpOAuth, McpTarget, McpTool, McpTurn, McpWork, ModelLimits, NearestIn, OFFLINE_ALL, OFFLINE_MB, OTHER_NAMES_CERTIFICATE, Op, PgpSignature,
-    PgpWork, Private, REMOTE_CERTIFICATE, Revocation, ScriptHttp, ScriptHttpResponse, Secret, SignInFailure, SyncProgress, SyncStatus,
-    UntrustedCertificate, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
+    PgpWork, Private, REMOTE_CERTIFICATE, Revocation, SCRIPT_FILE_MOST, ScriptHttp, ScriptHttpResponse, ScriptSecret, Secret, SignInFailure,
+    SyncProgress, SyncStatus, UntrustedCertificate, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
 };
 pub use path::file_name;
 pub use phrase::{Part, Phrase};

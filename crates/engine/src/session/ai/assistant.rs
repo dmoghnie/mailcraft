@@ -49,7 +49,7 @@ pub(super) use context::{MESSAGE_CHARS, cut};
 pub use exchange::{HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReviewItem, ReviewOrigin};
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
-pub use script::{KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
+pub use script::{HeldKey, KeptScript, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall};
 pub use script::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use script::{run_script_against, script_answer_against};

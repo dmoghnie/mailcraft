@@ -97,7 +97,7 @@ fn redirect_stubs_remain_distinct_from_the_final_document() {
         s.apply(Event::Ai {
             done: AiDone::ScriptHttp {
                 id,
-                result: Ok(mailcraft_model::ScriptHttpResponse { status, headers: Default::default(), body: body.into() }),
+                result: Ok(mailcraft_model::ScriptHttpResponse { status, headers: Default::default(), body: body.into(), file: None }),
             },
         });
         let (_, prompt) = question(&mut s);

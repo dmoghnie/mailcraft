@@ -553,6 +553,14 @@ pub(crate) fn tour() {
             Dialog::Skill(Box::default()),
             Dialog::Memory(Box::default()),
             Dialog::ClearMemory,
+            Dialog::Secret(Box::default()),
+            Dialog::Secret(Box::new(crate::dialogs::SecretForm::pasted(
+                "assistant.send",
+                json!({"text": "the key"}),
+                &json!({"kind": "field", "name": "postscan", "hosts": ["api.postscan.example"]}),
+            ))),
+            Dialog::Secret(Box::new(crate::dialogs::SecretForm::moving("scans", "token", 3))),
+            Dialog::RemoveSecret { name: "postscan".into() },
             Dialog::AiModel(Box::new(crate::dialogs::AiModelForm {
                 id: Some("p1".into()),
                 name: "Ollama".into(),

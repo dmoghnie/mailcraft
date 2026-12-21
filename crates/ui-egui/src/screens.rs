@@ -473,6 +473,14 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             ..Default::default()
         })))),
         Some(Dialog::ClearMemory),
+        Some(Dialog::Secret(Box::default())),
+        Some(Dialog::Secret(Box::new(crate::dialogs::SecretForm::pasted(
+            "assistant.send",
+            serde_json::json!({"text": "the key"}),
+            &serde_json::json!({"kind": "field", "name": "postscan", "hosts": ["api.postscan.example"]}),
+        )))),
+        Some(Dialog::Secret(Box::new(crate::dialogs::SecretForm::moving("scans", "token", 3)))),
+        Some(Dialog::RemoveSecret { name: "postscan".into() }),
         Some(Dialog::Cleanup(Box::default())),
         // Made out to other names (issue #402), the mail service's servers not found.
         Some(Dialog::TrustCertificate {

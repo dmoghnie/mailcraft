@@ -179,7 +179,7 @@ fn the_wait_for_a_store_change_does_not_count_against_the_http_time() {
             _ => None,
         })
         .expect("the script's request");
-    let response = mailcraft_model::ScriptHttpResponse { status: 200, headers: Default::default(), body: "Call back".into() };
+    let response = mailcraft_model::ScriptHttpResponse { status: 200, headers: Default::default(), body: "Call back".into(), file: None };
     s.apply(Event::Ai { done: AiDone::ScriptHttp { id: http, result: Ok(response) } });
     let call = one_call(&mut s);
     assert_eq!(call.args, json!({"title": "Call back"}));

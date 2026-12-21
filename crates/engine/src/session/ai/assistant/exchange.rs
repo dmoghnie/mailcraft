@@ -417,6 +417,7 @@ impl Session {
         let in_loop = chat.loop_id.is_some();
         let mut all =
             tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile), in_loop);
+        script::tell_secrets(&mut all, &self.prefs.ai.secrets, reach.http && !chat.started_by_mail);
         // Told once loaded, so the start of each question stays as it was (`helpers/tool.rs`).
         if self.delegate_offered(chat) {
             all.extend(helpers::delegate_tool(&self.prefs.ai));

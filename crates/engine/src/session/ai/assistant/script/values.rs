@@ -2,8 +2,19 @@
 //! values, and back. Both ways are bounded in depth, as a script can nest an array in itself
 //! as deep as its operations let it.
 
-use rhai::{Array, Dynamic, Map};
+use rhai::{Array, Dynamic, Engine, EvalAltResult, Map, Position};
 use serde_json::{Number, Value};
+
+/// `parse_json(text)`, as RFC 8259 has JSON (serde_json): every escape (`\/`, `\u00e9`…),
+/// `null` as `()`, any value at the top; an error says where, by line and column. Rhai's own
+/// took valid JSON for invalid (`\/` was "Invalid escape sequence"), and is replaced by it.
+pub(super) fn register_json(engine: &mut Engine) {
+    engine.register_fn("parse_json", |text: &str| -> Result<Dynamic, Box<EvalAltResult>> {
+        serde_json::from_str::<Value>(text)
+            .map(|v| to_script(&v))
+            .map_err(|e| Box::new(EvalAltResult::ErrorRuntime(Dynamic::from(format!("parse_json: {e}")), Position::NONE)))
+    });
+}
 
 /// The deepest a value is taken across; deeper, it's left out (`()`, `null`).
 const DEPTH_MOST: usize = 32;

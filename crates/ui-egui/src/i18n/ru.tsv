@@ -4665,3 +4665,32 @@ which	{n} messages	письма ({n})
 	Save {count} files in the folder {folder}: {files}	Сохранить файлы ({count}) в папку {folder}: {files}
 	Saved {path} in the folder {folder}	{path} сохранён в папку {folder}
 	Saved {count} files in the folder {folder}	Файлы ({count}) сохранены в папку {folder}
+	a private key	закрытый ключ
+	a sign-in token	токен входа
+	a key or password	ключ или пароль
+	an API key or token	ключ API или токен
+	Add a secret	Добавить секрет
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Скрипты читают его по имени через secret(), только в веб-запросе к хостам ниже. Он хранится в связке ключей и никогда не показывается модели.
+	Change a secret	Изменить секрет
+	Keep it as a secret?	Сохранить как секрет?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	То, что вы собирались отправить, похоже на {kind}, поэтому это не отправлено. Если сохранить как секрет, чат получит только его имя, а скрипты будут отправлять его только хостам ниже.
+	Move the key to a secret	Перенести ключ в секрет
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} содержит {kind} в строке {line}. После переноса в секрет скрипт читает его по имени через secret(), а его прежние версии больше его не содержат.
+	Hosts it may go to	Хосты, куда его можно отправлять
+	The key or password	Ключ или пароль
+	Keep as a secret	Сохранить как секрет
+	Remove the secret {name}?	Удалить секрет {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Его значение будет забыто, и скрипты, которые его читают, больше не смогут это делать. Это нельзя отменить.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	Ключи API и пароли, которые используют ваши скрипты, хранятся в связке ключей. Скрипт читает их по имени через secret(), только в веб-запросе к указанным вами хостам: ни одна модель их не видит
+	Secrets	Секреты
+	Goes to {hosts}	Отправляется на {hosts}
+	Not kept in the keychain: {error}	Не сохранено в связке ключей: {error}
+	Its name, the hosts it may go to, and its value	Его имя, хосты, куда его можно отправлять, и его значение
+	{script} holds a key	{script} содержит ключ
+	{kind} on line {line}: keep it as a secret instead	{kind} в строке {line}: лучше сохраните его как секрет
+	Move to a secret…	Перенести в секрет…
+	Keep a pasted key as a secret	Сохранить вставленный ключ как секрет
+	Keep a secret for MailCraft's AI	Сохранить секрет для ИИ MailCraft
+	List the secrets kept for MailCraft's AI	Показать секреты, сохранённые для ИИ MailCraft
+	Move a key out of a kept script into a secret	Перенести ключ из сохранённого скрипта в секрет
+	Remove a secret kept for MailCraft's AI	Удалить секрет, сохранённый для ИИ MailCraft

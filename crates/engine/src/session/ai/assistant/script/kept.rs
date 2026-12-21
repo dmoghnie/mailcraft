@@ -37,6 +37,8 @@ const TAKEN: &[&str] = &[
     "params",
     "trim",
     "replace",
+    "parse_json",
+    super::secrets::SECRET,
     RUN_SCRIPT,
     KEEP_SCRIPT,
     FIND_TOOLS,
@@ -205,6 +207,12 @@ fn plugin_id(plugin: &str, name: &str) -> String {
 /// Whether `id` is made, not written: a name's ([`is_named`]) or a plugin's ([`plugin_id`]).
 fn is_made(id: &str) -> bool {
     is_named(id) || id.starts_with(PLUGIN)
+}
+
+/// `s` as a plugin brings it, checked as [`checked`] does, and holding no key in its code.
+pub(in crate::session::ai::assistant) fn import_checked(s: KeptScript) -> Result<KeptScript, String> {
+    super::secrets::literal_refused(&s.code)?;
+    checked(s)
 }
 
 /// `s` as it's kept (trimmed), or why it can't be.
@@ -529,8 +537,23 @@ impl Session {
         Ok(())
     }
 
-    /// `s` kept, in place of the one named `was` (or its own name), checked first.
+    /// `s` kept, in place of the one named `was` (or its own name), checked first: its code
+    /// holding nothing that looks like a key or a password (issue #225).
     pub(in crate::session::ai::assistant) fn kept_save(&mut self, s: KeptScript, was: Option<&str>) -> Result<KeptScript, CmdError> {
+        self.kept_save_as(s, was, true)
+    }
+
+    /// [`Session::kept_save`], the code's keys refused only when `refuse_keys`: a key moved out
+    /// into a secret leaves the others there until they're moved too.
+    pub(in crate::session::ai::assistant) fn kept_save_as(
+        &mut self,
+        s: KeptScript,
+        was: Option<&str>,
+        refuse_keys: bool,
+    ) -> Result<KeptScript, CmdError> {
+        if refuse_keys {
+            super::secrets::literal_refused(&s.code).map_err(CmdError::Params)?;
+        }
         let mut s = checked(s).map_err(CmdError::Params)?;
         self.kept_load();
         let editing = was.is_some();
@@ -684,6 +707,7 @@ impl Session {
     /// What `keep_script` proposes, checked: a new name, code that compiles.
     pub(in crate::session::ai::assistant) fn keep_of(&mut self, chat: &str, input: &Value) -> Result<KeptScript, String> {
         let mut s = checked(keep_input(input))?;
+        super::secrets::literal_refused(&s.code)?;
         s.origin_chat = Some(chat.to_owned());
         self.kept_load();
         let replace = input.get("replace").and_then(Value::as_bool).unwrap_or(false);

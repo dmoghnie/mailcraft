@@ -8,6 +8,9 @@
 //! What `write_message` attaches: the chat's own files by their ids, and files of messages the
 //! chat may read (`forward_files`), copied by the engine from the message's source, so the model
 //! never handles their bytes.
+//!
+//! A kept script's `http()` response that isn't text (a scanned PDF), or one asked for as a
+//! file, is kept in the chat the same way, within the same bounds ([`Session::file_from_web`]).
 
 use mailcraft_mime::OutAttachment;
 use mailcraft_mime::made::{self, Format};
@@ -113,7 +116,88 @@ fn size(n: usize) -> String {
     if n < 1024 { format!("{n} bytes") } else { format!("{} KB", n.div_ceil(1024)) }
 }
 
+/// The longest name a file from the web keeps, in characters.
+const WEB_NAME_MOST: usize = 100;
+
+/// A header's value by its name, in any case.
+fn header<'a>(headers: &'a std::collections::BTreeMap<String, String>, name: &str) -> Option<&'a str> {
+    headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+}
+
+/// The name a file from the web is kept under: as its `Content-Disposition` gives it, else the
+/// last part of its link's path, else `download`; nothing of a folder, no control characters.
+fn web_name(headers: &std::collections::BTreeMap<String, String>, url: Option<&str>) -> String {
+    let given = header(headers, "content-disposition").and_then(|d| {
+        d.split(';').map(str::trim).find_map(|p| {
+            let p = p.strip_prefix("filename*=").map(|v| v.rsplit("''").next().unwrap_or(v)).or_else(|| p.strip_prefix("filename="))?;
+            Some(p.trim_matches('"').to_string())
+        })
+    });
+    let from_link = || {
+        let path = url?.split(['?', '#']).next()?.split_once("://")?.1;
+        path.split_once('/').map(|(_, p)| p)?.rsplit('/').next().filter(|s| !s.is_empty()).map(str::to_string)
+    };
+    let name = given.or_else(from_link).unwrap_or_default();
+    let name: String = name.chars().filter(|c| !c.is_control() && !matches!(c, '/' | '\\' | ':')).take(WEB_NAME_MOST).collect();
+    let name = name.trim().trim_start_matches('.').to_string();
+    if name.is_empty() { "download".into() } else { name }
+}
+
+/// A file's type: as its `Content-Type` says (`type/subtype` alone), else as its first bytes
+/// show (a PDF, a PNG, a JPEG, a ZIP), else bytes of no known type.
+fn web_type(headers: &std::collections::BTreeMap<String, String>, data: &[u8]) -> String {
+    let said = header(headers, "content-type").and_then(|t| t.split(';').next()).map(|t| t.trim().to_ascii_lowercase());
+    let ok = |t: &String| {
+        t.len() <= 100
+            && t.split_once('/').is_some_and(|(a, b)| !a.is_empty() && !b.is_empty())
+            && t.bytes().all(|b| b.is_ascii_alphanumeric() || b"/.+-".contains(&b))
+    };
+    if let Some(t) = said.filter(ok).filter(|t| t != "application/octet-stream") {
+        return t;
+    }
+    let sniffed = [(&b"%PDF"[..], "application/pdf"), (b"\x89PNG", "image/png"), (b"\xff\xd8\xff", "image/jpeg"), (b"PK\x03\x04", "application/zip")];
+    sniffed.iter().find(|(magic, _)| data.starts_with(magic)).map_or("application/octet-stream", |(_, t)| t).to_string()
+}
+
 impl Session {
+    /// A kept script's `http()` response body `data`, from `url`, as a file chat `chat` holds,
+    /// made by its call `call`: named and typed as the response says, within what a chat's
+    /// files may be; or why it can't be kept.
+    pub(in crate::session::ai::assistant) fn file_from_web(
+        &self,
+        chat: &Chat,
+        call: &str,
+        headers: &std::collections::BTreeMap<String, String>,
+        url: Option<&str>,
+        data: Vec<u8>,
+    ) -> Result<MadeFile, String> {
+        if data.is_empty() {
+            return Err("the response's body is empty: there's no file to keep".into());
+        }
+        if chat.files.len() >= CHAT_FILES_MOST {
+            return Err(format!("this chat holds {CHAT_FILES_MOST} files already: the person saves what they want, and begins another chat"));
+        }
+        let held: usize = chat.files.iter().map(|f| f.data.len()).sum();
+        if held.saturating_add(data.len()) > CHAT_FILES_BYTES_MOST {
+            return Err(format!(
+                "the response's file ({}) would take this chat's files over {} MB: it isn't kept",
+                size(data.len()),
+                CHAT_FILES_BYTES_MOST >> 20
+            ));
+        }
+        let mime = web_type(headers, &data);
+        let mut name = web_name(headers, url);
+        if !name.contains('.')
+            && let Some(ext) = [("application/pdf", "pdf"), ("image/png", "png"), ("image/jpeg", "jpg"), ("application/zip", "zip")]
+                .iter()
+                .find(|(t, _)| *t == mime)
+                .map(|(_, e)| e)
+        {
+            name = format!("{name}.{ext}");
+        }
+        Ok(MadeFile { id: next_file_id(chat), call: call.to_string(), name, mime, data, made: self.clock.now, accounts: chat.accounts.clone() })
+    }
+
     /// `make_file` in chat `chat`: the file made and kept in the chat, or why not.
     pub(in crate::session::ai::assistant) fn tool_make_file(&mut self, chat: &mut Chat, call: &AiToolCall) -> Outcome {
         match self.file_made(chat, call) {

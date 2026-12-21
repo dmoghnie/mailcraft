@@ -4652,3 +4652,32 @@ which	{n} messages	{n} mensagens
 	Save {count} files in the folder {folder}: {files}	Salvar {count} arquivos na pasta {folder}: {files}
 	Saved {path} in the folder {folder}	{path} salvo na pasta {folder}
 	Saved {count} files in the folder {folder}	{count} arquivos salvos na pasta {folder}
+	a private key	uma chave privada
+	a sign-in token	um token de login
+	a key or password	uma chave ou senha
+	an API key or token	uma chave de API ou um token
+	Add a secret	Adicionar um segredo
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Os scripts o leem pelo nome com secret(), apenas em uma solicitação web para os hosts abaixo. Ele fica guardado no chaveiro e nunca é mostrado a um modelo.
+	Change a secret	Alterar um segredo
+	Keep it as a secret?	Guardar como segredo?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	O que você ia enviar parece {kind}, então não foi enviado. Guardado como segredo, o chat recebe só o nome dele, e os scripts o enviam só para os hosts abaixo.
+	Move the key to a secret	Mover a chave para um segredo
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} contém {kind} na linha {line}. Movida para um segredo, o script a lê pelo nome com secret(), e as versões anteriores dele não a contêm mais.
+	Hosts it may go to	Hosts para onde pode ir
+	The key or password	A chave ou senha
+	Keep as a secret	Guardar como segredo
+	Remove the secret {name}?	Remover o segredo {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	O valor é esquecido, e os scripts que o leem não poderão mais. Não é possível desfazer.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	Chaves de API e senhas usadas pelos seus scripts, guardadas no chaveiro. Um script lê uma pelo nome com secret(), apenas em uma solicitação web para os hosts que você informar: nenhum modelo a vê
+	Secrets	Segredos
+	Goes to {hosts}	Vai para {hosts}
+	Not kept in the keychain: {error}	Não guardado no chaveiro: {error}
+	Its name, the hosts it may go to, and its value	O nome, os hosts para onde pode ir e o valor
+	{script} holds a key	{script} contém uma chave
+	{kind} on line {line}: keep it as a secret instead	{kind} na linha {line}: guarde-a como segredo
+	Move to a secret…	Mover para um segredo…
+	Keep a pasted key as a secret	Guardar uma chave colada como segredo
+	Keep a secret for MailCraft's AI	Guardar um segredo para a IA do MailCraft
+	List the secrets kept for MailCraft's AI	Listar os segredos guardados para a IA do MailCraft
+	Move a key out of a kept script into a secret	Mover uma chave de um script guardado para um segredo
+	Remove a secret kept for MailCraft's AI	Remover um segredo guardado para a IA do MailCraft

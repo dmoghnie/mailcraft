@@ -293,7 +293,7 @@ fn http_from_a_kept_script_waits_once_and_records_only_metadata() {
             _ => None,
         })
         .expect("a request from the approved script");
-    let response = mailcraft_model::ScriptHttpResponse { status: 200, headers: Default::default(), body: "result-value".into() };
+    let response = mailcraft_model::ScriptHttpResponse { status: 200, headers: Default::default(), body: "result-value".into(), file: None };
     s.apply(Event::Ai { done: AiDone::ScriptHttp { id, result: Ok(response) } });
     let (q, next) = question(&mut s);
     assert!(results(&next)[0].content.contains("result-value"));
@@ -394,7 +394,9 @@ mod chrome_forms;
 mod chrome_page;
 mod chrome_steps;
 mod contracts;
+mod http_files;
 mod page_handles;
+mod secrets;
 mod store_calls;
 
 #[test]

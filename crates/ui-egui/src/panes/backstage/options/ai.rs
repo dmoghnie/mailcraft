@@ -1,5 +1,5 @@
 //! Options' AI cards: the models MailCraft's own AI may ask, how far each account's mail may go
-//! to them, the scripts it keeps, the MCP servers its scripts use, the web, what it remembers, and the record of what went where. Nothing is sent until a model is added and an
+//! to them, the scripts it keeps, the MCP servers its scripts use, the web, the secrets its scripts use, what it remembers, and the record of what went where. Nothing is sent until a model is added and an
 //! account's mail let go to it.
 
 mod allowed;
@@ -11,6 +11,7 @@ mod instructions;
 mod library;
 mod memory;
 mod replies;
+mod secrets;
 mod sent;
 mod spending;
 mod web;
@@ -21,6 +22,7 @@ pub(super) use folders::folders;
 pub(super) use instructions::instructions;
 pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;
+pub(super) use secrets::secrets;
 pub(super) use spending::report as spending_report;
 pub(super) use web::web;
 

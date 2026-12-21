@@ -1,5 +1,9 @@
 //! HTTPS requests from approved scripts. Each destination is checked against the blocked domains.
 //! Redirects are returned to the script, so following one takes a new, separately checked call.
+//! A body that isn't UTF-8 text (a PDF, a picture) comes back as bytes, to be kept as a file the
+//! chat holds, as does any the script asked for as a file (up to [`SCRIPT_FILE_MOST`] bytes).
+
+use mailcraft_model::SCRIPT_FILE_MOST;
 
 use super::{Request, Response, Url, exchange};
 use crate::{NetError, Result};
@@ -43,25 +47,40 @@ pub(crate) fn perform(
     hosts: &[String],
     stop: &crate::stream::stop::Stop,
 ) -> Result<mailcraft_model::ScriptHttpResponse> {
+    let file = request.file;
     let req = Request {
         url: request.url,
         method: request.method,
         headers: request.headers.into_iter().collect(),
         body: request.body.into_bytes(),
-        max: MAX_RESPONSE,
+        max: if file { SCRIPT_FILE_MOST } else { MAX_RESPONSE },
     };
     let response = send_with(req, hosts, |url| {
         let sock = crate::stream::tcp_public(&url.host, url.port)?;
         stop.watch_socket(&sock)?;
         stop.secured(crate::stream::tls(sock, &url.host)?, crate::stream::IO_TIMEOUT)
     })?;
-    let body = String::from_utf8(response.body).map_err(|_| refused("the script HTTP response is not UTF-8 text"))?;
-    Ok(mailcraft_model::ScriptHttpResponse { status: response.status, headers: response.headers.into_iter().collect(), body })
+    Ok(kept(response, file))
+}
+
+/// The response as the script gets it: its body as text, or as a file's bytes when it isn't
+/// UTF-8 text or the script asked for a file.
+fn kept(response: Response, file: bool) -> mailcraft_model::ScriptHttpResponse {
+    let headers = response.headers.into_iter().collect();
+    match (file, String::from_utf8(response.body)) {
+        (false, Ok(body)) => mailcraft_model::ScriptHttpResponse { status: response.status, headers, body, file: None },
+        (_, Ok(text)) => {
+            mailcraft_model::ScriptHttpResponse { status: response.status, headers, file: Some(text.into_bytes()), ..Default::default() }
+        }
+        (_, Err(bytes)) => {
+            mailcraft_model::ScriptHttpResponse { status: response.status, headers, file: Some(bytes.into_bytes()), ..Default::default() }
+        }
+    }
 }
 
 fn send_with<S: std::io::Read + std::io::Write>(mut req: Request, hosts: &[String], open: impl FnOnce(&Url) -> Result<S>) -> Result<Response> {
     let url = destination(&req, hosts)?;
-    req.max = req.max.min(MAX_RESPONSE);
+    req.max = req.max.min(SCRIPT_FILE_MOST);
     let mut stream = open(&url)?;
     exchange(&mut stream, &req, &url).map_err(|e| match e {
         NetError::Protocol(msg) if msg.starts_with("the response is larger than ") => NetError::Protocol(msg),
@@ -115,7 +134,8 @@ mod tests {
             format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", MAX_RESPONSE + 1).into_bytes(),
         ]);
         let send_one = || {
-            send_with(Request::get("https://api.example/test", usize::MAX), &[], |url| {
+            // A text response's bound, as `perform` sets it.
+            send_with(Request::get("https://api.example/test", MAX_RESPONSE), &[], |url| {
                 assert_eq!(url.host, "api.example");
                 Ok(TcpStream::connect(local.strip_prefix("http://").unwrap())?)
             })
@@ -125,5 +145,32 @@ mod tests {
         assert_eq!(redirect.header("Location"), Some("https://other.example/"));
         assert!(matches!(send_one(), Err(NetError::Protocol(reason)) if reason.contains("larger")));
         assert_eq!(server.join().unwrap().len(), 2);
+    }
+
+    /// A PDF (bytes that aren't UTF-8 text) comes back as a file's bytes, never as text; text
+    /// asked for as a file does too; a file past its bound is refused.
+    #[test]
+    fn a_binary_body_comes_back_as_a_file_and_one_past_its_bound_is_refused() {
+        use crate::http::tests::serve;
+        use std::net::TcpStream;
+
+        let pdf = b"%PDF-1.7\n\xff\xfe\x00binary";
+        let mut first = format!("HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nContent-Length: {}\r\n\r\n", pdf.len()).into_bytes();
+        first.extend_from_slice(pdf);
+        let (local, server) = serve(vec![
+            first,
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi".to_vec(),
+            format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", SCRIPT_FILE_MOST + 1).into_bytes(),
+        ]);
+        let send_one = |max| {
+            send_with(Request::get("https://files.example/scan.pdf", max), &[], |_| Ok(TcpStream::connect(local.strip_prefix("http://").unwrap())?))
+        };
+        let got = kept(send_one(MAX_RESPONSE).unwrap(), false);
+        assert_eq!(got.file.as_deref(), Some(&pdf[..]));
+        assert!(got.body.is_empty());
+        let text = kept(send_one(MAX_RESPONSE).unwrap(), true);
+        assert_eq!(text.file.as_deref(), Some(&b"hi"[..]));
+        assert!(matches!(send_one(SCRIPT_FILE_MOST), Err(NetError::Protocol(reason)) if reason.contains("larger")));
+        assert_eq!(server.join().unwrap().len(), 3);
     }
 }

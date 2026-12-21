@@ -4657,3 +4657,32 @@ which	{n} messages	{n} 封邮件
 	Save {count} files in the folder {folder}: {files}	将 {count} 个文件保存到文件夹 {folder}：{files}
 	Saved {path} in the folder {folder}	已将 {path} 保存到文件夹 {folder}
 	Saved {count} files in the folder {folder}	已将 {count} 个文件保存到文件夹 {folder}
+	a private key	私钥
+	a sign-in token	登录令牌
+	a key or password	密钥或密码
+	an API key or token	API 密钥或令牌
+	Add a secret	添加机密
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	脚本通过 secret() 按名称读取它，且只用于发往下方主机的网络请求。它保存在钥匙串中，绝不会展示给模型。
+	Change a secret	更改机密
+	Keep it as a secret?	要保存为机密吗？
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	你要发送的内容看起来像{kind}，因此没有发送。保存为机密后，聊天只会得到它的名称，脚本也只会把它发往下方主机。
+	Move the key to a secret	把密钥移到机密
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} 的第 {line} 行含有{kind}。移到机密后，脚本通过 secret() 按名称读取它，其早期版本中也不再保留。
+	Hosts it may go to	允许发往的主机
+	The key or password	密钥或密码
+	Keep as a secret	保存为机密
+	Remove the secret {name}?	要移除机密 {name} 吗？
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	它的值会被遗忘，读取它的脚本将无法再使用。此操作无法撤销。
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	脚本使用的 API 密钥和密码，保存在钥匙串中。脚本通过 secret() 按名称读取，且只用于发往你指定主机的网络请求：任何模型都看不到它
+	Secrets	机密
+	Goes to {hosts}	发往 {hosts}
+	Not kept in the keychain: {error}	未保存在钥匙串中：{error}
+	Its name, the hosts it may go to, and its value	名称、允许发往的主机和值
+	{script} holds a key	{script} 含有密钥
+	{kind} on line {line}: keep it as a secret instead	第 {line} 行的{kind}：请改为保存为机密
+	Move to a secret…	移到机密…
+	Keep a pasted key as a secret	将粘贴的密钥保存为机密
+	Keep a secret for MailCraft's AI	为 MailCraft 的 AI 保存机密
+	List the secrets kept for MailCraft's AI	列出为 MailCraft 的 AI 保存的机密
+	Move a key out of a kept script into a secret	将已保存脚本中的密钥移到机密
+	Remove a secret kept for MailCraft's AI	移除为 MailCraft 的 AI 保存的机密

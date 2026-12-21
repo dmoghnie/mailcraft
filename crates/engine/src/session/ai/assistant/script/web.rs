@@ -1,5 +1,7 @@
 //! Web requests of kept scripts. The engine checks who started the run and which
 //! accounts it can read. The network worker checks the destination on the socket it uses.
+//! A body that isn't text, or one asked for as a file, is kept as a file the chat holds
+//! (`tools/made.rs`): the script gets its id, never its bytes (issue #226).
 
 use mailcraft_model::{AiWork, Job, ScriptHttp, ScriptHttpResponse};
 use serde::Deserialize;
@@ -19,18 +21,22 @@ struct HttpArgs {
     #[serde(default)]
     body: String,
     timeout_ms: Option<u64>,
+    #[serde(default)]
+    file: bool,
 }
 
 /// Preserve the original HTTP fields. A redirect stub describes this response only.
 pub(super) fn http_evidence(response: ScriptHttpResponse) -> Value {
-    let evidence = if matches!(response.status, 301 | 302 | 303 | 307 | 308) {
+    let evidence = if response.file.is_some() {
+        "responseFile"
+    } else if matches!(response.status, 301 | 302 | 303 | 307 | 308) {
         "redirectResponse"
     } else if response.body.trim().is_empty() {
         "emptyResponse"
     } else {
         "responseBody"
     };
-    let mut value = json!(response);
+    let mut value = json!({"status": response.status, "headers": response.headers, "body": response.body});
     value["evidence"] = json!(evidence);
     value
 }
@@ -163,6 +169,8 @@ impl Session {
             headers: args.headers,
             body: args.body,
             timeout_ms,
+            file: args.file,
+            secrets: Vec::new(),
         })
     }
 
@@ -326,7 +334,7 @@ impl Session {
     pub(super) fn script_http(&mut self, chat: &Chat, profile: &AiProfile, script: &Script, input: &Value) -> Result<Answer, Wait> {
         // Only the authority's hostname may enter the record. Never quote malformed input.
         let host = input.get("url").and_then(Value::as_str).and_then(ScriptHttp::https_host).unwrap_or_default();
-        let request = self.http_request(chat, profile, script, input).map_err(str::to_owned).and_then(|r| {
+        let request = self.http_request(chat, profile, script, input).map_err(str::to_owned).and_then(|mut r| {
             if !self.prefs.ai.script_web_enabled {
                 return Err("turn on internet access in AI settings → Assistant → Scripts".into());
             }
@@ -336,6 +344,7 @@ impl Session {
             if ScriptHttp::host_blocked(host, &self.prefs.ai.script_blocked_hosts) {
                 return Err(format!("{host} is blocked in AI settings → Assistant → Scripts"));
             }
+            r.secrets = self.request_secrets(chat, &r)?;
             Ok(r)
         });
         let line = self.ai_record(AiLogEntry {
@@ -357,9 +366,29 @@ impl Session {
         Err(Wait::Http(id))
     }
 
+    /// What a script's request (to `url`) was answered, as it gets it: a body that came as a
+    /// file kept in chat `chat` (its card `part`), within what a chat's files may be, and the
+    /// script given its id, name, type and size; or why it can't be kept.
+    pub(super) fn http_answer(&mut self, chat: &mut Chat, part: &str, url: Option<&str>, mut response: ScriptHttpResponse) -> Answer {
+        let Some(data) = response.file.take() else { return Answer::Gave(http_evidence(response)) };
+        let made = self.file_from_web(chat, part, &response.headers, url, data);
+        match made {
+            Ok(f) => {
+                let file = json!({"id": f.id, "name": f.name, "type": f.mime, "bytes": f.data.len()});
+                chat.files.push(f);
+                response.file = Some(Vec::new());
+                let mut value = http_evidence(response);
+                value["file"] = file;
+                Answer::Gave(value)
+            }
+            Err(why) => Answer::Failed(why),
+        }
+    }
+
     pub(in crate::session::ai) fn script_http_came(&mut self, id: u64, result: Result<ScriptHttpResponse, String>) {
         if let Some(line) = self.ai.assistant.script_http_lines.remove(&id) {
-            self.ai_settle(line, if result.is_ok() { "answered" } else { "failed" }, result.as_ref().map_or(0, |r| r.body.len() as u64));
+            let size = |r: &ScriptHttpResponse| r.body.len().saturating_add(r.file.as_ref().map_or(0, Vec::len)) as u64;
+            self.ai_settle(line, if result.is_ok() { "answered" } else { "failed" }, result.as_ref().map_or(0, size));
         }
         let waiting = self.ai.assistant.scripts.iter().find(|(_, p)| p.on == Wait::Http(id)).map(|(at, _)| at.clone());
         if let Some(at) = waiting {

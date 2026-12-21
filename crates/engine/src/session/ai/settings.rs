@@ -12,6 +12,7 @@ mod always;
 mod chrome;
 mod folders;
 mod instructions;
+mod secrets;
 mod web;
 
 pub(crate) use always::commands as always_commands;
@@ -21,6 +22,10 @@ pub(crate) use folders::commands as folder_commands;
 pub use folders::{SAVE_FOLDERS_MOST, SaveFolder, SaveMode};
 pub use instructions::{STANDING_MOST, StandingInstructions};
 pub(crate) use instructions::{Standing, commands as standing_commands};
+#[doc(hidden)]
+pub use secrets::credentials_against;
+pub use secrets::{NamedSecret, SECRET_HOSTS_MOST, SECRETS_MOST, secret_name_ok};
+pub(crate) use secrets::{commands as secret_commands, looks as credential_looks, suggested as secret_suggested};
 pub(crate) use web::{commands as web_commands, web_shown};
 
 /// Sections on the standalone AI settings rail.
@@ -357,6 +362,10 @@ pub struct AiPrefs {
     /// approved unless the person says otherwise (owner decision, 2026-12-21).
     #[serde(skip_serializing_if = "ChromeFiles::is_default")]
     pub chrome_forms: ChromeFiles,
+    /// The secrets kept for scripts (`settings/secrets.rs`): each one's name and the hosts it
+    /// may go to. Their values are in the keychain alone.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<NamedSecret>,
 }
 
 impl AiPrefs {

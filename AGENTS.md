@@ -127,6 +127,19 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   and returns redirects to the script. Each subsequent request goes through the same checks.
   The AI record keeps the script name, host, time, outcome and sizes. Keep URLs with queries,
   headers and bodies out of that record. Exercise the transport with local fixtures.
+- **Secrets for scripts** (signed off by the owner, #225): an API key or password the person
+  keeps under a name in AI settings, entered in a secure field, its value in the keychain
+  (`Credentials::set_key`, under `secret-<name>`) and never in the settings, which keep its name
+  and the HTTPS hosts it may go to (`engine/src/session/ai/settings/secrets.rs`). Adding,
+  changing, removing or moving one is the person's alone (`agents::PERSON_ONLY`). A kept script's
+  `secret("name")` gives a placeholder, never the value: only the network worker reads the value,
+  puts it in an `http()` request's header or body to one of the secret's hosts, and clears it
+  from what comes back (`net/src/worker/ai/script_secrets.rs`), so it never reaches the engine,
+  the model, a trace, the AI record or a log. A placeholder given anywhere else stops the run. A
+  message the person sends that looks like a credential isn't sent to a model: they're offered to
+  keep it as a secret (`settings/secrets/looks.rs` says what's matched). A kept script's code
+  holds no key: keeping one that does is refused. Runs that arriving mail started read none
+  (until a standing grant names one, #221). Tested against local fixtures, never a real key.
 - **The web for MailCraft's AI** (signed off by the owner): the assistant may search through
   the provider the person picks (Brave Search or Tavily, its key in the keychain under the
   provider's own name, never in the settings, an error or the record) and read pages by their

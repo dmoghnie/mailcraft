@@ -1,13 +1,15 @@
 //! A kept script's HTTPS call. Keep the worker slot until its socket (or DNS lookup)
-//! returns. The caller's deadline still ends its wait if DNS stalls.
+//! returns. The caller's deadline still ends its wait if DNS stalls. The secrets it names are
+//! put in here, and cleared from what comes back (`script_secrets.rs`).
 
 use std::sync::mpsc;
 
 use super::*;
 
 impl Pool {
-    pub(super) fn script_http(&self, id: u64, request: mailcraft_model::ScriptHttp, hosts: Vec<String>) {
+    pub(super) fn script_http(&self, id: u64, mut request: mailcraft_model::ScriptHttp, hosts: Vec<String>) {
         let failed = |reason: &str| Event::Ai { done: AiDone::ScriptHttp { id, result: Err(reason.into()) } };
+        let creds = self.creds.clone();
         let Some(slot) = Asking::take(&self.asking, ASKING_MOST) else {
             self.sink.emit(failed("too many requests are already running"));
             return;
@@ -21,7 +23,12 @@ impl Pool {
             let running = stop.clone();
             let started = spawn("script-https", move || {
                 let _slot = slot;
-                let result = crate::http::script::perform(request, &hosts, &running).map_err(|e| e.to_string());
+                // The keychain is read on this thread, as a model's key is.
+                let result = super::script_secrets::put(&mut request, |key| creds.get_key(key)).and_then(|used| {
+                    crate::http::script::perform(request, &hosts, &running)
+                        .map_err(|e| used.clear_said(e.to_string()))
+                        .and_then(|response| used.clear(response))
+                });
                 let _ = send.send(result);
             });
             let result = match started {

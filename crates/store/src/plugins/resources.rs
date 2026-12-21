@@ -256,6 +256,35 @@ impl Resources {
         Ok(())
     }
 
+    /// Every kept copy of this library's sources rewritten by `rewrite` where it gives new
+    /// text: each revision of every plugin, and the document they were migrated from (kept as
+    /// it was). How many were rewritten.
+    pub fn rewrite_sources(self, store: &Store, rewrite: impl Fn(&str) -> Option<String>) -> Result<usize> {
+        let Some((field, ext)) = self.source() else { return Ok(0) };
+        let mut changed = store.plugin_rewrite_sources(ext, &rewrite)?;
+        if self != Self::Servers {
+            // A damaged one is left as it is: it's read by nothing once migrated.
+            let mut old: Vec<Value> = store.load_doc(self.legacy()).unwrap_or_else(|e| {
+                log::warn!("{} couldn't be read to clear it: {e}", self.legacy());
+                Vec::new()
+            });
+            let mut any = false;
+            for row in &mut old {
+                if let Some(Value::String(text)) = row.get_mut(field)
+                    && let Some(next) = rewrite(text).filter(|n| n != text)
+                {
+                    *text = next;
+                    any = true;
+                }
+            }
+            if any {
+                store.save_doc(self.legacy(), &old)?;
+                changed += 1;
+            }
+        }
+        Ok(changed)
+    }
+
     pub fn save<T: Serialize>(self, store: &Store, rows: &[T]) -> Result<()> {
         let extra = self.extra(store)?;
         if extra.is_empty() {
