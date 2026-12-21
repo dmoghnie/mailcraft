@@ -4685,3 +4685,22 @@ which	{n} messages	메시지 {n}개
 	{n} of {most} steps	{n}/{most}단계
 	Waiting for Chrome…	Chrome을 기다리는 중…
 	Jump to latest	최신으로 이동
+	{running} running · {waiting} waiting · {done} done	진행 중 {running} · 대기 중 {waiting} · 완료 {done}
+	Sessions: {n} at work · {m} ended	세션: 작업 중 {n} · 종료 {m}
+	Decisions waiting: {n}	결정 대기: {n}
+	Your own chats	직접 시작한 채팅
+	No trigger on	켜진 트리거 없음
+	Its plugin is turned off	플러그인이 꺼져 있습니다
+	Last: answered · {when}	마지막: 답변함 · {when}
+	Last: changes proposed ({n}) · {when}	마지막: 변경 제안 ({n}) · {when}
+	Last: failed · {when}	마지막: 실패 · {when}
+	local	로컬
+	Mail: {names}	메일: {names}
+	Mail: all accounts	메일: 모든 계정
+	Mail: none	메일: 없음
+	Secrets: {n}	시크릿: {n}
+	Last active {when}	마지막 활동: {when}
+	Triggers	트리거
+	Grants	부여한 권한
+	No conversations yet	아직 대화가 없습니다
+	Agents' settings couldn't be read: their grants were reset	에이전트 설정을 읽을 수 없습니다: 부여한 권한이 초기화되었습니다

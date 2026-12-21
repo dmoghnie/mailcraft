@@ -4699,3 +4699,22 @@ which	{n} messages	wiadomości ({n})
 	{n} of {most} steps	Kroki: {n} z {most}
 	Waiting for Chrome…	Czeka na Chrome…
 	Jump to latest	Przejdź do najnowszych
+	{running} running · {waiting} waiting · {done} done	{running} w toku · {waiting} oczekuje · {done} zakończone
+	Sessions: {n} at work · {m} ended	Sesje: {n} pracuje · {m} zakończone
+	Decisions waiting: {n}	Decyzje oczekujące: {n}
+	Your own chats	Twoje własne czaty
+	No trigger on	Żaden wyzwalacz nie jest włączony
+	Its plugin is turned off	Jego wtyczka jest wyłączona
+	Last: answered · {when}	Ostatnio: odpowiedź · {when}
+	Last: changes proposed ({n}) · {when}	Ostatnio: zaproponowane zmiany ({n}) · {when}
+	Last: failed · {when}	Ostatnio: niepowodzenie · {when}
+	local	lokalnie
+	Mail: {names}	Poczta: {names}
+	Mail: all accounts	Poczta: wszystkie konta
+	Mail: none	Poczta: brak
+	Secrets: {n}	Sekrety: {n}
+	Last active {when}	Ostatnia aktywność: {when}
+	Triggers	Wyzwalacze
+	Grants	Przyznane uprawnienia
+	No conversations yet	Brak konwersacji
+	Agents' settings couldn't be read: their grants were reset	Nie udało się odczytać ustawień agentów: ich uprawnienia zostały zresetowane

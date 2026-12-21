@@ -4690,3 +4690,22 @@ which	{n} messages	{n} رسائل
 	{n} of {most} steps	الخطوات: {n} من {most}
 	Waiting for Chrome…	في انتظار Chrome…
 	Jump to latest	انتقل إلى الأحدث
+	{running} running · {waiting} waiting · {done} done	{running} قيد التنفيذ · {waiting} في الانتظار · {done} منتهية
+	Sessions: {n} at work · {m} ended	الجلسات: {n} تعمل · {m} منتهية
+	Decisions waiting: {n}	قرارات في الانتظار: {n}
+	Your own chats	محادثاتك أنت
+	No trigger on	لا يوجد مشغّل مفعّل
+	Its plugin is turned off	إضافته متوقفة
+	Last: answered · {when}	آخر تشغيل: أجاب · {when}
+	Last: changes proposed ({n}) · {when}	آخر تشغيل: تغييرات مقترحة ({n}) · {when}
+	Last: failed · {when}	آخر تشغيل: فشل · {when}
+	local	محلي
+	Mail: {names}	البريد: {names}
+	Mail: all accounts	البريد: كل الحسابات
+	Mail: none	البريد: لا شيء
+	Secrets: {n}	الأسرار: {n}
+	Last active {when}	آخر نشاط: {when}
+	Triggers	المشغّلات
+	Grants	الأذونات الممنوحة
+	No conversations yet	لا توجد محادثات بعد
+	Agents' settings couldn't be read: their grants were reset	تعذّرت قراءة إعدادات الوكلاء: أُعيد ضبط أذوناتهم

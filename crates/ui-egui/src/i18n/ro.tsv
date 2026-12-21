@@ -4688,3 +4688,22 @@ which	{n} messages	mesajele ({n})
 	{n} of {most} steps	Pași: {n} din {most}
 	Waiting for Chrome…	Se așteaptă Chrome…
 	Jump to latest	Salt la cele mai recente
+	{running} running · {waiting} waiting · {done} done	{running} în curs · {waiting} în așteptare · {done} încheiate
+	Sessions: {n} at work · {m} ended	Sesiuni: {n} la lucru · {m} încheiate
+	Decisions waiting: {n}	Decizii în așteptare: {n}
+	Your own chats	Conversațiile dvs.
+	No trigger on	Niciun declanșator activ
+	Its plugin is turned off	Pluginul său este dezactivat
+	Last: answered · {when}	Ultima: a răspuns · {when}
+	Last: changes proposed ({n}) · {when}	Ultima: modificări propuse ({n}) · {when}
+	Last: failed · {when}	Ultima: eșuată · {when}
+	local	local
+	Mail: {names}	E-mail: {names}
+	Mail: all accounts	E-mail: toate conturile
+	Mail: none	E-mail: niciunul
+	Secrets: {n}	Secrete: {n}
+	Last active {when}	Ultima activitate: {when}
+	Triggers	Declanșatoare
+	Grants	Permisiuni acordate
+	No conversations yet	Încă nicio conversație
+	Agents' settings couldn't be read: their grants were reset	Setările agenților nu au putut fi citite: permisiunile lor au fost resetate

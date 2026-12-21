@@ -1,11 +1,11 @@
 //! The board's boxes, in a grid as wide as the pane allows: the list's search and filters over
-//! them, then a box for each agent the search and filter leave (a helper is in its parent's),
-//! those that need the person first, then those at work, then the rest. A click, or Enter or
-//! Space on the box with the keyboard, expands it; arrow keys go from box to box.
+//! them, then a box for each agent the search and filter leave: the Assistant, MailCraft's other
+//! agents (those that need the person first, then those at work, then the rest), then the
+//! outside clients. A click, or Enter or Space on the box with the keyboard, expands it; arrow
+//! keys go from box to box.
 
 use egui::{Key as Pressed, Modifiers, Sense, Stroke, Ui, vec2};
 use mailcraft_engine::Session;
-use mailcraft_engine::model::dates;
 
 use super::super::list::{self, DOT_R, INSET, TIGHT, state_ink};
 use super::super::{Key, Row, State};
@@ -15,20 +15,15 @@ use crate::UiState;
 use crate::sizes::{BODY, CAPTION, GAP_M, SURFACE_RADIUS};
 use crate::theme::{self, Tokens};
 
-/// The most helpers a box names; past them, how many more.
-const HELPERS_NAMED: usize = 3;
-
 /// The board: its search and filters, and the boxes they leave.
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row]) {
-    let homes = facts::homes(s, rows);
-    let top: Vec<&Row> = rows.iter().filter(|r| !homes.contains_key(&r.key)).collect();
-    let listed = list::search_and_filters(st, ui, &top);
+    let all: Vec<&Row> = rows.iter().collect();
+    let listed = list::search_and_filters(st, ui, &all);
     if listed.is_empty() {
-        list::nothing_listed(ui, &st.tokens, rows.is_empty());
+        list::nothing_listed(st, ui);
         return;
     }
-    let costs = s.ai_cost_today_by_chat();
-    let boxes: Vec<(&Row, Facts)> = listed.iter().map(|r| (*r, facts::of(s, st, r, rows, &homes, &costs))).collect();
+    let boxes: Vec<(&Row, Facts)> = listed.iter().map(|r| (*r, facts::of(s, st, r))).collect();
     let columns = columns(ui.available_width());
     let moved = arrows(ui, &listed, columns);
     let t = st.tokens;
@@ -53,7 +48,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row]) {
                 let x = strip.min.x + n as f32 * (box_w + GAP_M);
                 let rect = m.rect(egui::Rect::from_min_size(egui::pos2(x, strip.min.y), vec2(box_w, h)));
                 let resp = ui.interact(rect, box_id(&r.key), Sense::click());
-                name_it(ui, &resp, s, r, f);
+                name_it(ui, &resp, r, f);
                 if focus.as_ref() == Some(&r.key) {
                     resp.request_focus();
                 }
@@ -105,49 +100,50 @@ fn arrows(ui: &Ui, listed: &[&Row], columns: usize) -> Option<Key> {
     Some(key)
 }
 
-/// What a screen reader is told of box `r`: its name, kind, state and when, as the list's row
-/// says them; and as its description, the decisions waiting, what it's doing, when it runs
-/// next, its model, what it cost today, its channels and its helpers.
-fn name_it(ui: &Ui, resp: &egui::Response, s: &Session, r: &Row, f: &Facts) {
-    let name = format!("{}, {}, {}, {}", r.name, r.kind.one(), r.state.label(), when(s, r));
+/// What a screen reader is told of box `r`: its name and state; and as its description, the
+/// rest: what it's for, the decisions waiting, its instances, what it's doing, when it runs next
+/// and how its last run went, its model and what it cost today, and what it's granted.
+fn name_it(ui: &Ui, resp: &egui::Response, r: &Row, f: &Facts) {
+    let name = format!("{}, {}", r.name, r.state.label());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
-    let mut said: Vec<String> = Vec::new();
-    if f.waiting > 0 {
-        said.push(tf!("Waiting: {n}", n = f.waiting));
-    }
-    said.extend(lines(f).into_iter().map(|(text, _)| text));
-    let described = said.join(", ");
+    let described = lines(f).into_iter().map(|line| line.text).collect::<Vec<_>>().join(", ");
     ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(described.as_str()));
 }
 
-/// When agent `r` last did something, as the list says it.
-fn when(s: &Session, r: &Row) -> String {
-    if r.locked { tl!("Locked").to_string() } else { crate::i18n::date(&dates::list_time(r.when, &s.clock)) }
+/// How a line of a box is written.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Ink {
+    /// A caption, dim: most of a box.
+    Quiet,
+    /// The decisions waiting: a caption that stands out.
+    Waiting,
+    /// What it's doing: body text.
+    Doing,
 }
 
-/// The lines a box has under its name and state, each with whether it's quiet (a caption): what
-/// it's doing, its model, what it cost today, its channels and its helpers.
-fn lines(f: &Facts) -> Vec<(String, bool)> {
+/// A line of a box under its name and state.
+struct Line {
+    text: String,
+    ink: Ink,
+}
+
+/// The lines a box has under its name and state, in order: what it's for, the decisions
+/// waiting, its instances, what it's doing, then the rest.
+fn lines(f: &Facts) -> Vec<Line> {
+    let quiet = |text: &str| Line { text: text.to_string(), ink: Ink::Quiet };
     let mut out = Vec::new();
+    if !f.purpose.is_empty() {
+        out.push(quiet(&f.purpose));
+    }
+    if f.decisions > 0 {
+        let n = crate::i18n::number(u64::try_from(f.decisions).unwrap_or(u64::MAX));
+        out.push(Line { text: tf!("Decisions waiting: {n}", n = n), ink: Ink::Waiting });
+    }
+    out.push(quiet(&f.counts));
     if !f.doing.is_empty() {
-        out.push((f.doing.clone(), false));
+        out.push(Line { text: f.doing.clone(), ink: Ink::Doing });
     }
-    let mut about: Vec<String> = f.model.iter().cloned().collect();
-    if let Some(cost) = f.cost {
-        about.push(tf!("Cost today: {cost}", cost = mailcraft_engine::money_said(cost)));
-    }
-    if !about.is_empty() {
-        out.push((about.join(" · "), true));
-    }
-    if !f.channels.is_empty() {
-        out.push((tf!("Channels: {names}", names = f.channels.join(", ")), true));
-    }
-    for h in f.helpers.iter().take(HELPERS_NAMED) {
-        out.push((format!("{} · {}", tf!("Helper: {title}", title = h.name), h.state.label()), true));
-    }
-    if f.helpers.len() > HELPERS_NAMED {
-        out.push((tf!("{n} more", n = f.helpers.len() - HELPERS_NAMED), true));
-    }
+    out.extend(f.quiet.iter().filter(|text| !text.is_empty()).map(|text| quiet(text)));
     out
 }
 
@@ -155,7 +151,6 @@ fn lines(f: &Facts) -> Vec<(String, bool)> {
 struct Drawn {
     name: std::sync::Arc<egui::Galley>,
     state: std::sync::Arc<egui::Galley>,
-    waiting: Option<std::sync::Arc<egui::Galley>>,
     lines: Vec<std::sync::Arc<egui::Galley>>,
     height: f32,
 }
@@ -163,24 +158,31 @@ struct Drawn {
 impl Drawn {
     fn of(ui: &Ui, t: &Tokens, r: &Row, f: &Facts, box_w: f32) -> Drawn {
         let inner = (box_w - 2.0 * INSET).max(1.0);
-        let named_w = (inner - DOT_R * 2.0 - TIGHT * 2.0).max(1.0);
-        let one = |text: &str, font: egui::FontId, ink| crate::widgets::one_line(ui, text, font, ink, inner);
-        let name = crate::widgets::one_line(ui, &r.name, theme::semibold(BODY), t.text, named_w);
+        // Its state, in words, at the end of its name's line: the name gives way to it.
         let state_ink = if r.state == State::Failed { t.danger } else { t.dim };
-        let state = one(&f.state, theme::regular(CAPTION), state_ink);
-        let waiting = (f.waiting > 0).then(|| one(&tf!("Waiting: {n}", n = f.waiting), theme::semibold(CAPTION), t.warn));
+        let state = crate::widgets::one_line(ui, r.state.label(), theme::regular(CAPTION), state_ink, inner * 0.5);
+        let named_w = (inner - DOT_R * 2.0 - TIGHT * 2.0 - state.size().x - TIGHT * 2.0).max(1.0);
+        let name = crate::widgets::one_line(ui, &r.name, theme::semibold(BODY), t.text, named_w);
+        let failed = r.state == State::Failed;
         let lines: Vec<_> = lines(f)
             .into_iter()
-            .map(|(text, quiet)| if quiet { one(&text, theme::regular(CAPTION), t.dim) } else { one(&text, theme::regular(BODY), t.text) })
+            .map(|line| {
+                let (font, ink) = match line.ink {
+                    Ink::Quiet => (theme::regular(CAPTION), t.dim),
+                    Ink::Waiting => (theme::semibold(CAPTION), t.warn),
+                    Ink::Doing => (theme::regular(BODY), if failed { t.danger } else { t.text }),
+                };
+                crate::widgets::one_line(ui, &line.text, font, ink, inner)
+            })
             .collect();
-        let parts = [name.size().y, state.size().y].into_iter().chain(waiting.iter().map(|w| w.size().y)).chain(lines.iter().map(|l| l.size().y));
-        let (sum, n) = parts.fold((0.0, 0.0), |(sum, n), h| (sum + h, n + 1.0));
-        Drawn { name, state, waiting, lines, height: (2.0 * INSET + sum + TIGHT * (n - 1.0)).ceil() }
+        let first = name.size().y.max(state.size().y);
+        let (sum, n) = lines.iter().map(|l| l.size().y).fold((first, 1.0), |(sum, n), h| (sum + h, n + 1.0));
+        Drawn { name, state, lines, height: (2.0 * INSET + sum + TIGHT * (n - 1.0)).ceil() }
     }
 }
 
-/// Box `r` drawn in `rect`: its state's dot and its name, its kind and state, the decisions
-/// waiting, and its other lines; lit under the pointer, ringed with the keyboard on it.
+/// Box `r` drawn in `rect`: its state's dot and its name, its state in words at that line's
+/// end, then its other lines; lit under the pointer, ringed with the keyboard on it.
 fn paint(ui: &Ui, t: &Tokens, resp: &egui::Response, rect: egui::Rect, r: &Row, d: Drawn) {
     let p = ui.painter();
     let fill = if resp.hovered() { t.hover_row } else { t.surface };
@@ -192,19 +194,16 @@ fn paint(ui: &Ui, t: &Tokens, resp: &egui::Response, rect: egui::Rect, r: &Row, 
     let m = crate::bidi::Mirror::new(rect);
     let inner = rect.shrink(INSET);
     let mut y = inner.min.y;
-    p.circle_filled(m.pos(egui::pos2(inner.min.x + DOT_R, y + d.name.size().y / 2.0)), DOT_R, state_ink(t, r.state));
+    let first = d.name.size().y.max(d.state.size().y);
+    p.circle_filled(m.pos(egui::pos2(inner.min.x + DOT_R, y + first / 2.0)), DOT_R, state_ink(t, r.state));
     let name_x = inner.min.x + DOT_R * 2.0 + TIGHT * 2.0;
-    let mut place = |g: std::sync::Arc<egui::Galley>, x: f32, ink| {
-        let h = g.size().y;
-        p.galley(egui::pos2(m.start(x, g.size().x), y), g, ink);
-        y += h + TIGHT;
-    };
-    place(d.name, name_x, t.text);
-    place(d.state, inner.min.x, t.dim);
-    if let Some(w) = d.waiting {
-        place(w, inner.min.x, t.warn);
-    }
+    p.galley(egui::pos2(m.start(name_x, d.name.size().x), y + (first - d.name.size().y) / 2.0), d.name, t.text);
+    let state_x = inner.max.x - d.state.size().x;
+    p.galley(egui::pos2(m.start(state_x, d.state.size().x), y + (first - d.state.size().y) / 2.0), d.state, t.dim);
+    y += first + TIGHT;
     for line in d.lines {
-        place(line, inner.min.x, t.text);
+        let h = line.size().y;
+        p.galley(egui::pos2(m.start(inner.min.x, line.size().x), y), line, t.text);
+        y += h + TIGHT;
     }
 }

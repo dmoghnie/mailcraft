@@ -4681,3 +4681,22 @@ which	{n} messages	{n} berichten
 	{n} of {most} steps	{n} van {most} stappen
 	Waiting for Chrome…	Wacht op Chrome…
 	Jump to latest	Naar het nieuwste
+	{running} running · {waiting} waiting · {done} done	{running} bezig · {waiting} wachten · {done} klaar
+	Sessions: {n} at work · {m} ended	Sessies: {n} aan het werk · {m} beëindigd
+	Decisions waiting: {n}	Beslissingen in afwachting: {n}
+	Your own chats	Uw eigen chats
+	No trigger on	Geen trigger ingeschakeld
+	Its plugin is turned off	De plug-in ervan is uitgeschakeld
+	Last: answered · {when}	Laatst: beantwoord · {when}
+	Last: changes proposed ({n}) · {when}	Laatst: wijzigingen voorgesteld ({n}) · {when}
+	Last: failed · {when}	Laatst: mislukt · {when}
+	local	lokaal
+	Mail: {names}	E-mail: {names}
+	Mail: all accounts	E-mail: alle accounts
+	Mail: none	E-mail: geen
+	Secrets: {n}	Geheimen: {n}
+	Last active {when}	Laatst actief: {when}
+	Triggers	Triggers
+	Grants	Verleende toestemmingen
+	No conversations yet	Nog geen gesprekken
+	Agents' settings couldn't be read: their grants were reset	De instellingen van de agents konden niet worden gelezen: hun toestemmingen zijn teruggezet

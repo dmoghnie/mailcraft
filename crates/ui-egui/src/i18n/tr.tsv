@@ -4686,3 +4686,22 @@ which	{n} messages	{n} ileti
 	{n} of {most} steps	{n}/{most} adım
 	Waiting for Chrome…	Chrome bekleniyor…
 	Jump to latest	En yeniye git
+	{running} running · {waiting} waiting · {done} done	{running} sürüyor · {waiting} bekliyor · {done} bitti
+	Sessions: {n} at work · {m} ended	Oturumlar: {n} çalışıyor · {m} sona erdi
+	Decisions waiting: {n}	Bekleyen kararlar: {n}
+	Your own chats	Kendi sohbetleriniz
+	No trigger on	Açık tetikleyici yok
+	Its plugin is turned off	Eklentisi kapalı
+	Last: answered · {when}	Son: yanıtladı · {when}
+	Last: changes proposed ({n}) · {when}	Son: değişiklik önerdi ({n}) · {when}
+	Last: failed · {when}	Son: başarısız · {when}
+	local	yerel
+	Mail: {names}	Posta: {names}
+	Mail: all accounts	Posta: tüm hesaplar
+	Mail: none	Posta: yok
+	Secrets: {n}	Gizli bilgiler: {n}
+	Last active {when}	Son etkinlik: {when}
+	Triggers	Tetikleyiciler
+	Grants	Verilen izinler
+	No conversations yet	Henüz konuşma yok
+	Agents' settings couldn't be read: their grants were reset	Aracıların ayarları okunamadı: izinleri sıfırlandı

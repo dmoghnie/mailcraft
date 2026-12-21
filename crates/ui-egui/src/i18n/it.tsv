@@ -4685,3 +4685,22 @@ which	{n} messages	{n} messaggi
 	{n} of {most} steps	{n} di {most} passi
 	Waiting for Chrome…	In attesa di Chrome…
 	Jump to latest	Vai al più recente
+	{running} running · {waiting} waiting · {done} done	{running} in corso · {waiting} in attesa · {done} concluse
+	Sessions: {n} at work · {m} ended	Sessioni: {n} al lavoro · {m} terminate
+	Decisions waiting: {n}	Decisioni in attesa: {n}
+	Your own chats	Le sue chat
+	No trigger on	Nessun attivatore acceso
+	Its plugin is turned off	Il suo plugin è disattivato
+	Last: answered · {when}	Ultima: ha risposto · {when}
+	Last: changes proposed ({n}) · {when}	Ultima: modifiche proposte ({n}) · {when}
+	Last: failed · {when}	Ultima: non riuscita · {when}
+	local	locale
+	Mail: {names}	Posta: {names}
+	Mail: all accounts	Posta: tutti gli account
+	Mail: none	Posta: nessuna
+	Secrets: {n}	Segreti: {n}
+	Last active {when}	Ultima attività: {when}
+	Triggers	Attivatori
+	Grants	Autorizzazioni concesse
+	No conversations yet	Nessuna conversazione per ora
+	Agents' settings couldn't be read: their grants were reset	Impossibile leggere le impostazioni degli agenti: le loro autorizzazioni sono state reimpostate

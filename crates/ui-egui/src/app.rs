@@ -368,8 +368,11 @@ impl MailApp {
             Ok(_) if id == "assistant.deleteAll" => self.ui.assistant.forget_saved_chats(),
             // An automation run now (AI settings): its chat shown as it goes.
             Ok(v) if id == "automation.run" => {
-                if let Some(chat) = v.get("chat").and_then(Value::as_str) {
-                    self.open_chat(chat.to_string());
+                match v.get("chat").and_then(Value::as_str) {
+                    // Run from its agent on the Agents view: its run is shown there, in its agent.
+                    Some(chat) if self.ui.assistant.agents_open => self.ui.assistant.agents.show_conversation(chat),
+                    Some(chat) => self.open_chat(chat.to_string()),
+                    None => {}
                 }
             }
             // Done at once (Delete All, a folder deleted, into Deleted Items), with Undo where

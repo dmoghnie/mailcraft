@@ -4691,3 +4691,22 @@ which	{n} messages	{n} 封邮件
 	{n} of {most} steps	第 {n} 步，共 {most} 步
 	Waiting for Chrome…	正在等待 Chrome…
 	Jump to latest	跳到最新
+	{running} running · {waiting} waiting · {done} done	进行中 {running} · 等待中 {waiting} · 已完成 {done}
+	Sessions: {n} at work · {m} ended	会话: 工作中 {n} · 已结束 {m}
+	Decisions waiting: {n}	待决定: {n}
+	Your own chats	您自己的对话
+	No trigger on	没有已开启的触发器
+	Its plugin is turned off	其插件已关闭
+	Last: answered · {when}	上次: 已回答 · {when}
+	Last: changes proposed ({n}) · {when}	上次: 提议了更改 ({n}) · {when}
+	Last: failed · {when}	上次: 失败 · {when}
+	local	本地
+	Mail: {names}	邮件: {names}
+	Mail: all accounts	邮件: 所有帐户
+	Mail: none	邮件: 无
+	Secrets: {n}	机密: {n}
+	Last active {when}	上次活动: {when}
+	Triggers	触发器
+	Grants	已授予的权限
+	No conversations yet	还没有对话
+	Agents' settings couldn't be read: their grants were reset	无法读取代理的设置: 其权限已重置

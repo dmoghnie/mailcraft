@@ -4682,3 +4682,22 @@ which	{n} messages	{n} 件のメッセージ
 	{n} of {most} steps	{n} / {most} ステップ
 	Waiting for Chrome…	Chrome を待っています…
 	Jump to latest	最新へ移動
+	{running} running · {waiting} waiting · {done} done	実行中 {running} · 待機中 {waiting} · 完了 {done}
+	Sessions: {n} at work · {m} ended	セッション: 作業中 {n} · 終了 {m}
+	Decisions waiting: {n}	判断待ち: {n}
+	Your own chats	自分で始めたチャット
+	No trigger on	有効なトリガーなし
+	Its plugin is turned off	プラグインがオフです
+	Last: answered · {when}	前回: 回答済み · {when}
+	Last: changes proposed ({n}) · {when}	前回: 変更を提案 ({n}) · {when}
+	Last: failed · {when}	前回: 失敗 · {when}
+	local	ローカル
+	Mail: {names}	メール: {names}
+	Mail: all accounts	メール: すべてのアカウント
+	Mail: none	メール: なし
+	Secrets: {n}	シークレット: {n}
+	Last active {when}	最終アクティビティ: {when}
+	Triggers	トリガー
+	Grants	付与した権限
+	No conversations yet	会話はまだありません
+	Agents' settings couldn't be read: their grants were reset	エージェントの設定を読み込めませんでした: 付与した権限はリセットされました

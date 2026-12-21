@@ -4687,3 +4687,22 @@ which	{n} messages	{n} meddelelser
 	{n} of {most} steps	{n} af {most} trin
 	Waiting for Chrome…	Venter på Chrome…
 	Jump to latest	Gå til det nyeste
+	{running} running · {waiting} waiting · {done} done	{running} kører · {waiting} venter · {done} færdige
+	Sessions: {n} at work · {m} ended	Sessioner: {n} i gang · {m} afsluttet
+	Decisions waiting: {n}	Beslutninger venter: {n}
+	Your own chats	Dine egne chats
+	No trigger on	Ingen udløser er slået til
+	Its plugin is turned off	Dens plugin er slået fra
+	Last: answered · {when}	Sidst: svarede · {when}
+	Last: changes proposed ({n}) · {when}	Sidst: foreslog ændringer ({n}) · {when}
+	Last: failed · {when}	Sidst: mislykkedes · {when}
+	local	lokal
+	Mail: {names}	Mail: {names}
+	Mail: all accounts	Mail: alle konti
+	Mail: none	Mail: ingen
+	Secrets: {n}	Hemmeligheder: {n}
+	Last active {when}	Sidst aktiv {when}
+	Triggers	Udløsere
+	Grants	Tilladelser
+	No conversations yet	Ingen samtaler endnu
+	Agents' settings couldn't be read: their grants were reset	Agenternes indstillinger kunne ikke læses: deres tilladelser blev nulstillet

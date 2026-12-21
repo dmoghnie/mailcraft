@@ -1,99 +1,69 @@
-//! What a box on the board says of its agent beyond its row, from what the window already
-//! holds: when a schedule runs it next, the last step of its chat's trail where its row says
-//! nothing of what it's doing, how many decisions wait for the person (the review inbox's, or a
-//! session's asks), the model it asks and where, what its replies cost today, the channels a
-//! session of the agents' store is in (where they were read), and its helpers. Nothing here asks
-//! anything.
+//! What a box on the board says of its agent beyond its name and state, from what the window
+//! already holds (design 6.1): what it's for, the decisions waiting for the person, its
+//! instances counted, what it's doing in words while it works (else its next run and how its
+//! last went), the model it asks with where that runs and what its replies cost today, and what
+//! it's granted, in short. An outside client's says its sessions, when it was last active and
+//! its channels. Nothing here asks anything.
 
-use std::collections::HashMap;
-
-use mailcraft_engine::Session;
 use mailcraft_engine::model::dates;
+use mailcraft_engine::model::job::BrowserTarget;
+use mailcraft_engine::{AgentBox, AgentRun, AiProfile, RunSaid, Session};
 
-use super::super::{Key, Row, State};
+use super::super::{Key, Row, State, What};
 use crate::UiState;
-use crate::panes::assistant::{turns, where_it_is};
+use crate::panes::assistant::turns;
 
 /// A box's facts.
-pub(super) struct Facts<'a> {
-    /// Its kind and state, and when its schedule runs it next.
-    pub state: String,
-    /// What it's doing now (empty: nothing to say).
-    pub doing: String,
+pub(in crate::panes::assistant::agents) struct Facts {
+    /// What it's for, in a line (empty: not said).
+    pub purpose: String,
     /// The decisions waiting for the person.
-    pub waiting: usize,
-    /// The model it asks, and where that runs.
-    pub model: Option<String>,
-    /// What its replies cost today, in millionths, where its model's prices are known.
-    pub cost: Option<u64>,
-    /// The channels it's in, where that's known.
-    pub channels: Vec<String>,
-    /// The helpers its chats started.
-    pub helpers: Vec<&'a Row>,
+    pub decisions: usize,
+    /// Its instances, counted.
+    pub counts: String,
+    /// What it's doing now, what it asks or why it failed (empty: nothing to say).
+    pub doing: String,
+    /// The rest, each a quiet line: its next run, how its last went, its model and cost, what
+    /// it's granted, its channels.
+    pub quiet: Vec<String>,
 }
 
-/// The chats agent `r` works in: a chat's own, an automation's runs' (its last first).
-pub(super) fn chats_of(s: &Session, r: &Row) -> Vec<String> {
-    match &r.key {
-        Key::Chat(id) => vec![id.clone()],
-        Key::Automation(name) => {
-            s.ai.assistant
-                .automations()
-                .iter()
-                .find(|a| &a.name == name)
-                .map(|a| a.last.iter().chain(&a.history).filter_map(|run| run.chat.clone()).collect())
-                .unwrap_or_default()
+pub(in crate::panes::assistant::agents) fn of(s: &Session, st: &UiState, r: &Row) -> Facts {
+    match &r.what {
+        What::Agent(b) => {
+            let doing = if r.doing.is_empty() && r.state == State::Working { working_step(s, b).unwrap_or_default() } else { r.doing.clone() };
+            let mut quiet = Vec::new();
+            // While it works, what it's doing says where it is; its schedule after.
+            if r.state != State::Working {
+                quiet.extend(next_said(s, b));
+                quiet.extend(b.last.as_ref().and_then(|run| last_said(s, run)));
+            }
+            quiet.extend(model_said(s, b));
+            quiet.push(grants_said(s, b).join(" · "));
+            Facts { purpose: purpose_said(b), decisions: decisions(st, r), counts: r.counts(), doing, quiet }
         }
-        Key::Session(_) => Vec::new(),
-    }
-}
-
-/// The helpers of `rows` that have a box to be in: each one's parent chat's box, by the key of
-/// its row (a chat's own, else the automation that ran it).
-pub(super) fn homes(s: &Session, rows: &[Row]) -> HashMap<Key, Key> {
-    let mut chat_of: HashMap<String, Key> = HashMap::new();
-    for r in rows.iter().filter(|r| r.parent.is_none()) {
-        for chat in chats_of(s, r) {
-            chat_of.entry(chat).or_insert_with(|| r.key.clone());
+        What::Client(sessions) => {
+            let mut quiet = vec![tf!("Last active {when}", when = crate::i18n::date(&dates::when_text(r.when, &s.clock)))];
+            let mut channels: Vec<String> = sessions.iter().filter_map(|x| st.assistant.agents.board.channels.get(&x.id)).flatten().cloned().collect();
+            channels.sort();
+            channels.dedup();
+            if !channels.is_empty() {
+                quiet.push(tf!("Channels: {names}", names = channels.join(", ")));
+            }
+            Facts { purpose: tl!("Connected agent").to_string(), decisions: decisions(st, r), counts: r.counts(), doing: r.doing.clone(), quiet }
         }
     }
-    rows.iter().filter_map(|r| Some((r.key.clone(), chat_of.get(r.parent.as_deref()?)?.clone()))).collect()
 }
 
-pub(super) fn of<'a>(s: &Session, st: &UiState, r: &Row, rows: &'a [Row], homes: &HashMap<Key, Key>, costs: &HashMap<&str, u64>) -> Facts<'a> {
-    let chats = chats_of(s, r);
-    let helpers: Vec<&Row> = rows.iter().filter(|h| homes.get(&h.key) == Some(&r.key)).collect();
-    let main = chats.first().map(String::as_str);
-    let doing = if r.doing.is_empty() { main.and_then(|c| last_step(s, c)).unwrap_or_default() } else { r.doing.clone() };
-    let helper_chats = helpers.iter().filter_map(|h| match &h.key {
-        Key::Chat(id) => Some(id.as_str()),
-        _ => None,
-    });
-    let priced: Vec<u64> = chats.iter().map(String::as_str).chain(helper_chats).filter_map(|c| costs.get(c).copied()).collect();
-    let cost = (!priced.is_empty()).then(|| priced.iter().fold(0u64, |sum, c| sum.saturating_add(*c)));
-    Facts {
-        state: state_said(s, r),
-        doing,
-        waiting: waiting(s, st, r, &chats),
-        model: main.and_then(|c| model_of(s, c)),
-        cost,
-        channels: channels(st, r),
-        helpers,
-    }
+/// What agent `b` is for: the Assistant's, the chats the person begins themselves.
+pub(in crate::panes::assistant::agents) fn purpose_said(b: &AgentBox) -> String {
+    if b.agent.built_in() && b.purpose.is_empty() { tl!("Your own chats").to_string() } else { b.purpose.clone() }
 }
 
-/// Its kind and state; and when an automation not at work now runs next.
-fn state_said(s: &Session, r: &Row) -> String {
-    let said = format!("{} · {}", r.kind.one(), r.state.label());
-    let Key::Automation(name) = &r.key else { return said };
-    let next = s.ai.assistant.automations().iter().find(|a| &a.name == name).and_then(|a| s.automation_next_run(a));
-    match next {
-        Some(at) if !matches!(r.state, State::NeedsYou | State::Running) => {
-            let when = crate::i18n::date(&dates::when_text(at, &s.clock));
-            format!("{said} · {}", tf!("Next run {when}", when = when))
-        }
-        _ => said,
-    }
+/// The step the conversation of `b` at work took last, in the chat's own words.
+fn working_step(s: &Session, b: &AgentBox) -> Option<String> {
+    let chat = b.counted().find(|i| i.standing == mailcraft_engine::InstanceStanding::Running)?;
+    last_step(s, &chat.chat)
 }
 
 /// The last step of chat `chat`'s trail: its last tool's line, read or as its record says it.
@@ -105,38 +75,108 @@ fn last_step(s: &Session, chat: &str) -> Option<String> {
     s.latest_chat_trace(chat)?.tools.last().map(|t| turns::tool_title(&t.tool).to_string())
 }
 
-/// The decisions waiting for the person: the changes the review inbox lists from its chats (an
-/// automation's: from any of its runs), one not read yet counted as it says, or a session's
-/// commands waiting in the asking window.
-fn waiting(s: &Session, st: &UiState, r: &Row, chats: &[String]) -> usize {
-    let items = &st.assistant.review.items;
-    match &r.key {
-        Key::Session(id) => st.agents.asks.iter().filter(|a| a.params["session"].as_i64() == Some(*id)).count(),
-        Key::Automation(name) => items.iter().filter(|i| i.automation.as_deref() == Some(name.as_str()) || chats.contains(&i.chat)).count(),
-        Key::Chat(id) => {
-            let listed = items.iter().filter(|i| &i.chat == id).count();
-            let read = s.ai.assistant.chat(id).map_or(0, |c| c.runs.iter().filter(|run| run.state == mailcraft_engine::RunState::Proposed).count());
-            listed.max(read)
+/// The decisions waiting for the person: the changes the review inbox lists from an agent's
+/// conversations (at least as many as the engine counted, where the inbox isn't read yet), or
+/// the commands of a client's sessions waiting in the asking window.
+fn decisions(st: &UiState, r: &Row) -> usize {
+    match (&r.key, &r.what) {
+        (Key::Agent(id), What::Agent(b)) => st.assistant.review.items.iter().filter(|i| &i.agent == id).count().max(b.decisions),
+        (_, What::Client(sessions)) => {
+            st.agents.asks.iter().filter(|a| a.params["session"].as_i64().is_some_and(|id| sessions.iter().any(|x| x.id == id))).count()
         }
+        _ => 0,
     }
 }
 
-/// The model chat `chat` asked last (its profile, and where that runs), or the one it asks.
-fn model_of(s: &Session, chat: &str) -> Option<String> {
-    let said = |p: &mailcraft_engine::AiProfile| format!("{} · {}", p.name, where_it_is(p));
-    if let Some(trace) = s.latest_chat_trace(chat).filter(|t| !t.profile.is_empty() || !t.model.is_empty()) {
-        return Some(match s.prefs.ai.profiles.iter().find(|p| p.name == trace.profile) {
-            Some(p) => said(p),
-            None if trace.profile.is_empty() => trace.model.clone(),
-            None => trace.profile.clone(),
-        });
+/// When it runs next, as far as its triggers say: its next time, that it runs as mail arrives,
+/// or why it doesn't run. Nothing for one that has no trigger (the Assistant).
+pub(in crate::panes::assistant::agents) fn next_said(s: &Session, b: &AgentBox) -> Option<String> {
+    if b.triggers.is_empty() {
+        return None;
     }
-    s.ai.assistant.chat(chat).and_then(|c| s.assistant_model(c).ok()).map(|p| said(&p))
+    if b.plugin_off {
+        return Some(tl!("Its plugin is turned off").to_string());
+    }
+    if let Some(at) = b.next_run {
+        return Some(tf!("Next run {when}", when = crate::i18n::date(&dates::when_text(at, &s.clock))));
+    }
+    let arriving = b.triggers.iter().find(|t| !t.off && matches!(t.when, mailcraft_engine::AutomationWhen::Arrives { .. }));
+    Some(match arriving.filter(|_| b.on_arrival) {
+        Some(t) => crate::backstage::when_said(s, &t.when),
+        None => tl!("No trigger on").to_string(),
+    })
 }
 
-/// The channels a session of the agents' store is in, where its details read them (the rest
-/// aren't in channels yet: issues #218, #219).
-fn channels(st: &UiState, r: &Row) -> Vec<String> {
-    let Key::Session(id) = r.key else { return Vec::new() };
-    st.assistant.agents.board.channels.get(&id).cloned().unwrap_or_default()
+/// How run `run` went, and when: nothing for one still at work.
+pub(in crate::panes::assistant::agents) fn last_said(s: &Session, run: &AgentRun) -> Option<String> {
+    let when = crate::i18n::date(&dates::when_text(run.at, &s.clock));
+    Some(match run.said {
+        RunSaid::Running => return None,
+        RunSaid::Answered => tf!("Last: answered · {when}", when = when),
+        RunSaid::Proposed(n) => {
+            tf!("Last: changes proposed ({n}) · {when}", n = crate::i18n::number(u64::try_from(n).unwrap_or(u64::MAX)), when = when)
+        }
+        RunSaid::Failed => tf!("Last: failed · {when}", when = when),
+        RunSaid::Gone => tf!("Last ran {when}", when = when),
+    })
+}
+
+/// Where a model runs, in a word or its provider's server: said once, after its profile's name.
+fn where_said(p: &AiProfile) -> String {
+    if p.local() { tl!("local").to_string() } else { mailcraft_engine::ai_server(&p.endpoint.url) }
+}
+
+/// The model it asks and where that runs, and what its replies cost today where its model has
+/// prices: one line. Nothing where no model is set up for it.
+pub(in crate::panes::assistant::agents) fn model_said(s: &Session, b: &AgentBox) -> Option<String> {
+    let profile = b.profile.as_deref().and_then(|id| s.prefs.ai.profile(id));
+    let mut parts: Vec<String> = profile.map(|p| format!("{} · {}", p.name, where_said(p))).into_iter().collect();
+    if let Some(cost) = b.cost_today {
+        parts.push(tf!("Cost today: {cost}", cost = mailcraft_engine::money_said(cost)));
+    }
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
+/// What each account is called where the others are named beside it: its name, or its address
+/// where it has none or another account is called the same.
+fn account_said(s: &Session, id: &str) -> String {
+    let Some(a) = s.account(id) else { return id.to_string() };
+    let name = a.config.name.trim();
+    let twice = s.accounts.iter().filter(|o| o.config.name.trim().eq_ignore_ascii_case(name)).count() > 1;
+    if name.is_empty() || twice { a.config.email.clone() } else { name.to_string() }
+}
+
+/// What agent `b` is granted, in short, each a part of one line: the accounts whose mail it may
+/// read (those its grant and the settings both allow its model), then Chrome, the web, and how
+/// many folders and secrets, where the settings have any to grant.
+pub(in crate::panes::assistant::agents) fn grants_said(s: &Session, b: &AgentBox) -> Vec<String> {
+    let (ai, agent) = (&s.prefs.ai, &b.agent);
+    let profile = b.profile.as_deref().and_then(|id| ai.profile(id));
+    let reads = |id: &str| agent.accounts.has(&id.to_string()) && profile.is_none_or(|p| ai.allows(p, Some(id)));
+    let read: Vec<&str> = s.accounts.iter().map(|a| a.config.id.as_str()).filter(|id| reads(id)).collect();
+    let mail = if read.is_empty() {
+        tl!("Mail: none").to_string()
+    } else if read.len() == s.accounts.len() && read.len() > 1 {
+        tl!("Mail: all accounts").to_string()
+    } else {
+        tf!("Mail: {names}", names = read.iter().map(|id| account_said(s, id)).collect::<Vec<_>>().join(", "))
+    };
+    let mut parts = vec![mail];
+    let chrome_set_up = ai.script_browser_on && [Some(ai.browser_endpoint()), ai.script_browser_alternate.clone()].contains(&Some(BrowserTarget::ChromeTab));
+    if agent.grants.chrome.may_use && chrome_set_up {
+        parts.push(tl!("Chrome").to_string());
+    }
+    if agent.grants.web && (ai.web_search.is_some() || ai.web_fetch) {
+        parts.push(tl!("Web").to_string());
+    }
+    let n = |n: usize| crate::i18n::number(u64::try_from(n).unwrap_or(u64::MAX));
+    let folders = ai.save_folders.iter().filter(|f| agent.grants.folders.has(&f.id)).count();
+    if folders > 0 {
+        parts.push(tf!("Folders: {n}", n = n(folders)));
+    }
+    let secrets = ai.secrets.iter().filter(|x| agent.grants.secrets.has(&x.name)).count();
+    if secrets > 0 {
+        parts.push(tf!("Secrets: {n}", n = n(secrets)));
+    }
+    parts
 }

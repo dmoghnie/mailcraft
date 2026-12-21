@@ -1,43 +1,69 @@
-//! The details of the agent picked, in place of the list (on the board, its box expanded): what
-//! it acts as (a session of the agents' store), its model, the tasks it holds, its channels, its
-//! storage use and its recent activity, as far as each is known for its kind; and what can be
-//! done to it. Open shows its chat, or its session's page in File › Info; Pause and Resume turn
-//! an automation off and on; End session… ends a session of the store, asked first in red (it
-//! can't be undone, issue 137's way); Try again runs a failed automation again, or asks a failed
-//! chat's model again where it can be.
+//! An outside client picked, in place of the list (on the board, its box expanded): its
+//! sessions of the agents' store, and of the one shown (its newest at work, until another is
+//! picked) what it acts as, the tasks it holds, its channels, its storage use and its recent
+//! activity; and what can be done to it. Open shows its session's page in File › Info; End
+//! session… ends it, asked first in red (it can't be undone, issue 137's way).
 
 use egui::{RichText, Ui};
 use mailcraft_engine::Session;
 use mailcraft_engine::model::dates;
-use serde_json::json;
 
+use super::rows::session_state;
 use super::store::{Detail, Part, StoreSession};
-use super::{Key, Row, State};
+use super::Row;
 use crate::sizes::{BODY, CAPTION, GAP_M, GAP_S, SUBTITLE};
 use crate::theme::{self, Tokens};
 use crate::{Action, UiState, backstage, widgets};
 
-/// The most of a chat's tools, or an automation's runs, its recent activity shows.
-const ACTIVITY_SHOWN: usize = 5;
-
-/// The rows of facts (label, value) for an agent, and its recent activity, newest first: what it
-/// was and when (none: no time to say).
+/// The rows of facts (label, value) for a session, and its recent activity, newest first: what
+/// it was and when.
 type Said = (Vec<(&'static str, String)>, Part<Vec<(String, Option<i64>)>>);
+
+/// The session of client `r` whose details are shown: the one the person picked among its
+/// sessions, else its newest at work.
+fn shown_of<'a>(st: &UiState, r: &'a Row) -> Option<&'a StoreSession> {
+    let sessions = r.sessions();
+    st.assistant.agents.session.and_then(|id| sessions.iter().find(|x| x.id == id)).or_else(|| sessions.first())
+}
+
+/// How session `x` stands, in words: ended, or as its client's box would say it.
+fn state_said(s: &Session, st: &UiState, x: &StoreSession) -> &'static str {
+    if x.ended.is_some() {
+        return tl!("Ended");
+    }
+    let asking: Vec<i64> = st.agents.asks.iter().filter_map(|a| a.params["session"].as_i64()).collect();
+    session_state(s, x, &asking).label()
+}
 
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &mut Vec<Action>) {
     let t = st.tokens;
+    let Some(x) = shown_of(st, r).cloned() else { return };
     egui::ScrollArea::vertical().id_salt("assistant-agent-detail").auto_shrink(false).show(ui, |ui| {
         ui.add(egui::Label::new(RichText::new(&r.name).font(theme::semibold(SUBTITLE)).color(t.text)).wrap());
-        ui.label(RichText::new(format!("{} · {}", r.kind.one(), r.state.label())).font(theme::regular(CAPTION)).color(t.dim));
-        let (facts, activity) = said(s, st, r);
-        // Said once: an idle automation's line is its schedule, a fact below.
-        if !r.doing.is_empty() && !facts.iter().any(|(_, value)| *value == r.doing) {
+        ui.label(RichText::new(format!("{} · {}", tl!("Connected agent"), r.state.label())).font(theme::regular(CAPTION)).color(t.dim));
+        ui.label(RichText::new(r.counts()).font(theme::regular(CAPTION)).color(t.dim));
+        // Its sessions, where it has several: the one picked is the one shown under them.
+        if r.sessions().len() > 1 {
             ui.add_space(GAP_S);
-            let ink = if r.state == State::Failed { t.danger } else { t.text };
-            ui.add(egui::Label::new(RichText::new(&r.doing).font(theme::regular(BODY)).color(ink)).wrap());
+            for other in r.sessions() {
+                let run = other.run.trim();
+                let label = [tf!("Session {id}", id = other.id), run.to_string(), state_said(s, st, other).to_string()];
+                let label = label.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
+                let row = ui.push_id(("assistant-agent-session", other.id), |ui| ui.add(egui::Button::selectable(other.id == x.id, label).truncate()));
+                if row.inner.clicked() {
+                    st.assistant.agents.session = Some(other.id);
+                    st.assistant.agents.ending = None;
+                }
+            }
+        }
+        let (facts, activity) = said(st, &x);
+        let run = x.run.trim();
+        if !run.is_empty() {
+            ui.add_space(GAP_S);
+            ui.add(egui::Label::new(RichText::new(run).font(theme::regular(BODY)).color(t.text)).wrap());
         }
         ui.add_space(GAP_M);
-        actions(s, st, ui, r, acts);
+        actions(st, ui, &x, acts);
         ui.add_space(GAP_M);
         widgets::Grid::new("assistant-agent-facts").num_columns(2).spacing(egui::vec2(GAP_M, GAP_S)).show(ui, |g| {
             for (label, value) in facts {
@@ -67,69 +93,17 @@ fn listed(names: &[String]) -> String {
     if names.is_empty() { tl!("None").to_string() } else { names.join(", ") }
 }
 
-/// The model chat `id` asked last (its profile's name, and the model's own), or the one it asks.
-fn model_of(s: &Session, id: &str) -> Option<String> {
-    if let Some(trace) = s.latest_chat_trace(id).filter(|r| !r.profile.is_empty() || !r.model.is_empty()) {
-        return Some(match (trace.profile.as_str(), trace.model.as_str()) {
-            ("", model) => model.to_string(),
-            (profile, "") => profile.to_string(),
-            (profile, model) => format!("{profile} ({model})"),
-        });
-    }
-    s.ai.assistant.chat(id).and_then(|c| s.assistant_model(c).ok()).map(|p| p.name)
-}
-
-fn said(s: &Session, st: &UiState, r: &Row) -> Said {
-    let mut facts = Vec::new();
-    match &r.key {
-        Key::Chat(id) => {
-            if let Some(model) = model_of(s, id) {
-                facts.push((tl!("Model"), model));
-            }
-            let chat = s.ai.assistant.chat(id);
-            if let Some(c) = chat {
-                facts.push((tl!("Storage use"), widgets::human_size(c.size())));
-            }
-            let runs = chat
-                .map(|c| c.runs.iter().rev().take(ACTIVITY_SHOWN).map(|run| (crate::panes::assistant::turns::run_line(run), None)).collect())
-                .unwrap_or_default();
-            (facts, Part::Ready(runs))
-        }
-        Key::Automation(name) => {
-            let Some(a) = s.ai.assistant.automations().iter().find(|a| &a.name == name) else { return (facts, Part::Ready(Vec::new())) };
-            facts.push((tl!("Schedule"), backstage::when_said(s, &a.when)));
-            if let Some(model) = a.last.as_ref().and_then(|l| l.chat.as_deref()).and_then(|c| model_of(s, c)) {
-                facts.push((tl!("Model"), model));
-            }
-            let runs = a.last.iter().chain(&a.history).take(ACTIVITY_SHOWN).map(|run| {
-                let at = run.scheduled_for.unwrap_or(run.at);
-                let when = crate::i18n::date(&dates::list_time(at, &s.clock));
-                // A run that began can still fail: its chat's model.
-                let failed = run.chat.as_deref().and_then(|c| super::rows::chat_failure(s, c));
-                match (&run.error, failed) {
-                    (Some(why), _) => (tf!("Couldn't run {when}: {why}", when = when, why = why), None),
-                    (None, Some(why)) if why.is_empty() => (tl!("Failed").to_string(), Some(at)),
-                    (None, Some(why)) => (tf!("Failed: {why}", why = why), Some(at)),
-                    (None, None) => (tl!("Ran").to_string(), Some(at)),
-                }
-            });
-            (facts, Part::Ready(runs.collect()))
-        }
-        Key::Session(id) => {
-            if let Some(x) = store_session(st, *id) {
-                facts.push((tl!("Acts as"), format!("{} ({})", crate::app::agent_who(x.id, &x.agent), tf!("Session {id}", id = x.id))));
-            }
-            // The agents' store keeps no model for a session: said, rather than left out.
-            facts.push((tl!("Model"), tl!("Not known").to_string()));
-            let Some(d) = st.assistant.agents.store.detail.as_ref().filter(|d| d.session == *id) else {
-                return (facts, Part::Loading);
-            };
-            facts.push((tl!("Tasks held"), part_said(&d.tasks, |x| listed(x))));
-            facts.push((tl!("Channels"), part_said(&d.channels, |x| listed(x))));
-            facts.push((tl!("Storage use"), part_said(&d.storage, |&(used, most)| storage_said(used, most))));
-            (facts, activity_of(d))
-        }
-    }
+fn said(st: &UiState, x: &StoreSession) -> Said {
+    let mut facts = vec![(tl!("Acts as"), format!("{} ({})", crate::app::agent_who(x.id, &x.agent), tf!("Session {id}", id = x.id)))];
+    // The agents' store keeps no model for a session: said, rather than left out.
+    facts.push((tl!("Model"), tl!("Not known").to_string()));
+    let Some(d) = st.assistant.agents.store.detail.as_ref().filter(|d| d.session == x.id) else {
+        return (facts, Part::Loading);
+    };
+    facts.push((tl!("Tasks held"), part_said(&d.tasks, |x| listed(x))));
+    facts.push((tl!("Channels"), part_said(&d.channels, |x| listed(x))));
+    facts.push((tl!("Storage use"), part_said(&d.storage, |&(used, most)| storage_said(used, most))));
+    (facts, activity_of(d))
 }
 
 /// A session's events, as the store gave them.
@@ -145,14 +119,6 @@ fn activity_of(d: &Detail) -> Part<Vec<(String, Option<i64>)>> {
 fn storage_said(used: i64, most: i64) -> String {
     let size = |n: i64| widgets::human_bytes(u64::try_from(n).unwrap_or_default());
     if most > 0 { tf!("{used} of {most}", used = size(used), most = size(most)) } else { size(used) }
-}
-
-/// The session of the agents' store numbered `id`, as its list gave it.
-fn store_session(st: &UiState, id: i64) -> Option<&StoreSession> {
-    match &st.assistant.agents.store.sessions {
-        Part::Ready(list) => list.iter().find(|x| x.id == id),
-        Part::Loading | Part::Failed => None,
-    }
 }
 
 /// The recent activity: a line each, newest first, with when.
@@ -214,75 +180,32 @@ fn ask_to_end(st: &mut UiState, ui: &mut Ui, id: i64) {
     }
 }
 
-/// What can be done to agent `r`: Open, and Pause or Resume, Try again and End session… where
-/// each can be done today. Ending a session asks first.
-fn actions(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &mut Vec<Action>) {
+/// What can be done to session `x`: Open, and End session… while it's at work.
+/// Ending it asks first.
+fn actions(st: &mut UiState, ui: &mut Ui, x: &StoreSession, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    if let Key::Session(id) = r.key
-        && st.assistant.agents.ending == Some(id)
-    {
-        ask_to_end(st, ui, id);
+    if st.assistant.agents.ending == Some(x.id) {
+        ask_to_end(st, ui, x.id);
         return;
     }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(GAP_S, GAP_S);
-        // A locked chat doesn't open: its row says why.
-        if !r.locked && widgets::primary_button(ui, "Open", &t, true).clicked() {
-            open(s, st, r, acts);
+        if widgets::primary_button(ui, "Open", &t, true).clicked() {
+            open(st, x, acts);
         }
-        match &r.key {
-            Key::Automation(name) => {
-                let off = s.ai.assistant.automations().iter().any(|a| &a.name == name && a.off);
-                let turn = widgets::secondary_button(ui, if off { "Resume" } else { "Pause" }, &t, true);
-                if turn.clicked() {
-                    acts.push(Action::Run("automation.turn", json!({"name": name, "on": off})));
-                }
-                if r.state == State::Failed && widgets::secondary_button(ui, "Try again", &t, true).clicked() {
-                    acts.push(Action::Run("automation.run", json!({"name": name})));
-                }
-            }
-            Key::Chat(id) => {
-                let again = s.ai.assistant.chat(id).is_some_and(|c| c.can_ask_again());
-                if r.state == State::Failed && again && widgets::secondary_button(ui, "Try again", &t, true).clicked() {
-                    acts.push(Action::Run("assistant.retry", json!({"chat": id})));
-                }
-            }
-            Key::Session(id) => {
-                let ended = store_session(st, *id).is_none_or(|x| x.ended.is_some());
-                if !ended && widgets::secondary_button(ui, "End session…", &t, true).clicked() {
-                    st.assistant.agents.ending = Some(*id);
-                }
-            }
+        if x.ended.is_none() && widgets::secondary_button(ui, "End session…", &t, true).clicked() {
+            st.assistant.agents.ending = Some(x.id);
         }
     });
-    if let Key::Session(id) = r.key
-        && st.assistant.agents.store.end_failed == Some(id)
-    {
+    if st.assistant.agents.store.end_failed == Some(x.id) {
         ui.add_space(GAP_S);
         ui.label(RichText::new(tl!("The session couldn't be ended")).font(theme::regular(CAPTION)).color(t.danger));
     }
 }
 
-/// Open agent `r`: a chat in the assistant's Chat view (an automation's, its last run's; one
-/// that never ran, or whose chat is locked, the automations' settings), a session of the store at
-/// its page in File › Info. A locked chat doesn't open.
-pub(super) fn open(s: &Session, st: &mut UiState, r: &Row, acts: &mut Vec<Action>) {
-    let locked = |chat: &str| s.ai.assistant.heads().any(|h| h.id == chat && h.locked);
-    match &r.key {
-        Key::Chat(id) if !r.locked => acts.push(Action::OpenChat(id.clone())),
-        Key::Chat(_) => {}
-        Key::Automation(name) => {
-            let chat =
-                s.ai.assistant.automations().iter().find(|a| &a.name == name).and_then(|a| a.last.as_ref()?.chat.clone()).filter(|c| !locked(c));
-            acts.push(match chat {
-                Some(chat) => Action::OpenChat(chat),
-                None => Action::Backstage(backstage::Page::Ai(mailcraft_engine::AiSection::Automations)),
-            });
-        }
-        Key::Session(id) => {
-            let page = store_session(st, *id).map(|x| (x.id, format!("#{} {} {}", x.id, x.agent, x.run).trim().to_string(), x.ended.is_some()));
-            super::session_page(st, page.unwrap_or_else(|| (*id, format!("#{id}"), false)));
-            acts.push(Action::Backstage(backstage::Page::Info));
-        }
-    }
+/// Open session `x`: its page in File › Info.
+fn open(st: &mut UiState, x: &StoreSession, acts: &mut Vec<Action>) {
+    let title = format!("#{} {} {}", x.id, x.agent, x.run).trim().to_string();
+    super::session_page(st, (x.id, title, x.ended.is_some()));
+    acts.push(Action::Backstage(backstage::Page::Info));
 }

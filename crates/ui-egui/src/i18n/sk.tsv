@@ -4700,3 +4700,22 @@ which	{n} messages	správy ({n})
 	{n} of {most} steps	Kroky: {n} z {most}
 	Waiting for Chrome…	Čaká sa na Chrome…
 	Jump to latest	Prejsť na najnovšie
+	{running} running · {waiting} waiting · {done} done	{running} prebieha · {waiting} čaká · {done} dokončené
+	Sessions: {n} at work · {m} ended	Relácie: {n} pracuje · {m} ukončené
+	Decisions waiting: {n}	Čakajúce rozhodnutia: {n}
+	Your own chats	Vaše vlastné konverzácie
+	No trigger on	Žiadny spúšťač nie je zapnutý
+	Its plugin is turned off	Jeho doplnok je vypnutý
+	Last: answered · {when}	Naposledy: odpovedal · {when}
+	Last: changes proposed ({n}) · {when}	Naposledy: navrhnuté zmeny ({n}) · {when}
+	Last: failed · {when}	Naposledy: zlyhalo · {when}
+	local	lokálne
+	Mail: {names}	Pošta: {names}
+	Mail: all accounts	Pošta: všetky kontá
+	Mail: none	Pošta: žiadna
+	Secrets: {n}	Tajomstvá: {n}
+	Last active {when}	Naposledy aktívny: {when}
+	Triggers	Spúšťače
+	Grants	Udelené povolenia
+	No conversations yet	Zatiaľ žiadne konverzácie
+	Agents' settings couldn't be read: their grants were reset	Nastavenia agentov sa nepodarilo prečítať: ich povolenia boli obnovené

@@ -4699,3 +4699,22 @@ which	{n} messages	письма ({n})
 	{n} of {most} steps	Шагов: {n} из {most}
 	Waiting for Chrome…	Ожидание Chrome…
 	Jump to latest	К последнему
+	{running} running · {waiting} waiting · {done} done	{running} выполняется · {waiting} ожидает · {done} завершено
+	Sessions: {n} at work · {m} ended	Сеансы: {n} в работе · {m} завершено
+	Decisions waiting: {n}	Ожидают решения: {n}
+	Your own chats	Ваши собственные чаты
+	No trigger on	Нет включённых триггеров
+	Its plugin is turned off	Его плагин отключён
+	Last: answered · {when}	Последний: ответил · {when}
+	Last: changes proposed ({n}) · {when}	Последний: предложены изменения ({n}) · {when}
+	Last: failed · {when}	Последний: ошибка · {when}
+	local	локально
+	Mail: {names}	Почта: {names}
+	Mail: all accounts	Почта: все учётные записи
+	Mail: none	Почта: нет
+	Secrets: {n}	Секреты: {n}
+	Last active {when}	Последняя активность: {when}
+	Triggers	Триггеры
+	Grants	Выданные разрешения
+	No conversations yet	Бесед пока нет
+	Agents' settings couldn't be read: their grants were reset	Не удалось прочитать настройки агентов: их разрешения сброшены

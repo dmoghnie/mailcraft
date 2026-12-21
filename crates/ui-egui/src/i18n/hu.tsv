@@ -4686,3 +4686,22 @@ which	{n} messages	{n} üzenet
 	{n} of {most} steps	{n} / {most} lépés
 	Waiting for Chrome…	Várakozás a Chrome-ra…
 	Jump to latest	Ugrás a legújabbra
+	{running} running · {waiting} waiting · {done} done	{running} fut · {waiting} várakozik · {done} kész
+	Sessions: {n} at work · {m} ended	Munkamenetek: {n} dolgozik · {m} befejeződött
+	Decisions waiting: {n}	Döntésre vár: {n}
+	Your own chats	A saját csevegései
+	No trigger on	Nincs bekapcsolt indító
+	Its plugin is turned off	A bővítménye ki van kapcsolva
+	Last: answered · {when}	Legutóbb: válaszolt · {when}
+	Last: changes proposed ({n}) · {when}	Legutóbb: módosításokat javasolt ({n}) · {when}
+	Last: failed · {when}	Legutóbb: sikertelen · {when}
+	local	helyi
+	Mail: {names}	Levelek: {names}
+	Mail: all accounts	Levelek: minden fiók
+	Mail: none	Levelek: nincs
+	Secrets: {n}	Titkok: {n}
+	Last active {when}	Utoljára aktív: {when}
+	Triggers	Indítók
+	Grants	Megadott engedélyek
+	No conversations yet	Még nincsenek beszélgetések
+	Agents' settings couldn't be read: their grants were reset	Az ügynökök beállításait nem sikerült beolvasni: az engedélyeik alaphelyzetbe kerültek

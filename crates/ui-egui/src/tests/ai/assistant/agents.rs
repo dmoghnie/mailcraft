@@ -1,9 +1,10 @@
-//! The assistant's Agents view (fork issue 143): a tab beside Chat (and Browser) in the expanded
-//! assistant, reached from the conversations' switcher in the narrow pane, shown only where AI is
-//! on. It lists the chats with MailCraft's AI, as the switcher says each stands, and its
-//! automations, and where there's an agents' store (the desktop app answers File › Info's
-//! requests) the store's sessions too, every page of them: filters by state with their counts,
-//! a search, a row for each agent, and the details of the one picked with what can be done to it.
+//! The assistant's Agents view (fork issue 143, issue #236): a tab beside Chat (and Browser) in
+//! the expanded assistant, reached from the conversations' switcher in the narrow pane, shown
+//! only where AI is on. It lists MailCraft's agents, the Assistant first with every chat begun
+//! by hand inside it, then an agent for each automation, and where there's an agents' store (the
+//! desktop app answers File › Info's requests) the outside clients whose sessions it holds,
+//! every page of them: filters by state with their counts, a search, a row for each agent, and
+//! the one picked shown with what can be done to it. A chat is never listed as an agent.
 //! The store here is the test's: its answers are handed back on the requests' channels.
 
 use egui::accesskit::Role;
@@ -101,19 +102,24 @@ fn store_lists(ctx: &egui::Context, a: &mut MailApp, rows: Vec<DirectoryRow>) {
 }
 
 #[test]
-fn without_a_store_the_view_lists_the_chats_and_automations() {
+fn without_a_store_the_view_lists_the_assistant_and_an_agent_for_the_automation() {
     let (mut a, ctx) = ready_agents("agents-view-no-store");
     open_view(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Sort the newsletters") && has(&t, "Morning digest"), "{t:?}");
-    assert!(has(&t, "Each day at 07:30"), "the automation says when it runs: {t:?}");
+    assert!(has(&t, "Assistant") && has(&t, "Morning digest"), "{t:?}");
+    assert!(!has(&t, "Sort the newsletters"), "a chat is inside its agent, never listed as one: {t:?}");
+    assert!(has(&t, "Tell me what came in overnight"), "the automation's agent says what it's for: {t:?}");
     assert!(has(&t, "Agents"), "the pane's head says which view: {t:?}");
-    // The filters by state, with their counts: the chat answered is done, the automation idle.
-    assert_eq!(first_named(&ctx, &mut a, "Done, ").as_deref(), Some("Done, 1"));
-    click_named(&ctx, &mut a, "Idle, 1");
+    // The filters by state, with their counts: both are idle.
+    assert_eq!(first_named(&ctx, &mut a, "All, ").as_deref(), Some("All, 2"));
+    assert_eq!(first_named(&ctx, &mut a, "Idle, ").as_deref(), Some("Idle, 2"));
+    click_named(&ctx, &mut a, "Paused, 0");
     frame(&ctx, &mut a, vec![]);
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Morning digest") && !has(&t, "Sort the newsletters"), "the idle ones alone: {t:?}");
+    assert!(has(&t, "No agent matches") && !has(&t, "Morning digest"), "none is paused: {t:?}");
+    click_named(&ctx, &mut a, "Clear search");
+    frame(&ctx, &mut a, vec![]);
+    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Morning digest"), "every agent again");
     assert!(a.take_local_directory_request().is_none(), "nothing asks a store that isn't there");
     // Chat comes back to the conversation; nothing of the view is in the module bar.
     let chat = named(&ctx, &mut a, size()).into_iter().filter(|n| n.role == Role::Tab && n.name() == Some("Chat")).find_map(|n| n.centre());
@@ -122,6 +128,20 @@ fn without_a_store_the_view_lists_the_chats_and_automations() {
     assert!(!a.ui.assistant.agents_open);
     assert!(has(&drawn_strings(&ctx, &mut a, size()), "Sorted."), "the chat again");
     assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.role == Role::Button && n.name() == Some("Agents")), "no module of its own");
+}
+
+/// The expanded assistant's Agents tab has no "Conversations" heading over its tabs: the board
+/// lists the conversations inside their agents (issue #235). The Chat tab keeps its list.
+#[test]
+fn the_agents_tab_has_no_conversations_heading_over_it() {
+    let (mut a, ctx) = ready_agents("agents-view-no-heading");
+    a.run("assistant.send", json!({"text": "Find the invoices"}));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    let heading = |ctx: &egui::Context, a: &mut MailApp| named(ctx, a, size()).iter().any(|n| n.role == Role::Button && n.name() == Some("Conversations"));
+    assert!(heading(&ctx, &mut a), "the Chat tab's list of conversations");
+    open_view(&ctx, &mut a);
+    assert!(!heading(&ctx, &mut a), "none over the board");
 }
 
 /// Without a model (AI off) there's no Agents view: the assistant asks to set one up.
@@ -149,13 +169,13 @@ fn the_narrow_pane_reaches_it_from_the_switcher() {
     assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.role == Role::Tab && n.name() == Some("Agents")), "no tabs in the narrow pane");
     press(&ctx, &mut a, Role::Button, "Agents");
     assert!(a.ui.assistant.agents_open);
-    pick(&ctx, &mut a, "Morning digest, Automation, Idle, ");
+    pick(&ctx, &mut a, "Morning digest, Idle");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Schedule") && has(&t, "Recent activity"), "its details: {t:?}");
-    assert!(!has(&t, "Sort the newsletters"), "in place of the list: {t:?}");
+    assert!(has(&t, "Triggers") && has(&t, "Each day at 07:30") && has(&t, "Grants"), "its summary: {t:?}");
+    assert!(!has(&t, "Assistant"), "in place of the list: {t:?}");
     click_named(&ctx, &mut a, "All agents");
     frame(&ctx, &mut a, vec![]);
-    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Sort the newsletters"), "the list again");
+    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Assistant"), "the list again");
     // The switcher's button again: back to the chat.
     press(&ctx, &mut a, Role::Button, "Agents");
     assert!(!a.ui.assistant.agents_open, "toggled off");
@@ -169,55 +189,84 @@ fn press(ctx: &egui::Context, a: &mut MailApp, role: Role, name: &str) {
     settle(ctx, a);
 }
 
+/// An agent made for an automation is paused and resumed, and its trigger run now, from its
+/// head: what can be done to it today is what an automation always could.
 #[test]
-fn an_automation_is_paused_and_resumed_from_its_details() {
+fn an_agent_is_paused_resumed_and_run_now_from_its_head() {
     let (mut a, ctx) = ready_agents("agents-view-pause");
     open_view(&ctx, &mut a);
-    let row = starting(&ctx, &mut a, "Morning digest, Automation, Idle, ");
-    assert_eq!(row.len(), 1, "its row, named for a screen reader");
+    let row = starting(&ctx, &mut a, "Morning digest, Idle");
+    assert_eq!(row.len(), 1, "its box, named for a screen reader");
     assert_eq!(row[0].role, Role::Button);
-    pick(&ctx, &mut a, "Morning digest, Automation, Idle, ");
+    pick(&ctx, &mut a, "Morning digest, Idle");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Schedule") && has(&t, "Recent activity") && has(&t, "Open"), "its details: {t:?}");
-    assert!(!has(&t, "Sort the newsletters"), "its box expanded, in place of the board: {t:?}");
+    assert!(has(&t, "Triggers") && has(&t, "Each day at 07:30") && has(&t, "Run now"), "its box expanded: {t:?}");
+    assert!(has(&t, "No conversations yet"), "it never ran: {t:?}");
+    assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.name() == Some("Edit agent")), "no button that does nothing");
     click_named(&ctx, &mut a, "Pause");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.ai.assistant.automations().iter().all(|x| x.off), "turned off");
-    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Paused"));
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Paused") && has(&t, "Off"), "{t:?}");
     click_named(&ctx, &mut a, "Resume");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.ai.assistant.automations().iter().all(|x| !x.off), "on again");
-    // Never run, it opens the automations' settings.
-    click_named(&ctx, &mut a, "Open");
-    frame(&ctx, &mut a, vec![]);
-    assert!(a.ui.backstage.as_ref().is_some_and(|b| b.page == crate::backstage::Page::Ai(mailcraft_engine::AiSection::Automations)));
+    // Run now: its run's conversation is the one shown, in the chat's own view.
+    click_named(&ctx, &mut a, "Run now");
+    settle(&ctx, &mut a);
+    let run = a.session.ai.assistant.automations().first().and_then(|x| x.last.as_ref()?.chat.clone()).expect("it ran");
+    assert_eq!(a.ui.assistant.chat.as_deref(), Some(run.as_str()), "its run shown beside its summary");
+    assert!(a.ui.assistant.agents_open, "still the Agents tab");
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Running (1)") && has(&t, "Working"), "{t:?}");
+    // The Assistant has no trigger: nothing to run or pause.
+    click_named(&ctx, &mut a, "Collapse");
+    settle(&ctx, &mut a);
+    pick(&ctx, &mut a, "Assistant, ");
+    let names = named(&ctx, &mut a, size());
+    assert!(!names.iter().any(|n| matches!(n.name(), Some("Pause" | "Resume" | "Run now"))), "the Assistant is never paused");
 }
 
+/// In the narrow pane an agent picked shows its summary alone; a conversation picked there is
+/// shown in its place, with the way back over it. Listing a conversation doesn't read it:
+/// showing it does.
 #[test]
-fn a_chat_opens_in_the_chat_view_and_stays_unread_until_then() {
+fn the_narrow_pane_shows_a_conversation_in_the_summarys_place() {
     let (mut a, ctx) = ready_agents("agents-view-chat");
     // Another chat, answered while the pane shows a new one: unread.
     a.run("assistant.send", json!({"text": "Find the invoices"}));
     let chat = a.ui.assistant.chat.clone().expect("the chat begun");
     a.ui.assistant.select_chat(None);
     model_says(&mut a, &chat, "Found two.", None, &[]);
-    // The narrow pane's list: its details are the list's (on the board, a chat's box is its chat).
     press(&ctx, &mut a, Role::Button, "Agents");
-    pick(&ctx, &mut a, "Find the invoices, Chat, Done, ");
+    pick(&ctx, &mut a, "Assistant, Idle");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Model") && has(&t, "Storage use"), "{t:?}");
+    assert!(has(&t, "Conversations") && has(&t, "Earlier (2)") && has(&t, "Grants"), "its summary: {t:?}");
+    assert!(!has(&t, "Found two."), "alone: no chat beside it: {t:?}");
     let unread = |a: &MailApp| a.session.ai.assistant.heads().find(|h| h.id == chat).is_some_and(|h| h.unread);
-    assert!(unread(&a), "its details don't read it");
-    click_named(&ctx, &mut a, "Open");
+    assert!(unread(&a), "its summary doesn't read it");
+    // Earlier ones are folded: unfolded, the conversation is picked.
+    assert!(!has(&t, "Find the invoices"), "folded: {t:?}");
+    click_named(&ctx, &mut a, "Earlier (2)");
     frame(&ctx, &mut a, vec![]);
-    assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()), "the pane shows it");
-    assert!(!a.ui.assistant.agents_open, "in the Chat view");
+    click_named(&ctx, &mut a, "Find the invoices");
+    settle(&ctx, &mut a);
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Found two.") && has(&t, "Back to Assistant"), "the chat, in the summary's place: {t:?}");
+    assert!(!has(&t, "Grants"), "{t:?}");
+    assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()));
+    assert!(a.ui.assistant.agents_open, "still the Agents view");
+    assert!(!unread(&a), "shown, it's read");
+    click_named(&ctx, &mut a, "Back to Assistant");
+    frame(&ctx, &mut a, vec![]);
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Grants") && !has(&t, "Found two."), "its summary again: {t:?}");
 }
 
-/// A locked chat (gap 41: sealed with a key this computer's keychain hasn't) is listed as
-/// locked, with no date, says why, and doesn't open, as in the conversations' switcher.
+/// A locked chat (gap 41: sealed with a key this computer's keychain hasn't) is the Assistant's:
+/// listed among its conversations as locked, with no date, it says why and doesn't open.
 #[test]
-fn a_locked_chat_says_why_and_doesnt_open() {
+fn a_locked_chat_is_the_assistants_says_why_and_doesnt_open() {
     use mailcraft_engine::chat_seal::{self, ChatKey};
     let (mut a, ctx) = ready_agents_with("agents-view-locked", |a| {
         let store = a.session.store.clone().unwrap();
@@ -226,8 +275,15 @@ fn a_locked_chat_says_why_and_doesnt_open() {
         std::fs::write(store.root().join(name), sealed).unwrap();
     });
     open_view(&ctx, &mut a);
-    assert_eq!(first_named(&ctx, &mut a, "Locked chat, ").as_deref(), Some("Locked chat, Chat, Idle, Locked"));
-    pick(&ctx, &mut a, "Locked chat, ");
+    assert!(starting(&ctx, &mut a, "Locked chat").is_empty(), "never a box of its own");
+    pick(&ctx, &mut a, "Assistant, ");
+    click_named(&ctx, &mut a, "Earlier (2)");
+    frame(&ctx, &mut a, vec![]);
+    let row = starting(&ctx, &mut a, "Locked chat");
+    assert_eq!(row.len(), 1, "listed under the Assistant");
+    assert!(row[0].description.as_deref().is_some_and(|d| d.contains("Locked")), "{:?}", row[0].description);
+    click_named(&ctx, &mut a, "Locked chat");
+    settle(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(
         has(
@@ -236,19 +292,21 @@ fn a_locked_chat_says_why_and_doesnt_open() {
         ),
         "{t:?}"
     );
-    assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.role == Role::Button && n.name() == Some("Open")), "no Open");
+    assert_ne!(a.ui.assistant.chat.as_deref(), Some("c9"), "not opened");
 }
 
+/// An outside client is listed by the name it gave, its sessions of the store inside it; a
+/// kept script's session is a script's storage, not an agent, and isn't listed.
 #[test]
-fn the_stores_sessions_are_listed_with_their_details_and_one_is_ended() {
+fn an_outside_client_is_listed_with_its_sessions_details_and_one_is_ended() {
     let (mut a, ctx) = ready_agents("agents-view-store");
     // The desktop app looks for File › Info's requests: there's a store.
     assert!(a.take_local_directory_request().is_none());
     open_view(&ctx, &mut a);
     let now = a.session.clock.now;
     store_lists(&ctx, &mut a, vec![run(7, "Planner", "Agenda", now - 30, None), run(5, "script", "Tidy inbox", now - 3600, None)]);
-    assert_eq!(starting(&ctx, &mut a, "Tidy inbox, Kept script, Idle, ").len(), 1);
-    pick(&ctx, &mut a, "Planner, Connected agent, Running, ");
+    assert!(starting(&ctx, &mut a, "Tidy inbox").is_empty(), "a kept script's session isn't an agent");
+    pick(&ctx, &mut a, "Planner, Working");
     // Its details, asked of the store: its activity, every page of its channels and the tasks it
     // holds, then its storage.
     let mut asked = Vec::new();
@@ -313,7 +371,8 @@ fn the_stores_sessions_are_listed_with_their_details_and_one_is_ended() {
         r.reply.send(Ok(Vec::new())).ok().unwrap();
     }
     settle(&ctx, &mut a);
-    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Connected agent · Done"), "its box, expanded, says it ended");
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Connected agent · Idle") && has(&t, "Sessions: 0 at work · 1 ended"), "its box, expanded, says it ended: {t:?}");
     assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.name() == Some("End session…")), "nothing more to end");
     // Open: its page in File › Info.
     click_named(&ctx, &mut a, "Open");
@@ -345,7 +404,7 @@ fn every_page_of_the_stores_sessions_is_read() {
     third.reply.send(Ok(Vec::new())).ok().unwrap();
     settle(&ctx, &mut a);
     assert!(a.take_local_directory_request().is_none(), "the last page held none at work");
-    for row in ["Planner, Connected agent, Running, ", "Archivist, Connected agent, Running, ", "Helper, Connected agent, Done, "] {
+    for row in ["Planner, Working", "Archivist, Working", "Helper, Idle"] {
         assert_eq!(starting(&ctx, &mut a, row).len(), 1, "{row}");
     }
 }
@@ -366,7 +425,7 @@ fn a_request_the_store_cant_take_is_asked_again() {
         r.reply.send(Ok(Vec::new())).ok().unwrap();
         settle(&ctx, &mut a);
     }
-    assert_eq!(starting(&ctx, &mut a, "Helper, Connected agent, ").len(), 1);
+    assert_eq!(starting(&ctx, &mut a, "Helper, ").len(), 1);
 }
 
 /// The view in each theme and in German, in the expanded assistant and the narrow pane:
@@ -383,7 +442,7 @@ fn the_view_reads_in_both_themes_and_in_german() {
         settle(&ctx, &mut a);
         let now = a.session.clock.now;
         store_lists(&ctx, &mut a, vec![run(7, "Planner", "Agenda", now, None)]);
-        let (agents, running) = if lang == "de" { ("Agenten", "Läuft") } else { ("Agents", "Running") };
+        let (agents, running) = if lang == "de" { ("Agenten", "In Arbeit") } else { ("Agents", "Working") };
         let names: Vec<Named> = named(&ctx, &mut a, size());
         let role = if expanded { Role::Tab } else { Role::Button };
         assert!(
@@ -391,15 +450,15 @@ fn the_view_reads_in_both_themes_and_in_german() {
             "{lang}: {:?}",
             names.iter().filter_map(Named::name).collect::<Vec<_>>()
         );
-        let pill = names.iter().find(|n| n.name() == Some(&format!("{running}, 1"))).expect("the running filter, named with its count");
+        let pill = names.iter().find(|n| n.name() == Some(&format!("{running}, 1"))).expect("the working filter, named with its count");
         let within = |r: Option<egui::Rect>| r.is_some_and(|r| r.min.x >= 0.0 && r.max.x <= size().x);
         assert!(within(pill.rect), "{lang} expanded {expanded}: within the window");
-        let row = names.iter().find(|n| n.name().is_some_and(|x| x.starts_with("Planner, "))).expect("the session's row");
+        let row = names.iter().find(|n| n.name().is_some_and(|x| x.starts_with("Planner, "))).expect("the client's row");
         assert!(within(row.rect), "{lang} expanded {expanded}");
         let dot = if dark { crate::theme::Tokens::dark().ok } else { crate::theme::Tokens::light().ok };
         let out = sized_frame(&ctx, &mut a, size(), vec![]);
         let drawn_dot = out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Circle(c) if c.fill == dot));
-        assert!(drawn_dot, "{lang} dark {dark}: the running dot in the theme's own colour");
+        assert!(drawn_dot, "{lang} dark {dark}: the working dot in the theme's own colour");
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
@@ -416,20 +475,22 @@ fn model_says(a: &mut MailApp, chat: &str, text: &str, error: Option<&str>, tool
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer, error: error.map(str::to_string) } });
 }
 
-/// A chat whose change waits for the person's approval needs them, as the switcher says: its row
-/// says what waits, and the Needs you filter counts it.
+/// A chat whose change waits for the person's approval makes its agent need them, as the
+/// switcher says of the chat: its row says what waits, and the Needs you filter counts it.
 #[test]
-fn a_chat_waiting_for_an_approval_needs_you() {
+fn an_agent_whose_chat_waits_for_an_approval_needs_you() {
     let (mut a, ctx) = ready_agents("agents-view-approval");
     a.run("assistant.send", json!({"text": "Plan the review"}));
     let chat = a.ui.assistant.chat.clone().expect("the chat begun");
     model_says(&mut a, &chat, "", None, &[("add_task", json!({"title": "Review the agenda"}))]);
     open_view(&ctx, &mut a);
-    assert_eq!(starting(&ctx, &mut a, "Plan the review, Chat, Needs you, ").len(), 1);
+    assert_eq!(starting(&ctx, &mut a, "Assistant, Needs you").len(), 1);
+    assert!(starting(&ctx, &mut a, "Plan the review").is_empty(), "the chat itself is no agent");
     click_named(&ctx, &mut a, "Needs you, 1");
     frame(&ctx, &mut a, vec![]);
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Plan the review") && !has(&t, "Morning digest"), "those needing you alone: {t:?}");
+    assert!(has(&t, "Assistant") && !has(&t, "Morning digest"), "those needing you alone: {t:?}");
+    assert!(has(&t, "Decisions waiting: 1"), "{t:?}");
 }
 
 /// A kept script that handed the person a page to finish on waits on them, as the conversations'
@@ -456,7 +517,7 @@ fn a_chat_whose_script_handed_over_a_page_needs_you() {
     a.session.apply(MailEvent::Ai { done: AiDone::BrowserHandoff { id: request.expect("the page asked for") } });
     assert!(a.session.browser_handoff_chats().any(|c| c == chat));
     open_view(&ctx, &mut a);
-    assert_eq!(starting(&ctx, &mut a, "Open the page, Chat, Needs you, ").len(), 1);
+    assert_eq!(starting(&ctx, &mut a, "Assistant, Needs you").len(), 1);
     assert!(has(&drawn_strings(&ctx, &mut a, size()), "The script is waiting for you to finish on this page."));
     assert_eq!(first_named(&ctx, &mut a, "Needs you, ").as_deref(), Some("Needs you, 1"));
 }
@@ -472,17 +533,17 @@ fn a_store_session_asking_the_person_needs_you() {
     open_view(&ctx, &mut a);
     let now = a.session.clock.now;
     store_lists(&ctx, &mut a, vec![run(7, "Planner", "Agenda", now - 30, None)]);
-    assert_eq!(starting(&ctx, &mut a, "Planner, Connected agent, Running, ").len(), 1);
+    assert_eq!(starting(&ctx, &mut a, "Planner, Working").len(), 1);
     let request = json!({"session": 7, "credential": "00000000-0000-0000-0000-000000000001", "conversation": 2, "body": "Done", "requestId": "r1"});
     assert!(matches!(a.agent_request("agents.messageSend", &request), crate::AgentAnswer::Asking(_)), "asked");
     frame(&ctx, &mut a, vec![]);
-    assert_eq!(starting(&ctx, &mut a, "Planner, Connected agent, Needs you, ").len(), 1);
+    assert_eq!(starting(&ctx, &mut a, "Planner, Needs you").len(), 1);
 }
 
-/// A failed automation (its run began, its chat's model failed) says why on its row and in its
-/// activity, and Try again runs it again.
+/// An agent whose run failed (it began, its chat's model failed) says why on its box and among
+/// its triggers, and Run now runs it again.
 #[test]
-fn a_failed_automation_says_why_and_is_tried_again() {
+fn an_agent_whose_run_failed_says_why_and_runs_again() {
     let (mut a, ctx) = ready_agents("agents-view-failed-automation");
     a.run("automation.run", json!({"name": "Morning digest"}));
     let last = |a: &MailApp| a.session.ai.assistant.automations().first().and_then(|x| x.last.as_ref()?.chat.clone());
@@ -490,23 +551,24 @@ fn a_failed_automation_says_why_and_is_tried_again() {
     model_says(&mut a, &chat, "", Some("The model's server: HTTP 503"), &[]);
     assert!(a.session.ai.assistant.automations().first().and_then(|x| x.last.as_ref()).is_some_and(|r| r.error.is_none()), "it began");
     open_view(&ctx, &mut a);
-    let row = first_named(&ctx, &mut a, "Morning digest, Automation, Failed, ").expect("its row, failed");
+    let row = first_named(&ctx, &mut a, "Morning digest, Failed").expect("its box, failed");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(t.iter().any(|x| x.trim() == "The model's server: HTTP 503"), "why, on its row: {t:?}");
+    assert!(t.iter().any(|x| x.trim() == "The model's server: HTTP 503"), "why, on its box: {t:?}");
+    assert!(has(&t, "Last: failed · "), "{t:?}");
     pick(&ctx, &mut a, &row);
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Failed: The model's server: HTTP 503") && !has(&t, "Ran"), "its activity: {t:?}");
-    click_named(&ctx, &mut a, "Try again");
+    assert!(has(&t, "Earlier (1)") && has(&t, "Last: failed · "), "its run among its earlier conversations, and how it went: {t:?}");
+    click_named(&ctx, &mut a, "Run now");
     frame(&ctx, &mut a, vec![]);
     let again = last(&a).expect("run again");
     assert_ne!(again, chat);
     assert!(a.session.ai.assistant.asking(&again).is_some(), "its model asked");
 }
 
-/// After MailCraft opens again, a failed automation's row says why before it's picked: its
-/// chat, not read yet, is read (left unread) for the reason.
+/// After MailCraft opens again, an agent whose run failed says why before it's picked: its
+/// run's chat, not read yet, is read (left unread) for the reason.
 #[test]
-fn a_failed_automation_says_why_after_mailcraft_opens_again() {
+fn an_agent_whose_run_failed_says_why_after_mailcraft_opens_again() {
     let (mut a, ctx) = ready_agents("agents-view-failed-reopened");
     a.run("automation.run", json!({"name": "Morning digest"}));
     let last = |a: &MailApp| a.session.ai.assistant.automations().first().and_then(|x| x.last.as_ref()?.chat.clone());
@@ -527,41 +589,67 @@ fn a_failed_automation_says_why_after_mailcraft_opens_again() {
     let unread = |a: &MailApp| a.session.ai.assistant.heads().find(|h| h.id == chat).map(|h| h.unread);
     let before = unread(&a);
     open_view(&ctx, &mut a);
-    assert!(first_named(&ctx, &mut a, "Morning digest, Automation, Failed, ").is_some(), "its row, failed");
+    assert!(first_named(&ctx, &mut a, "Morning digest, Failed").is_some(), "its box, failed");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(t.iter().any(|x| x.trim() == "The model's server: HTTP 503"), "why, on its row: {t:?}");
+    assert!(t.iter().any(|x| x.trim() == "The model's server: HTTP 503"), "why, on its box: {t:?}");
     assert_eq!(unread(&a), before, "left as it was, read or not");
 }
 
-/// A kept script's session says it's working in agent storage only while it runs: idle, its row
-/// says nothing under its name.
+/// Kept scripts' sessions of the agents' store aren't agents: none is listed, at work or not.
+/// Sessions of one client are one agent, whatever their number.
 #[test]
-fn an_idle_kept_script_doesnt_say_its_working() {
+fn kept_scripts_sessions_arent_listed_and_a_clients_sessions_are_one_agent() {
     let (mut a, ctx) = ready_agents("agents-view-idle-script");
     assert!(a.take_local_directory_request().is_none());
     open_view(&ctx, &mut a);
     let now = a.session.clock.now;
-    store_lists(&ctx, &mut a, vec![run(7, "script", "Sort receipts", now - 30, None), run(5, "script", "Tidy inbox", now - 3600, None)]);
-    assert_eq!(starting(&ctx, &mut a, "Sort receipts, Kept script, Running, ").len(), 1);
-    assert_eq!(starting(&ctx, &mut a, "Tidy inbox, Kept script, Idle, ").len(), 1);
+    let sessions = vec![
+        run(7, "script", "Sort receipts", now - 30, None),
+        run(5, "script", "Tidy inbox", now - 3600, None),
+        run(9, "Claude Code", "Review the board", now - 30, None),
+        run(4, "Claude Code", "Yesterday's work", now - 86_400, Some(now - 80_000)),
+        run(3, "Codex", "Notes", now - 7200, None),
+    ];
+    store_lists(&ctx, &mut a, sessions);
+    assert!(starting(&ctx, &mut a, "Sort receipts").is_empty() && starting(&ctx, &mut a, "Tidy inbox").is_empty(), "no script is an agent");
+    assert_eq!(first_named(&ctx, &mut a, "All, ").as_deref(), Some("All, 4"), "the Assistant, the automation's agent and two clients");
+    let claude = starting(&ctx, &mut a, "Claude Code, Working");
+    assert_eq!(claude.len(), 1, "one box for the client, whatever its sessions");
+    let said = claude[0].description.clone().unwrap_or_default();
+    assert!(said.contains("Connected agent") && said.contains("Sessions: 1 at work · 1 ended") && said.contains("Last active "), "{said}");
+    assert_eq!(starting(&ctx, &mut a, "Codex, Idle").len(), 1);
+    // Expanded, its sessions are listed, the newest at work shown; another is picked.
+    pick(&ctx, &mut a, "Claude Code, Working");
+    while let Some(r) = a.take_local_directory_request() {
+        assert!(matches!(r.view, DirectoryView::Events(9) | DirectoryView::Channels(9) | DirectoryView::Held(9)), "the session at work's details: {:?}", r.view);
+        r.reply.send(Ok(Vec::new())).ok().unwrap();
+        a.ui.assistant.agents.store.poll();
+    }
     let t = drawn_strings(&ctx, &mut a, size());
-    assert_eq!(t.iter().filter(|x| x.trim() == "Working in agent storage").count(), 1, "the running one alone: {t:?}");
+    assert!(has(&t, "Session 9 · Review the board · Working") && has(&t, "Session 4 · Yesterday's work · Ended"), "{t:?}");
+    assert!(has(&t, "Claude Code (Session 9)"), "{t:?}");
+    click_named(&ctx, &mut a, "Session 4 · Yesterday's work · Ended");
+    settle(&ctx, &mut a);
+    assert!(has(&drawn_strings(&ctx, &mut a, size()), "Claude Code (Session 4)"));
+    assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.name() == Some("End session…")), "an ended one has nothing to end");
 }
 
-/// A chat whose model failed is listed as failed, saying why, and Try again asks its model again.
+/// An agent whose newest chat failed says so, and why; the chat is among its earlier ones.
 #[test]
-fn a_failed_chat_is_asked_again() {
+fn an_agent_whose_newest_chat_failed_says_why() {
     let (mut a, ctx) = ready_agents("agents-view-failed-chat");
     a.run("assistant.send", json!({"text": "Check receipts"}));
     let chat = a.ui.assistant.chat.clone().expect("the chat begun");
     model_says(&mut a, &chat, "", Some("The model's server: HTTP 503"), &[]);
+    a.ui.assistant.select_chat(None);
     open_view(&ctx, &mut a);
-    pick(&ctx, &mut a, "Check receipts, Chat, Failed, ");
+    assert_eq!(starting(&ctx, &mut a, "Assistant, Failed").len(), 1);
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(t.iter().any(|x| x.trim() == "The model's server: HTTP 503"), "why, on its box: {t:?}");
+    assert_eq!(first_named(&ctx, &mut a, "Failed, ").as_deref(), Some("Failed, 1"));
+    pick(&ctx, &mut a, "Assistant, Failed");
+    assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()), "the newest, shown beside its summary");
     assert!(has(&drawn_strings(&ctx, &mut a, size()), "The model's server: HTTP 503"));
-    assert!(a.session.ai.assistant.asking(&chat).is_none());
-    click_named(&ctx, &mut a, "Try again");
-    frame(&ctx, &mut a, vec![]);
-    assert!(a.session.ai.assistant.asking(&chat).is_some(), "asked again");
 }
 
 /// The view's box searches the agents: the list and the filters' counts are of those found.
@@ -575,9 +663,9 @@ fn the_search_box_narrows_the_list_and_the_counts() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.ui.assistant.agents.query, "digest", "typed in the view's box");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Morning digest") && !has(&t, "Sort the newsletters"), "{t:?}");
+    assert!(has(&t, "Morning digest") && !has(&t, "Your own chats"), "{t:?}");
     let names: Vec<String> = named(&ctx, &mut a, size()).iter().filter_map(|n| n.name().map(str::to_string)).collect();
-    for pill in ["All, 1", "Idle, 1", "Done, 0"] {
+    for pill in ["All, 1", "Idle, 1", "Failed, 0"] {
         assert!(names.iter().any(|n| n == pill), "{pill}: {names:?}");
     }
 }
@@ -591,7 +679,7 @@ fn an_end_the_store_refuses_is_said_and_the_list_stays() {
     open_view(&ctx, &mut a);
     let now = a.session.clock.now;
     store_lists(&ctx, &mut a, vec![run(7, "Planner", "Agenda", now - 30, None)]);
-    pick(&ctx, &mut a, "Planner, Connected agent, Running, ");
+    pick(&ctx, &mut a, "Planner, Working");
     while let Some(r) = a.take_local_directory_request() {
         r.reply.send(Ok(Vec::new())).ok().unwrap();
     }
@@ -605,7 +693,7 @@ fn an_end_the_store_refuses_is_said_and_the_list_stays() {
     settle(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "The session couldn't be ended") && !has(&t, "Agent storage couldn't be read"), "{t:?}");
-    assert!(has(&t, "Connected agent · Running"), "the session as it was: {t:?}");
+    assert!(has(&t, "Connected agent · Working"), "the session as it was: {t:?}");
     let mut again = None;
     while let Some(r) = a.take_local_directory_request() {
         if r.view == DirectoryView::Agents && r.before.is_none() {
