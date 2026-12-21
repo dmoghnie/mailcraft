@@ -97,6 +97,19 @@ impl Session {
         if found { Ok(()) } else { Err(CmdError::Disabled("that open loop doesn't wait for approval any more".into())) }
     }
 
+    /// The open loop proposed as call `call` of chat `chat`, still waiting for the person,
+    /// checked as it would be made.
+    pub(crate) fn loop_start_proposed(&mut self, chat: &str, call: &str) -> Result<LoopStart, CmdError> {
+        let c = self.assistant_chat(chat)?.clone();
+        let proposed = c.proposals().into_iter().find(|p| p.id == call && p.name == START_LOOP);
+        let proposed = proposed.ok_or_else(|| CmdError::Disabled("that open loop doesn't wait for approval any more".into()))?;
+        match self.change_to_make(&c, START_LOOP, &proposed.input, &[]) {
+            Ok(Change::StartLoop(start, _)) => Ok(*start),
+            Ok(_) => Err(CmdError::Failed("that isn't an open loop to start".into())),
+            Err(why) => Err(CmdError::Failed(why)),
+        }
+    }
+
     /// `start_loop`'s `input`, in chat `chat`, checked as the loop it asks for: its account one
     /// the chat's model may read, its messages ones the chat saw.
     pub(super) fn loop_start_of(&mut self, chat: &Chat, input: &Value) -> Result<Change, String> {

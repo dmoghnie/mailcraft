@@ -81,6 +81,19 @@ impl Chat {
     }
 }
 
+impl Chat {
+    /// How many of its plan's steps the model marked done are borne out by what happened in the
+    /// chat: a step counts only while as many of the chat's tool calls were seen to happen (one
+    /// that ran, a change approved and made; never the plan's own updates, a failed call, one
+    /// still proposed, declined or undone). The plan is the model's own writing, so the rest of
+    /// it, done or not, is what it proposes and nothing more.
+    pub fn plan_confirmed(&self) -> usize {
+        let Some(plan) = &self.plan else { return 0 };
+        let happened = |r: &&ToolRun| matches!(r.state, RunState::Ran | RunState::Done) && r.tool != PLAN_TOOL && !r.undone;
+        plan.done().min(self.runs.iter().filter(happened).count())
+    }
+}
+
 /// The tool, as the model is told it.
 pub(in crate::session::ai::assistant) fn plan_tool() -> AiTool {
     AiTool {

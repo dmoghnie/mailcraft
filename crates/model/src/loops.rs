@@ -22,6 +22,7 @@ mod commitments;
 mod gate;
 mod ledger;
 pub mod reasons;
+mod standing;
 mod state;
 mod tools;
 mod wake;
@@ -33,6 +34,7 @@ pub use commitments::{
 };
 pub use gate::{Context, Limits, Outgoing, Run, Used, Verdict, Why, gate, inside_approval, read_outside, used};
 pub use ledger::{LEDGER_A_DAY, LEDGER_AT_ONCE, LEDGER_LOOKED_MOST, LEDGER_WAITING_MOST, Ledger, LedgerAsk};
+pub use standing::{DeliveryKnown, NextActor};
 pub use state::{PersonAct, Refused, Step, Trigger, WITHDRAWN, next};
 pub use tools::{
     APPROVED_ALONE, ESCALATE_LOOP, FINISH_LOOP, LOOP_NOTE, LOOP_STATUS, START_LOOP, WAIT_IN_LOOP, acts_at_once, chat_tools, is_loop_tool, wake_tools,
@@ -167,10 +169,17 @@ pub struct Asked {
     /// The names of the files it carries ([`LoopOutgoing::files`]), at most [`FILES_NAMED_MOST`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// What the checks before sending found in it as it would go, each in a check's words
+    /// (`reasons::CHECK_*`), at most [`CHECKS_SHOWN_MOST`]: the person approves knowing them, and
+    /// a revision that brings a new one isn't queued until they've seen it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<String>,
 }
 
 /// The most files an [`Asked`] names: as many as a message may forward or carry of its chat's.
 pub const FILES_NAMED_MOST: usize = 40;
+/// The most findings of the checks before sending an [`Asked`] keeps.
+pub const CHECKS_SHOWN_MOST: usize = 20;
 
 /// A conversation a loop follows.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -569,6 +578,7 @@ impl Asked {
             body: cut(&self.body, ASKED_BODY_MOST),
             why: cut(&self.why, REASON_MOST),
             files: self.files.iter().take(FILES_NAMED_MOST).map(|f| cut(f, LOOP_SUBJECT_MOST)).collect(),
+            checks: self.checks.iter().take(CHECKS_SHOWN_MOST).map(|c| cut(c, REASON_MOST)).collect(),
         }
     }
 }

@@ -42,6 +42,7 @@ fn four_loops(a: &mut MailApp) -> String {
         why: "the first message of a conversation is always approved by the person".into(),
         // The files it carries, named: what's approved is what was seen.
         files: vec!["frames.pdf".into(), "budget.xlsx".into()],
+        checks: Vec::new(),
     };
     let first = LoopItem {
         asked: Some(asked),
