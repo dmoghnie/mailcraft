@@ -599,14 +599,19 @@ impl Session {
         // put back from the staged copy, at the next start if not now.
         if let Some(store) = self.store.clone() {
             let committed = AccountConfig { id: id.to_string(), color, ..config.clone() };
-            let switched = Self::stage_graph_outbox(&store, id).and_then(|()| {
+            Self::stage_graph_outbox(&store, id).map_err(|e| {
+                CmdError::Failed(format!(
+                    "The messages waiting in the Outbox of this account couldn't be read and set aside, and would be lost: it stays as it is ({e})"
+                ))
+            })?;
+            let switched = (|| {
                 if committed.keeps_online() {
                     store.set_online_only(id, true)?;
                 }
                 let configs: Vec<AccountConfig> =
                     self.accounts.iter().map(|a| if a.config.id == id { committed.clone() } else { a.config.clone() }).collect();
                 store.save_accounts(&configs)
-            });
+            })();
             if let Err(e) = switched {
                 let _ = store.delete_account(&moving::outbox_stage(id));
                 return Err(CmdError::Failed(format!("the account and its Outbox could not be moved: {e}")));
