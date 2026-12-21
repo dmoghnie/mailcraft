@@ -2,9 +2,10 @@
 //! brings the file a link or address on an approved site gives into the chat, kept there as the
 //! chat's own files are (sealed with it, within its [`CHAT_FILES_MOST`] files and
 //! [`CHAT_FILES_BYTES_MOST`] bytes), and Chrome forgets it; `chrome_upload` puts one of the chat's
-//! files, or of a message it may read, into a page's file field or drop area. Neither submits a
-//! form. AI settings say whether each runs on approved sites unasked, is asked each time, or is
-//! off (`settings/chrome.rs`). The model is told a file's name, type and size, never what's in it.
+//! files, or of a message it may read, into a page's file field or drop area. An upload submits
+//! nothing; a download's submit button submits its form only as AI settings say (`forms.rs`).
+//! AI settings say whether each runs on approved sites unasked, is asked each time, or is off
+//! (`settings/chrome.rs`). The model is told a file's name, type and size, never what's in it.
 
 use mailcraft_model::job::{CHROME_UPLOAD_MOST, chrome_file_name_ok, chrome_mime_ok};
 
@@ -24,7 +25,7 @@ pub(super) fn tools() -> [AiTool; 2] {
     [
         AiTool {
             name: CHROME_DOWNLOAD.into(),
-            description: "Download a file in a tab of the person's Chrome into this chat: the one visible link or button a CSS selector matches is clicked, or the HTTPS address given (on the tab's own site) is downloaded. The file is kept in this chat as make_file's are, and Chrome forgets it; you're told its name, type and size, and its id for write_message's files or chrome_upload. Only on sites approved in this chat; AI settings may ask the person each time, or keep downloads off. At most 20 MB, within the chat's room for files. Example: {\"tab\": 12, \"selector\": \"a.invoice-pdf\"}.".into(),
+            description: "Download a file in a tab of the person's Chrome into this chat: the one visible link or button a CSS selector matches is clicked (a form's submit button submits it, as AI settings say for forms), or the HTTPS address given (on the tab's own site) is downloaded. The file is kept in this chat as make_file's are, and Chrome forgets it; you're told its name, type and size, and its id for write_message's files or chrome_upload. Only on sites approved in this chat; AI settings may ask the person each time, or keep downloads off. At most 20 MB, within the chat's room for files. Example: {\"tab\": 12, \"selector\": \"a.invoice-pdf\"}.".into(),
             schema: json!({"type": "object", "properties": {
                 "tab": tab,
                 "selector": selector("A CSS selector matching the one visible link or button that downloads the file"),

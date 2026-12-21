@@ -2,7 +2,8 @@
 //! chat holding a Chrome connection (`window/chrome.rs`) lists its HTTPS tabs, opens a page in a
 //! new one, takes a tab's page map and acts by its refs, waits for the page (`chrome/page.rs`),
 //! reads and goes to pages in one, and downloads files into the chat or uploads the chat's files
-//! there (`chrome/files.rs`), through these tools. The first time a chat
+//! there (`chrome/files.rs`), and submits forms as AI settings say (`chrome/forms.rs`), through
+//! these tools. The first time a chat
 //! uses a site (host), the person approves it on a card; after that the chat uses it unasked
 //! until the connection ends or moves to another chat. An approved site is never an Always
 //! allow rule (`changes/allowing.rs`). Never in a run arriving mail started, nor by a helper,
@@ -24,6 +25,7 @@ use crate::{AiReach, Session, SkillTools};
 
 mod came;
 mod files;
+mod forms;
 mod page;
 mod said;
 
@@ -131,22 +133,33 @@ fn line_of(tool: &str, sites: &[String]) -> Phrase {
     if sites.is_empty() { action_of(tool) } else { phrase!("{call}: {args}", call = action_of(tool), args = sites.join(", ")) }
 }
 
-/// Chrome's calls waiting, queued behind another on the same connection, and the sites asked
-/// for on cards not decided yet.
+/// Chrome's calls waiting, queued behind another on the same connection, and what cards not
+/// decided yet ask for, by chat and call.
 #[derive(Default)]
 pub(in crate::session::ai::assistant) struct ChromeState {
     waits: BTreeMap<u64, Waiting>,
-    proposed: HashMap<(String, String), (u64, ChromeOp)>,
+    proposed: HashMap<(String, String), Proposal>,
+}
+
+/// What a card asks for: `op`, on connection `binding`, its sites approved with it; and for a
+/// form's submission Chrome asked about, the site the form sends to (approved too), the action
+/// then going again with that one submission allowed.
+struct Proposal {
+    binding: u64,
+    op: ChromeOp,
+    form: Option<String>,
 }
 
 /// A call waiting: its chat and call, its line in the record, its connection, what it asks
-/// Chrome, and whether it was sent (one at a time on a connection).
+/// Chrome, whether the person approved the form it submits, and whether it was sent (one at a
+/// time on a connection).
 struct Waiting {
     chat: String,
     call: String,
     line: u64,
     binding: u64,
     op: ChromeOp,
+    submit: bool,
     sent: bool,
 }
 
@@ -179,7 +192,7 @@ impl Session {
                 ""
             };
             return format!(
-                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab. In a tab, take chrome_snapshot first: its page map lists what can be acted on, each with a ref (e5). Then act by ref with chrome_click, chrome_type, chrome_select and chrome_key, and read what each says changed (the address, new tabs, items added with their refs), so a new map is rarely needed. After anything that loads, use chrome_wait. chrome_read reads a title, address or text, chrome_navigate goes to an address, chrome_download brings a file into this chat and chrome_upload puts one of its files into a page. The first time this chat uses a site, the person approves it on a card; AI settings say whether downloads and uploads on approved sites are asked each time or off. Form submission, passwords and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
+                "\nThe person connected their Chrome to this chat through the MailCraft extension. Use it with the chrome_ tools: chrome_tabs lists its HTTPS tabs by number, chrome_open opens a page in a new tab. In a tab, take chrome_snapshot first: its page map lists what can be acted on, each with a ref (e5). Then act by ref with chrome_click, chrome_type, chrome_select and chrome_key, and read what each says changed (the address, new tabs, items added with their refs), so a new map is rarely needed. After anything that loads, use chrome_wait. chrome_read reads a title, address or text, chrome_navigate goes to an address, chrome_download brings a file into this chat and chrome_upload puts one of its files into a page. The first time this chat uses a site, the person approves it on a card; AI settings say whether downloads, uploads and submitting forms (a submit button, Enter in a form) on approved sites run unasked, are asked each time, or are off, and a form sending to another site has that site approved first. Passwords, file fields and links that open elsewhere stay the person's, and they can take control of Chrome or disconnect it at any time.{scripts}"
             );
         }
         if self.chrome_fits(chat) && !self.ai.assistant.chrome_tabs.contains_key(&chat.id) {
@@ -305,24 +318,18 @@ impl Session {
         let asked: Vec<String> = sites.iter().filter(|s| !link.approved(s)).cloned().collect();
         let each_time = self.chrome_files_mode(&op) == Some(crate::ChromeFiles::Ask);
         if asked.is_empty() && !each_time {
-            self.chrome_send(&chat.id, &call.id, binding, op);
+            self.chrome_send(&chat.id, &call.id, binding, op, false);
             return Outcome::Scripting { what: line_of(&call.name, &sites) };
         }
         if let ChromeOp::Upload { data, .. } = &op {
             let waiting: usize =
-                self.ai.assistant.chrome.proposed.values().map(|(_, o)| if let ChromeOp::Upload { data, .. } = o { data.len() } else { 0 }).sum();
+                self.ai.assistant.chrome.proposed.values().map(|p| if let ChromeOp::Upload { data, .. } = &p.op { data.len() } else { 0 }).sum();
             if waiting.saturating_add(data.len()) > UPLOADS_WAITING_MOST {
                 return Outcome::failed(&action, "too many uploads wait for the person's approval: ask again once they've answered".into());
             }
         }
         let what = transfer_of(&op).unwrap_or(action);
-        let proposed = &mut self.ai.assistant.chrome.proposed;
-        if proposed.len() >= PROPOSALS_KEPT
-            && let Some(oldest) = proposed.keys().next().cloned()
-        {
-            proposed.remove(&oldest);
-        }
-        proposed.insert((chat.id.clone(), call.id.clone()), (binding, op));
+        self.chrome_propose(&chat.id, &call.id, Proposal { binding, op, form: None });
         if asked.is_empty() {
             return Outcome::Proposed { what, messages: Vec::new() };
         }
@@ -330,24 +337,41 @@ impl Session {
         Outcome::Proposed { what: phrase!("{call}: {args}", call = allow, args = what), messages: Vec::new() }
     }
 
+    /// What chat `chat`'s call `call` asks, kept for its card: the oldest card's let go past
+    /// [`PROPOSALS_KEPT`].
+    fn chrome_propose(&mut self, chat: &str, call: &str, proposal: Proposal) {
+        let proposed = &mut self.ai.assistant.chrome.proposed;
+        if proposed.len() >= PROPOSALS_KEPT
+            && let Some(oldest) = proposed.keys().next().cloned()
+        {
+            proposed.remove(&oldest);
+        }
+        proposed.insert((chat.to_string(), call.to_string()), proposal);
+    }
+
     /// The person approved `call`, one of Chrome's in `chat`: the sites its card named are
-    /// approved for the connection, and it's sent, waiting for Chrome; or why it can't be.
+    /// approved for the connection (a form's too), and it's sent, waiting for Chrome; or why it
+    /// can't be.
     pub(in crate::session::ai::assistant) fn chrome_approve(&mut self, chat: &Chat, call: &AiToolCall) -> (RunState, String) {
-        let Some((binding, op)) = self.ai.assistant.chrome.proposed.remove(&(chat.id.clone(), call.id.clone())) else {
+        let Some(Proposal { binding, op, form }) = self.ai.assistant.chrome.proposed.remove(&(chat.id.clone(), call.id.clone())) else {
             return (RunState::Failed, "Chrome reconnected or moved since this was asked: nothing was done. Ask again.".into());
         };
-        if let Some(why) = self.chrome_refused(chat).or_else(|| self.chrome_files_off(&op)) {
+        let forms_off = form.is_some() && self.prefs.ai.chrome_forms == crate::ChromeFiles::Off;
+        if let Some(why) = self.chrome_refused(chat).or_else(|| self.chrome_files_off(&op)).or_else(|| forms_off.then(|| forms::FORMS_OFF.into())) {
             return (RunState::Failed, why);
+        }
+        if let Some(site) = form.as_ref().filter(|s| ScriptHttp::host_blocked(s, &self.prefs.ai.script_blocked_hosts)) {
+            return (RunState::Failed, format!("the form sends to {site}, which is blocked in AI settings: nothing was submitted"));
         }
         let Some(link) = self.chrome_link_mut(&chat.id).filter(|l| l.binding == binding) else {
             return (RunState::Failed, "Chrome reconnected or moved since this was asked: nothing was done. Ask again.".into());
         };
-        for site in op.sites() {
+        for site in op.sites().into_iter().chain(form.clone()) {
             if !link.approved(&site) {
                 link.sites.push(site);
             }
         }
-        self.chrome_send(&chat.id, &call.id, binding, op);
+        self.chrome_send(&chat.id, &call.id, binding, op, form.is_some());
         (RunState::Waiting, String::new())
     }
 

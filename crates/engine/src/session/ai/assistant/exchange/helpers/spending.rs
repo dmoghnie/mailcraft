@@ -91,7 +91,7 @@ impl Session {
     /// Why chat `chat`'s reply stopped at `limit`, "after …": a helper's steps are its own, and
     /// its other limits its parent's reply's.
     pub(in crate::session::ai::assistant) fn limit_said(&self, chat: &Chat, limit: ReplyLimit) -> String {
-        let steps = steps_most(chat);
+        let steps = self.steps_most(chat);
         let own = || self.assistant_profile(chat).ok().map_or(REPLY_SECONDS_MOST, |p| p.reply_seconds());
         if chat.helper.is_none() || limit == ReplyLimit::Steps {
             return limit.said(steps, own());

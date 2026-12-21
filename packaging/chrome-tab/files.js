@@ -42,15 +42,18 @@ function downloadsStarted() {
     ext.downloads?.onCreated.addListener(listener);
     return {count:() => count, stop:() => ext.downloads?.onCreated.removeListener(listener)};
 }
-// The next download the browser starts, within DOWNLOAD_START_MS; null if none.
+// The next download the browser starts, within DOWNLOAD_START_MS; null if none, or once
+// `stop` says none will come.
 function nextDownload() {
-    let listener, timer;
+    let listener, timer, stop;
     const created = new Promise((resolve) => {
         listener = (item) => resolve(item.id);
-        timer = setTimeout(() => resolve(null), DOWNLOAD_START_MS);
+        stop = () => resolve(null);
+        timer = setTimeout(stop, DOWNLOAD_START_MS);
         ext.downloads.onCreated.addListener(listener);
     });
-    return created.finally(() => { clearTimeout(timer); ext.downloads.onCreated.removeListener(listener); });
+    const id = created.finally(() => { clearTimeout(timer); ext.downloads.onCreated.removeListener(listener); });
+    return {id, stop};
 }
 // Download `id` once it's no longer in progress, or after DOWNLOAD_WAIT_MS.
 function finished(id) {
@@ -79,9 +82,13 @@ async function downloadIn(l, op, message, seq) {
         id = await ext.downloads.download({url:op.url,conflictAction:"uniquify"}).catch(() => null);
     } else {
         const started = nextDownload();
-        const page = await pageRun(tab.id, op, op.host).catch(() => null);
-        if (page?.ok !== true) throw new Error("element");
-        id = await started;
+        const page = await pageRun(tab.id, op, op.host, message.forms).catch(() => null);
+        // A form's submit button the policy asks about (or whose form sends to a site not
+        // approved) is named for MailCraft to ask; nothing was clicked.
+        if (page?.ok !== true) started.stop();
+        if (page?.why === "form") return formAsked(page);
+        if (page?.ok !== true) throw new Error(page?.why === "forms_off" ? "forms_off" : "element");
+        id = await started.id;
     }
     if (!Number.isSafeInteger(id)) throw new Error("download");
     l.driven.add(tab.id);

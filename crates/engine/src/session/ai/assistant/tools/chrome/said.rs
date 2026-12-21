@@ -182,8 +182,12 @@ fn map_changes(map: &Value) -> Vec<String> {
     out
 }
 
-/// Nothing was done: several elements, or options, matched what the call named.
+/// Nothing was done: several elements, or options, matched what the call named; or a form wasn't
+/// submitted (the person is asked about it, `forms.rs`).
 fn refused_said(op: &ChromeOp, value: &Value) -> String {
+    if value["refused"] == "form" {
+        return "Nothing was submitted: the form is the person's to approve first.".into();
+    }
     if value["refused"] == "several" {
         let matches = value["matches"].as_array().map(Vec::as_slice).unwrap_or_default();
         let count = value["count"].as_u64().unwrap_or(matches.len() as u64);

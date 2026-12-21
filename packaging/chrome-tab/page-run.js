@@ -101,8 +101,9 @@ function acting(target, act) {
     return done;
 }
 
-// MailCraft's operation `op`, on the site `site` it was approved for.
-P.run = async function (op, site) {
+// MailCraft's operation `op`, on the site `site` it was approved for; a form submitted only as
+// its policy `forms` says (page-act.js).
+P.run = async function (op, site, forms) {
     if (location.protocol !== "https:" || location.hostname.toLowerCase() !== site) return {ok:false, why:"site"};
     switch (op.op) {
         case "read_title": return {ok:true, result:document.title.slice(0, TITLE_MOST)};
@@ -112,13 +113,13 @@ P.run = async function (op, site) {
             return found.el ? {ok:true, result:found.el.innerText.slice(0, TEXT_READ_MOST)} : {ok:false, why:found.why, matches:found.matches, count:found.count};
         }
         case "snapshot": return P.snapshot(op);
-        case "click": return acting(op.target, P.click);
+        case "click": return acting(op.target, (el) => P.click(el, forms));
         case "type": return acting(op.target, (el) => P.type(el, op.text));
         case "select": return acting(op.target, (el) => P.select(el, op.option));
         case "key": {
-            if (op.target) return acting(op.target, (el) => P.key(el, op.key));
+            if (op.target) return acting(op.target, (el) => P.key(el, op.key, forms));
             P.takeBaseline();
-            return P.key(null, op.key);
+            return P.key(null, op.key, forms);
         }
         case "wait": return P.wait(op.until, op.timeout_ms);
         case "effects": {
@@ -127,7 +128,7 @@ P.run = async function (op, site) {
         }
         case "download": {
             const found = P.resolve({selector:op.selector});
-            return found.el ? P.downloadClick(found.el) : {ok:false, why:"element"};
+            return found.el ? P.downloadClick(found.el, forms) : {ok:false, why:"element"};
         }
         case "upload": return P.upload(op);
         default: return {ok:false, why:"unsupported"};

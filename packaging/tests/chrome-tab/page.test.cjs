@@ -1,7 +1,8 @@
 // The extension's page code (page-map.js, page-act.js, page-run.js) on a small DOM (dom.cjs):
 // a mail list of plain divs with click handlers and no links or ids gets refs; acting by ref,
 // text and role or selector; what's ambiguous, absent, hidden, stale or covered says so; the
-// guards hold; a "PLEASE WAIT" overlay is waited out; an action's effects come back as a delta.
+// guards hold; a form is submitted only as the policy sent says; a "PLEASE WAIT" overlay is
+// waited out; an action's effects come back as a delta.
 // Run: node --test packaging/tests/chrome-tab/
 "use strict";
 const assert = require("node:assert/strict");
@@ -15,13 +16,14 @@ const FILES = ["page-map.js", "page-act.js", "page-run.js"];
 const SITE = "mail.example";
 
 // The page code injected into `win`'s isolated world, twice, as the worker does before each
-// operation: its state stays. What it gives comes back as the browser hands it over, copied.
+// operation: its state stays. What it gives comes back as the browser hands it over, copied;
+// `forms` is the form policy MailCraft sent with it (none: none sent).
 function inject(win, site = SITE) {
     const context = vm.createContext({...win, console});
     for (let i = 0; i < 2; i++) {
         for (const file of FILES) vm.runInContext(readFileSync(join(__dirname, "../../chrome-tab", file), "utf8"), context, {filename:file});
     }
-    return async (op) => JSON.parse(JSON.stringify(await context.mailcraftPage.run(op, site)));
+    return async (op, forms) => JSON.parse(JSON.stringify(await context.mailcraftPage.run(op, site, forms)));
 }
 
 const MAIL = [["Zoe", "Invoice 4471", "10:02"], ["Sam", "Rushes for Friday", "09:40"], ["Zoe", "Storyboard notes", "Mon"], ["Ana", "Lunch?", "Sun"]];
@@ -203,15 +205,18 @@ test("keys go to the focused element; Tab moves the focus; a password field is l
     assert.equal((await m.run({op:"key", key:"Enter"})).why, "element");
 });
 
-test("the guards stay: a form's submit, a link elsewhere or to a new window is the person's", async () => {
+test("the guards stay: a link elsewhere or to a new window, a form's reset; a submit with no policy is off", async () => {
     const m = mailbox((h) => [
-        h("form", {}, h("button", {type:"submit"}, "Send")),
+        h("form", {}, h("button", {type:"submit"}, "Send"), h("button", {type:"reset"}, "Clear")),
         h("a", {href:"https://elsewhere.example/"}, "Away"),
         h("a", {href:"/settings", target:"_blank"}, "Settings"),
         h("a", {href:"/folders"}, "Folders"),
         h("button", {disabled:true}, "Later"),
     ]);
-    for (const text of ["Send", "Away", "Settings"]) assert.equal((await m.run({op:"click", target:{text}})).why, "element", text);
+    for (const text of ["Away", "Settings", "Clear"]) assert.equal((await m.run({op:"click", target:{text}})).why, "element", text);
+    assert.equal((await m.run({op:"click", target:{text:"Send"}})).why, "forms_off", "no policy sent: off");
+    assert.equal((await m.run({op:"click", target:{text:"Send"}}, {submit:"always"})).why, "forms_off", "none it knows: off");
+    assert.deepEqual(m.doc.submitted, []);
     assert.equal((await m.run({op:"click", target:{text:"Later"}})).why, "disabled");
     const map = await m.run({op:"snapshot"});
     const link = map.result.items.find((i) => i.name === "Folders");
@@ -235,4 +240,79 @@ test("what goes from a page that never had a ref is counted, not named", async (
     m.doc.querySelector("div.list").remove();
     const delta = (await m.run({op:"effects"})).result;
     assert.deepEqual(delta, {more:4}, "the rows were never given refs");
+});
+
+// The "Download PDF" dialog: a form whose submit button downloads, on the page's own site, and
+// a field Enter submits it from.
+function dialog(action) {
+    return mailbox((h) => [
+        h("form", {class:"pdf", ...(action ? {action} : {})},
+            h("label", {}, "Pages", h("input", {id:"pages", value:"all"})),
+            h("label", {}, "Password", h("input", {type:"password", id:"pw"})),
+            h("input", {type:"file", id:"attach"}),
+            h("button", {type:"submit"}, "Download PDF")),
+    ]);
+}
+
+test("a form's submit button is clicked when the policy allows it, and its form submits", async () => {
+    const m = dialog("/export");
+    const done = await m.run({op:"click", target:{text:"Download PDF"}}, {submit:"allow", sites:[]});
+    assert.equal(done.ok, true, JSON.stringify(done));
+    assert.equal(m.doc.submitted.length, 1);
+    assert.equal(m.doc.submitted[0].submitter.textContent, "Download PDF");
+    assert.equal((await m.run({op:"download", selector:"button"}, {submit:"allow"})).ok, true, "a download's click too");
+    assert.equal(m.doc.submitted.length, 2);
+});
+
+test("asked each time, the page names the button and where the form sends, and submits nothing", async () => {
+    const m = dialog();
+    for (const op of [{op:"click", target:{text:"Download PDF"}}, {op:"download", selector:"button"}]) {
+        const asked = await m.run(op, {submit:"ask", sites:[SITE]});
+        assert.deepEqual(asked, {ok:false, why:"form", site:SITE, button:"Download PDF", ask:true}, op.op);
+    }
+    assert.deepEqual(m.doc.submitted, []);
+});
+
+test("off, a submission is refused, by click, by download and by Enter", async () => {
+    const m = dialog("/export");
+    const off = {submit:"off", sites:[SITE]};
+    assert.equal((await m.run({op:"click", target:{text:"Download PDF"}}, off)).why, "forms_off");
+    assert.equal((await m.run({op:"download", selector:"button"}, off)).why, "forms_off");
+    const map = await m.run({op:"snapshot"});
+    const pages = map.result.items.find((i) => i.name === "Pages");
+    assert.equal((await m.run({op:"key", key:"Enter", target:{ref:pages.ref}}, off)).why, "forms_off");
+    assert.deepEqual(m.doc.submitted, []);
+    assert.ok(!m.doc.events.some((e) => e.type === "click" || e.type === "keydown"), "nothing pressed");
+});
+
+test("a form sending to another site is named for approval, unless the chat approved that site", async () => {
+    const m = dialog("https://files.example/export");
+    const allow = {submit:"allow", sites:[SITE]};
+    assert.deepEqual(await m.run({op:"click", target:{text:"Download PDF"}}, allow),
+        {ok:false, why:"form", site:"files.example", button:"Download PDF", ask:false});
+    assert.deepEqual(m.doc.submitted, []);
+    assert.equal((await m.run({op:"click", target:{text:"Download PDF"}}, {submit:"allow", sites:[SITE, "files.example"]})).ok, true);
+    assert.equal(m.doc.submitted.length, 1);
+    const plain = dialog("http://files.example/export");
+    assert.equal((await plain.run({op:"click", target:{text:"Download PDF"}}, allow)).why, "element", "never over plain HTTP");
+});
+
+test("Enter in a form's field submits it when allowed; a password or file field stays the person's", async () => {
+    const m = dialog("/export");
+    const allow = {submit:"allow", sites:[]};
+    const map = await m.run({op:"snapshot"});
+    const pages = map.result.items.find((i) => i.name === "Pages");
+    assert.equal((await m.run({op:"key", key:"Enter", target:{ref:pages.ref}}, allow)).ok, true);
+    assert.equal(m.doc.submitted.length, 1, "Enter submits as a person's does");
+    assert.equal(m.doc.submitted[0].submitter.textContent, "Download PDF", "by its first submit button");
+    const pw = map.result.items.find((i) => i.name === "Password");
+    assert.equal((await m.run({op:"type", target:{ref:pw.ref}, text:"x"}, allow)).why, "element", "never typed into");
+    assert.equal(m.doc.getElementById("pw").value, "");
+    m.doc.getElementById("pw").focus();
+    assert.equal((await m.run({op:"key", key:"Enter"}, allow)).why, "element");
+    assert.equal((await m.run({op:"click", target:{selector:"#attach"}}, allow)).why, "element", "a file field only through upload");
+    assert.equal(m.doc.submitted.length, 1);
+    const asked = await m.run({op:"key", key:"Enter", target:{ref:pages.ref}}, {submit:"ask"});
+    assert.equal(asked.why, "form");
+    assert.equal(m.doc.submitted.length, 1);
 });
