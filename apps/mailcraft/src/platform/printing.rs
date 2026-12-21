@@ -86,12 +86,12 @@ const LP_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
 /// `path` to the default printer with CUPS' `lp` (`lp -- file`).
 #[cfg(unix)]
 fn lp(path: &Path) -> Result<(), LpError> {
-    lp_with("lp", path)
+    lp_with("lp", path, LP_WAIT)
 }
 
-/// [`lp`] with the program `program`.
+/// [`lp`] with the program `program`, given `wait` to answer.
 #[cfg(unix)]
-fn lp_with(program: &str, path: &Path) -> Result<(), LpError> {
+fn lp_with(program: &str, path: &Path, wait: std::time::Duration) -> Result<(), LpError> {
     use std::io::Read as _;
     use std::process::{Command, Stdio};
     let mut child = match Command::new(program).arg("--").arg(path).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn() {
@@ -103,7 +103,7 @@ fn lp_with(program: &str, path: &Path) -> Result<(), LpError> {
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status,
-            Ok(None) if start.elapsed() < LP_WAIT => std::thread::sleep(std::time::Duration::from_millis(20)),
+            Ok(None) if start.elapsed() < wait => std::thread::sleep(std::time::Duration::from_millis(20)),
             Ok(None) => {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -373,23 +373,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// `lp`'s answers as Quick print takes them: none there, a refusal with its words, a print.
+    /// `lp`'s answers as Quick print takes them: none there, a refusal with its words, a print,
+    /// and one that doesn't answer in time. The answers are given as long as a busy computer
+    /// takes to start a program (15 s, Quick print's own wait, ran out with four test runs at
+    /// once); the one that doesn't answer is given a moment, and it never would answer.
     #[cfg(unix)]
     #[test]
     fn lp_answers() {
         use super::{LpError, lp_with};
+        use std::os::unix::fs::PermissionsExt as _;
         let file = std::path::Path::new("/dev/null");
-        assert_eq!(lp_with("mailcraft-no-such-lp", file), Err(LpError::Missing));
-        assert_eq!(lp_with("true", file), Ok(()));
-        assert!(matches!(lp_with("false", file), Err(LpError::Refused(_))));
+        let wait = crate::waiting::DEADLINE;
+        assert_eq!(lp_with("mailcraft-no-such-lp", file, wait), Err(LpError::Missing));
+        assert_eq!(lp_with("true", file, wait), Ok(()));
+        assert!(matches!(lp_with("false", file, wait), Err(LpError::Refused(_))));
         // A refusal says what it said.
         let dir = std::env::temp_dir().join(format!("mailcraft-lp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let fake = dir.join("lp");
-        std::fs::write(&fake, "#!/bin/sh\necho 'lp: Error - No default destination.' >&2\nexit 1\n").unwrap();
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
-        assert_eq!(lp_with(&fake.to_string_lossy(), file), Err(LpError::Refused("lp: Error - No default destination.".into())));
+        let fake = |name: &str, script: &str| {
+            let path = dir.join(name);
+            std::fs::write(&path, script).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path.to_string_lossy().into_owned()
+        };
+        let refusing = fake("lp", "#!/bin/sh\necho 'lp: Error - No default destination.' >&2\nexit 1\n");
+        assert_eq!(lp_with(&refusing, file, wait), Err(LpError::Refused("lp: Error - No default destination.".into())));
+        // One that doesn't answer is stopped, and said to be slow.
+        let silent = fake("silent-lp", "#!/bin/sh\nexec sleep 600\n");
+        assert_eq!(lp_with(&silent, file, std::time::Duration::from_millis(100)), Err(LpError::Slow));
         let _ = std::fs::remove_dir_all(dir);
     }
 }
