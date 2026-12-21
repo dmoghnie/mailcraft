@@ -139,7 +139,9 @@ P.click = function (el, forms) {
     const at = centre(el);
     const {on, top} = landing(el, at);
     if (!on) {
-        const by = covering(el, top);
+        // Naming it is a help, never a reason to fail: a page it can't be read from is just covered.
+        let by = null;
+        try { by = covering(el, top); } catch { by = null; }
         return by ? {ok:false, why:"covered", by} : {ok:false, why:"covered"};
     }
     if (on !== el && leftToPerson(on)) return {ok:false, why:"element"};
