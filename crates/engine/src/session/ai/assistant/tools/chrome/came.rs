@@ -1,8 +1,10 @@
 //! Chrome's calls sent, one at a time on a connection, and what came back: the tab's site
 //! remembered (where an action left it, the tabs it opened), the call's run given what Chrome
 //! said (`said.rs`, fenced off as data: it holds a page), the record settled, and the chat
-//! going on.
+//! going on. A call Chrome didn't answer in time is asked once more when it only reads or
+//! waits (issue #229); one that acts never is, as it may have been done.
 
+use mailcraft_model::job::CHROME_NO_ANSWER;
 use mailcraft_model::{AiWork, Job};
 
 use super::*;
@@ -32,7 +34,7 @@ impl Session {
             ..AiLogEntry::default()
         });
         let id = self.ai.next_id();
-        let waiting = Waiting { chat: chat.into(), call: call.into(), line, binding, op, submit, sent: false };
+        let waiting = Waiting { chat: chat.into(), call: call.into(), line, binding, op, submit, sent: false, again: false };
         self.ai.assistant.chrome.waits.insert(id, waiting);
         self.chrome_next(binding);
     }
@@ -56,7 +58,13 @@ impl Session {
     /// What Chrome answered action `id`, when it's one of the chat's own calls; else it's given
     /// back, for a kept script's.
     pub(in crate::session::ai) fn chrome_tool_came(&mut self, id: u64, result: Result<Value, String>) -> Result<(), Result<Value, String>> {
-        let Some(w) = self.ai.assistant.chrome.waits.remove(&id) else { return Err(result) };
+        if self.chrome_asked_again(id, &result) {
+            return Ok(());
+        }
+        let Some(w) = self.ai.assistant.chrome.waits.remove(&id) else {
+            // A kept script's: a click something covers is an error to it, never page text.
+            return Err(result.and_then(|value| said::covered_error(&value).map_or(Ok(value), Err)));
+        };
         let received = match (&w.op, &result) {
             (ChromeOp::Download { .. }, Ok(v)) => v["data"].as_str().map_or(0, |d| d.len() / 4 * 3),
             (_, Ok(v)) => v.to_string().len(),
@@ -73,6 +81,7 @@ impl Session {
                 Ok((said::said(&w.op, &value, &approved), value))
             }
             Ok(_) => Err("Chrome disconnected from this chat or moved to another before it answered.".to_string()),
+            Err(why) if why == CHROME_NO_ANSWER => Err(no_answer_said(&w)),
             Err(why) => Err(why),
         };
         self.chrome_next(w.binding);
@@ -108,6 +117,24 @@ impl Session {
             self.assistant_go_on(&w.chat);
         }
         Ok(())
+    }
+
+    /// Whether action `id`, which Chrome didn't answer in time (`result`), was sent once more:
+    /// only one of a chat's own calls that reads or waits, asked once so far, on a connection
+    /// the chat still holds. It keeps its place on the connection and its line in the record.
+    fn chrome_asked_again(&mut self, id: u64, result: &Result<Value, String>) -> bool {
+        let timed_out = result.as_ref().is_err_and(|why| why == CHROME_NO_ANSWER);
+        let Some(w) = self.ai.assistant.chrome.waits.get(&id).filter(|w| timed_out && !w.again && w.op.repeats_safely()) else { return false };
+        let binding = w.binding;
+        if !self.chrome_link(&w.chat).is_some_and(|l| l.binding == binding) {
+            return false;
+        }
+        if let Some(w) = self.ai.assistant.chrome.waits.get_mut(&id) {
+            w.again = true;
+            w.sent = false;
+        }
+        self.chrome_next(binding);
+        true
     }
 
     /// What Chrome's answer to `op` says of chat `chat`'s tabs: the sites a listing gave, where
@@ -184,5 +211,19 @@ impl Session {
         }
         self.put_chat(c);
         self.assistant_go_on(chat);
+    }
+}
+
+/// What's said of call `w` that Chrome didn't answer in time: asked twice, for one that reads or
+/// waits; and for one that acts, that it wasn't asked again and may have been done, so the page
+/// is looked at before it's done again.
+fn no_answer_said(w: &Waiting) -> String {
+    if w.again {
+        "Chrome didn't answer in time, asked twice. The tab may be asleep or showing a dialog of its own: the person can bring it to the front."
+            .into()
+    } else if w.op.repeats_safely() {
+        CHROME_NO_ANSWER.into()
+    } else {
+        format!("{CHROME_NO_ANSWER} It wasn't asked again, as it may have been done: look with chrome_snapshot before doing it again.")
     }
 }

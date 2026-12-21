@@ -3,7 +3,7 @@
 //! actions MailCraft sends go to Chrome, one at a time, each checked against the policy sent
 //! with it; Chrome's replies go back with only what MailCraft may be told.
 use super::{files, frame, local};
-use mailcraft_engine::model::job::{BrowserNetworkPolicy, ChromeFormPolicy, ChromeOp};
+use mailcraft_engine::model::job::{BrowserNetworkPolicy, CHROME_NO_ANSWER, ChromeFormPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::{
     io::{self, BufReader},
@@ -80,6 +80,8 @@ fn refusal(reason: &Value) -> &'static str {
         }
         Some("stale") => "That ref is from an older page map: the page changed or went to another page. Take a new snapshot with chrome_snapshot.",
         Some("covered") => "Something covers the element (an overlay or a dialog): wait for it to go with chrome_wait, or close it first.",
+        // A read or a wait the page didn't answer, given up by the extension: MailCraft asks once more.
+        Some("timeout") => CHROME_NO_ANSWER,
         Some("disabled") => "The element is disabled.",
         Some("not_field") => "That element isn't a text field or an editable area.",
         Some("not_select") => "That element isn't a select: click it to open its menu, then click the option.",
@@ -145,6 +147,12 @@ impl Bridge {
                 send(&self.output, json!({"type":"attached","chat":chat})).map_err(|_| "closed")
             }
             Some("ended") => Err(message["reason"].as_str().and_then(|r| REASONS.iter().find(|w| **w == r).copied()).unwrap_or("closed")),
+            // MailCraft's own time for an action ran out (it said so itself): the action is let
+            // go here too, so the next is taken, and Chrome's late answer to it is let go.
+            Some("forget") => {
+                self.pending.take_if(|p| p.asked == message["id"]);
+                Ok(())
+            }
             Some("action") if message["id"].as_u64().is_some() => {
                 let id = message["id"].clone();
                 let (Some(op), Some(forms)) = (permitted(&message), form_policy(&message)) else {
@@ -238,7 +246,7 @@ impl Bridge {
     /// The action Chrome hasn't answered in time is refused to MailCraft.
     fn timed_out(&mut self) -> Result<(), &'static str> {
         if let Some(call) = self.pending.take_if(|p| Instant::now() >= p.deadline) {
-            return self.reply(&call.asked, json!({"ok":false,"error":"Chrome didn't answer in time."})).map_err(|_| "closed");
+            return self.reply(&call.asked, json!({"ok":false,"error":CHROME_NO_ANSWER})).map_err(|_| "closed");
         }
         Ok(())
     }

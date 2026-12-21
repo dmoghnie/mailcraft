@@ -151,8 +151,9 @@ struct Proposal {
 }
 
 /// A call waiting: its chat and call, its line in the record, its connection, what it asks
-/// Chrome, whether the person approved the form it submits, and whether it was sent (one at a
-/// time on a connection).
+/// Chrome, whether the person approved the form it submits, whether it was sent (one at a
+/// time on a connection), and whether it was asked again after Chrome didn't answer in time
+/// (once, and only what reads or waits: `came.rs`).
 struct Waiting {
     chat: String,
     call: String,
@@ -161,6 +162,7 @@ struct Waiting {
     op: ChromeOp,
     submit: bool,
     sent: bool,
+    again: bool,
 }
 
 impl Session {

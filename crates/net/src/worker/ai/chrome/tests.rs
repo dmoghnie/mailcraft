@@ -296,3 +296,27 @@ fn an_actions_form_policy_reaches_the_host() {
     tabs.action(&sink, 81, 6, click, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     assert_eq!(heard(&mut reader)["forms"], json!({"submit": "off"}), "none said: off");
 }
+
+/// An action Chrome doesn't answer within its time is said so, in the words the chat asks again
+/// by, and the host is told to let it go: the next action is taken, and a late answer isn't.
+#[test]
+fn an_action_not_answered_in_time_is_given_up_and_the_host_told() {
+    let (sink, rx) = sink();
+    let tabs = ChromeTabs::default();
+    let (mut stream, mut reader, request) = hello(&tabs, &sink, &rx);
+    tabs.accept(&sink, request, 8, "Slow".into());
+    assert_eq!(heard(&mut reader), json!({"type":"attached","chat":"Slow"}));
+    assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 8, connected: true });
+    let read = ChromeOp::ReadTitle { tab: 3, host: "shop.example".into() };
+    tabs.action(&sink, 90, 8, read.clone(), BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 50);
+    let first = heard(&mut reader);
+    assert_eq!(first["type"], "action");
+    assert_eq!(next(&rx), AiDone::Browser { id: 90, result: BrowserResult(Err(CHROME_NO_ANSWER.into())) });
+    assert_eq!(heard(&mut reader), json!({"type":"forget","id":first["id"]}));
+    tabs.action(&sink, 91, 8, read, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
+    let again = heard(&mut reader);
+    assert_eq!((again["type"].clone(), again["op"]["op"].clone()), (json!("action"), json!("read_title")), "asked again: {again}");
+    say(&mut stream, json!({"type":"reply","id":first["id"],"ok":true,"result":"late"}));
+    say(&mut stream, json!({"type":"reply","id":again["id"],"ok":true,"result":"Your cart"}));
+    assert_eq!(next(&rx), AiDone::Browser { id: 91, result: BrowserResult(Ok(json!("Your cart"))) }, "the late answer is let go");
+}

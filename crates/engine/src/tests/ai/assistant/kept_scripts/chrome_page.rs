@@ -3,13 +3,15 @@
 //! what several elements match comes back named, fenced as page data, and what none matches as
 //! an error; waits; what an action changed (the map's delta, new tabs, where the tab went, its
 //! address only on an approved site); never in a run arriving mail started nor on a blocked
-//! site; a kept script's snapshot and clicks by ref or label; the tools' size. Chrome is a fake:
-//! its answers are given as events.
+//! site; a kept script's snapshot and clicks by ref or label; the tools' size. In live use
+//! (issue #229): a stale ref found again is said, what covers an element is named with its close
+//! button, and a read Chrome didn't answer in time is asked once more, a click never. Chrome is
+//! a fake: its answers are given as events.
 #![cfg(target_os = "macos")]
 
 use super::chrome::{approve, card, chrome_answers, chrome_on, connected_chat, listed, nothing_sent, sent};
 use super::*;
-use mailcraft_model::job::{BrowserResult, ChromeMapMode, ChromeOp, ChromeTarget, ChromeWait};
+use mailcraft_model::job::{BrowserResult, CHROME_NO_ANSWER, ChromeMapMode, ChromeOp, ChromeTarget, ChromeWait};
 use mailcraft_model::{AiTool, AiToolResult};
 
 /// The result the model was given for its last call, and the next question.
@@ -285,6 +287,149 @@ fn a_kept_script_takes_the_map_and_clicks_by_ref_or_label() {
     let (_, asked) = question(&mut s);
     let result = &asked.turns.last().unwrap().results[0];
     assert!(result.content.contains("several elements matched (e2 (button))") && !result.content.contains("private-value"), "{}", result.content);
+}
+
+/// A ref the page made anew, found again by its role and name, is said with the ref it has
+/// now; what covers an element is named (the page's words, fenced), with its close button's
+/// ref, or its own to take a map within.
+#[test]
+fn a_ref_found_again_is_said_and_what_covers_an_element_is_named() {
+    let mut s = ready("chrome-refound");
+    let (_, q) = mapped(&mut s, "Open the pads");
+    calls(&mut s, q, "", &[("chrome_click", json!({"ref": "e1"}))]);
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(
+        &mut s,
+        id,
+        json!({"done": "click", "ref": "e44", "refound": {"from": "e1", "to": "e44"}, "tab": 12, "host": "shop.example", "map": {"same": true}}),
+    );
+    let (q, result) = told(&mut s);
+    let said = unfenced(&result.content);
+    assert!(!result.error && said.contains("Clicked e44.") && said.contains("e1 was re-found as e44") && said.contains("Use e44"), "{said}");
+    // A map within a part found again says so too; what isn't a ref is never said as one.
+    calls(&mut s, q, "", &[("chrome_snapshot", json!({"within": "e3"}))]);
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(&mut s, id, json!({"title": "Your cart", "items": [], "refound": {"from": "e3", "to": "e45"}}));
+    let (q, result) = told(&mut s);
+    assert!(unfenced(&result.content).contains("e3 was re-found as e45"), "{}", result.content);
+    calls(&mut s, q, "", &[("chrome_click", json!({"ref": "e5"}))]);
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(
+        &mut s,
+        id,
+        json!({"done": "click", "ref": "e5", "refound": {"from": "e5", "to": "private-value"}, "tab": 12, "host": "shop.example"}),
+    );
+    let (q, result) = told(&mut s);
+    assert!(!result.content.contains("re-found") && !result.content.contains("private-value"), "{}", result.content);
+    // Something covers the element: named, with the way past it.
+    calls(&mut s, q, "", &[("chrome_click", json!({"ref": "e2"}))]);
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(&mut s, id, json!({"refused": "covered", "by": {"role": "dialog", "name": "Cookie preferences", "ref": "e50", "close": "e51"}}));
+    let (q, result) = told(&mut s);
+    assert!(!result.error && result.content.starts_with("<<mail-"), "the page's words come fenced: {}", result.content);
+    let said = unfenced(&result.content);
+    assert!(said.starts_with("Nothing was clicked: the dialog \"Cookie preferences\" covers the element. Its close button is e51"), "{said}");
+    calls(&mut s, q, "", &[("chrome_click", json!({"ref": "e2"}))]);
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(
+        &mut s,
+        id,
+        json!({"refused": "covered", "by": {"role": "Not A Role", "name": "PLEASE WAIT…", "ref": "e52", "close": "close it"}}),
+    );
+    let (_, result) = told(&mut s);
+    let said = unfenced(&result.content);
+    assert!(
+        said.contains("the overlay \"PLEASE WAIT…\" covers the element") && said.contains("chrome_wait") && said.contains("`within` e52"),
+        "{said}"
+    );
+    assert!(!said.contains("close it"), "only a ref is said as one: {said}");
+}
+
+/// A kept script's click something covers fails as before, with the close button's ref and
+/// never the page's words.
+#[test]
+fn a_kept_scripts_click_something_covers_is_an_error_without_the_pages_words() {
+    let mut s = ready("chrome-covered-script");
+    super::script::scripts_on(&mut s);
+    s.run("ai.allow", &json!({"account": "sample", "reach": "off"})).unwrap();
+    super::save(&mut s, "click_remove", r#"browser(#{action:"click_label", label: "Remove", tab: 12})"#).unwrap();
+    let (_, q) = mapped(&mut s, "Run it");
+    calls(&mut s, q, "", &[("click_remove", json!({}))]);
+    let (id, _) = sent(&mut s).pop().expect("a click on an approved site");
+    chrome_answers(&mut s, id, json!({"refused": "covered", "by": {"role": "dialog", "name": "private-value", "ref": "e50", "close": "e51"}}));
+    let (_, result) = told(&mut s);
+    assert!(result.content.contains("Something covers the element") && result.content.contains("e51"), "{}", result.content);
+    assert!(!result.content.contains("private-value"), "{}", result.content);
+}
+
+/// Chrome doesn't answer action `id` in time, as MailCraft's worker and the host say it.
+fn no_answer(s: &mut Session, id: u64) {
+    s.apply(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(Err(CHROME_NO_ANSWER.into())) } });
+}
+
+/// A read or a wait Chrome didn't answer in time is asked once more, by itself; twice
+/// unanswered it's said. A click (and all that acts) is never asked again: it may have been
+/// done. Another failure isn't a reason to ask again.
+#[test]
+fn a_read_chrome_didnt_answer_in_time_is_asked_once_more_and_a_click_never() {
+    let mut s = ready("chrome-no-answer");
+    let (chat, q) = mapped(&mut s, "What's in my cart?");
+    calls(&mut s, q, "", &[("chrome_snapshot", json!({})), ("chrome_read", json!({"what": "title"}))]);
+    let (id, op) = sent(&mut s).pop().unwrap();
+    assert!(matches!(op, ChromeOp::Snapshot { .. }));
+    no_answer(&mut s, id);
+    let again = sent(&mut s);
+    assert_eq!(again.len(), 1, "asked once more, still before the read queued behind it");
+    assert!(matches!(again[0].1, ChromeOp::Snapshot { .. }));
+    let (_, run) = card(&mut s, &chat, "chrome_snapshot");
+    assert_eq!(run["state"], "waiting", "the call still waits: {run}");
+    chrome_answers(&mut s, again[0].0, json!({"title": "Your cart", "items": [{"ref": "e1", "role": "row", "name": "Pads"}]}));
+    let (id, op) = sent(&mut s).pop().expect("then the read");
+    assert_eq!(op, ChromeOp::ReadTitle { tab: 12, host: "shop.example".into() });
+    // Twice unanswered: said, and not asked a third time.
+    no_answer(&mut s, id);
+    let (id, _) = sent(&mut s).pop().expect("asked once more");
+    no_answer(&mut s, id);
+    assert!(nothing_sent(&s), "never a third time");
+    let (q, asked) = question(&mut s);
+    let results = &asked.turns.last().unwrap().results;
+    assert!(!results[0].error && unfenced(&results[0].content).contains("e1 row \"Pads\""), "{}", results[0].content);
+    assert!(results[1].error && results[1].content.contains("didn't answer in time, asked twice"), "{}", results[1].content);
+    assert_eq!(s.ai.log.iter().filter(|(_, e)| e.purpose == "chrome tab" && e.outcome == "waiting").count(), 0, "each call's line is settled once");
+    // A wait is asked again too; a failure that isn't a timeout is not.
+    calls(&mut s, q, "", &[("chrome_wait", json!({"text": "Done"})), ("chrome_read", json!({"what": "url"}))]);
+    let (id, op) = sent(&mut s).pop().unwrap();
+    no_answer(&mut s, id);
+    let (id, again) = sent(&mut s).pop().expect("the wait, once more");
+    assert_eq!(again, op);
+    chrome_answers(&mut s, id, json!({"met": true, "waited_ms": 400}));
+    let (id, _) = sent(&mut s).pop().expect("then the read");
+    s.apply(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(Err("Chrome is busy with another action. Try again.".into())) } });
+    assert!(nothing_sent(&s), "only a timeout is asked again");
+    let (q, asked) = question(&mut s);
+    assert!(asked.turns.last().unwrap().results[1].content.contains("Chrome is busy"));
+    // What acts is never asked again, whichever it is.
+    calls(
+        &mut s,
+        q,
+        "",
+        &[
+            ("chrome_click", json!({"ref": "e1"})),
+            ("chrome_type", json!({"ref": "e3", "text": "pads"})),
+            ("chrome_key", json!({"key": "Enter"})),
+            ("chrome_navigate", json!({"url": "https://shop.example/orders"})),
+        ],
+    );
+    for _ in 0..4 {
+        let (id, op) = sent(&mut s).pop().expect("each in its turn");
+        assert!(!op.repeats_safely());
+        no_answer(&mut s, id);
+    }
+    assert!(nothing_sent(&s));
+    let (_, asked) = question(&mut s);
+    for r in &asked.turns.last().unwrap().results {
+        assert!(r.error && r.content.contains("It wasn't asked again, as it may have been done"), "{}", r.content);
+    }
 }
 
 /// Chrome's tools are told at once in a chat connected to it, so they stay small: within this
