@@ -56,9 +56,9 @@ pub use ai::{
     AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
     AiTask, AiTest, AiTokens, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
     BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST,
-    CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Digest, DigestWhen, FactAmount,
-    FactEvent, FactTask, FactTracking, Facts, Fork, HelperOf, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, MadeFile, McpSampling, McpServer,
-    MeaningProgress, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState, REPLY_MINUTES_MOST,
+    CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ChromeFiles, ContextItem, Digest, DigestWhen,
+    FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork, HelperOf, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, MadeFile, McpSampling,
+    McpServer, MeaningProgress, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState, REPLY_MINUTES_MOST,
     REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin,
     Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship,
     ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound,
@@ -71,9 +71,9 @@ pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
-    about_commands, ai_commands, always_commands, assistant_commands, digest_commands, drafting_commands, mcp_server_commands, memory_commands,
-    needs_me_commands, rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands, triage_commands,
-    web_commands,
+    about_commands, ai_commands, always_commands, assistant_commands, chrome_commands, digest_commands, drafting_commands, mcp_server_commands,
+    memory_commands, needs_me_commands, rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands,
+    triage_commands, web_commands,
 };
 #[doc(hidden)]
 pub use ai::{run_script_against, script_answer_against};

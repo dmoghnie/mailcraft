@@ -21,7 +21,7 @@ pub(crate) const AUTOMATION_HELPER_PURPOSE: &str = "automation helper";
 /// window shows each by a label of its own, in its language. One the `ai.ask` command was given
 /// (an outside agent's), and an MCP server's sampling (`MCP sampling for` and its name), are
 /// shown as they came.
-pub const AI_PURPOSES: [&str; 32] = [
+pub const AI_PURPOSES: [&str; 34] = [
     "assistant",
     HELPER_PURPOSE,
     "assistant pictures",
@@ -48,6 +48,8 @@ pub const AI_PURPOSES: [&str; 32] = [
     "commitments",
     "MCP tool",
     "chrome tab",
+    "chrome download",
+    "chrome upload",
     "web search",
     "web page",
     "script browser",

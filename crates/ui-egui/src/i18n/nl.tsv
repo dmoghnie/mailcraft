@@ -3140,7 +3140,6 @@ count	occurrences	keer
 	The script is waiting for you to finish on this page.	Het script wacht tot u klaar bent op deze pagina.
 	Chrome tab	Chrome-tabblad
 	Disconnect tab	Tabblad loskoppelen
-	Pairing code from the MailCraft extension	Koppelcode uit de MailCraft-extensie
 	Open MCP servers	MCP-servers openen
 	Default browser	Standaardbrowser
 	Advanced browser settings	Geavanceerde browserinstellingen
@@ -3966,7 +3965,7 @@ which	{n} messages	{n} berichten
 	Writing a rule	Een regel schrijven
 	Writing style	Schrijfstijl
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Verbind Chrome via de MailCraft-extensie en voer de koppelcode in het gesprek in.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Kies Verbinden in de MailCraft-extensie in Chrome en sta het daarna toe in het gesprek.
 	This chat's skill only reads, so it can't use the browser.	De vaardigheid van deze chat leest alleen en kan de browser dus niet gebruiken.
 	Chrome is connected to this chat.	Chrome is met deze chat verbonden.
 	Sites approved in this chat: {sites}	Sites die in deze chat zijn goedgekeurd: {sites}
@@ -4589,3 +4588,29 @@ which	{n} messages	{n} berichten
 	Whether a message needs me	Of een bericht om mij vraagt
 	Write a rule from my words	Een regel schrijven uit mijn woorden
 	Write the message from a few words with MailCraft's AI	Het bericht schrijven vanuit een paar woorden met de AI van MailCraft
+	Chrome wants to connect. Use it in this chat?	Chrome wil verbinden. In dit gesprek gebruiken?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Kies Verbinden in de MailCraft-extensie in Chrome om Chrome hier te gebruiken.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome wil verbinden: kies Chrome om het in dit gesprek toe te staan.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Wat de AI van MailCraft in uw Chrome mag doen zodra een gesprek ermee verbonden is
+	Downloads in Chrome	Downloads in Chrome
+	Uploads in Chrome	Uploads in Chrome
+	A file from a site into the chat, kept there as the chat's files are	Een bestand van een site in het gesprek, daar bewaard zoals de bestanden van het gesprek
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Een bestand uit het gesprek, in het bestandsveld of neerzetgebied van een site gezet. Het formulier versturen blijft aan u
+	Allowed on approved sites	Toegestaan op goedgekeurde sites
+	Ask each time	Elke keer vragen
+	Site approval	Goedkeuring van sites
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Per site: de eerste keer dat een gesprek een site gebruikt, keurt u die goed. Goedkeuringen gelden tot de verbinding eindigt of naar een ander gesprek gaat
+	Per site	Per site
+	The current connection	De huidige verbinding
+	Chrome isn't connected to a chat	Chrome is met geen enkel gesprek verbonden
+	No site approved yet	Nog geen site goedgekeurd
+	Approved in “{chat}”	Goedgekeurd in ‘{chat}’
+	Download a file in a Chrome tab	Een bestand downloaden in een Chrome-tabblad
+	Upload a file in a Chrome tab	Een bestand uploaden in een Chrome-tabblad
+	Download a file from {site} in Chrome	Een bestand van {site} downloaden in Chrome
+	Upload {name} to {site} in Chrome	{name} uploaden naar {site} in Chrome
+	Chrome download	Chrome-download
+	Chrome upload	Chrome-upload
+	Choose whether MailCraft's AI downloads files in Chrome	Kiezen of de AI van MailCraft bestanden downloadt in Chrome
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	Kiezen of de AI van MailCraft de bestanden van de chat uploadt in Chrome
+	Forget a site approved for Chrome in a chat	Een voor Chrome goedgekeurde site in een chat vergeten

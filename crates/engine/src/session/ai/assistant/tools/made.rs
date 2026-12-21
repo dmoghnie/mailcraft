@@ -102,6 +102,12 @@ pub(in crate::session::ai::assistant) fn tool() -> AiTool {
     }
 }
 
+/// The id chat `chat`'s next file takes: `f1`, `f2`…
+pub(in crate::session::ai::assistant) fn next_file_id(chat: &Chat) -> String {
+    let n = chat.files.iter().filter_map(|f| f.id.strip_prefix('f')?.parse::<usize>().ok()).max().unwrap_or(0);
+    format!("f{}", n.saturating_add(1))
+}
+
 /// The text of the bytes `n`, for the model: `12 KB`.
 fn size(n: usize) -> String {
     if n < 1024 { format!("{n} bytes") } else { format!("{} KB", n.div_ceil(1024)) }
@@ -155,9 +161,8 @@ impl Session {
                 CHAT_FILES_BYTES_MOST >> 20
             ));
         }
-        let n = chat.files.iter().filter_map(|f| f.id.strip_prefix('f')?.parse::<usize>().ok()).max().unwrap_or(0);
         Ok(MadeFile {
-            id: format!("f{}", n.saturating_add(1)),
+            id: next_file_id(chat),
             call: call.id.clone(),
             name,
             mime: format.mime().into(),
@@ -210,7 +215,7 @@ impl Session {
     /// A file of a message the chat may read, `{id, name}` (with `index` too, where two have that
     /// name), copied from its source. Always by its name, and never another file than the one
     /// named: the card the person approves shows the names given (`draft_card.rs`).
-    fn file_forwarded(&mut self, chat: &Chat, f: &Value) -> Result<OutAttachment, String> {
+    pub(in crate::session::ai::assistant) fn file_forwarded(&mut self, chat: &Chat, f: &Value) -> Result<OutAttachment, String> {
         let id = f.get("id").and_then(Value::as_str).ok_or("`forward_files`: each has the message's `id`")?;
         let index = f.get("index").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
         let name = f.get("name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty());

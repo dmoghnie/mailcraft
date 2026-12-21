@@ -83,7 +83,6 @@ pub(crate) struct AssistantUi {
     delete_all: bool,
     new_chat_alternate_browser: bool,
     new_browser_route: Option<String>,
-    chrome_code: String,
     /// Use Chrome here was pressed: the chat holding it, to move from once the person says so.
     chrome_move: Option<String>,
     browser: browser::BrowserUi,
@@ -122,7 +121,6 @@ impl AssistantUi {
         if self.chat == next {
             return;
         }
-        self.chrome_code.clear();
         self.chrome_move = None;
         if !self.draft.is_empty() || !self.context.is_empty() || self.editing.is_some() {
             let draft = ChatDraft { text: std::mem::take(&mut self.draft), context: std::mem::take(&mut self.context), editing: self.editing.take() };

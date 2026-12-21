@@ -7,18 +7,17 @@ function said(state) {
         return (state.paused ? "You control Chrome. Return control to let MailCraft chat “" + state.chat + "” go on." :
             "MailCraft chat “" + state.chat + "” can use Chrome, site by site." + tabs);
     }
-    if (state.active) return "Enter this code in the MailCraft chat that should use Chrome.";
+    if (state.asked) return "Allow Chrome in the MailCraft chat that should use it.";
+    if (state.active) return "Asking MailCraft…";
     return "Choose Connect to let one MailCraft chat use this Chrome profile.";
 }
 async function update(command = "status") {
     try {
         const state = await chrome.runtime.sendMessage({command});
-        element("connect").hidden = state.active;
+        element("connect").hidden = state.attached;
         element("pause").hidden = !state.attached;
         element("disconnect").hidden = !state.active;
         element("pause").textContent = state.paused ? "Return control" : "Take control";
-        element("pair").hidden = !state.code;
-        element("code").value = state.code || "";
         element("status").textContent = said(state);
     } catch {
         element("status").textContent = "MailCraft Chrome control is unavailable.";
@@ -35,7 +34,6 @@ element("connect").onclick = async () => {
     update("connect");
 };
 for (const id of ["pause","disconnect"]) element(id).onclick = () => update(id);
-element("code").onclick = () => element("code").select();
 chrome.runtime.onMessage.addListener((message) => {
     if (message.changed) update();
 });

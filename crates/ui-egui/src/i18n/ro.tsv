@@ -3147,7 +3147,6 @@ count	occurrences	apariții
 	The script is waiting for you to finish on this page.	Scriptul așteaptă să terminați pe această pagină.
 	Chrome tab	Filă Chrome
 	Disconnect tab	Deconectează fila
-	Pairing code from the MailCraft extension	Cod de asociere din extensia MailCraft
 	Open MCP servers	Deschide serverele MCP
 	Default browser	Browser implicit
 	Advanced browser settings	Setări avansate ale browserului
@@ -3973,7 +3972,7 @@ which	{n} messages	mesajele ({n})
 	Writing a rule	Scrierea unei reguli
 	Writing style	Stil de scriere
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Conectați Chrome prin extensia MailCraft, apoi introduceți codul de asociere în conversație.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Alegeți Conectare în extensia MailCraft din Chrome, apoi permiteți conexiunea în conversație.
 	This chat's skill only reads, so it can't use the browser.	Abilitatea acestei conversații doar citește, așa că nu poate folosi browserul.
 	Chrome is connected to this chat.	Chrome este conectat la această conversație.
 	Sites approved in this chat: {sites}	Site-uri aprobate în această conversație: {sites}
@@ -4596,3 +4595,29 @@ which	{n} messages	mesajele ({n})
 	Whether a message needs me	Dacă un mesaj are nevoie de mine
 	Write a rule from my words	Scrie o regulă din cuvintele mele
 	Write the message from a few words with MailCraft's AI	Scrie mesajul din câteva cuvinte cu AI-ul MailCraft
+	Chrome wants to connect. Use it in this chat?	Chrome vrea să se conecteze. Îl folosiți în această conversație?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Pentru a folosi Chrome aici, alegeți Conectare în extensia MailCraft din Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome vrea să se conecteze: alegeți Chrome pentru a-l permite în această conversație.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Ce poate face AI-ul MailCraft în Chrome după ce o conversație este conectată
+	Downloads in Chrome	Descărcări în Chrome
+	Uploads in Chrome	Încărcări în Chrome
+	A file from a site into the chat, kept there as the chat's files are	Un fișier de pe un site în conversație, păstrat acolo ca fișierele conversației
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Un fișier din conversație, pus în câmpul de fișier sau zona de plasare a unui site. Trimiterea formularului rămâne a dvs.
+	Allowed on approved sites	Permis pe site-urile aprobate
+	Ask each time	Întreabă de fiecare dată
+	Site approval	Aprobarea site-urilor
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Pe site: prima dată când o conversație folosește un site, îl aprobați. Aprobările țin până când conexiunea se încheie sau trece în altă conversație
+	Per site	Pe site
+	The current connection	Conexiunea actuală
+	Chrome isn't connected to a chat	Chrome nu este conectat la nicio conversație
+	No site approved yet	Niciun site aprobat încă
+	Approved in “{chat}”	Aprobat în „{chat}”
+	Download a file in a Chrome tab	Descarcă un fișier într-o filă Chrome
+	Upload a file in a Chrome tab	Încarcă un fișier într-o filă Chrome
+	Download a file from {site} in Chrome	Descarcă un fișier de pe {site} în Chrome
+	Upload {name} to {site} in Chrome	Încarcă {name} pe {site} în Chrome
+	Chrome download	Descărcare Chrome
+	Chrome upload	Încărcare Chrome
+	Choose whether MailCraft's AI downloads files in Chrome	Alege dacă AI-ul MailCraft descarcă fișiere în Chrome
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	Alege dacă AI-ul MailCraft încarcă fișierele conversației în Chrome
+	Forget a site approved for Chrome in a chat	Uită un site aprobat pentru Chrome într-o conversație

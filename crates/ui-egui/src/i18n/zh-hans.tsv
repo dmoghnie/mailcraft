@@ -3150,7 +3150,6 @@ count	occurrences	次
 	The script is waiting for you to finish on this page.	脚本正在等待你完成此页面上的操作。
 	Chrome tab	Chrome 标签页
 	Disconnect tab	断开标签页连接
-	Pairing code from the MailCraft extension	MailCraft 扩展程序中的配对码
 	Open MCP servers	打开 MCP 服务器
 	Default browser	默认浏览器
 	Advanced browser settings	高级浏览器设置
@@ -3976,7 +3975,7 @@ which	{n} messages	{n} 封邮件
 	Writing a rule	编写规则
 	Writing style	写作风格
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	通过 MailCraft 扩展程序连接 Chrome，然后在聊天中输入配对码。
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	在 Chrome 的 MailCraft 扩展中选择“连接”，然后在聊天中允许。
 	This chat's skill only reads, so it can't use the browser.	此聊天的技能只读取，因此无法使用浏览器。
 	Chrome is connected to this chat.	Chrome 已连接到此聊天。
 	Sites approved in this chat: {sites}	此聊天中已批准的网站：{sites}
@@ -4599,3 +4598,29 @@ which	{n} messages	{n} 封邮件
 	Whether a message needs me	邮件是否需要我处理
 	Write a rule from my words	根据我的话写出规则
 	Write the message from a few words with MailCraft's AI	用 MailCraft 的 AI 根据几句话写出邮件
+	Chrome wants to connect. Use it in this chat?	Chrome 想要连接。在此聊天中使用吗？
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	要在此使用 Chrome，请在 Chrome 的 MailCraft 扩展中选择“连接”。
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome 想要连接：选择 Chrome 以在此聊天中允许。
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	聊天连接后，MailCraft 的 AI 可在您的 Chrome 中执行的操作
+	Downloads in Chrome	Chrome 中的下载
+	Uploads in Chrome	Chrome 中的上传
+	A file from a site into the chat, kept there as the chat's files are	从网站存入聊天的文件，像聊天中的文件一样保存
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	将聊天中的文件放入网站的文件字段或拖放区域。提交表单仍由您来做
+	Allowed on approved sites	在已批准的网站上允许
+	Ask each time	每次询问
+	Site approval	网站批准
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	按网站：聊天首次使用某网站时由您批准。批准在连接结束或移到其他聊天之前一直有效
+	Per site	按网站
+	The current connection	当前连接
+	Chrome isn't connected to a chat	Chrome 未连接到任何聊天
+	No site approved yet	尚未批准任何网站
+	Approved in “{chat}”	已在“{chat}”中批准
+	Download a file in a Chrome tab	在 Chrome 标签页中下载文件
+	Upload a file in a Chrome tab	在 Chrome 标签页中上传文件
+	Download a file from {site} in Chrome	在 Chrome 中从 {site} 下载文件
+	Upload {name} to {site} in Chrome	在 Chrome 中将 {name} 上传到 {site}
+	Chrome download	Chrome 下载
+	Chrome upload	Chrome 上传
+	Choose whether MailCraft's AI downloads files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中下载文件
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中上传对话的文件
+	Forget a site approved for Chrome in a chat	忘记在对话中为 Chrome 批准的网站

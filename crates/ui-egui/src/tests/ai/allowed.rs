@@ -121,3 +121,40 @@ fn a_new_rules_drop_downs_read_in_order_then_add() {
         .map(|(n, role)| x(n, role).unwrap_or_else(|| panic!("{n}: {shown:?}")));
     assert!(order.windows(2).all(|w| w[0] < w[1]), "from the start: {order:?}");
 }
+
+/// The Chrome card: downloads and uploads each picked from their three choices (allowed on
+/// approved sites at first), how sites are approved, and the connection's sites.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_chrome_card_sets_downloads_and_uploads_and_shows_the_connection() {
+    use mailcraft_engine::ChromeFiles;
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (mut a, ctx) = allowing("always-chrome");
+    let shown = drawn_strings(&ctx, &mut a, TALL);
+    for label in
+        ["Downloads in Chrome", "Uploads in Chrome", "Allowed on approved sites", "Site approval", "Per site", "Chrome isn't connected to a chat"]
+    {
+        assert!(has(&shown, label), "{label}: {shown:?}");
+    }
+    assert!(shown.iter().any(|s| s.contains("Approvals last until the connection ends or moves")), "{shown:?}");
+    for (setting, choice, want) in [
+        ("Downloads in Chrome", "Ask each time", (ChromeFiles::Ask, ChromeFiles::Approved)),
+        ("Uploads in Chrome", "Off", (ChromeFiles::Ask, ChromeFiles::Off)),
+        ("Downloads in Chrome", "Allowed on approved sites", (ChromeFiles::Approved, ChromeFiles::Off)),
+    ] {
+        click_named(&ctx, &mut a, setting);
+        frame(&ctx, &mut a, vec![]);
+        click_named(&ctx, &mut a, choice);
+        frame(&ctx, &mut a, vec![]);
+        assert_eq!((a.session.prefs.ai.chrome_downloads, a.session.prefs.ai.chrome_uploads), want, "{setting}: {choice}");
+    }
+    // A chat holding Chrome, no site approved in it yet.
+    a.run("ai.scriptWeb", json!({"on": true}));
+    a.run("ai.scriptBrowser", json!({"on": true, "endpoint": "chrome-tab"}));
+    let chat = a.session.run("assistant.send", &json!({"text": "Use Chrome"})).unwrap()["chat"].as_str().unwrap().to_string();
+    a.session.apply(MailEvent::Ai { done: mailcraft_engine::model::AiDone::ChromeAsked { request: 1, profile: "Chrome".into() } });
+    a.session.allow_chrome(&chat).unwrap();
+    frame(&ctx, &mut a, vec![]);
+    let shown = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&shown, "The current connection") && has(&shown, "No site approved yet"), "{shown:?}");
+}

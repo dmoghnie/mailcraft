@@ -140,17 +140,28 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
 - **MailCraft's AI using the person's Chrome** (signed off by the owner, macOS only): through
   MailCraft's extension (`packaging/chrome-tab/`), its native host
   (`apps/mailcraft-cli/src/bin/chrome_host/`) and `net/src/worker/ai/chrome.rs`, one chat at a
-  time holds a connection to the Chrome profile the person paired by its code, and the person
-  can move it to another chat. Its tools (`engine/src/session/ai/assistant/tools/chrome.rs`)
-  list the HTTPS tabs, open a page in a new tab, and read, click and go to pages in one. The
+  time holds a connection to a Chrome profile, and the person can move it to another chat.
+  Connect in the extension makes the host connect to the socket MailCraft's window listens on in
+  its data folder (`chrome/chrome.sock`, the folder 0700; never the sample mailbox's), which takes
+  only a peer of the same user running MailCraft's own `mailcraft-chrome-host` (the kernel's
+  `proc_pidpath`, through `libproc`); MailCraft then asks in a chat on Chrome, which the person
+  allows or denies (two minutes, one request at a time, the newest replacing the one before;
+  never in a run arriving mail started or a helper). Its tools (`engine/src/session/ai/assistant/tools/chrome.rs`)
+  list the HTTPS tabs, open a page in a new tab, read, click and go to pages in one, and make
+  downloads into the chat and uploads of the chat's files on approved sites, as the owner
+  decided (`tools/chrome/files.rs`: a download kept as the chat's made files are, within their
+  20 files and 20 MB, at most 25 MB, Chrome's copy deleted; an upload only of a file the chat
+  holds, at most 20 MB, never submitting the form). AI settings › Always allowed › Chrome says
+  how: downloads and uploads each "Allowed on approved sites" (the default), "Ask each time" (a
+  card naming the file and the site) or "Off", changed by the person alone. The
   first time a chat uses a site (host) the person approves it on a card; then it's used unasked
   until the connection ends (Disconnect, MailCraft quits) or moves, never as an Always allow
   rule. Every action names its approved site, and the extension acts only while the tab is still
   on it. Never in runs arriving mail started or helpers, nor under a skill that only reads; never
-  a domain blocked for scripts; the web's account gate as above; no form submission, password or
-  file fields, downloads or links that open elsewhere; the person can take control or
-  disconnect in Chrome. The record keeps the site, purpose, sizes and outcome, never a path,
-  query or page. Tested against fakes and local fixtures only, never a real site.
+  a domain blocked for scripts; the web's account gate as above; no form submission, password
+  fields or links that open elsewhere (files move only through the two operations above); the
+  person can take control or disconnect in Chrome. The record keeps the site, purpose, sizes and
+  outcome, never a path, query, file name or page. Tested against fakes and local fixtures only, never a real site.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.

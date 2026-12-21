@@ -3145,7 +3145,6 @@ count	occurrences	occurrences
 	The script is waiting for you to finish on this page.	Le script attend que vous ayez terminé sur cette page.
 	Chrome tab	Onglet Chrome
 	Disconnect tab	Déconnecter l’onglet
-	Pairing code from the MailCraft extension	Code d’association de l’extension MailCraft
 	Open MCP servers	Ouvrir les serveurs MCP
 	Default browser	Navigateur par défaut
 	Advanced browser settings	Paramètres avancés du navigateur
@@ -3971,7 +3970,7 @@ which	{n} messages	{n} messages
 	Writing a rule	Rédaction d'une règle
 	Writing style	Style d'écriture
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Connectez Chrome avec l’extension MailCraft, puis saisissez son code d’association dans la discussion.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Choisissez Connecter dans l’extension MailCraft de Chrome, puis autorisez-la dans la conversation.
 	This chat's skill only reads, so it can't use the browser.	La compétence de cette discussion ne fait que lire : elle ne peut pas utiliser le navigateur.
 	Chrome is connected to this chat.	Chrome est connecté à cette discussion.
 	Sites approved in this chat: {sites}	Sites approuvés dans cette discussion : {sites}
@@ -4594,3 +4593,29 @@ which	{n} messages	{n} messages
 	Whether a message needs me	Si un message me concerne
 	Write a rule from my words	Écrire une règle à partir de mes mots
 	Write the message from a few words with MailCraft's AI	Écrire le message à partir de quelques mots avec l’IA de MailCraft
+	Chrome wants to connect. Use it in this chat?	Chrome souhaite se connecter. L’utiliser dans cette conversation ?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Pour utiliser Chrome ici, choisissez Connecter dans l’extension MailCraft de Chrome.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome souhaite se connecter : choisissez Chrome pour l’autoriser dans cette conversation.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Ce que l’IA de MailCraft peut faire dans votre Chrome une fois une conversation connectée
+	Downloads in Chrome	Téléchargements dans Chrome
+	Uploads in Chrome	Envois de fichiers dans Chrome
+	A file from a site into the chat, kept there as the chat's files are	Un fichier d’un site vers la conversation, conservé comme ses fichiers
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Un fichier de la conversation, placé dans le champ de fichier ou la zone de dépôt d’un site. L’envoi du formulaire vous revient
+	Allowed on approved sites	Autorisé sur les sites approuvés
+	Ask each time	Demander à chaque fois
+	Site approval	Approbation des sites
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Par site : la première fois qu’une conversation utilise un site, vous l’approuvez. Les approbations durent jusqu’à la fin de la connexion ou son passage à une autre conversation
+	Per site	Par site
+	The current connection	La connexion actuelle
+	Chrome isn't connected to a chat	Chrome n’est connecté à aucune conversation
+	No site approved yet	Aucun site approuvé pour l’instant
+	Approved in “{chat}”	Approuvé dans « {chat} »
+	Download a file in a Chrome tab	Télécharger un fichier dans un onglet Chrome
+	Upload a file in a Chrome tab	Envoyer un fichier dans un onglet Chrome
+	Download a file from {site} in Chrome	Télécharger un fichier depuis {site} dans Chrome
+	Upload {name} to {site} in Chrome	Envoyer {name} sur {site} dans Chrome
+	Chrome download	Téléchargement Chrome
+	Chrome upload	Envoi Chrome
+	Choose whether MailCraft's AI downloads files in Chrome	Choisir si l’IA de MailCraft télécharge des fichiers dans Chrome
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	Choisir si l’IA de MailCraft envoie les fichiers de la conversation dans Chrome
+	Forget a site approved for Chrome in a chat	Oublier un site approuvé pour Chrome dans une conversation

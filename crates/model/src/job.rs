@@ -27,9 +27,10 @@ pub mod work;
 pub use ai::{
     AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiPages, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn,
     AiWork, BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult,
-    BrowserTarget, CHROME_SELECTOR_MOST, ChromeOp, ModelLimits, NearestIn, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST,
-    ScriptHttp, ScriptHttpResponse, WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS,
-    WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch, browser_key_code, chrome_site,
+    BrowserTarget, CHROME_DOWNLOAD_MOST, CHROME_SELECTOR_MOST, CHROME_UPLOAD_MOST, ChromeOp, ModelLimits, NearestIn, PICTURE_DECODE_MOST,
+    PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST, ScriptHttp, ScriptHttpResponse, WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS,
+    WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
+    browser_key_code, chrome_file_name_ok, chrome_mime_ok, chrome_site,
 };
 pub use backup::{BackupAsk, BackupFailure, BackupKey, BackupLock, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};

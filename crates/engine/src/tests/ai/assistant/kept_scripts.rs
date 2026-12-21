@@ -389,6 +389,7 @@ mod browser_internals;
 mod browser_readiness;
 mod browser_recovery;
 mod chrome;
+mod chrome_files;
 mod contracts;
 mod page_handles;
 mod store_calls;

@@ -3145,7 +3145,6 @@ count	occurrences	kez
 	The script is waiting for you to finish on this page.	Betik bu sayfadaki işleminizi bitirmenizi bekliyor.
 	Chrome tab	Chrome sekmesi
 	Disconnect tab	Sekmenin bağlantısını kes
-	Pairing code from the MailCraft extension	MailCraft uzantısındaki eşleştirme kodu
 	Open MCP servers	MCP sunucularını aç
 	Default browser	Varsayılan tarayıcı
 	Advanced browser settings	Gelişmiş tarayıcı ayarları
@@ -3971,7 +3970,7 @@ which	{n} messages	{n} ileti
 	Writing a rule	Kural yazma
 	Writing style	Yazım üslubu
 	Chrome	Chrome
-	Connect Chrome with the MailCraft extension, then enter its pairing code in the chat.	Chrome’u MailCraft uzantısıyla bağlayın ve eşleştirme kodunu sohbete girin.
+	Choose Connect in the MailCraft extension in Chrome, then allow it in the chat.	Chrome'daki MailCraft uzantısında Bağlan'ı seçin, ardından sohbette izin verin.
 	This chat's skill only reads, so it can't use the browser.	Bu sohbetin becerisi yalnızca okur, bu yüzden tarayıcıyı kullanamaz.
 	Chrome is connected to this chat.	Chrome bu sohbete bağlı.
 	Sites approved in this chat: {sites}	Bu sohbette onaylanan siteler: {sites}
@@ -4594,3 +4593,29 @@ which	{n} messages	{n} ileti
 	Whether a message needs me	Bir iletinin bana ihtiyacı olup olmadığı
 	Write a rule from my words	Sözlerimden bir kural yaz
 	Write the message from a few words with MailCraft's AI	İletiyi birkaç kelimeden MailCraft'ın yapay zekâsıyla yaz
+	Chrome wants to connect. Use it in this chat?	Chrome bağlanmak istiyor. Bu sohbette kullanılsın mı?
+	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Chrome'u burada kullanmak için Chrome'daki MailCraft uzantısında Bağlan'ı seçin.
+	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome bağlanmak istiyor: bu sohbette izin vermek için Chrome'u seçin.
+	What MailCraft's AI may do in your Chrome once a chat is connected to it	Bir sohbet bağlandıktan sonra MailCraft yapay zekâsının Chrome'unuzda yapabilecekleri
+	Downloads in Chrome	Chrome'da indirmeler
+	Uploads in Chrome	Chrome'da yüklemeler
+	A file from a site into the chat, kept there as the chat's files are	Bir siteden sohbete gelen dosya, sohbetin dosyaları gibi orada saklanır
+	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Sohbetteki bir dosya, bir sitenin dosya alanına veya bırakma alanına konur. Formu göndermek size kalır
+	Allowed on approved sites	Onaylı sitelerde izin verilir
+	Ask each time	Her seferinde sor
+	Site approval	Site onayı
+	Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat	Site başına: bir sohbet bir siteyi ilk kez kullandığında onu onaylarsınız. Onaylar bağlantı bitene veya başka bir sohbete taşınana kadar geçerlidir
+	Per site	Site başına
+	The current connection	Geçerli bağlantı
+	Chrome isn't connected to a chat	Chrome hiçbir sohbete bağlı değil
+	No site approved yet	Henüz onaylı site yok
+	Approved in “{chat}”	“{chat}” içinde onaylandı
+	Download a file in a Chrome tab	Bir Chrome sekmesinde dosya indir
+	Upload a file in a Chrome tab	Bir Chrome sekmesinde dosya yükle
+	Download a file from {site} in Chrome	Chrome'da {site} sitesinden dosya indir
+	Upload {name} to {site} in Chrome	Chrome'da {name} dosyasını {site} sitesine yükle
+	Chrome download	Chrome indirmesi
+	Chrome upload	Chrome yüklemesi
+	Choose whether MailCraft's AI downloads files in Chrome	MailCraft yapay zekâsının Chrome'da dosya indirip indirmeyeceğini seç
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft yapay zekâsının sohbetin dosyalarını Chrome'da yükleyip yüklemeyeceğini seç
+	Forget a site approved for Chrome in a chat	Bir sohbette Chrome için onaylanmış bir siteyi unut

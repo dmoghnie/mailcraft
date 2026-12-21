@@ -31,6 +31,10 @@ pub(crate) struct Parts {
     pub(crate) theme: Option<bool>,
     /// The organisation's profile, and its logo's bytes (issue #245).
     pub(crate) organisation: (mailcraft_engine::policy::Organisation, Option<Vec<u8>>),
+    /// Listen for MailCraft's Chrome extension in the data folder: the window's, never the
+    /// sample mailbox's (it mustn't take the person's real Chrome) or work in the background's
+    /// (no one is there to allow it).
+    pub(crate) chrome: bool,
 }
 
 /// MailCraft put together: the app, and the AI agents' ways in.
@@ -46,7 +50,7 @@ pub(crate) struct Assembled {
 /// Put MailCraft together over what the data files `opened` with. `dressed` runs on the app as
 /// soon as it's made, before its settings are restored (the window's title and fonts).
 pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts: Parts, dressed: impl FnOnce(&mut MailApp)) -> Assembled {
-    let Parts { made, root, desktop, saved_ui, theme, organisation: (organisation, org_logo) } = parts;
+    let Parts { made, root, desktop, saved_ui, theme, organisation: (organisation, org_logo), chrome } = parts;
     let desktop::boot::Opened { store, session: made_session, moved } = opened;
     // The store opened with: the plain cache when folders from before couldn't come
     // into data files, none if opening failed altogether.
@@ -98,6 +102,16 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
                 }
                 pool
             };
+            #[cfg(target_os = "macos")]
+            let pool = {
+                let mut pool = pool;
+                if let (true, Some(data)) = (chrome && !app_sample, root.as_deref()) {
+                    listen_for_chrome(&mut pool, data);
+                }
+                pool
+            };
+            #[cfg(not(target_os = "macos"))]
+            let _ = chrome;
             let ctx = ctx.clone();
             pool.set_waker(Arc::new(move || mailcraft_ui_egui::wake(&ctx)));
             Box::new(PoolBackend(pool))
@@ -122,6 +136,16 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
         agents: desktop::agents::Channel::new(root).with_script_keys(script_keys),
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         agent_events,
+    }
+}
+
+/// MailCraft's Chrome extension finds it on the socket in data folder `data`, its host where
+/// MailCraft's installers put it beside this executable. Without it, Chrome can't connect.
+#[cfg(target_os = "macos")]
+fn listen_for_chrome(pool: &mut Pool, data: &std::path::Path) {
+    let hosts = std::env::current_exe().map(|exe| mailcraft_net::worker::chrome_host_paths(&exe)).unwrap_or_default();
+    if let Err(e) = pool.listen_for_chrome(data, hosts) {
+        log::warn!("Chrome can't connect to MailCraft: its socket couldn't be opened ({e})");
     }
 }
 
@@ -235,6 +259,7 @@ mod tests {
             saved_ui: Some(serde_json::json!({ "dark": false, "language": "de" })),
             theme: Some(true),
             organisation: (mailcraft_engine::policy::Organisation::default(), None),
+            chrome: false,
         };
         let assembled = assemble(&ctx, opened, parts, |app| app.ui.language = "fr".into());
         assert_eq!(assembled.app.ui.language, "de", "the settings came back before the window's own steps");
