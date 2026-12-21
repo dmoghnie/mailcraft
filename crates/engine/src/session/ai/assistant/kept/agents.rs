@@ -27,11 +27,16 @@ use super::super::automations::Automation;
 use crate::blueprints::{self, AGENTS_DOC, ASSISTANT_ID, Agent, Trigger, adopt};
 use crate::{CmdError, Session};
 
+mod applying;
 mod commands;
+mod editing;
+mod granting;
 mod reading;
 mod resolving;
 
 pub(in crate::session::ai::assistant) use commands::agent_commands;
+pub(in crate::session::ai::assistant) use editing::{AgentEdit, Grant};
+pub(in crate::session::ai::assistant) use granting::mcp_ungranted;
 pub use reading::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 
 /// What the person is told when the agents' file was lost and they were made again.
@@ -51,6 +56,9 @@ pub(in crate::session::ai::assistant) struct Agents {
     unread: bool,
     /// How many were made again with nothing granted, their record lost: said on the board.
     narrowed: usize,
+    /// The definition each chat's reply goes by, by chat: its agent as it was when the reply
+    /// began (`applying.rs`). This run's alone.
+    told: std::collections::HashMap<String, Agent>,
 }
 
 /// The file as written.
@@ -248,29 +256,6 @@ impl Session {
     /// board says so until MailCraft starts again.
     pub fn agents_reset(&self) -> usize {
         self.ai.assistant.agents.narrowed
-    }
-
-    /// Agent `id` (not the Assistant) called `name`, for `about`, where each is given: kept,
-    /// its `rev` one more. The agent as it is now.
-    pub(in crate::session::ai::assistant) fn agent_save(&mut self, id: &str, name: Option<&str>, about: Option<&str>) -> Result<Agent, CmdError> {
-        self.agents_load();
-        if id == ASSISTANT_ID {
-            return Err(CmdError::Disabled("the Assistant is built in: it keeps its name".into()));
-        }
-        let before = self.ai.assistant.agents.list.clone();
-        let old =
-            before.iter().find(|a| a.id == id).ok_or_else(|| CmdError::Params(format!("no agent {}", id.chars().take(40).collect::<String>())))?;
-        let (name, about) = blueprints::checked(name.unwrap_or(&old.name), about.unwrap_or(&old.about)).map_err(CmdError::Params)?;
-        if blueprints::name_taken(&before, &name, Some(id)) {
-            return Err(CmdError::Params(format!("an agent named {name} is kept already")));
-        }
-        let new = Agent { name, about, rev: old.rev.saturating_add(1), updated: self.clock.now, ..old.clone() };
-        self.ai.assistant.agents.list = before.iter().map(|a| if a.id == id { new.clone() } else { a.clone() }).collect();
-        if let Err(e) = self.agents_write() {
-            self.ai.assistant.agents.list = before;
-            return Err(e);
-        }
-        Ok(new)
     }
 }
 

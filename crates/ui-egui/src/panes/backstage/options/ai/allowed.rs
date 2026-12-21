@@ -49,7 +49,7 @@ pub(in crate::panes::backstage::options) fn rules(s: &Session, t: &Tokens, ui: &
         let sources: BTreeSet<&AllowSource> = rules.iter().map(|r| &r.source).collect();
         for (n, source) in sources.into_iter().enumerate() {
             ui.add_space(4.0);
-            ui.label(RichText::new(sentence(&allowed_source_said(source))).font(crate::theme::semibold(crate::sizes::BODY)).color(t.text));
+            ui.label(RichText::new(sentence(&allowed_source_said(s, source))).font(crate::theme::semibold(crate::sizes::BODY)).color(t.text));
             for (i, r) in rules.iter().filter(|r| r.source == *source).enumerate() {
                 ui.push_id(("always-rule", n, i), |ui| rule(s, t, ui, i == 0, r, acts));
             }
@@ -71,7 +71,7 @@ fn rule(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, r: &AllowRule, acts: 
     let since = crate::i18n::date(&mailcraft_engine::model::dates::list_time(r.since, &s.clock));
     let about = tf!("{accounts} · since {date}", accounts = allowed_accounts_said(s, &r.accounts), date = since);
     // Named whole to a screen reader: the same change may be allowed in chats and an automation.
-    let whose = format!("{change} {}", allowed_source_said(&r.source));
+    let whose = format!("{change} {}", allowed_source_said(s, &r.source));
     setting(ui, t, first, &change, Some(&about), |ui| {
         if button(ui, &whose, tl!("Forget"), true).clicked() {
             acts.push(Action::Run("assistant.allow", json!({"action": r.action, "accounts": r.accounts, "source": r.source, "on": false})));
@@ -161,7 +161,7 @@ fn pick_where(s: &Session, ui: &mut Ui, at: &mut Option<String>) {
     }
     let said = |x: &Option<String>| {
         let source = x.as_ref().map_or(AllowSource::Chats, |name| AllowSource::Automation { name: name.clone() });
-        sentence(&allowed_source_said(&source))
+        sentence(&allowed_source_said(s, &source))
     };
     let r = egui::ComboBox::from_id_salt("always-add-where")
         .width(200.0)

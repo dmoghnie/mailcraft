@@ -7,6 +7,10 @@
 use std::sync::{Arc, Mutex};
 
 use super::*;
+
+mod editing;
+mod grants;
+mod instances;
 use crate::blueprints::{AGENTS_DOC, ASSISTANT_ID, Agent, AgentOrigin, Grants, Only};
 use crate::chat_seal::{self, ChatKeychain};
 use crate::{AgentBox, AgentState, CmdError};
@@ -410,7 +414,8 @@ fn what_widens_an_agent_is_the_persons_alone() {
     // MailCraft's own assistant: no `agent.` command is ever one it may be offered.
     let registry = s.registry();
     let ours: Vec<&crate::CommandSpec> = registry.all().iter().filter(|c| c.id.starts_with("agent.")).collect();
-    assert_eq!(ours.iter().map(|c| c.id).collect::<Vec<_>>(), ["agent.list", "agent.save"]);
+    let ids = ["agent.list", "agent.save", "agent.delete", "agent.turn", "agent.grant", "agent.revoke"];
+    assert_eq!(ours.iter().map(|c| c.id).collect::<Vec<_>>(), ids);
     for spec in ours {
         assert!(crate::allowing::reach::unreachable_why(spec).is_some(), "{} is never the assistant's to run", spec.id);
     }

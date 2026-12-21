@@ -320,6 +320,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         agent: false,
         plugin_accounts: None,
         helper_accounts: None,
+        blueprint: None,
     };
     match key {
         Some(k) => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: id.clone(), key: (!k.is_empty()).then(|| Secret(k.to_string())) } }),

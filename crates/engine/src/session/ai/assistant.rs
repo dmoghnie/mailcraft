@@ -47,6 +47,7 @@ pub use context::{
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
 pub use exchange::{HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReplyProgress, ReviewItem, ReviewOrigin};
+use kept::mcp_ungranted;
 pub use kept::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write_sealed};
 pub use links::{Found, LINK as ASSISTANT_LINK, Linked, Source, message_link as assistant_message_link};
@@ -365,6 +366,11 @@ pub struct ChatTurn {
     /// kept as it came ([`Chat::sources_of`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<Source>,
+    /// What the person said here began the chat's first reply under a newer definition of its
+    /// agent (`kept/agents/applying.rs`): when that definition was saved (Unix seconds). The
+    /// chat says, at this turn, that its agent's instructions changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_changed: Option<i64>,
 }
 
 impl ChatTurn {

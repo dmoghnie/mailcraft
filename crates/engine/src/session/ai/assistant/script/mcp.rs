@@ -82,7 +82,9 @@ impl Session {
         let ai = &self.prefs.ai;
         let read: Vec<&str> = self.accounts.iter().map(|a| a.config.id.as_str()).filter(|a| ai.allows(profile, Some(a))).collect();
         let lets = |m: &McpServer| if read.is_empty() { ai.allows_server(m, None) } else { read.iter().all(|a| ai.allows_server(m, Some(a))) };
-        ai.mcp.iter().filter(|m| m.on && lets(m)).collect()
+        // Its agent's servers alone, where the conversation is one's (`kept/agents/granting.rs`).
+        let granted = |m: &McpServer| profile.blueprint.as_ref().and_then(|b| b.mcp.as_ref()).is_none_or(|names| names.contains(&m.name));
+        ai.mcp.iter().filter(|m| m.on && lets(m) && granted(m)).collect()
     }
 
     /// `find_tools(query)`: the tools of the servers `profile` may call, ranked for the query's
@@ -221,8 +223,10 @@ impl Session {
         let usable = self.mcp_usable(profile).into_iter().find(|m| m.name == server).cloned();
         let Some(m) = usable else {
             let added = self.prefs.ai.mcp.iter().find(|m| m.name == server);
+            let ungranted = profile.blueprint.as_ref().filter(|b| b.mcp.as_ref().is_some_and(|names| !names.contains(server)));
             return Err(match added {
                 Some(m) if !m.on => format!("the MCP server {server} is off: the person turns it on in AI settings"),
+                Some(_) if let Some(b) = ungranted => super::super::mcp_ungranted(&b.agent, server),
                 Some(_) => {
                     format!("this chat's mail doesn't go to {server}: choose which models may see each account's mail in AI settings › Accounts")
                 }

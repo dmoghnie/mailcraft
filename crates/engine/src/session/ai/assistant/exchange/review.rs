@@ -137,7 +137,8 @@ impl Session {
                 _ => false,
             };
         let allowable = change.map(|change| self.allowable(&change));
-        let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a).ok());
+        let source = self.allow_sources(chat).into_iter().next();
+        let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a, source).ok());
         let (reversible, accounts) = match allowable {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),

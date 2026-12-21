@@ -140,6 +140,8 @@ impl Session {
         if let Some(h) = &chat.helper {
             profile.helper_accounts = Some(super::helpers::scope_set(h));
         }
+        // An agent's conversation reads and calls only what its agent may (`kept/agents/applying.rs`).
+        profile.blueprint = self.agent_scope(chat)?;
         let Some(scope) = &chat.plugin_scope else {
             if let Some(name) = &chat.skill
                 && self.plugin_scope(Resources::Skills, name)?.is_some_and(|s| !s.grant.session_permissions)

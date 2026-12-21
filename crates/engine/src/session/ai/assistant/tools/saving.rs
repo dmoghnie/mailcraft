@@ -25,7 +25,7 @@ use super::super::*;
 use super::Outcome;
 use super::made::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
 use super::size_text;
-use crate::{AiLogEntry, SaveFolder, SaveMode, Session, SkillTools};
+use crate::{AiLogEntry, SaveFolder, SaveMode, Session};
 
 mod disk;
 #[cfg(test)]
@@ -162,25 +162,35 @@ fn asked_line(folder: &SaveFolder, asked: &[Asked]) -> Phrase {
 impl Session {
     /// Why `chat` may not save files into folders now; none when it may.
     pub(in crate::session::ai::assistant) fn saving_refused(&self, chat: &Chat) -> Option<String> {
-        let reads_only = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);
         if chat.started_by_mail {
             return Some(format!("{SAVE_TO_FOLDER} isn't given to a run arriving mail started"));
         }
         if chat.helper.is_some() {
             return Some("a helper doesn't save files: the chat that started it does".into());
         }
-        if reads_only {
-            return Some("this chat's skill only reads: nothing is saved under it".into());
+        if let Some(whose) = self.reads_only_whose(chat) {
+            return Some(format!("{whose}: nothing is saved under it"));
         }
         if self.prefs.ai.save_folders.is_empty() {
             return Some("no folder is granted: the person adds one in AI settings › Always allowed, or saves the file from the chat".into());
         }
+        // Its agent's folders alone, of those the settings hold (`kept/agents/granting.rs`).
+        if self.folders_granted(chat).is_empty() {
+            return Some(self.folders_ungranted(chat));
+        }
         None
     }
 
-    /// `save_to_folder`, for `chat`, when it may save.
+    /// `save_to_folder`, for `chat`, when it may save: told the folders its agent is granted.
     pub(in crate::session::ai::assistant) fn saving_offered(&self, chat: &Chat) -> Vec<AiTool> {
-        if self.saving_refused(chat).is_none() { vec![tool(&self.prefs.ai.save_folders)] } else { Vec::new() }
+        if self.saving_refused(chat).is_none() { vec![tool(&self.folders_granted(chat))] } else { Vec::new() }
+    }
+
+    /// The folder `input` names, one `chat`'s agent is granted as things are now; or why not,
+    /// said of the agent where the settings hold it and the agent isn't granted it.
+    fn folder_for(&self, chat: &Chat, input: &Value) -> Result<SaveFolder, String> {
+        let given = input.get("folder").and_then(Value::as_str).map(str::trim).unwrap_or_default();
+        folder_of(&self.folders_granted(chat), input).map_err(|why| self.folder_ungranted(chat, given).unwrap_or(why))
     }
 
     /// `save_to_folder`'s `call` in `chat`: saved at once, or proposed where the folder asks
@@ -190,7 +200,7 @@ impl Session {
         if let Some(why) = self.saving_refused(chat) {
             return Outcome::failed(what, why);
         }
-        let folder = match folder_of(&self.prefs.ai.save_folders, &call.input) {
+        let folder = match self.folder_for(chat, &call.input) {
             Ok(f) => f,
             Err(why) => return Outcome::failed(what, why),
         };
@@ -210,7 +220,7 @@ impl Session {
         if let Some(why) = self.saving_refused(chat) {
             return (RunState::Failed, why);
         }
-        let asked = folder_of(&self.prefs.ai.save_folders, &call.input).and_then(|f| files_of(chat, &call.input).map(|a| (f, a)));
+        let asked = self.folder_for(chat, &call.input).and_then(|f| files_of(chat, &call.input).map(|a| (f, a)));
         let (folder, asked) = match asked {
             Ok(a) => a,
             Err(why) => return (RunState::Failed, why),

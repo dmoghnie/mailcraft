@@ -11,6 +11,7 @@ use serde::Serialize;
 use super::super::looking::said;
 use super::super::{CONTEXT_ITEMS_MOST, ContextItem, RunState};
 use super::{Automation, AutomationRun, AutomationWhen};
+use crate::blueprints::Only;
 use crate::{CmdError, Session};
 
 /// How late a run on schedule may still begin (MailCraft was closed at its time).
@@ -108,7 +109,7 @@ impl Session {
             .automations
             .list()
             .iter()
-            .filter(|a| !a.off)
+            .filter(|a| !a.off && !self.agent_paused(a))
             .filter_map(|a| {
                 let AutomationWhen::Daily { at, days } = a.when else { return None };
                 // Yesterday's time too: one late past midnight.
@@ -135,23 +136,25 @@ impl Session {
             return;
         }
         self.agents_load();
-        let on: Vec<(String, String, Option<String>)> = self
+        let on: Vec<(String, String, Option<String>, Only<String>)> = self
             .ai
             .assistant
             .automations
             .list()
             .iter()
-            .filter(|a| !a.off)
+            .filter(|a| !a.off && !self.agent_paused(a))
             .filter_map(|a| match &a.when {
-                AutomationWhen::Arrives { query, account } => Some((a.name.clone(), query.clone(), account.clone())),
+                AutomationWhen::Arrives { query, account } => Some((a.name.clone(), query.clone(), account.clone(), self.agent_reads(a))),
                 AutomationWhen::Daily { .. } => None,
             })
             .collect();
-        for (name, query, account) in on {
+        for (name, query, account, reads) in on {
             let Ok(scope) = self.plugin_scope(mailcraft_store::plugins::Resources::Automations, &name) else { continue };
             let theirs: Vec<Summary> = arrived
                 .iter()
                 .filter(|m| scope.as_ref().is_none_or(|s| s.permits_account(&m.key.account)))
+                // Mail of an account its agent doesn't read starts no run of it.
+                .filter(|m| reads.has(&m.key.account))
                 .filter(|m| account.as_ref().is_none_or(|a| *a == m.key.account))
                 .cloned()
                 .collect();
@@ -169,6 +172,17 @@ impl Session {
                 log::info!("an automation couldn't run as mail arrived: {e}");
             }
         }
+    }
+
+    /// Whether the agent automation `a` is a trigger of is paused: none of its triggers run by
+    /// themselves then (Run now still does, by the person's hand).
+    fn agent_paused(&self, a: &Automation) -> bool {
+        a.agent.as_deref().and_then(|id| self.agent(id)).is_some_and(|agent| agent.off)
+    }
+
+    /// The accounts whose mail the agent of automation `a` reads.
+    fn agent_reads(&self, a: &Automation) -> Only<String> {
+        a.agent.as_deref().and_then(|id| self.agent(id)).map_or(Only::All, |agent| agent.accounts)
     }
 
     /// Whether automation `name` may run once more as mail arrives today: counted if so.

@@ -119,6 +119,7 @@ fn a_chat_cut_short_by_closing_says_so_when_read_again() {
         stopped: false,
         at: NOW,
         sources: Vec::new(),
+        agent_changed: None,
     };
     let run = crate::ToolRun {
         script_owner: None,

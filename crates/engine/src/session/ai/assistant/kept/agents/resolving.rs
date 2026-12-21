@@ -107,15 +107,6 @@ impl Session {
         }
     }
 
-    /// A reply of chat `id` begins: the chat notes the `rev` its agent has now, the definition
-    /// the reply goes by.
-    pub(in crate::session::ai::assistant) fn agent_rev_noted(&mut self, id: &str) {
-        let rev = self.agent(&self.agent_of_chat(id)).map_or(0, |a| a.rev);
-        if let Some(c) = self.ai.assistant.chats.get_mut(id) {
-            c.agent_rev = rev;
-        }
-    }
-
     /// The agent a chat begun by chat `parent` (a helper) is an instance of, as its chat keeps
     /// it: none for the Assistant's, which a chat naming no agent is.
     pub(in crate::session::ai::assistant) fn agent_to_keep(&self, parent: &str) -> Option<String> {

@@ -194,7 +194,7 @@ impl Session {
             started_by_mail: from_mail,
             actions: &change.actions,
             accounts: &change.accounts,
-            source: &AllowSource::OutsideAgents,
+            sources: &[AllowSource::OutsideAgents],
             plugin_permits: true,
             model_reads: change.accounts.iter().all(|a| self.account(a).is_some() && self.agent_sees(a)),
             run: so_far,

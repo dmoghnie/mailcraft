@@ -84,7 +84,7 @@ fn chats() -> Vec<CommandSpec> {
             .params(r#"{"chat"?: string (its replies alone)} (newest first: when, the model, questions and steps, the tools called and how each went, the tokens read and written, and how it ended)"#),
         CommandSpec::new("assistant.open", "Open what an answer of MailCraft's AI links to", WHERE, open).params(r#"{"chat": string, "link": string (as the answer has it: mailcraft:m0123456789)} (an event or a person: gives {"event": {"uid", "occurrence"}} or {"person": uid} for the window to open)"#),
         CommandSpec::new("assistant.send", "Say something to MailCraft's AI", WHERE, send).params(
-            r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; empty: the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step), "anyway"?: bool (said even if it looks like it holds a key or password)} (one that does isn't said: gives {"credential": {"kind", "said", "name", "hosts"}}, to keep it as a secret with ai.secretKeep)"#,
+            r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; empty: the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "agent"?: string (a new chat begun as a conversation of this agent, by id from agent.list: it goes by the agent's instructions, model, tools and accounts, and uses only what the agent is granted; none: the Assistant's), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step), "anyway"?: bool (said even if it looks like it holds a key or password)} (one that does isn't said: gives {"credential": {"kind", "said", "name", "hosts"}}, to keep it as a secret with ai.secretKeep)"#,
         ),
         CommandSpec::new("assistant.edit", "Change what you said to MailCraft's AI and send it again", WHERE, |s, v| {
             not_a_helper(s, v)?;
@@ -327,7 +327,7 @@ fn send(s: &mut Session, v: &Value) -> CmdResult {
         &context,
         profile,
         p::str(v, "skill"),
-        super::exchange::SendOptions { queue: p::bool(v, "queue").unwrap_or(false), browser: target },
+        super::exchange::SendOptions { queue: p::bool(v, "queue").unwrap_or(false), browser: target, agent: p::str(v, "agent").map(str::to_string) },
     )?;
     Ok(json!({"chat": chat}))
 }

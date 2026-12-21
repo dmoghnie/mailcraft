@@ -12,8 +12,8 @@ mod agents;
 mod lock;
 
 pub(super) use agents::Agents;
-pub(super) use agents::agent_commands;
 pub use agents::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub(super) use agents::{agent_commands, mcp_ungranted};
 pub(super) use lock::Lock;
 pub(in crate::session::ai) use lock::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write as write_sealed};
 
@@ -192,6 +192,8 @@ impl Session {
     /// Chat `id`, read if it isn't yet; an error when there's none.
     pub(super) fn assistant_chat(&mut self, id: &str) -> Result<&mut Chat, CmdError> {
         self.assistant_load();
+        // Its agent is known before anything is done in it: what it may use is the agent's say.
+        self.agents_load();
         let a = &self.ai.assistant;
         if !a.chats.contains_key(id) {
             if !a.heads.iter().any(|h| h.id == id) {
@@ -388,6 +390,8 @@ impl Session {
         a.chats.remove(id);
         a.changed.remove(id);
         a.steps_anew(id);
+        self.agent_forgets_chat(id);
+        let a = &mut self.ai.assistant;
         let mut asked: Vec<u64> = a.asking.iter().filter(|(_, c)| *c == id).map(|(q, _)| *q).collect();
         // Summing up its start, too: its mail goes no further.
         asked.extend(a.summarising.iter().filter(|(_, (c, _))| c == id).map(|(q, _)| *q));

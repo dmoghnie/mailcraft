@@ -13,9 +13,11 @@
 //! proposal, and what the Agents board reads of each are the session's
 //! (`session/ai/assistant/kept/agents.rs`), which depends on this and never the reverse.
 //!
-//! Nothing here is enforced yet: an agent's instructions, model, tools, accounts and grants are
-//! kept and shown, and each one made for an automation starts as wide as automations always were
-//! ([`Only::All`]), so nothing behaves differently until the person edits one.
+//! An agent's instructions, model, tools and accounts are what each reply of its conversations
+//! goes by, and its grants are checked at every use (`session/ai/assistant/kept/agents/`,
+//! `applying.rs` and `granting.rs`). One made for an automation starts as wide as automations
+//! always were ([`Only::All`]), so nothing behaves differently until the person edits it; one
+//! the person makes starts with nothing granted ([`Agent::made`]).
 
 use std::collections::BTreeSet;
 
@@ -78,6 +80,24 @@ impl<T: Ord> Only<T> {
 }
 
 impl Only<String> {
+    /// It with `name` among them (whatever the settings allow stays so).
+    pub fn with(&self, name: &str) -> Only<String> {
+        match self {
+            Only::All => Only::All,
+            Only::These(named) => Only::These(named.iter().cloned().chain([name.to_string()]).collect()),
+        }
+    }
+
+    /// It without `name`. Whatever the settings allow becomes every one of `all` but it: what
+    /// the settings hold now, so one added later isn't among them.
+    pub fn without(&self, name: &str, all: impl IntoIterator<Item = String>) -> Only<String> {
+        let named: BTreeSet<String> = match self {
+            Only::All => all.into_iter().collect(),
+            Only::These(named) => named.clone(),
+        };
+        Only::These(named.into_iter().filter(|n| n != name).collect())
+    }
+
     /// The names cut to their caps, the first [`NAMES_MOST`] kept.
     fn sound(self) -> Only<String> {
         match self {
@@ -216,6 +236,19 @@ impl SendGrant {
     }
 }
 
+/// One kind of what an agent was granted, as it was before something of it was taken away
+/// (`agent.revoke`): what Undo puts back, whole.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "part", content = "was", rename_all = "camelCase")]
+pub enum GrantPart {
+    Folders(Only<String>),
+    Secrets(Only<String>),
+    Mcp(Only<String>),
+    Web(bool),
+    /// A rule of what it's always allowed, forgotten.
+    Always(Box<crate::allowing::AllowRule>),
+}
+
 /// What the person lets an agent use or do without asking each time. Settings say what exists
 /// and how it works; these say which of it this agent may use, and never widen a setting.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -265,7 +298,8 @@ impl Grants {
 pub struct Agent {
     /// `assistant` for the built-in one; `a1`, `a2`… for the rest. Never reused, never renamed.
     pub id: String,
-    /// Raised by one on every save: says which definition a reply used.
+    /// Raised by one each time what a reply goes by is changed ([`Agent::same_definition`]):
+    /// says which definition a reply used.
     pub rev: u32,
     /// What the person calls it: 1 to [`NAME_MOST`] characters, one line, each one's own.
     pub name: String,
@@ -294,7 +328,7 @@ pub struct Agent {
     /// Paused: none of its triggers run. Its conversations still open and can be written in.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub off: bool,
-    /// When it was made, and last saved (Unix seconds).
+    /// When it was made, and when what a reply goes by last changed (Unix seconds).
     pub created: i64,
     pub updated: i64,
 }
@@ -317,6 +351,20 @@ impl Agent {
     /// Whether it's the built-in one: never deleted, paused or renamed.
     pub fn built_in(&self) -> bool {
         self.id == ASSISTANT_ID
+    }
+
+    /// An agent the person makes at `now`, called `name`: it reads no account and is granted
+    /// nothing until they say so.
+    pub fn made(id: String, name: String, now: i64) -> Agent {
+        Agent { id, rev: 1, name, origin: AgentOrigin::Person, created: now, updated: now, ..Agent::default() }
+    }
+
+    /// Whether what a reply goes by is the same in `other`: its name, what it's for, its
+    /// instructions, its model, its tools and the accounts it reads. Its grants aren't part of
+    /// it: they're checked at every use, whichever reply is under way.
+    pub fn same_definition(&self, other: &Agent) -> bool {
+        (&self.name, &self.about, &self.instructions, &self.profile, self.tools, &self.accounts)
+            == (&other.name, &other.about, &other.instructions, &other.profile, other.tools, &other.accounts)
     }
 
     /// An agent made for automation `name` at `now`, called `called`: as wide as automations
@@ -353,6 +401,26 @@ impl Agent {
             ..self
         })
     }
+}
+
+/// `text` as an agent's instructions are kept (none: it's told nothing of its own), or why they
+/// can't be.
+pub fn checked_instructions(text: &str) -> Result<String, String> {
+    let text = text.trim();
+    if text.chars().count() > INSTRUCTIONS_MOST {
+        return Err(format!("an agent's instructions are at most {INSTRUCTIONS_MOST} characters"));
+    }
+    Ok(text.to_string())
+}
+
+/// `only` as a grant keeps it, or why it can't: at most [`NAMES_MOST`] names, none empty or
+/// too long.
+pub fn checked_names(only: Only<String>) -> Result<Only<String>, String> {
+    let Only::These(given) = only else { return Ok(Only::All) };
+    if given.len() > NAMES_MOST || given.iter().any(|n| n.trim().is_empty() || n.len() > NAME_BYTES_MOST) {
+        return Err(format!("a grant names at most {NAMES_MOST} things, each by a name of at most {NAME_BYTES_MOST} bytes"));
+    }
+    Ok(Only::These(given))
 }
 
 /// Whether `id` is a kept agent's: `a` and one to nine digits, none leading zero.

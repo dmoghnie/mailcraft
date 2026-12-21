@@ -311,6 +311,14 @@ impl Session {
         if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) {
             return Err(ALWAYS_PERSON_ONLY_SAID.into());
         }
+        // Resuming one of MailCraft's own agents, or making an automation a trigger of one, lets
+        // it run under what that agent is granted and always allowed: the person's alone, as
+        // `agent.save` is. Pausing one only stops it.
+        if (id == "agent.turn" && params.get("on").and_then(Value::as_bool) != Some(false))
+            || (id == "automation.save" && params.get("agent").is_some_and(|a| !a.is_null()))
+        {
+            return Err(AGENT_PERSON_ONLY_SAID.into());
+        }
         // Approving a loop's message, or a proposed loop, one by one is `loop.approve`'s and
         // `loop.approveStart`'s, the person's alone: not through the command for every proposal.
         if id == "assistant.decide"

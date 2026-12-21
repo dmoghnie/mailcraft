@@ -140,6 +140,7 @@ impl Session {
                     stopped: true,
                     at,
                     sources,
+                    agent_changed: None,
                 });
             }
         }
@@ -157,6 +158,7 @@ impl Session {
                 stopped: false,
                 at,
                 sources: Vec::new(),
+                agent_changed: None,
             });
         }
         self.close_browser_pane(id);

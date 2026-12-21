@@ -338,6 +338,10 @@ impl Session {
             if !self.prefs.ai.script_web_enabled {
                 return Err("turn on internet access in AI settings → Assistant → Scripts".into());
             }
+            // Its agent's grant, as it is now (`kept/agents/granting.rs`).
+            if let Some(why) = self.web_ungranted(chat, "a script's web request") {
+                return Err(why);
+            }
             if host.is_empty() {
                 return Err("invalid script HTTPS URL".into());
             }
