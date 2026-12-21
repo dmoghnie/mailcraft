@@ -2201,6 +2201,8 @@ count	occurrences	مرات
 	Longest answer, in tokens	أطول إجابة، بالرموز المميّزة
 	Takes in at once, in tokens	ما يستوعبه دفعة واحدة، بالرموز المميّزة
 	Ran a script	شغّل نصًا برمجيًا
+	Checked a script	فحص نصًا برمجيًا
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	يتولى {model} ({provider}) الخطوات التالية: نموذج النصوص البرمجية والمتصفح
 	Keep a script	الاحتفاظ بنص برمجي
 	Scripts	النصوص البرمجية
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	نصوص برمجية احتفظ بها ذكاء MailCraft الاصطناعي ليشغّلها مجددًا، ونصوص MailCraft نفسه. يمكن للنموذج الذي تسمح له بكتابة النصوص البرمجية وتشغيلها أن يشغّلها؛ وأي تغيير يطلبه أحدها ينتظر موافقتك
@@ -2369,6 +2371,9 @@ count	occurrences	مرات
 	Model for pictures	نموذج للصور
 	Pictures in mail: a model that sees them. None chosen, the model for questions	الصور في البريد: نموذج يراها. إن لم يُختر نموذج، فنموذج الأسئلة
 	The model for questions	نموذج الأسئلة
+	Model for scripts and the browser	نموذج للنصوص البرمجية والمتصفح
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	النصوص البرمجية والعمل في المتصفح: من أول خطوة من هذا النوع في المحادثة يتولى هذا النموذج الخطوات التالية للرد. إن لم يُختر نموذج، فنموذج المحادثة نفسه
+	The chat's own model	نموذج المحادثة نفسه
 	Reading the file…	جارٍ قراءة الملف…
 	The file couldn't be read: {error}	تعذّرت قراءة الملف: {error}
 	Close the file's summary	إغلاق ملخص الملف
@@ -3876,6 +3881,8 @@ count	occurrences	مرات
 	Flag {which} for follow-up{due}{reminder}	وضع علامة متابعة على {which}{due}{reminder}
 	Follow the skill “{skill}”	اتباع المهارة «{skill}»
 	Handed the open loop to the person	سلّم الحلقة المفتوحة إلى الشخص
+	It compiles	يُجمَّع بلا أخطاء
+	It doesn't compile	لا يُجمَّع
 	Keep the script {name}: {about}	الاحتفاظ بالنص البرمجي {name}: {about}
 	Kept the open loop's notes	احتفظ بملاحظات الحلقة المفتوحة
 	List folders	سرد المجلدات
@@ -4656,6 +4663,15 @@ which	{n} messages	{n} رسائل
 	Save {count} files in the folder {folder}: {files}	حفظ {count} ملفات في المجلد {folder}: {files}
 	Saved {path} in the folder {folder}	حُفظ {path} في المجلد {folder}
 	Saved {count} files in the folder {folder}	حُفظت {count} ملفات في المجلد {folder}
+	Filing documents as messages	حفظ المستندات كرسائل
+	Filed documents	المستندات المحفوظة
+	Filed as a message	حُفظ كرسالة
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	حُفظت بواسطة ذكاء MailCraft الاصطناعي من {source}. لم يرسل أحد هذه الرسالة، لذا لا يمكن الرد عليها.
+	Filed by MailCraft's AI from {source} on {date}	حُفظت بواسطة ذكاء MailCraft الاصطناعي من {source} في {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	حفظ {file} ({size}) في {folder} كرسالة من {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	حفظ {count} مستندات في {folder} كرسائل من {source}: {files}{before}
+	 (filed before, on {date})	 (حُفظ من قبل في {date})
+	 ({n} of them filed before)	 (منها {n} حُفظت من قبل)
 	a private key	مفتاح خاص
 	a sign-in token	رمز تسجيل دخول
 	a key or password	مفتاح أو كلمة مرور
@@ -4711,3 +4727,5 @@ which	{n} messages	{n} رسائل
 	Agents' settings couldn't be read: their grants were reset	تعذّرت قراءة إعدادات الوكلاء: أُعيد ضبط أذوناتهم
 	List the agents of MailCraft's AI	سرد وكلاء الذكاء الاصطناعي في MailCraft
 	Rename an agent, or say what it's for	إعادة تسمية وكيل، أو ذكر الغرض منه
+	Delete {n}	حذف {n}
+	Ran {name}	شغّل {name}

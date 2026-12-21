@@ -24,6 +24,12 @@ pub(in crate::session::ai::assistant) struct Written {
     pub(super) files: Vec<mailcraft_mime::OutAttachment>,
 }
 
+/// Whom an answer to `m` goes to when the model doesn't say: its sender, but for a document
+/// MailCraft's AI filed (`filing.rs`), which nobody sent.
+pub(super) fn answered_to(m: &mailcraft_model::Summary) -> String {
+    if mailcraft_mime::is_filed_address(&m.from.email) { String::new() } else { m.from.to_string() }
+}
+
 /// What a card says of the files a message carries: ` with 2 files: budget.xlsx, plan.pdf`.
 pub(super) fn with_files(files: &[mailcraft_mime::OutAttachment]) -> Part {
     match files {
@@ -83,7 +89,7 @@ impl Session {
             ..Default::default()
         };
         let to = match (&answered, to.is_empty()) {
-            (Some(m), true) => m.from.to_string(),
+            (Some(m), true) => answered_to(m),
             _ => to,
         };
         if let Ok(list) = addr::parse_list(&to) {

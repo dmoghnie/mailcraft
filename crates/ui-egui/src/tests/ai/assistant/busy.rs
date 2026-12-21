@@ -1,7 +1,8 @@
 //! A reply under way, as the chat pane says it: one status over the box (what it's doing, its
 //! steps against its chat's limit, how long, what's queued) with Stop, never a second one in
 //! the chat; Steer and Queue in Send's place while it answers; the context line compact, its
-//! figures in its details; and a proposal's buttons in one order, red where it deletes.
+//! figures in its details; and a proposal's buttons in one order, red and saying Delete where
+//! it deletes, on a card as neutral as any other.
 
 use super::*;
 use egui::accesskit::Role;
@@ -55,6 +56,13 @@ fn one_status_says_what_a_reply_does_with_its_steps_and_stop() {
     assert!(statuses(&ctx, &mut a).is_empty() && !has(&t, "Stop") && !has(&t, "Thinking…"), "{t:?}");
 }
 
+/// What Steer and Queue say on hover and to a screen reader: what each does and its key. Enter
+/// queues while a reply runs and Alt+Enter steers (owner decision, 2026-12-21: kept as it is).
+fn keys_said(nodes: &[Named]) -> (String, String) {
+    let said = |name: &str| nodes.iter().find(|n| n.name() == Some(name)).and_then(|n| n.description.clone()).unwrap_or_default();
+    (said("Steer"), said("Queue"))
+}
+
 /// While it answers, Send gives way to Steer (the main button) and Queue, each saying its key;
 /// Steer puts what's typed in at the next step, Queue keeps it for after the answer and the
 /// status counts it; Enter queues and Alt+Enter steers, as before. Answered, Send is back.
@@ -69,6 +77,9 @@ fn steer_and_queue_take_sends_place_while_it_answers() {
     let buttons = named(&ctx, &mut a, size);
     let called = |name: &str| buttons.iter().any(|n| n.name() == Some(name));
     assert!(called("Steer") && called("Queue") && !called("Send") && !called("Steer now"), "Steer and Queue, no Send");
+    let (steer, queue) = keys_said(&buttons);
+    assert!(steer.ends_with("· Alt+Enter"), "Steer says its key: {steer}");
+    assert!(queue.ends_with("· Enter") && !queue.contains("Alt"), "Queue says its key: {queue}");
     let pending = |a: &MailApp| a.session.ai.assistant.chat(&chat).map(|c| c.pending.iter().map(|p| (p.text.clone(), p.queued)).collect::<Vec<_>>());
     a.ui.assistant.draft = "Only from Zoe".into();
     frame(&ctx, &mut a, vec![]);
@@ -127,32 +138,122 @@ fn token_counts_are_short() {
     assert_eq!(german, "1,3M");
 }
 
-/// A proposal's card has Approve then Decline, each as tall as the pane's other controls;
-/// Approve is red where the change deletes, the accent otherwise.
+/// A proposal's card has its main button then Decline, each as tall as the pane's other
+/// controls. The main button is Approve, in the accent; where the change deletes it's red and
+/// says what it does: Delete, with how many when several (owner decision, 2026-12-21).
 #[test]
 fn a_proposals_buttons_are_in_one_order_and_red_where_it_deletes() {
     let (mut a, ctx) = ready("assistant-card-buttons");
     a.run("assistant.pane", json!({"on": true}));
     a.run("assistant.send", json!({"text": "Tidy up"}));
     let chat = a.ui.assistant.chat.clone().expect("a chat");
-    let m = a.session.list.first().cloned().unwrap();
+    let ids: Vec<String> = a.session.list.iter().take(3).map(|m| m.key.to_id()).collect();
+    assert_eq!(ids.len(), 3, "the sample's mail");
     let red = egui::Color32::from_rgb(0xC4, 0x2B, 0x1C);
-    for (tool, input, danger) in
-        [("move_messages", json!({"ids": [m.key.to_id()], "folder": "archive"}), false), ("delete_messages", json!({"ids": [m.key.to_id()]}), true)]
-    {
+    for (tool, input, main, danger) in [
+        ("move_messages", json!({"ids": [ids[0]], "folder": "archive"}), "Approve", false),
+        ("delete_messages", json!({"ids": [ids[0]]}), "Delete", true),
+        ("delete_messages", json!({"ids": ids}), "Delete 3", true),
+    ] {
         answers(&mut a, &chat, "", &[(tool, input)]);
         settle(&ctx, &mut a);
         let size = windows::layout::SIZE.with(std::cell::Cell::get);
         let nodes = named(&ctx, &mut a, size);
-        let rect = |name: &str| nodes.iter().find(|n| n.name() == Some(name)).and_then(|n| n.rect).unwrap_or_else(|| panic!("{name}"));
-        let (approve, decline) = (rect("Approve"), rect("Decline"));
-        assert!(approve.right() <= decline.left() && (approve.center().y - decline.center().y).abs() < 1.0, "{tool}: Approve first");
+        let rect = |name: &str| nodes.iter().find(|n| n.name() == Some(name)).and_then(|n| n.rect).unwrap_or_else(|| panic!("{name}: {tool}"));
+        let decline = rect("Decline");
+        // The card's own button of that name: the ribbon has a Delete too, and the card's title says it.
+        let beside =
+            |n: &&Named| n.role == Role::Button && n.name() == Some(main) && n.rect.is_some_and(|r| (r.center().y - decline.center().y).abs() < 1.0);
+        let approve = nodes.iter().find(beside).and_then(|n| n.rect).unwrap_or_else(|| panic!("{tool}: {main} beside Decline"));
+        assert_eq!(nodes.iter().any(|n| n.name() == Some("Approve")), !danger, "{tool}: a deletion's button says Delete, not Approve");
+        assert!(approve.right() <= decline.left(), "{tool}: {main} first");
         assert!((approve.height() - crate::sizes::PANE_CONTROL_H).abs() < 0.5, "{tool}: a pane's control: {approve:?}");
         let out = sized_frame(&ctx, &mut a, size, vec![]);
         let filled_red = out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.fill == red && r.rect.contains(approve.center())));
         assert_eq!(filled_red, danger, "{tool}");
         click_named(&ctx, &mut a, "Decline");
         settle(&ctx, &mut a);
+    }
+    // In German too, with the number where German puts it.
+    answers(&mut a, &chat, "", &[("delete_messages", json!({"ids": ids}))]);
+    a.ui.language = "de".into();
+    let t = settle(&ctx, &mut a);
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    assert!(t.iter().any(|x| x == "3 löschen"), "{t:?}");
+}
+
+/// The colour a text shape is drawn in.
+fn ink_of(t: &egui::epaint::TextShape) -> egui::Color32 {
+    let own = t.galley.job.sections.first().map(|x| x.format.color).filter(|c| *c != egui::Color32::PLACEHOLDER);
+    t.override_text_color.or(own).unwrap_or(t.fallback_color)
+}
+
+/// A card waiting for approval is neutral, light and dark: the fill and border every card has
+/// (`Tokens::card`), never the selection's tint or an accent line, and "Needs your approval" in
+/// the text's colour. The accent is on its one main button. Its words read on it at WCAG's
+/// 4.5:1, its main button's on the accent too (owner decision, 2026-12-21).
+#[test]
+fn a_proposals_card_is_neutral_with_the_accent_on_its_main_button_alone() {
+    let (mut a, ctx) = ready("assistant-card-neutral");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Tidy up"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat");
+    let m = a.session.list.first().cloned().unwrap();
+    answers(&mut a, &chat, "", &[("move_messages", json!({"ids": [m.key.to_id()], "folder": "archive"}))]);
+    let rgb = |c: egui::Color32| [c.r(), c.g(), c.b()];
+    for dark in [false, true] {
+        a.ui.dark = Some(dark);
+        settle(&ctx, &mut a);
+        let t = a.ui.tokens;
+        assert_eq!(t.dark, dark);
+        let size = windows::layout::SIZE.with(std::cell::Cell::get);
+        let out = sized_frame(&ctx, &mut a, size, vec![]);
+        let nodes = named_in(&out);
+        let approve = nodes.iter().find(|n| n.name() == Some("Approve")).and_then(|n| n.rect).expect("Approve");
+        let rects: Vec<&egui::epaint::RectShape> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.rect.contains(approve.center()) => Some(r),
+                _ => None,
+            })
+            .collect();
+        // The card: the smallest box round the button that isn't the button itself.
+        let card = rects
+            .iter()
+            .filter(|r| r.rect.width() > approve.width() * 2.0 && r.stroke.width > 0.0)
+            .min_by(|x, y| x.rect.area().total_cmp(&y.rect.area()))
+            .unwrap_or_else(|| panic!("dark={dark}: the card's box"));
+        assert_eq!((card.fill, card.stroke.color), (t.chrome, t.border), "dark={dark}: a card's fill and border, as `Tokens::card` gives them");
+        assert_eq!((card.fill, card.stroke), t.card(), "dark={dark}");
+        assert!(!rects.iter().any(|r| r.fill == t.accent_soft || r.stroke.color == t.accent), "dark={dark}: no accent tint or line round it");
+        let accents: Vec<_> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.fill == t.accent && card.rect.contains_rect(r.rect) => Some(r.rect),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(accents.len(), 1, "dark={dark}: the accent on one button: {accents:?}");
+        assert!(accents[0].contains(approve.center()), "dark={dark}: the main button");
+        let inks: Vec<(String, egui::Color32)> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(x) if card.rect.contains(x.pos) => Some((x.galley.job.text.clone(), ink_of(x))),
+                _ => None,
+            })
+            .collect();
+        let ink = |text: &str| inks.iter().find(|(said, _)| said == text).map(|(_, c)| *c).unwrap_or_else(|| panic!("{text}: {inks:?}"));
+        assert_eq!(ink("Needs your approval"), t.text, "dark={dark}: said in the text's colour");
+        assert_eq!(ink("Approve"), t.on_accent, "dark={dark}");
+        for (said, colour) in &inks {
+            let ground = if said == "Approve" { t.accent } else { card.fill };
+            let ratio = crate::theme::contrast(rgb(*colour), rgb(ground));
+            assert!(ratio >= 4.5, "dark={dark}: {said:?} reads at {ratio:.2}:1 on its ground");
+        }
+        assert!(inks.len() >= 4, "dark={dark}: its title, state, line and buttons: {inks:?}");
     }
 }
 

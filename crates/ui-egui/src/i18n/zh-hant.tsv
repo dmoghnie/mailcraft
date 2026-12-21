@@ -2204,6 +2204,8 @@ count	occurrences	次
 	Longest answer, in tokens	最長回答（token 數）
 	Takes in at once, in tokens	一次能接收的量（token 數）
 	Ran a script	執行了指令碼
+	Checked a script	檢查了指令碼
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model}（{provider}）接手後續步驟：用於指令碼和瀏覽器的模型
 	Keep a script	保留指令碼
 	Scripts	指令碼
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	MailCraft 的 AI 為再次執行而保留的指令碼，以及 MailCraft 內建的指令碼。允許編寫並執行指令碼的模型可以執行它們；指令碼要求的變更會等待你的核准
@@ -2372,6 +2374,9 @@ count	occurrences	次
 	Model for pictures	用於圖片的模型
 	Pictures in mail: a model that sees them. None chosen, the model for questions	郵件中的圖片：能看懂圖片的模型。未選擇時，使用用於提問的模型
 	The model for questions	用於提問的模型
+	Model for scripts and the browser	用於指令碼和瀏覽器的模型
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	指令碼和瀏覽器中的操作：從對話中第一個這類步驟起，由此模型執行回覆的後續步驟。未選擇時，使用對話自己的模型
+	The chat's own model	對話自己的模型
 	Reading the file…	正在讀取檔案…
 	The file couldn't be read: {error}	無法讀取檔案：{error}
 	Close the file's summary	關閉檔案摘要
@@ -3880,6 +3885,8 @@ count	occurrences	次
 	Flag {which} for follow-up{due}{reminder}	將{which}標示為待處理{due}{reminder}
 	Follow the skill “{skill}”	遵循技能「{skill}」
 	Handed the open loop to the person	將進行中的跟進交給了本人
+	It compiles	可以編譯
+	It doesn't compile	無法編譯
 	Keep the script {name}: {about}	保留指令碼 {name}：{about}
 	Kept the open loop's notes	儲存了進行中的跟進的筆記
 	List folders	列出資料夾
@@ -4660,6 +4667,15 @@ which	{n} messages	{n} 封郵件
 	Save {count} files in the folder {folder}: {files}	將 {count} 個檔案儲存到資料夾 {folder}：{files}
 	Saved {path} in the folder {folder}	已將 {path} 儲存到資料夾 {folder}
 	Saved {count} files in the folder {folder}	已將 {count} 個檔案儲存到資料夾 {folder}
+	Filing documents as messages	將文件歸檔為郵件
+	Filed documents	已歸檔的文件
+	Filed as a message	已歸檔為郵件
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	由 MailCraft 的 AI 從 {source} 歸檔。此郵件並非由任何人傳送，因此無法回覆。
+	Filed by MailCraft's AI from {source} on {date}	由 MailCraft 的 AI 於 {date} 從 {source} 歸檔
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	將 {file}（{size}）作為來自 {source} 的郵件歸檔到 {folder}：{subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	將 {count} 個文件作為來自 {source} 的郵件歸檔到 {folder}：{files}{before}
+	 (filed before, on {date})	（已於 {date} 歸檔過）
+	 ({n} of them filed before)	（其中 {n} 個已歸檔過）
 	a private key	私密金鑰
 	a sign-in token	登入權杖
 	a key or password	金鑰或密碼
@@ -4715,3 +4731,5 @@ which	{n} messages	{n} 封郵件
 	Agents' settings couldn't be read: their grants were reset	無法讀取代理程式的設定: 其權限已重設
 	List the agents of MailCraft's AI	列出 MailCraft AI 的代理程式
 	Rename an agent, or say what it's for	重新命名代理程式，或說明其用途
+	Delete {n}	刪除 {n} 項
+	Ran {name}	執行了 {name}

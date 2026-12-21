@@ -31,6 +31,7 @@ pub fn mail_words() -> MailWords {
         proposed_occurrence_body: tl!("{who} proposes a new time for {summary} on {occurrence}: {when}.").into(),
         proposal_declined: tl!("New time declined: {summary}").into(),
         proposal_declined_body: tl!("The proposed new time for {summary} was declined. The meeting stays as it was.").into(),
+        filed_body: tl!("Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.").into(),
         meeting: crate::pim_dialogs::meeting_labels(),
         date: super::date,
         categories: [tl!("Important"), tl!("Work"), tl!("Personal"), tl!("To do"), tl!("Later")].map(String::from),
@@ -97,6 +98,7 @@ mod tests {
                 proposed_occurrence_body,
                 proposal_declined,
                 proposal_declined_body,
+                filed_body,
                 meeting: _,
                 date: _,
                 categories: _,
@@ -128,6 +130,7 @@ mod tests {
                 proposed_occurrence_body.clone(),
                 proposal_declined.clone(),
                 proposal_declined_body.clone(),
+                filed_body.clone(),
             ]
         };
         let names = |s: &str| {

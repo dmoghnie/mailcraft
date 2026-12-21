@@ -27,12 +27,12 @@ pub mod work;
 pub use ai::{
     AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiPages, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn,
     AiWork, BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult,
-    BrowserTarget, CHROME_DOWNLOAD_MOST, CHROME_FIND_TEXT_MOST, CHROME_FORM_SITES_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_SELECTOR_MOST,
-    CHROME_TYPE_MOST, CHROME_UPLOAD_MOST, CHROME_WAIT_MOST_MS, ChromeFormPolicy, ChromeMapMode, ChromeOp, ChromeSubmit, ChromeTarget, ChromeWait,
-    ModelLimits, NearestIn, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST, SCRIPT_FILE_MOST, ScriptHttp,
-    ScriptHttpResponse, ScriptSecret, WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS, WEB_QUERY_CHARS,
-    WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch, browser_key_code, chrome_file_name_ok, chrome_mime_ok, chrome_ref_ok,
-    chrome_site,
+    BrowserTarget, CHROME_DOWNLOAD_MOST, CHROME_FIND_TEXT_MOST, CHROME_FORM_SITES_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_NO_ANSWER,
+    CHROME_SELECTOR_MOST, CHROME_TYPE_MOST, CHROME_UPLOAD_MOST, CHROME_WAIT_MOST_MS, ChromeFormPolicy, ChromeMapMode, ChromeOp, ChromeSubmit,
+    ChromeTarget, ChromeWait, ModelLimits, NearestIn, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST, SCRIPT_FILE_MOST,
+    ScriptHttp, ScriptHttpResponse, ScriptSecret, WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINK_CHARS, WEB_LINKS_MOST, WEB_PAGE_BYTES, WEB_PAGE_CHARS,
+    WEB_QUERY_CHARS, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch, browser_key_code, chrome_file_name_ok, chrome_mime_ok,
+    chrome_ref_ok, chrome_site,
 };
 pub use backup::{BackupAsk, BackupFailure, BackupKey, BackupLock, BackupNote, BackupPhase, BackupReport};
 pub use check::{Checked, CheckedAt};
@@ -304,6 +304,10 @@ pub enum Job {
     /// [`Event::CopiesFiled`], which says `moved` again. `once`, a rule's: none is put where the
     /// message is already, as another computer running the same rule may have put it there.
     FileCopies { account: String, folder: String, mail: Vec<(MessageKey, Flags)>, moved: bool, once: bool },
+    /// Put messages MailCraft made into a folder of the account, on its server, each as mail
+    /// received and read on its own day (fork issue 228: a document MailCraft's AI files as a
+    /// message). Answered by [`Event::MadeFiled`].
+    FileMade { account: String, folder: String, mail: Vec<MadeMail> },
     /// Read a message file (an Outlook `.msg`) as a standard message, to show it. Answered by
     /// [`Event::MessageFileRead`].
     ReadMessageFile { path: String },
@@ -545,6 +549,7 @@ impl Job {
             | Job::FileMessages { account, .. }
             | Job::FindIdentities { account }
             | Job::FileCopies { account, .. }
+            | Job::FileMade { account, .. }
             | Job::RereadDataFile { account, .. }
             | Job::StopImport { account, .. }
             | Job::KeepImport { account }

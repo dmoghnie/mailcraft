@@ -2208,6 +2208,8 @@ count	occurrences	повторений
 	Longest answer, in tokens	Самый длинный ответ, в токенах
 	Takes in at once, in tokens	Вмещает за раз, в токенах
 	Ran a script	Запустил скрипт
+	Checked a script	Проверил скрипт
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) делает следующие шаги: модель для скриптов и браузера
 	Keep a script	Сохранить скрипт
 	Scripts	Скрипты
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Скрипты, которые ИИ MailCraft сохранил, чтобы запускать снова, и собственные скрипты MailCraft. Их может запускать модель, которой разрешено писать и запускать скрипты; изменение, которого требует скрипт, ждёт вашего одобрения
@@ -2376,6 +2378,9 @@ count	occurrences	повторений
 	Model for pictures	Модель для изображений
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Изображения в почте: модель, которая их видит. Если не выбрана, модель для вопросов
 	The model for questions	Модель для вопросов
+	Model for scripts and the browser	Модель для скриптов и браузера
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Скрипты и работа в браузере: с первого такого шага в чате эта модель делает следующие шаги ответа. Если не выбрана, собственная модель чата
+	The chat's own model	Собственная модель чата
 	Reading the file…	Чтение файла…
 	The file couldn't be read: {error}	Не удалось прочитать файл: {error}
 	Close the file's summary	Закрыть сводку файла
@@ -3885,6 +3890,8 @@ count	occurrences	повторений
 	Flag {which} for follow-up{due}{reminder}	Пометить {which} к исполнению{due}{reminder}
 	Follow the skill “{skill}”	Следовать навыку «{skill}»
 	Handed the open loop to the person	Передал открытый цикл человеку
+	It compiles	Компилируется
+	It doesn't compile	Не компилируется
 	Keep the script {name}: {about}	Сохранить скрипт {name}: {about}
 	Kept the open loop's notes	Сохранил заметки открытого цикла
 	List folders	Показать папки
@@ -4665,6 +4672,15 @@ which	{n} messages	письма ({n})
 	Save {count} files in the folder {folder}: {files}	Сохранить файлы ({count}) в папку {folder}: {files}
 	Saved {path} in the folder {folder}	{path} сохранён в папку {folder}
 	Saved {count} files in the folder {folder}	Файлы ({count}) сохранены в папку {folder}
+	Filing documents as messages	Сохранение документов как писем
+	Filed documents	Сохранённые документы
+	Filed as a message	Сохранено как письмо
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Сохранено ИИ MailCraft, источник: {source}. Это письмо никто не отправлял, поэтому на него нельзя ответить.
+	Filed by MailCraft's AI from {source} on {date}	Сохранено ИИ MailCraft, источник: {source}, {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Сохранить {file} ({size}) в папку {folder} как письмо из источника «{source}»: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Сохранить документы ({count}) в папку {folder} как письма из источника «{source}»: {files}{before}
+	 (filed before, on {date})	 (уже сохранялось {date})
+	 ({n} of them filed before)	 (из них уже сохранялись: {n})
 	a private key	закрытый ключ
 	a sign-in token	токен входа
 	a key or password	ключ или пароль
@@ -4720,3 +4736,5 @@ which	{n} messages	письма ({n})
 	Agents' settings couldn't be read: their grants were reset	Не удалось прочитать настройки агентов: их разрешения сброшены
 	List the agents of MailCraft's AI	Показать агентов ИИ MailCraft
 	Rename an agent, or say what it's for	Переименовать агента или указать, для чего он нужен
+	Delete {n}	Удалить {n}
+	Ran {name}	Запустил {name}

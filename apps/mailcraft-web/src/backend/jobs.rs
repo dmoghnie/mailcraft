@@ -60,6 +60,8 @@ pub(super) async fn job(sh: &Rcs, id: &str, j: Job) {
         }
         // Copies of mail kept here, into a folder on the server (issue #82), marked as they were.
         Job::FileCopies { folder, mail, moved, .. } => file_copies(sh, id, folder, mail, moved).await,
+        // Messages MailCraft made (a document its AI files as a message), as read mail.
+        Job::FileMade { folder, mail, .. } => file_made(sh, id, folder, mail).await,
         // The browser has no closing to keep a draft through: it's filed as any other, a keep
         // answered as a keep (`drafts.rs`).
         Job::SaveDraft { raw, folder, replaces, .. } => save_draft(sh, id, raw, folder, replaces, false).await,
@@ -229,6 +231,27 @@ pub(super) fn apply_local(sh: &Rcs, id: &str, op: &Op) {
             }
         }
         Err(e) => notice(sh, id, e.to_string()),
+    }
+}
+
+/// Messages MailCraft made filed in `folder` on the server, as read mail: each answered for by
+/// its Message-ID.
+async fn file_made(sh: &Rcs, id: &str, folder: String, mail: Vec<mailcraft_engine::model::job::MadeMail>) {
+    let (mut done, mut failed) = (Vec::new(), Vec::new());
+    for m in mail {
+        let Some(c) = client(sh, id) else {
+            failed.push((m.id, OFFLINE.to_string()));
+            continue;
+        };
+        match mailcraft_jmap::append(&c, &state(sh, id), &folder, &m.raw, &["$seen"]).await {
+            Ok(_) => done.push(m.id),
+            Err(e) => failed.push((m.id, e.to_string())),
+        }
+    }
+    let any = !done.is_empty();
+    emit(sh, Event::MadeFiled { account: id.to_string(), folder: folder.clone(), done, failed });
+    if any {
+        sync_one(sh, id, &folder).await
     }
 }
 

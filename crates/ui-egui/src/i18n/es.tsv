@@ -2196,6 +2196,8 @@ count	occurrences	repeticiones
 	Longest answer, in tokens	Respuesta más larga, en tokens
 	Takes in at once, in tokens	Admite de una vez, en tokens
 	Ran a script	Ejecutó un script
+	Checked a script	Comprobó un script
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) da los siguientes pasos: el modelo para scripts y el navegador
 	Keep a script	Guardar un script
 	Scripts	Scripts
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Scripts que la IA de MailCraft guardó para volver a ejecutar, y los del propio MailCraft. Un modelo al que dejas escribir y ejecutar scripts puede ejecutarlos; un cambio que pida uno espera tu aprobación
@@ -2364,6 +2366,9 @@ count	occurrences	repeticiones
 	Model for pictures	Modelo para imágenes
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Imágenes del correo: un modelo que las ve. Si no se elige ninguno, el modelo para preguntas
 	The model for questions	El modelo para preguntas
+	Model for scripts and the browser	Modelo para scripts y el navegador
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Scripts y trabajo en un navegador: desde el primer paso de ese tipo en un chat, este modelo da los siguientes pasos de la respuesta. Si no se elige ninguno, el modelo propio del chat
+	The chat's own model	El modelo propio del chat
 	Reading the file…	Leyendo el archivo…
 	The file couldn't be read: {error}	No se pudo leer el archivo: {error}
 	Close the file's summary	Cerrar el resumen del archivo
@@ -3872,6 +3877,8 @@ count	occurrences	repeticiones
 	Flag {which} for follow-up{due}{reminder}	Marcar {which} para seguimiento{due}{reminder}
 	Follow the skill “{skill}”	Seguir la habilidad «{skill}»
 	Handed the open loop to the person	Pasó el seguimiento abierto a la persona
+	It compiles	Compila
+	It doesn't compile	No compila
 	Keep the script {name}: {about}	Guardar el script {name}: {about}
 	Kept the open loop's notes	Guardó las notas del seguimiento abierto
 	List folders	Listar las carpetas
@@ -4652,6 +4659,15 @@ which	{n} messages	{n} mensajes
 	Save {count} files in the folder {folder}: {files}	Guardar {count} archivos en la carpeta {folder}: {files}
 	Saved {path} in the folder {folder}	Se guardó {path} en la carpeta {folder}
 	Saved {count} files in the folder {folder}	Se guardaron {count} archivos en la carpeta {folder}
+	Filing documents as messages	Archivar documentos como mensajes
+	Filed documents	Documentos archivados
+	Filed as a message	Archivado como mensaje
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Archivado por la IA de MailCraft desde {source}. Nadie envió este mensaje, así que no se puede responder.
+	Filed by MailCraft's AI from {source} on {date}	Archivado por la IA de MailCraft desde {source} el {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Archivar {file} ({size}) en {folder} como mensaje de {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Archivar {count} documentos en {folder} como mensajes de {source}: {files}{before}
+	 (filed before, on {date})	 (ya archivado el {date})
+	 ({n} of them filed before)	 ({n} de ellos ya archivados)
 	a private key	una clave privada
 	a sign-in token	un token de inicio de sesión
 	a key or password	una clave o contraseña
@@ -4707,3 +4723,5 @@ which	{n} messages	{n} mensajes
 	Agents' settings couldn't be read: their grants were reset	No se pudo leer la configuración de los agentes: sus permisos se restablecieron
 	List the agents of MailCraft's AI	Enumerar los agentes de la IA de MailCraft
 	Rename an agent, or say what it's for	Cambiar el nombre de un agente o decir para qué sirve
+	Delete {n}	Eliminar {n}
+	Ran {name}	Ejecutó {name}

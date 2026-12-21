@@ -2,7 +2,7 @@
 //! makes each rule: it names one kind of change, the accounts it covers, and where it applies
 //! (chats, or one named automation). Only changes Undo puts back qualify: moving mail (never into
 //! Deleted Items or Junk Email), marking read or unread, flagging, categorising, follow-up flags
-//! and reminders, drafts saved to Drafts, and adding or changing tasks. Sending, deleting,
+//! and reminders, drafts saved to Drafts, documents filed as messages, and adding or changing tasks. Sending, deleting,
 //! moving to Junk Email, rules and settings are always asked, and so is everything a run started by arriving mail
 //! proposes.
 //!
@@ -43,6 +43,8 @@ pub enum Allowable {
     FollowUp,
     /// A draft saved to Drafts, never sent.
     Draft,
+    /// Documents filed in a mail folder as messages: never Deleted Items or Junk Email.
+    FileDocuments,
     AddTask,
     ChangeTask,
     /// A command Undo puts back, by its id.
@@ -53,13 +55,14 @@ pub enum Allowable {
 
 impl Allowable {
     /// Those a rule can name, in the order the settings list them (a command's are named by id).
-    pub const LISTED: [Allowable; 8] = [
+    pub const LISTED: [Allowable; 9] = [
         Allowable::MoveMessages,
         Allowable::MarkRead,
         Allowable::Flag,
         Allowable::Categorize,
         Allowable::FollowUp,
         Allowable::Draft,
+        Allowable::FileDocuments,
         Allowable::AddTask,
         Allowable::ChangeTask,
     ];
@@ -73,6 +76,7 @@ impl Allowable {
             Allowable::Categorize => "Categorising".into(),
             Allowable::FollowUp => "Follow-up flags and reminders".into(),
             Allowable::Draft => "Saving drafts".into(),
+            Allowable::FileDocuments => "Filing documents as messages".into(),
             Allowable::AddTask => "Adding tasks".into(),
             Allowable::ChangeTask => "Changing tasks".into(),
             Allowable::Command { id } => format!("Running {id}"),

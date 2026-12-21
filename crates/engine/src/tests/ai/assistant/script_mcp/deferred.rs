@@ -12,8 +12,10 @@ const CORE: [&str; 9] =
     ["find_messages", "grep_messages", "read_message", "read_thread", "everything_with", "recall", "update_plan", "use_skill", "load_tools"];
 /// What a question of a default profile carries at most, in bytes of its tools' names,
 /// descriptions and schemas. Told every tool, it carried 38 of them in 32,945 bytes (about 13k
-/// tokens), more than a model of 16k tokens has room for beside a chat.
-const CORE_BYTES_MOST: usize = 10_240;
+/// tokens), more than a model of 16k tokens has room for beside a chat. `load_tools` names
+/// every other tool in a line: the core stood at 10,240, and `file_as_message`'s line (fork
+/// issue 228) is 83 more.
+const CORE_BYTES_MOST: usize = 10_330;
 
 fn bytes(tools: &[AiTool]) -> usize {
     tools.iter().map(|t| t.name.len() + t.description.len() + t.schema.to_string().len()).sum()
@@ -56,9 +58,10 @@ fn a_question_carries_a_small_core_and_lists_the_rest() {
     let load = bytes(&all.tools[CORE.len() - 1..CORE.len()]);
     eprintln!("core {core} bytes, load_tools {load}, every tool {every}");
     // Wave 3's loop, commitment, command and review tools, then wave 5's delegate (helpers),
-    // read_file, make_file, web_search and fetch_page, bring every tool to about 36 KB; the core
-    // above is what every question carries.
-    assert!(every - load < 38_000, "every tool takes {every} bytes, {load} of them load_tools'");
+    // read_file, make_file, web_search and fetch_page, bring every tool to about 36 KB, and
+    // file_as_message (fork issue 228) to about 38.7 KB; the core above is what every question
+    // carries.
+    assert!(every - load < 39_000, "every tool takes {every} bytes, {load} of them load_tools'");
     assert!(every > core * 2, "the core is a fraction of them: {core} of {every}");
 }
 

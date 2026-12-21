@@ -348,3 +348,48 @@ fn a_revoked_grant_is_put_back_by_the_persons_undo_alone() {
     // MailCraft's own assistant never reaches Undo.
     assert!(s.assistant_exposed("edit.undo", &json!({})).is_err());
 }
+
+/// Filing documents as messages is a change to a mailbox, so it follows its agent as the other
+/// changes do: only into an account the agent reads, never by an agent that only reads, and
+/// made unasked where a rule of that agent covers filing.
+#[test]
+fn filing_documents_follows_its_agents_accounts_tools_and_rules() {
+    let mut s = ready("agents-grant-filing");
+    let work = super::instances::work_account(&mut s);
+    let id = made(&mut s, "PostScan filer", json!({}));
+    let letter = |account: &str| {
+        let item = json!({"file": "f1", "subject": "Statement", "date": "2026-10-09", "id": "197299", "text": "Scanned on arrival."});
+        ("file_as_message", json!({"account": account, "folder": "inbox", "source": "PostScan Mail", "items": [item]}))
+    };
+    let run = |s: &mut Session, chat: &str| chat_shown(s, chat)["chat"]["runs"].as_array().unwrap().last().unwrap().clone();
+    let chat = begin(&mut s, &id, "File the scans");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[sheet()]);
+    // An account it doesn't read: refused, said of the agent.
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[letter(&work)]);
+    let refused = run(&mut s, &chat);
+    assert_eq!(refused["state"], "failed", "{refused}");
+    assert!(refused["result"].as_str().unwrap().contains("the agent PostScan filer may not read account"), "{refused}");
+    // One it reads: proposed; under a rule of the agent's for filing, made at once.
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[letter("sample")]);
+    let proposed = run(&mut s, &chat);
+    assert_eq!(proposed["state"], "proposed", "{proposed}");
+    s.run("assistant.decide", &json!({"chat": chat, "call": proposed["call"], "approve": false})).unwrap();
+    s.run("assistant.allow", &json!({"action": "fileDocuments", "accounts": ["sample"], "source": {"kind": "agent", "id": id}})).unwrap();
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[letter("sample")]);
+    let made_now = run(&mut s, &chat);
+    assert_eq!((made_now["state"].clone(), made_now["byAlways"].clone()), (json!("done"), json!(true)), "{made_now}");
+    // Its tools narrowed to reading: at its next reply, filing is refused whatever it names.
+    let (q, _) = question(&mut s);
+    answer(&mut s, q, "Filed.");
+    s.run("agent.save", &json!({"id": id, "tools": "reads"})).unwrap();
+    send(&mut s, Some(&chat), "File it again");
+    let (q, _) = question(&mut s);
+    assert!(s.assistant_tool(&chat, "file_as_message").is_none());
+    calls(&mut s, q, "", &[letter("sample")]);
+    let refused = run(&mut s, &chat);
+    assert!(refused["state"] == "failed" && refused["result"].as_str().unwrap().contains("the agent PostScan filer only reads"), "{refused}");
+}

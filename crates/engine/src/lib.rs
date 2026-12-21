@@ -54,7 +54,7 @@ pub use session::{
     Compaction, Compose, ContactGroupMember, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Favorite, Filed, FolderArchive,
     FolderDensity, FolderRef, Fork, HOME_BUTTONS, HeldKey, HelperOf, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass,
     KEPT_BY_ORGANISATION, KeptScript, KeySource, KnownCert, KnownKey, Leaving, ListColumn, ListColumns, ListFilter, Lock, MONEY_MOST, MadeFile,
-    McpSampling, McpServer, MeaningProgress, MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NOTICE_APPROVE_MOST, NamedSecret, NotesOrder, Notice,
+    McpSampling, McpServer, MeaningProgress, MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NOTICE_APPROVE_MOST, NamedSecret, NextModel, NotesOrder, Notice,
     ORG_SETTINGS, OpenGroups, OutboxGoing, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, PaneSection, Pending,
     PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonSearch, PersonThread, PgpSettings, Picture, Plan, PlanItem, PlanState,
     Prefs, PreparedBody, PrintTypeface, ProviderServers, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST,
@@ -68,7 +68,7 @@ pub use session::{
     TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, Undo, UndoHold, UpdateCheck, VacationState, View,
     WrittenAs, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
-    brings_events, browser_internals, card_photo,
+    brings_events, browser_internals, card_photo, chrome_step,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
     event_numbers,
     invite::{

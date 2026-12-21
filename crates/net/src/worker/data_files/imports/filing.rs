@@ -1,9 +1,10 @@
 //! Message files put into a folder (issue #38), as Outlook takes `.msg` files dropped on one:
 //! `.eml` files as they are, Outlook's `.msg` made standard messages, each filed as mail received
 //! and read; and a `.msg` read to be shown, as a mail file opened with MailCraft. (With the
-//! imports: they bring mail in from files too.)
+//! imports: they bring mail in from files too.) Messages MailCraft made (a document its AI
+//! files as a message, fork issue 228) go in the same way, each as received on its own day.
 
-use mailcraft_model::job::MESSAGE_FILES_MAX;
+use mailcraft_model::job::{MADE_MAIL_MAX, MESSAGE_FILES_MAX, MadeMail};
 use mailcraft_model::{Flags, MessageKey};
 
 use super::*;
@@ -114,6 +115,51 @@ impl Worker {
             self.read_filed(&folder);
         }
         self.sink.emit(Event::MessagesFiled { account: self.id(), folder, added, failed });
+    }
+
+    /// Messages MailCraft made into a folder of the account's server (fork issue 228), each as
+    /// received and read on its own day; the folder read again. Each is answered for by its
+    /// Message-ID: in the folder, or not, and why. After a connection lost none more is tried.
+    pub(in crate::worker) fn file_made(&mut self, folder: String, mail: Vec<MadeMail>) {
+        if let Err(e) = self.connected_for_job() {
+            let failed = mail.into_iter().map(|m| (m.id, e.clone())).collect();
+            self.sink.emit(Event::MadeFiled { account: self.id(), folder, done: Vec::new(), failed });
+            return;
+        }
+        let read = Flags { seen: true, ..Default::default() };
+        let (mut done, mut failed) = (Vec::new(), Vec::new());
+        let mut lost: Option<NetError> = None;
+        for (n, m) in mail.into_iter().enumerate() {
+            if let Some(e) = &lost {
+                failed.push((m.id, e.to_string()));
+                continue;
+            }
+            if n >= MADE_MAIL_MAX {
+                failed.push((m.id, format!("at most {MADE_MAIL_MAX} at once")));
+                continue;
+            }
+            // No later than now, as mail that came is.
+            let date = Some(m.date.min(now())).filter(|d| *d > 0);
+            match self.put(&folder, &m.raw, &read, date) {
+                Ok(()) => done.push(m.id),
+                Err(e) => {
+                    failed.push((m.id, e.to_string()));
+                    if e.is_fatal() {
+                        lost = Some(e);
+                    }
+                }
+            }
+        }
+        if let Some(e) = lost {
+            self.sink.emit(Event::MadeFiled { account: self.id(), folder, done, failed });
+            // Signed in again before anything else is asked on it.
+            self.failed(e);
+            return;
+        }
+        if !done.is_empty() {
+            self.read_filed(&folder);
+        }
+        self.sink.emit(Event::MadeFiled { account: self.id(), folder, done, failed });
     }
 
     /// Copies of messages kept here into a folder of the account's server (issue #82), each

@@ -2210,6 +2210,8 @@ count	occurrences	opakovaní
 	Longest answer, in tokens	Najdlhšia odpoveď, v tokenoch
 	Takes in at once, in tokens	Prijme naraz, v tokenoch
 	Ran a script	Spustil skript
+	Checked a script	Skontroloval skript
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) robí ďalšie kroky: model pre skripty a prehliadač
 	Keep a script	Uchovať skript
 	Scripts	Skripty
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Skripty, ktoré si AI MailCraftu ponechala na opätovné spustenie, a skripty samotného MailCraftu. Model, ktorému povolíte písať a spúšťať skripty, ich môže spúšťať; zmena, o ktorú niektorý žiada, čaká na vaše schválenie
@@ -2378,6 +2380,9 @@ count	occurrences	opakovaní
 	Model for pictures	Model pre obrázky
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Obrázky v pošte: model, ktorý ich vidí. Ak nie je vybraný, model pre otázky
 	The model for questions	Model pre otázky
+	Model for scripts and the browser	Model pre skripty a prehliadač
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Skripty a práca v prehliadači: od prvého takého kroku v konverzácii robí tento model ďalšie kroky odpovede. Ak nie je vybraný, vlastný model konverzácie
+	The chat's own model	Vlastný model konverzácie
 	Reading the file…	Číta sa súbor…
 	The file couldn't be read: {error}	Súbor sa nepodarilo prečítať: {error}
 	Close the file's summary	Zavrieť zhrnutie súboru
@@ -3886,6 +3891,8 @@ count	occurrences	opakovaní
 	Flag {which} for follow-up{due}{reminder}	Označiť {which} na neskoršie spracovanie{due}{reminder}
 	Follow the skill “{skill}”	Riadiť sa zručnosťou „{skill}“
 	Handed the open loop to the person	Odovzdal otvorenú slučku osobe
+	It compiles	Skompiluje sa
+	It doesn't compile	Neskompiluje sa
 	Keep the script {name}: {about}	Uchovať skript {name}: {about}
 	Kept the open loop's notes	Uložil poznámky otvorenej slučky
 	List folders	Zobraziť priečinky
@@ -4666,6 +4673,15 @@ which	{n} messages	správy ({n})
 	Save {count} files in the folder {folder}: {files}	Uložiť súbory ({count}) do priečinka {folder}: {files}
 	Saved {path} in the folder {folder}	{path} uložené do priečinka {folder}
 	Saved {count} files in the folder {folder}	Súbory ({count}) uložené do priečinka {folder}
+	Filing documents as messages	Ukladanie dokumentov ako správ
+	Filed documents	Uložené dokumenty
+	Filed as a message	Uložené ako správa
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Uložené AI MailCraftu, zdroj: {source}. Túto správu nikto neposlal, preto sa na ňu nedá odpovedať.
+	Filed by MailCraft's AI from {source} on {date}	Uložené AI MailCraftu, zdroj: {source}, {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Uložiť {file} ({size}) do priečinka {folder} ako správu zo zdroja {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Uložiť dokumenty ({count}) do priečinka {folder} ako správy zo zdroja {source}: {files}{before}
+	 (filed before, on {date})	 (už uložené {date})
+	 ({n} of them filed before)	 (z toho už uložené: {n})
 	a private key	súkromný kľúč
 	a sign-in token	prihlasovací token
 	a key or password	kľúč alebo heslo
@@ -4721,3 +4737,5 @@ which	{n} messages	správy ({n})
 	Agents' settings couldn't be read: their grants were reset	Nastavenia agentov sa nepodarilo prečítať: ich povolenia boli obnovené
 	List the agents of MailCraft's AI	Zobraziť agentov AI MailCraftu
 	Rename an agent, or say what it's for	Premenovať agenta alebo uviesť, na čo slúži
+	Delete {n}	Odstrániť {n}
+	Ran {name}	Spustil {name}

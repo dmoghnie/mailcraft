@@ -188,6 +188,7 @@ impl Session {
             s.load_needs_me();
             s.load_triage();
             s.load_spam_check();
+            s.load_filed();
             s.load_traces();
             s.load_digest();
             match store.load_doc(RULES_DOC) {

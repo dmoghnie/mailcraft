@@ -197,6 +197,7 @@ fn event_account(e: &Event) -> Option<&str> {
         | Event::DeliveryReports { account, .. }
         | Event::SendFailed { account, .. }
         | Event::DraftSaved { account, .. }
+        | Event::MadeFiled { account, .. }
         | Event::DraftNotice { account, .. }
         | Event::Queued { account, .. }
         | Event::OpFailed { account, .. }

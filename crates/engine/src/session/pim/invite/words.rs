@@ -36,6 +36,8 @@ pub struct MailWords {
     pub proposed_occurrence_body: String,
     pub proposal_declined: String,
     pub proposal_declined_body: String,
+    /// Under a document MailCraft's AI filed as a message (`ai/assistant/changes/filing.rs`).
+    pub filed_body: String,
     /// The online meeting's block added to the notes.
     pub meeting: MeetingLabels,
     /// A date as MailCraft writes it (`Tue 2026-11-24 17:00`), in the window's language.
@@ -178,6 +180,7 @@ impl Default for MailWords {
             proposed_occurrence_body: s("{who} proposes a new time for {summary} on {occurrence}: {when}."),
             proposal_declined: s("New time declined: {summary}"),
             proposal_declined_body: s("The proposed new time for {summary} was declined. The meeting stays as it was."),
+            filed_body: s("Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered."),
             meeting: MeetingLabels::default(),
             date: same,
             categories: [s("Important"), s("Work"), s("Personal"), s("To do"), s("Later")],

@@ -180,7 +180,7 @@ impl Session {
             return Err(format!("{unknown} isn't a tool a helper may have: name yours, but delegate, scripts, commands, loops and memory writes"));
         }
         // What its own model may have there: a plugin's grant and how far mail may go hold.
-        let scoped = AiProfile { helper_accounts: Some(scope.iter().cloned().collect()), ..helper.clone() };
+        let scoped = AiProfile { only_accounts: Some(scope.iter().cloned().collect()), ..helper.clone() };
         let child = Chat {
             plugin_scope: chat.plugin_scope.clone(),
             started_by_mail: chat.started_by_mail,

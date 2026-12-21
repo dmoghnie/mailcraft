@@ -53,6 +53,13 @@ impl Default for Tokens {
 }
 
 impl Tokens {
+    /// A card's fill and border in a pane: a step a tool took, a draft, a change waiting for
+    /// approval. A proposal's are no others (owner decision, 2026-12-21: it had the
+    /// selection's tint and an accent line): the accent is its one main button's.
+    pub fn card(&self) -> (Color32, egui::Stroke) {
+        (self.chrome, egui::Stroke::new(1.0, self.border))
+    }
+
     /// The tokens the window was last drawn with ([`apply`]), for what's drawn without them in
     /// hand; the light or dark theme's own before that.
     pub fn of(ui: &egui::Ui) -> Tokens {

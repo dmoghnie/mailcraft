@@ -14,6 +14,7 @@ use super::*;
 use crate::{DirectoryRequest, DirectoryRow, DirectoryView, StorageReply, StorageWork};
 
 mod board;
+mod editor;
 
 /// The sample app with a model on this computer, a chat answered and an automation kept, the
 /// assistant's pane open.
@@ -202,18 +203,22 @@ fn an_agent_is_paused_resumed_and_run_now_from_its_head() {
     pick(&ctx, &mut a, "Morning digest, Idle");
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "Triggers") && has(&t, "Each day at 07:30") && has(&t, "Run now"), "its box expanded: {t:?}");
-    assert!(has(&t, "No conversations yet"), "it never ran: {t:?}");
-    assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.name() == Some("Edit agent")), "no button that does nothing");
+    assert!(has(&t, "A new conversation of Morning digest"), "it never ran: what's said next begins one: {t:?}");
+    let paused = |a: &mut MailApp| a.session.agents().iter().any(|x| x.name == "Morning digest" && x.off);
     click_named(&ctx, &mut a, "Pause");
     frame(&ctx, &mut a, vec![]);
-    assert!(a.session.ai.assistant.automations().iter().all(|x| x.off), "turned off");
+    assert!(paused(&mut a), "the agent paused, all its triggers at once");
+    assert!(a.session.ai.assistant.automations().iter().all(|x| !x.off), "each trigger keeps its own switch");
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Paused") && has(&t, "Off"), "{t:?}");
+    assert!(has(&t, "Paused"), "{t:?}");
     click_named(&ctx, &mut a, "Resume");
     frame(&ctx, &mut a, vec![]);
-    assert!(a.session.ai.assistant.automations().iter().all(|x| !x.off), "on again");
-    // Run now: its run's conversation is the one shown, in the chat's own view.
+    assert!(!paused(&mut a), "on again");
+    // Run now, a menu of its triggers: the run's conversation is the one shown, in the chat's
+    // own view.
     click_named(&ctx, &mut a, "Run now");
+    settle(&ctx, &mut a);
+    click_named(&ctx, &mut a, "Morning digest");
     settle(&ctx, &mut a);
     let run = a.session.ai.assistant.automations().first().and_then(|x| x.last.as_ref()?.chat.clone()).expect("it ran");
     assert_eq!(a.ui.assistant.chat.as_deref(), Some(run.as_str()), "its run shown beside its summary");
@@ -225,7 +230,7 @@ fn an_agent_is_paused_resumed_and_run_now_from_its_head() {
     settle(&ctx, &mut a);
     pick(&ctx, &mut a, "Assistant, ");
     let names = named(&ctx, &mut a, size());
-    assert!(!names.iter().any(|n| matches!(n.name(), Some("Pause" | "Resume" | "Run now"))), "the Assistant is never paused");
+    assert!(!names.iter().any(|n| matches!(n.name(), Some("Pause" | "Resume" | "Run now" | "Edit agent"))), "the Assistant is built in");
 }
 
 /// In the narrow pane an agent picked shows its summary alone; a conversation picked there is
@@ -560,6 +565,8 @@ fn an_agent_whose_run_failed_says_why_and_runs_again() {
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "Earlier (1)") && has(&t, "Last: failed · "), "its run among its earlier conversations, and how it went: {t:?}");
     click_named(&ctx, &mut a, "Run now");
+    settle(&ctx, &mut a);
+    click_named(&ctx, &mut a, "Morning digest");
     frame(&ctx, &mut a, vec![]);
     let again = last(&a).expect("run again");
     assert_ne!(again, chat);

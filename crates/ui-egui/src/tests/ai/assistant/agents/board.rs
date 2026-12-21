@@ -173,8 +173,9 @@ fn a_box_says_what_its_agent_is_for_and_how_it_stands() {
     // Both its chats' replies today, summed: the one counted cost 300 × 2 + 100 × 10 millionths.
     let both = a.session.ai_cost_today_by_chat().values().sum::<u64>();
     assert!(both > 1600 && a.session.ai_cost_today_by_chat().get(planned.as_str()) == Some(&1600), "{both}");
-    let cost = format!("Local · local · Cost today: {}", mailcraft_engine::money_said(both));
+    let cost = format!("Local · local · Cost today: {}", crate::i18n::money(both));
     assert!(lines.contains(&cost), "its model once, where it runs, what its chats cost: {lines}");
+    assert!(!lines.contains(&mailcraft_engine::money_said(both)), "written as money, never as the count kept: {lines}");
     assert!(!lines.contains("small") && !lines.contains("localhost"), "not the model's id nor its server beside its name: {lines}");
     assert!(lines.contains(", Mail: "), "what it's granted, in short: {lines}");
     assert!(!lines.contains("Next run") && !lines.contains("Last"), "it has no trigger: {lines}");
@@ -579,4 +580,33 @@ fn the_agents_tab_opens_from_the_command_line() {
     assert!(a.ui.assistant.agents_open && !a.ui.assistant.expanded);
     assert!(boxes(&ctx, &mut a).is_empty(), "the list");
     assert_eq!(starting(&ctx, &mut a, "Morning digest, Idle").len(), 1);
+}
+
+/// What a box says its agent is doing is in words, never a tool's own name (issue #235): a
+/// kept script's step by its name in words, Chrome's as the chat's lines say them.
+#[test]
+fn a_boxs_line_says_a_step_in_words_never_a_tools_name() {
+    use crate::panes::assistant::step_said;
+    assert_eq!(step_said("postscanmail_check"), "Ran postscanmail check");
+    assert_eq!(step_said("chrome_key"), "Press a key in a Chrome tab");
+    assert_eq!(step_said("chrome_read"), "Read a Chrome tab");
+    assert_eq!(step_said("find_messages"), "Searched the mail");
+    for tool in ["chrome_snapshot", "chrome_click", "chrome_wait", "weekly-report", "mcp__files__read", "run_script", "delegate"] {
+        let said = step_said(tool);
+        assert!(!said.contains('_') && said != tool && said.contains(' '), "{tool}: {said}");
+    }
+    let (mut a, ctx) = ready_agents("agents-board-words");
+    a.run("assistant.send", json!({"text": "Check the mail scan"}));
+    let chat = a.ui.assistant.chat.clone().expect("the chat begun");
+    // A script it had kept is gone: the call is refused, its line the tool's own name.
+    model_says(&mut a, &chat, "", None, &[("postscanmail_check", json!({}))]);
+    assert_eq!(a.session.ai.assistant.chat(&chat).and_then(|c| c.runs.last()).map(|r| r.what.as_str()), Some("postscanmail_check"));
+    a.ui.assistant.select_chat(None);
+    open_view(&ctx, &mut a);
+    // The Assistant's box, at work in that chat: the step in words.
+    let working = box_named(&ctx, &mut a, "Assistant, Working");
+    assert!(said(&working).contains("Ran postscanmail check"), "{}", said(&working));
+    let t = drawn_strings(&ctx, &mut a, size());
+    assert!(has(&t, "Ran postscanmail check") || t.iter().any(|x| x.contains("Ran postscanmail check")), "{t:?}");
+    assert!(!t.iter().any(|x| x.contains("postscanmail_check")), "never the tool's own name: {t:?}");
 }

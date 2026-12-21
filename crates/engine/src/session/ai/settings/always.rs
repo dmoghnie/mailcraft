@@ -114,7 +114,7 @@ fn action_of(v: &Value) -> Result<Allowable, CmdError> {
     };
     serde_json::from_value(action).map_err(|_| {
         CmdError::Params(
-            "Always allow covers only changes Undo puts back: moveMessages, markRead, flag, categorize, followUp, draft, addTask, changeTask, or {\"kind\": \"command\", \"id\": string}"
+            "Always allow covers only changes Undo puts back: moveMessages, markRead, flag, categorize, followUp, draft, fileDocuments, addTask, changeTask, or {\"kind\": \"command\", \"id\": string}"
                 .into(),
         )
     })
@@ -147,7 +147,7 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("assistant.allow", "Always allow a change by MailCraft's AI", WHERE, allow).params(
-            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} or {"kind": "agent", "id": string} (every conversation of that agent) or {"kind": "outsideAgents"} (AI agents outside MailCraft; none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
+            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"fileDocuments"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} or {"kind": "agent", "id": string} (every conversation of that agent) or {"kind": "outsideAgents"} (AI agents outside MailCraft; none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
         ),
         CommandSpec::new("assistant.allowed", "Show what MailCraft's AI may do without asking", WHERE, |s, _| Ok(s.always_shown())),
         CommandSpec::new("assistant.allowPause", "Pause Always allow", WHERE, |s, v| {

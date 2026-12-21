@@ -200,12 +200,10 @@ fn keeping_a_script_is_approved_by_the_person() {
     let mut update = keep;
     update["replace"] = json!(true);
     update["script"] = json!("42");
-    calls(&mut s, q, "", &[("keep_script", update.clone())]);
-    let (q, refused) = question(&mut s);
-    assert!(results(&refused)[0].error && results(&refused)[0].content.contains("inspect-script"));
-    let (q, revision) = inspect_revision(&mut s, q, "subject_of");
-    update["revision"] = revision;
+    // Its own script, still as it kept it (pinned and turned off change no definition):
+    // proposed without reading it again (issue #227, `script/editing.rs`).
     calls(&mut s, q, "", &[("keep_script", update)]);
+    assert!(questions(&mut s).is_empty(), "it waits for the person");
     assert_eq!(named(&mut s, "subject_of").unwrap()["code"], SUBJECT_OF);
     s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
     let updated = named(&mut s, "subject_of").unwrap();

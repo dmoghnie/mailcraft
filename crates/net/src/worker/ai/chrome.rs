@@ -5,7 +5,7 @@
 //! it in a chat, or denies it, within [`ASK_FOR`]. Allowed, the connection is that chat's until
 //! either side ends it. Nothing about it is kept on disk or handed to scripts.
 use super::{AiDone, Arc, Duration, Event, HashMap, Instant, Mutex, Sink, lock, spawn};
-use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, ChromeFormPolicy, ChromeOp};
+use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, CHROME_NO_ANSWER, ChromeFormPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -146,7 +146,14 @@ impl ChromeTabs {
             }
             let value = match answer.recv_timeout(wait) {
                 Ok(value) => value,
-                Err(mpsc::RecvTimeoutError::Timeout) => Err("Chrome didn't answer in time.".into()),
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    // The host waits longer than this, so this is what's said: told to let the
+                    // action go, it takes the next one, as a read asked again is.
+                    if waiting.send(&json!({"type":"forget","id":action})).is_err() {
+                        waiting.end("closed");
+                    }
+                    Err(CHROME_NO_ANSWER.into())
+                }
                 Err(mpsc::RecvTimeoutError::Disconnected) => Err(CLOSED.into()),
             };
             waiting.forget(action);

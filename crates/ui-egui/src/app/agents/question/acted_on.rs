@@ -193,6 +193,7 @@ impl MailApp {
             Undo::Deal { .. } => vec![tl!("Deals").to_string()],
             Undo::ContactGroup { .. } => vec![tl!("Contact group").to_string()],
             Undo::DraftSaved { .. } => vec![tl!("Draft").to_string()],
+            Undo::Filed { .. } => vec![tl!("Filed documents").to_string()],
             Undo::Memory { .. } => vec![tl!("Memory").to_string()],
             Undo::AgentGrant { .. } => vec![tl!("Agents").to_string()],
         }

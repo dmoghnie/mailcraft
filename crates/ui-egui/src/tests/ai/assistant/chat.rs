@@ -271,6 +271,20 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
         assert!(has(&t, line), "{line}: {t:?}");
     }
     assert!(has(&t, "Each change waits for your approval"), "{t:?}");
+    // Two more accounts, each named by its address's first part as a new account is: the
+    // rail tells them apart by their addresses, and the one whose name is its own keeps it.
+    let before = a.session.accounts.iter().find(|x| x.config.id == "sample").map(|x| x.config.name.clone()).expect("the sample account");
+    for email in ["danny@home.example", "danny@work.example"] {
+        let id = a.session.run("account.add", &json!({"email": email, "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+        assert_eq!(a.session.account(&id).map(|x| x.config.name.as_str()), Some("danny"));
+        a.run("ai.allow", json!({"account": id, "reach": "local"}));
+    }
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, &format!("{before}, danny@home.example, danny@work.example")), "each account told apart: {t:?}");
+    assert!(!has(&t, "danny, danny"), "{t:?}");
     let rail = layout_findings(&ctx, &mut a);
     assert!(rail.is_empty(), "the rail reads well: {rail:?}");
     a.ui.dark = Some(true);

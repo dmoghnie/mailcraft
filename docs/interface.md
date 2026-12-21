@@ -119,7 +119,11 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 - **Ask or undo:** what can be undone happens at once, with Undo in the notice
   (`said_with_undo`). Only what can't be undone asks first, in a red button that isn't the default.
 - **MailCraft's AI's changes** wait on a card: Approve (the accent), Decline, and, where Undo puts
-  the change back, a plain **Always allow this** whose tooltip names what it would allow. A change
+  the change back, a plain **Always allow this** whose tooltip names what it would allow. A card
+  waiting is as neutral as one that's done (`Tokens::card`: the chrome's fill, the pane's line,
+  "Needs your approval" in the text's colour): the accent is its main button's alone
+  (`busy::a_proposals_card_is_neutral_with_the_accent_on_its_main_button_alone`). Where the change
+  deletes, that button is red and says what it does, **Delete**, or **Delete 3** for several. A change
   made under Always allow says so on its card, with Undo; a reply's changes are undone together
   (**Undo all**, under it). Waiting for you, the review inbox, ticks only what may go with others:
   a message sent, a loop's message and a delete are decided one by one, on their own cards
@@ -214,7 +218,7 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   one box by the client's name. A box's lines are body and caption only, in this order: its
   name with its state in words at the line's end, what it's for, the decisions waiting, its
   conversations counted (running, waiting, done), what it's doing in the chat's own words while
-  it works (never a tool's raw name), else its next run and how its last went, its model named
+  it works (never a tool's raw name: `turns::step_said`), else its next run and how its last went, its model named
   once with where it runs and what it cost today (only where the model has prices), and what
   it's granted, in short. A box is one Tab stop, named by its name and state and described by
   the rest; arrow keys go from box to box. Click or Enter expands it in place

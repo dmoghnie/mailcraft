@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 
 use egui::{Margin, RichText, Ui};
 use mailcraft_engine::allowing::AllowSource;
-use mailcraft_engine::{Chat, ReviewItem, ReviewOrigin, Session};
+use mailcraft_engine::{AiProfile, Chat, ReviewItem, ReviewOrigin, Session};
 use serde_json::json;
 
 use super::{pickers, turns};
@@ -312,12 +312,7 @@ fn facts(s: &Session, st: &UiState, ui: &mut Ui) {
     match s.assistant_model(chat) {
         Ok(p) => {
             fact(ui, tl!("Model"), &format!("{} · {}", p.name, pickers::where_it_is(&p)));
-            let mail: Vec<String> = s
-                .accounts
-                .iter()
-                .filter(|a| s.prefs.ai.allows(&p, Some(&a.config.id)))
-                .map(|a| if a.config.name.trim().is_empty() { a.config.email.clone() } else { a.config.name.clone() })
-                .collect();
+            let mail = mail_it_reads(s, &p);
             let mail = if mail.is_empty() { tl!("None").to_string() } else { mail.join(", ") };
             fact(ui, tl!("Mail it may read"), &mail);
         }
@@ -327,6 +322,22 @@ fn facts(s: &Session, st: &UiState, ui: &mut Ui) {
         .map_or_else(|| tl!("Off").to_string(), |r| pickers::route_label(&r));
     fact(ui, tl!("Browser"), &browser);
     fact(ui, tl!("Changes"), changes_asked(s, chat));
+}
+
+/// The accounts whose mail profile `p` may read, each named so it's told from the others: by
+/// its own name, or by its address where it has no name or another account has the same one.
+/// An account's name starts as its address's first part, so two of one person's both read
+/// "danny" (issue #235).
+fn mail_it_reads(s: &Session, p: &AiProfile) -> Vec<String> {
+    let name = |a: &mailcraft_engine::AccountState| a.config.name.trim().to_lowercase();
+    let reads = s.accounts.iter().filter(|a| s.prefs.ai.allows(p, Some(&a.config.id)));
+    reads
+        .map(|a| {
+            let shared = s.accounts.iter().filter(|b| name(b) == name(a)).count() > 1;
+            let by_address = !a.config.email.trim().is_empty() && (shared || name(a).is_empty());
+            if by_address { a.config.email.clone() } else { a.config.name.clone() }
+        })
+        .collect()
 }
 
 /// How `chat`'s changes are asked: each, or (rules covering where it's from, not paused, not

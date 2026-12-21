@@ -10,7 +10,7 @@ mod automation;
 mod model;
 mod script;
 
-pub use agent::{AgentForm, Picked as AgentPicked};
+pub use agent::AgentForm;
 pub(super) use agent::{draw as draw_agent, draw_delete as draw_delete_agent};
 
 pub use automation::AutomationForm;

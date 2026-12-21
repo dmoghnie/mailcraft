@@ -30,6 +30,11 @@ pub const CHROME_UPLOAD_MOST: usize = 20 << 20;
 /// The longest file name and type an upload gives, in bytes.
 const FILE_NAME_MOST: usize = 255;
 const MIME_MOST: usize = 127;
+/// What's said of an operation Chrome didn't answer within its time
+/// ([`ChromeOp::answer_within_ms`]), by MailCraft's worker for its own wait and by the Chrome
+/// host for its own and the extension's. The chat asks once more by it, where the operation is
+/// safe to repeat ([`ChromeOp::repeats_safely`]).
+pub const CHROME_NO_ANSWER: &str = "Chrome didn't answer in time.";
 
 /// One operation on the connected Chrome profile.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -290,6 +295,25 @@ impl ChromeOp {
         matches!(self, Self::OpenTab { .. } | Self::Click { .. } | Self::Type { .. } | Self::Select { .. } | Self::Key { .. } | Self::Navigate { .. })
     }
 
+    /// Whether doing it again changes nothing: it only lists, reads or waits. What acts on a
+    /// page, goes to one or moves a file is never done twice by itself: the first may have been
+    /// done though its answer didn't come. Each operation is named, so a new one is decided.
+    pub fn repeats_safely(&self) -> bool {
+        match self {
+            Self::ListTabs {} | Self::ReadTitle { .. } | Self::ReadUrl { .. } | Self::ReadText { .. } | Self::Snapshot { .. } | Self::Wait { .. } => {
+                true
+            }
+            Self::OpenTab { .. }
+            | Self::Click { .. }
+            | Self::Type { .. }
+            | Self::Select { .. }
+            | Self::Key { .. }
+            | Self::Navigate { .. }
+            | Self::Download { .. }
+            | Self::Upload { .. } => false,
+        }
+    }
+
     /// How long MailCraft waits for Chrome's answer, in milliseconds: a file moved takes a while,
     /// a wait its own time and the page's settling after.
     pub fn answer_within_ms(&self) -> u64 {
@@ -427,7 +451,13 @@ mod tests {
         assert_eq!(format!("{typed:?}"), "type", "what's typed stays out of logs");
         assert!(typed.checked().is_ok());
         let select = ChromeOp::Select { tab: 2, host: "a.example".into(), target: ChromeTarget::selector("select"), option: " ".into() };
+        // Only what reads or waits is asked again by itself.
+        let read = ChromeOp::ReadTitle { tab: 2, host: "a.example".into() };
+        assert!(snap.repeats_safely() && read.repeats_safely() && ChromeOp::ListTabs {}.repeats_safely());
+        assert!(!click.repeats_safely() && !key.repeats_safely() && !select.repeats_safely());
         assert!(select.checked().is_err());
+        assert!(!ChromeOp::Navigate { tab: 2, host: "a.example".into(), url: "https://a.example/x".into() }.repeats_safely());
+        assert!(!ChromeOp::OpenTab { url: "https://a.example/x".into() }.repeats_safely());
         assert!(serde_json::from_value::<ChromeOp>(json!({"op":"click","tab":2,"host":"a.example","selector":"a"})).is_err(), "a target, now");
     }
 }

@@ -157,7 +157,7 @@ fn doing(s: &Session, chat: &Chat) -> Option<String> {
             return Some(tl!("Thinking…").to_string());
         }
     }
-    trail::latest_step(chat).map(|run| tf!("Last step: {step}", step = turns::tool_title(&run.tool)))
+    trail::latest_step(chat).map(|run| tf!("Last step: {step}", step = turns::step_said(&run.tool)))
 }
 
 pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {

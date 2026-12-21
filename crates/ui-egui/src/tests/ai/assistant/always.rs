@@ -124,3 +124,55 @@ fn nothing_offers_always_allow_this_while_its_paused() {
     settle(&ctx, &mut a);
     assert!(has(&texts(&ctx, &mut a), "Always allow this"), "offered again");
 }
+
+/// A document filed as a message (fork issue 228) is one card: the file with its size, the
+/// folder, the source and the subject, offering Always allow, in German too. Approved, the
+/// message is in the folder, and open, the reading pane says MailCraft's AI filed it.
+#[test]
+fn a_filing_is_a_card_naming_the_file_the_folder_and_the_source() {
+    let (mut a, ctx) = ready("filing-card");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "File my scanned letter"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    let sheet = json!({"name": "Statement", "format": "csv", "sheets": [{"name": "Letter", "columns": ["From"], "rows": [["American Express"]]}]});
+    let item = json!({"file": "f1", "subject": "American Express statement", "date": "2026-10-09", "id": "197299"});
+    let filing = json!({"folder": "Archive", "source": "PostScan Mail", "items": [item]});
+    answers(&mut a, &chat, "", &[("make_file", sheet)]);
+    // Its next step, the call with an id of its own (`answers` numbers each answer's from 0).
+    let id = a.session.ai.assistant.asking(&chat).expect("the chat waits on its model");
+    let call = AiToolCall { id: "filing".into(), name: "file_as_message".into(), input: filing };
+    a.session
+        .apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(AiAnswer { calls: vec![call], ..AiAnswer::default() }), error: None } });
+    settle(&ctx, &mut a);
+    let cards = [
+        ("en", "File Statement.csv (", ") in Archive as a message from PostScan Mail: American Express statement"),
+        ("de", "Statement.csv (", ") in Archiv als Nachricht von PostScan Mail ablegen: American Express statement"),
+    ];
+    let language = a.ui.language.clone();
+    for (lang, begins, ends) in cards {
+        a.ui.language = lang.into();
+        crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
+        frame(&ctx, &mut a, vec![]);
+        let t = texts(&ctx, &mut a);
+        let buttons = ["Approve", "Decline", "Always allow this"].map(|b| crate::i18n::t(b).to_string());
+        a.ui.language.clone_from(&language);
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        assert_eq!(buttons[0] == "Approve", lang == "en", "the window's language: {buttons:?}");
+        assert!(t.iter().any(|x| x.contains(begins) && x.ends_with(ends)), "{lang}: {t:?}");
+        for b in buttons {
+            assert!(has(&t, &b), "{lang}: {b}: {t:?}");
+        }
+    }
+    let offer = a.ui.assistant.review.item(&chat, "filing").and_then(|i| i.offer.clone()).expect("an offer");
+    assert_eq!(crate::panes::assistant::allowed_offer_said(&a.session, &offer), "Filing documents as messages in riley@studio.example, in chats");
+    click_named(&ctx, &mut a, "Approve");
+    settle(&ctx, &mut a);
+    let filed = a.session.folder_state("sample", "Archive").messages.iter().find(|m| m.subject == "American Express statement").cloned();
+    let filed = filed.expect("filed in Archive");
+    a.run("folder.open", json!({"account": "sample", "folder": "Archive"}));
+    a.run("list.open", json!({"key": filed.key.to_id()}));
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Filed by MailCraft's AI from PostScan Mail on "), "{t:?}");
+    assert!(has(&t, "PostScan Mail"), "its source as the sender: {t:?}");
+}

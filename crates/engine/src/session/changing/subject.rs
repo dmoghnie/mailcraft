@@ -339,6 +339,7 @@ impl Session {
                 | Undo::TaskMade { .. }
                 | Undo::TaskWas { .. }
                 | Undo::DraftSaved { .. }
+                | Undo::Filed { .. }
                 | Undo::Memory { .. }
                 | Undo::AgentGrant { .. } => {}
             }

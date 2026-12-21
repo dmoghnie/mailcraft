@@ -187,6 +187,10 @@ impl Pool {
                 let failed = mail.into_iter().map(|(k, _)| (k, OFFLINE.to_string())).collect();
                 self.sink.emit(Event::CopiesFiled { account, folder, done: Vec::new(), failed, moved });
             }
+            Job::FileMade { account, folder, mail } if mail_offline => {
+                let failed = mail.into_iter().map(|m| (m.id, OFFLINE.to_string())).collect();
+                self.sink.emit(Event::MadeFiled { account, folder, done: Vec::new(), failed });
+            }
             // Offline or not started: the cache may still have it.
             Job::FetchBody { key } if mail_offline => match self.store.read_body(&key) {
                 Some(raw) => self.sink.emit(Event::Body { key, raw }),
@@ -322,6 +326,10 @@ impl Pool {
                 Job::FileCopies { account, folder, mail, moved, .. } => {
                     let failed = mail.into_iter().map(|(k, _)| (k, "the account's connection stopped".to_string())).collect();
                     self.sink.emit(Event::CopiesFiled { account, folder, done: Vec::new(), failed, moved });
+                }
+                Job::FileMade { account, folder, mail } => {
+                    let failed = mail.into_iter().map(|m| (m.id, "the account's connection stopped".to_string())).collect();
+                    self.sink.emit(Event::MadeFiled { account, folder, done: Vec::new(), failed });
                 }
                 // Mail waits in the Outbox.
                 send @ Job::Send { .. } => self.queue_offline_send(send),

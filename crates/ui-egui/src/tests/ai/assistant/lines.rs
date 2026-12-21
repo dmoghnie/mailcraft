@@ -97,3 +97,39 @@ fn a_folder_a_line_names_is_named_as_the_folders_pane_names_it() {
     let run = a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).cloned().expect("its run");
     assert_eq!(run.what, "New folder “Receipts” in Inbox");
 }
+
+/// A reply that goes on to scripts says, under the step that began them, which model takes its
+/// next steps and whose server it's on (fork issue 230); the trail's line then names that model.
+#[test]
+fn the_step_that_hands_a_reply_over_names_the_model_and_its_provider() {
+    let (mut a, ctx) = ready("assistant-lines-handed");
+    a.run(
+        "ai.saveProfile",
+        json!({"id": "p1", "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "scripts": true}),
+    );
+    a.run("ai.saveProfile", json!({"name": "Strong", "api": "openAi", "url": "http://localhost:8080/v1", "model": "strong", "scripts": true}));
+    a.run("ai.use", json!({"task": "scripting", "profile": "p2"}));
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "How many messages are unread?"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    answers(&mut a, &chat, "", &[("run_script", json!({"script": "find_messages(#{query: \"is:unread\"}).total"}))]);
+    settle(&ctx, &mut a);
+    for (lang, dark, line) in [
+        ("en", false, "Strong (localhost:8080) takes the next steps: the model for scripts and the browser"),
+        ("en", true, "Strong (localhost:8080) takes the next steps: the model for scripts and the browser"),
+        ("de", false, "Strong (localhost:8080) übernimmt die nächsten Schritte: das Modell für Skripte und den Browser"),
+    ] {
+        let t = drawn_in(&ctx, &mut a, lang, dark);
+        assert!(has(&t, line), "{lang} dark={dark}: {line}: {t:?}");
+    }
+    let t = texts(&ctx, &mut a);
+    assert!(t.iter().any(|x| x == "1 step · Strong"), "the trail names the model asked now: {t:?}");
+    // Answered, the next reply is the chat's own model's, and says nothing of another.
+    answers(&mut a, &chat, "Three.", &[]);
+    a.run("assistant.send", json!({"chat": chat, "text": "And flagged?"}));
+    answers(&mut a, &chat, "", &[("find_messages", json!({"query": "is:flagged"}))]);
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    assert!(t.iter().any(|x| x == "1 step · Local"), "{t:?}");
+    assert_eq!(t.iter().filter(|x| x.contains("takes the next steps")).count(), 0, "the first reply's trail is folded: {t:?}");
+}

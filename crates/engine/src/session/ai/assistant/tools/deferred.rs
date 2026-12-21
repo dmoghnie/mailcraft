@@ -25,7 +25,7 @@ const NAME_CHARS: usize = 64;
 const LINE_CHARS: usize = 110;
 
 /// The tools every question carries, where the chat may have them.
-const CORE: [&str; 11] = [
+const CORE: [&str; 12] = [
     "find_messages",
     "grep_messages",
     "read_message",
@@ -37,6 +37,7 @@ const CORE: [&str; 11] = [
     script::FIND_TOOLS,
     script::CALL_MCP_TOOL,
     script::RUN_SCRIPT,
+    script::CHECK_SCRIPT,
 ];
 
 /// Tools loaded with another, whose schema says theirs in its terms: `change_rule`'s conditions

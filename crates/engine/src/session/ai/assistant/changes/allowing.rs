@@ -76,6 +76,12 @@ impl Session {
                 Some(spec) if crate::allowing::reach::coverable(spec) => Ok((vec![Allowable::Command { id: id.clone() }], accounts.clone())),
                 _ => Err(Why::NotReversible),
             },
+            // Documents filed as messages, which Undo deletes again: never into Deleted Items or
+            // Junk Email (checked as it's proposed too), and a second copy of one filed before
+            // is the person's to decide each time.
+            Change::File(f) if self.in_bin(&f.account, &f.folder) => Err(Why::NotReversible),
+            Change::File(f) if f.again() => Err(Why::NoRule),
+            Change::File(f) => Ok((vec![Allowable::FileDocuments], BTreeSet::from([f.account.clone()]))),
             Change::Write { draft: false, .. }
             | Change::Delete { .. }
             | Change::Folder(_)
