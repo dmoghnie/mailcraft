@@ -4656,6 +4656,15 @@ which	{n} messages	{n} رسائل
 	Save {count} files in the folder {folder}: {files}	حفظ {count} ملفات في المجلد {folder}: {files}
 	Saved {path} in the folder {folder}	حُفظ {path} في المجلد {folder}
 	Saved {count} files in the folder {folder}	حُفظت {count} ملفات في المجلد {folder}
+	Filing documents as messages	حفظ المستندات كرسائل
+	Filed documents	المستندات المحفوظة
+	Filed as a message	حُفظ كرسالة
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	حُفظت بواسطة ذكاء MailCraft الاصطناعي من {source}. لم يرسل أحد هذه الرسالة، لذا لا يمكن الرد عليها.
+	Filed by MailCraft's AI from {source} on {date}	حُفظت بواسطة ذكاء MailCraft الاصطناعي من {source} في {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	حفظ {file} ({size}) في {folder} كرسالة من {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	حفظ {count} مستندات في {folder} كرسائل من {source}: {files}{before}
+	 (filed before, on {date})	 (حُفظ من قبل في {date})
+	 ({n} of them filed before)	 (منها {n} حُفظت من قبل)
 	a private key	مفتاح خاص
 	a sign-in token	رمز تسجيل دخول
 	a key or password	مفتاح أو كلمة مرور

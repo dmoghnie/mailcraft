@@ -4657,6 +4657,15 @@ which	{n} messages	{n} 封邮件
 	Save {count} files in the folder {folder}: {files}	将 {count} 个文件保存到文件夹 {folder}：{files}
 	Saved {path} in the folder {folder}	已将 {path} 保存到文件夹 {folder}
 	Saved {count} files in the folder {folder}	已将 {count} 个文件保存到文件夹 {folder}
+	Filing documents as messages	将文档归档为邮件
+	Filed documents	已归档的文档
+	Filed as a message	已归档为邮件
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	由 MailCraft 的 AI 从 {source} 归档。此邮件并非由任何人发送，因此无法回复。
+	Filed by MailCraft's AI from {source} on {date}	由 MailCraft 的 AI 于 {date} 从 {source} 归档
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	将 {file}（{size}）作为来自 {source} 的邮件归档到 {folder}：{subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	将 {count} 个文档作为来自 {source} 的邮件归档到 {folder}：{files}{before}
+	 (filed before, on {date})	（已于 {date} 归档过）
+	 ({n} of them filed before)	（其中 {n} 个已归档过）
 	a private key	私钥
 	a sign-in token	登录令牌
 	a key or password	密钥或密码

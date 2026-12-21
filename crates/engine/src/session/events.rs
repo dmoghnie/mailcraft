@@ -125,8 +125,7 @@ impl Session {
                 }
             }
             Event::CopiesFiled { account, folder, done, failed, moved } => self.copies_filed(&account, &folder, done, failed, moved),
-            // Nothing asks for it yet.
-            Event::MadeFiled { .. } => {}
+            Event::MadeFiled { account, folder, done, failed } => self.made_filed(&account, &folder, done, failed),
             Event::IdentitiesFound { account, found, error } => self.identities_found(&account, found, error),
             Event::MessageFileRead { path, raw } => self.message_file_read(&path, raw),
             Event::DataFileHealth { account, health, error } => self.health_measured(&account, health.map(|h| *h), error),

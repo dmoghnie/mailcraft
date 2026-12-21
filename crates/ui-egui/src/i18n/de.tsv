@@ -4652,6 +4652,15 @@ which	{n} messages	{n} Nachrichten
 	Save {count} files in the folder {folder}: {files}	{count} Dateien im Ordner {folder} speichern: {files}
 	Saved {path} in the folder {folder}	{path} im Ordner {folder} gespeichert
 	Saved {count} files in the folder {folder}	{count} Dateien im Ordner {folder} gespeichert
+	Filing documents as messages	Dokumente als Nachrichten ablegen
+	Filed documents	Abgelegte Dokumente
+	Filed as a message	Als Nachricht abgelegt
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Von der KI von MailCraft abgelegt, Quelle: {source}. Niemand hat diese Nachricht gesendet, deshalb lässt sie sich nicht beantworten.
+	Filed by MailCraft's AI from {source} on {date}	Von der KI von MailCraft abgelegt, Quelle: {source}, am {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	{file} ({size}) in {folder} als Nachricht von {source} ablegen: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	{count} Dokumente in {folder} als Nachrichten von {source} ablegen: {files}{before}
+	 (filed before, on {date})	 (schon abgelegt am {date})
+	 ({n} of them filed before)	 ({n} davon schon abgelegt)
 	a private key	einen privaten Schlüssel
 	a sign-in token	ein Anmeldetoken
 	a key or password	einen Schlüssel oder ein Passwort

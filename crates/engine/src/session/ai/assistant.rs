@@ -476,6 +476,8 @@ pub struct ChatHead {
 /// The assistant as it runs: the chats kept, those read so far, and the questions they wait on.
 #[derive(Default)]
 pub struct Assistant {
+    /// What it filed as messages, so the same item isn't filed twice (`changes/filing/ledger.rs`).
+    filed: changes::FiledKept,
     /// Each chat's Chrome connection, by chat (`window/chrome.rs`).
     chrome_tabs: HashMap<String, window::ChromeLink>,
     /// Chrome's request to connect, while it waits for the person.

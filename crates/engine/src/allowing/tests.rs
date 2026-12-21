@@ -253,7 +253,7 @@ fn what_is_said() {
     assert_eq!(r.label(|a| format!("{a}@studio.example")), "Moving messages in home@studio.example, work@studio.example, in automation Morning sort");
     assert_eq!(rule(Allowable::Draft, &["work"], AllowSource::Chats).label(str::to_string), "Saving drafts in work, in chats");
     let labels: Vec<String> = Allowable::LISTED.iter().map(Allowable::label).collect();
-    assert_eq!(labels.len(), 8);
+    assert_eq!(labels.len(), 9);
     for l in &labels {
         let first = l.chars().next().unwrap();
         assert!(first.is_uppercase() && !l[1..].chars().any(char::is_uppercase), "sentence case: {l}");

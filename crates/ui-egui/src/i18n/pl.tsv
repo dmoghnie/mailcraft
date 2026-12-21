@@ -4665,6 +4665,15 @@ which	{n} messages	wiadomości ({n})
 	Save {count} files in the folder {folder}: {files}	Zapisz pliki ({count}) w folderze {folder}: {files}
 	Saved {path} in the folder {folder}	Zapisano {path} w folderze {folder}
 	Saved {count} files in the folder {folder}	Zapisano pliki ({count}) w folderze {folder}
+	Filing documents as messages	Zapisywanie dokumentów jako wiadomości
+	Filed documents	Zapisane dokumenty
+	Filed as a message	Zapisano jako wiadomość
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Zapisane przez AI MailCraft, źródło: {source}. Nikt nie wysłał tej wiadomości, więc nie można na nią odpowiedzieć.
+	Filed by MailCraft's AI from {source} on {date}	Zapisane przez AI MailCraft, źródło: {source}, dnia {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Zapisz {file} ({size}) w folderze {folder} jako wiadomość ze źródła {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Zapisz dokumenty ({count}) w folderze {folder} jako wiadomości ze źródła {source}: {files}{before}
+	 (filed before, on {date})	 (zapisano już wcześniej, {date})
+	 ({n} of them filed before)	 (w tym zapisane już wcześniej: {n})
 	a private key	klucz prywatny
 	a sign-in token	token logowania
 	a key or password	klucz lub hasło

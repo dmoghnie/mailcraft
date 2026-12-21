@@ -4651,6 +4651,15 @@ which	{n} messages	{n} messaggi
 	Save {count} files in the folder {folder}: {files}	Salva {count} file nella cartella {folder}: {files}
 	Saved {path} in the folder {folder}	{path} salvato nella cartella {folder}
 	Saved {count} files in the folder {folder}	{count} file salvati nella cartella {folder}
+	Filing documents as messages	Archiviare documenti come messaggi
+	Filed documents	Documenti archiviati
+	Filed as a message	Archiviato come messaggio
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Archiviato dall'IA di MailCraft da {source}. Nessuno ha inviato questo messaggio, quindi non è possibile rispondere.
+	Filed by MailCraft's AI from {source} on {date}	Archiviato dall'IA di MailCraft da {source} il {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Archivia {file} ({size}) in {folder} come messaggio da {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Archivia {count} documenti in {folder} come messaggi da {source}: {files}{before}
+	 (filed before, on {date})	 (già archiviato il {date})
+	 ({n} of them filed before)	 ({n} già archiviati)
 	a private key	una chiave privata
 	a sign-in token	un token di accesso
 	a key or password	una chiave o una password

@@ -44,6 +44,7 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, o: &Open<'_>, p
             let beside = sender_card(s, st, ui, o, acts);
             ui.add_space(8.0);
             follow_up_line(s, &t, ui, o.summary);
+            filed_line(s, &t, ui, o.summary);
             if let Some(w) = &r.warning {
                 sender_warning(&t, ui, w);
             }
@@ -583,6 +584,21 @@ fn follow_up_line(s: &Session, t: &Tokens, ui: &mut Ui, summary: Option<&Summary
         } else if importance < 0 {
             ui.label(RichText::new(tl!("This message was sent with low importance.")).color(t.dim).small());
         }
+    });
+    ui.add_space(6.0);
+}
+
+/// Above a document MailCraft's AI filed as a message (fork issue 228): who it reads as being
+/// from sent nothing. Said of what this computer filed itself, never of what a message claims.
+fn filed_line(s: &Session, t: &Tokens, ui: &mut Ui, summary: Option<&Summary>) {
+    let Some(filed) = summary.and_then(|m| s.filed_by_ai(m)) else { return };
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let (ir, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+        icons::paint(ui.painter(), ir, Icon::Sparkle, t.dim);
+        let day = dates::day_short(s.clock.local_day(filed.at), &s.clock);
+        let text = tf!("Filed by MailCraft's AI from {source} on {date}", source = filed.source, date = crate::i18n::date(&day));
+        ui.label(RichText::new(text).color(t.dim).small());
     });
     ui.add_space(6.0);
 }

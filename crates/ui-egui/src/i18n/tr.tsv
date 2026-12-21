@@ -4652,6 +4652,15 @@ which	{n} messages	{n} ileti
 	Save {count} files in the folder {folder}: {files}	{count} dosyayı {folder} klasörüne kaydet: {files}
 	Saved {path} in the folder {folder}	{path}, {folder} klasörüne kaydedildi
 	Saved {count} files in the folder {folder}	{count} dosya {folder} klasörüne kaydedildi
+	Filing documents as messages	Belgeleri ileti olarak dosyalama
+	Filed documents	Dosyalanan belgeler
+	Filed as a message	İleti olarak dosyalandı
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	MailCraft yapay zekâsı tarafından dosyalandı, kaynak: {source}. Bu iletiyi kimse göndermedi, bu yüzden yanıtlanamaz.
+	Filed by MailCraft's AI from {source} on {date}	MailCraft yapay zekâsı tarafından dosyalandı, kaynak: {source}, tarih: {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	{file} ({size}) dosyasını {folder} klasörüne ileti olarak dosyala, kaynak: {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	{count} belgeyi {folder} klasörüne ileti olarak dosyala, kaynak: {source}: {files}{before}
+	 (filed before, on {date})	 (daha önce dosyalandı: {date})
+	 ({n} of them filed before)	 ({n} tanesi daha önce dosyalandı)
 	a private key	özel anahtar
 	a sign-in token	oturum açma belirteci
 	a key or password	anahtar veya parola

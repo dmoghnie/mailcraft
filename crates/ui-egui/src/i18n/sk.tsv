@@ -4666,6 +4666,15 @@ which	{n} messages	správy ({n})
 	Save {count} files in the folder {folder}: {files}	Uložiť súbory ({count}) do priečinka {folder}: {files}
 	Saved {path} in the folder {folder}	{path} uložené do priečinka {folder}
 	Saved {count} files in the folder {folder}	Súbory ({count}) uložené do priečinka {folder}
+	Filing documents as messages	Ukladanie dokumentov ako správ
+	Filed documents	Uložené dokumenty
+	Filed as a message	Uložené ako správa
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Uložené AI MailCraftu, zdroj: {source}. Túto správu nikto neposlal, preto sa na ňu nedá odpovedať.
+	Filed by MailCraft's AI from {source} on {date}	Uložené AI MailCraftu, zdroj: {source}, {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Uložiť {file} ({size}) do priečinka {folder} ako správu zo zdroja {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Uložiť dokumenty ({count}) do priečinka {folder} ako správy zo zdroja {source}: {files}{before}
+	 (filed before, on {date})	 (už uložené {date})
+	 ({n} of them filed before)	 (z toho už uložené: {n})
 	a private key	súkromný kľúč
 	a sign-in token	prihlasovací token
 	a key or password	kľúč alebo heslo

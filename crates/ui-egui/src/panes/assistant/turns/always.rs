@@ -24,6 +24,7 @@ pub(crate) fn action_said(s: &Session, action: &Allowable) -> String {
         Allowable::Categorize => tl!("Categorizing").to_string(),
         Allowable::FollowUp => tl!("Follow-up flags and reminders").to_string(),
         Allowable::Draft => tl!("Saving drafts").to_string(),
+        Allowable::FileDocuments => tl!("Filing documents as messages").to_string(),
         Allowable::AddTask => tl!("Adding tasks").to_string(),
         Allowable::ChangeTask => tl!("Changing tasks").to_string(),
         Allowable::Command { id } => {

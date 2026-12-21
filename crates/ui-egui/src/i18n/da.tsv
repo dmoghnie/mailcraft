@@ -4653,6 +4653,15 @@ which	{n} messages	{n} meddelelser
 	Save {count} files in the folder {folder}: {files}	Gem {count} filer i mappen {folder}: {files}
 	Saved {path} in the folder {folder}	Gemte {path} i mappen {folder}
 	Saved {count} files in the folder {folder}	Gemte {count} filer i mappen {folder}
+	Filing documents as messages	Arkivering af dokumenter som meddelelser
+	Filed documents	Arkiverede dokumenter
+	Filed as a message	Arkiveret som meddelelse
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Arkiveret af MailCrafts AI fra {source}. Ingen har sendt denne meddelelse, så den kan ikke besvares.
+	Filed by MailCraft's AI from {source} on {date}	Arkiveret af MailCrafts AI fra {source} den {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Arkivér {file} ({size}) i {folder} som en meddelelse fra {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Arkivér {count} dokumenter i {folder} som meddelelser fra {source}: {files}{before}
+	 (filed before, on {date})	 (allerede arkiveret den {date})
+	 ({n} of them filed before)	 ({n} af dem er allerede arkiveret)
 	a private key	en privat nøgle
 	a sign-in token	et login-token
 	a key or password	en nøgle eller adgangskode

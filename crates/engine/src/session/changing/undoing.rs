@@ -57,6 +57,10 @@ pub enum Undo {
     /// when it was filed. Put back by deleting it, only while a draft with that Message-ID is
     /// there: saved again since, it's the person's.
     DraftSaved { account: String, message_id: String, at: i64 },
+    /// Documents MailCraft's AI filed in a folder as messages: its account, the folder, their
+    /// Message-IDs and when. Put back by deleting them, only those its own list says it filed
+    /// there (`ai/assistant/changes/filing/ledger.rs`): naming any other message deletes nothing.
+    Filed { account: String, folder: String, message_ids: Vec<String>, at: i64 },
     /// A memory the person added, changed, kept or deleted: the change in the memory book's
     /// journal, undone while the memory is still as it left it.
     Memory { change: u64 },
@@ -127,6 +131,10 @@ impl Session {
                 Ok(done) => (Ok(done), None),
                 Err((e, keep)) => (Err(e), keep.then_some(Undo::DraftSaved { account, message_id, at })),
             },
+            Undo::Filed { account, folder, message_ids, at } => match self.filed_back(&account, &folder, &message_ids, at) {
+                Ok(done) => (Ok(done), None),
+                Err((e, keep)) => (Err(e), keep.then_some(Undo::Filed { account, folder, message_ids, at })),
+            },
             other => (self.undo_one(other), None),
         }
     }
@@ -185,6 +193,7 @@ impl Session {
             Undo::TaskMade { account, uid, left } => self.task_made_back(&account, &uid, &left),
             Undo::TaskWas { account, uid, was, left, copy } => self.task_was_back(&account, &uid, *was, &left, copy.as_deref()),
             Undo::DraftSaved { account, message_id, at } => self.draft_saved_back(&account, &message_id, at).map_err(|(e, _)| e),
+            Undo::Filed { account, folder, message_ids, at } => self.filed_back(&account, &folder, &message_ids, at).map_err(|(e, _)| e),
             Undo::Favorite(what) => self.favorite_back(what),
         }
     }
@@ -200,7 +209,8 @@ impl Session {
             | Undo::ContactGroup { account, .. }
             | Undo::TaskMade { account, .. }
             | Undo::TaskWas { account, .. }
-            | Undo::DraftSaved { account, .. } => one(account),
+            | Undo::DraftSaved { account, .. }
+            | Undo::Filed { account, .. } => one(account),
             Undo::Subject { key, .. } => one(&key.account),
             Undo::Favorite(Favorite::Folder { folder, .. }) => one(&folder.account),
             Undo::EventMove { uid, .. } => self.find_event(uid).map(|(a, _)| one(a)).unwrap_or_default(),

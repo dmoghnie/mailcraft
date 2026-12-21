@@ -329,6 +329,7 @@ pub(super) fn tools() -> Vec<AiTool> {
         ),
         changes::instructions_tool(),
         made::tool(),
+        changes::file_as_message_tool(),
     ]
 }
 

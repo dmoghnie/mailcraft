@@ -4660,6 +4660,15 @@ which	{n} messages	{n} 封郵件
 	Save {count} files in the folder {folder}: {files}	將 {count} 個檔案儲存到資料夾 {folder}：{files}
 	Saved {path} in the folder {folder}	已將 {path} 儲存到資料夾 {folder}
 	Saved {count} files in the folder {folder}	已將 {count} 個檔案儲存到資料夾 {folder}
+	Filing documents as messages	將文件歸檔為郵件
+	Filed documents	已歸檔的文件
+	Filed as a message	已歸檔為郵件
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	由 MailCraft 的 AI 從 {source} 歸檔。此郵件並非由任何人傳送，因此無法回覆。
+	Filed by MailCraft's AI from {source} on {date}	由 MailCraft 的 AI 於 {date} 從 {source} 歸檔
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	將 {file}（{size}）作為來自 {source} 的郵件歸檔到 {folder}：{subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	將 {count} 個文件作為來自 {source} 的郵件歸檔到 {folder}：{files}{before}
+	 (filed before, on {date})	（已於 {date} 歸檔過）
+	 ({n} of them filed before)	（其中 {n} 個已歸檔過）
 	a private key	私密金鑰
 	a sign-in token	登入權杖
 	a key or password	金鑰或密碼

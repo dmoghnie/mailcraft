@@ -4647,6 +4647,15 @@ which	{n} messages	{n} הודעות
 	Save {count} files in the folder {folder}: {files}	שמירת {count} קבצים בתיקייה {folder}: {files}
 	Saved {path} in the folder {folder}	{path} נשמר בתיקייה {folder}
 	Saved {count} files in the folder {folder}	{count} קבצים נשמרו בתיקייה {folder}
+	Filing documents as messages	תיוק מסמכים כהודעות
+	Filed documents	מסמכים שתויקו
+	Filed as a message	תויק כהודעה
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	תויק על ידי ה-AI של MailCraft מתוך {source}. אף אחד לא שלח את ההודעה הזו, ולכן אי אפשר להשיב עליה.
+	Filed by MailCraft's AI from {source} on {date}	תויק על ידי ה-AI של MailCraft מתוך {source} ב-{date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	תיוק {file} ({size}) בתיקייה {folder} כהודעה מאת {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	תיוק {count} מסמכים בתיקייה {folder} כהודעות מאת {source}: {files}{before}
+	 (filed before, on {date})	 (כבר תויק ב-{date})
+	 ({n} of them filed before)	 (מתוכם {n} כבר תויקו)
 	a private key	מפתח פרטי
 	a sign-in token	אסימון התחברות
 	a key or password	מפתח או סיסמה

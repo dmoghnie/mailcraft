@@ -4652,6 +4652,15 @@ which	{n} messages	{n} messages
 	Save {count} files in the folder {folder}: {files}	Enregistrer {count} fichiers dans le dossier {folder} : {files}
 	Saved {path} in the folder {folder}	{path} enregistré dans le dossier {folder}
 	Saved {count} files in the folder {folder}	{count} fichiers enregistrés dans le dossier {folder}
+	Filing documents as messages	Classer des documents comme messages
+	Filed documents	Documents classés
+	Filed as a message	Classé comme message
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Classé par l'IA de MailCraft, source : {source}. Personne n'a envoyé ce message : il est impossible d'y répondre.
+	Filed by MailCraft's AI from {source} on {date}	Classé par l'IA de MailCraft, source : {source}, le {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Classer {file} ({size}) dans {folder} comme message venant de la source {source} : {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Classer {count} documents dans {folder} comme messages venant de la source {source} : {files}{before}
+	 (filed before, on {date})	 (déjà classé le {date})
+	 ({n} of them filed before)	 (dont {n} déjà classés)
 	a private key	une clé privée
 	a sign-in token	un jeton de connexion
 	a key or password	une clé ou un mot de passe

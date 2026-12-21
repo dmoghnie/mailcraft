@@ -55,6 +55,8 @@ impl Session {
         self.arrived_invites.retain(|k| !of(k));
         self.new_mail.retain(|m| !of(&m.key));
         self.undo.retain_mut(|u| keeps(u, id));
+        // What MailCraft's AI filed in it: another account's mail isn't filed already for it.
+        self.filed_forget_account(id);
         // Its directory's answers (the calendars, rooms and people it named).
         self.directory.answers.retain(|(a, _), _| a != id);
         self.directory.consent.remove(id);
@@ -95,7 +97,8 @@ fn keeps(u: &mut Undo, id: &str) -> bool {
         | Undo::ContactGroup { account, .. }
         | Undo::TaskMade { account, .. }
         | Undo::TaskWas { account, .. }
-        | Undo::DraftSaved { account, .. } => account != id,
+        | Undo::DraftSaved { account, .. }
+        | Undo::Filed { account, .. } => account != id,
         Undo::Subject { key, .. } => key.account != id,
         Undo::Favorite(crate::session::Favorite::Folder { folder, .. }) => folder.account != id,
         Undo::Rule { was, .. } => was.account.as_deref() != Some(id),

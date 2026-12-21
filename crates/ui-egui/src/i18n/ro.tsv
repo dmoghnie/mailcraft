@@ -4654,6 +4654,15 @@ which	{n} messages	mesajele ({n})
 	Save {count} files in the folder {folder}: {files}	Salvează {count} fișiere în folderul {folder}: {files}
 	Saved {path} in the folder {folder}	{path} a fost salvat în folderul {folder}
 	Saved {count} files in the folder {folder}	{count} fișiere au fost salvate în folderul {folder}
+	Filing documents as messages	Îndosarierea documentelor ca mesaje
+	Filed documents	Documente îndosariate
+	Filed as a message	Îndosariat ca mesaj
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	Îndosariat de AI-ul MailCraft, sursa: {source}. Nimeni nu a trimis acest mesaj, așa că nu i se poate răspunde.
+	Filed by MailCraft's AI from {source} on {date}	Îndosariat de AI-ul MailCraft, sursa: {source}, la {date}
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	Îndosariază {file} ({size}) în {folder} ca mesaj de la {source}: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	Îndosariază {count} documente în {folder} ca mesaje de la {source}: {files}{before}
+	 (filed before, on {date})	 (îndosariat deja la {date})
+	 ({n} of them filed before)	 ({n} dintre ele îndosariate deja)
 	a private key	o cheie privată
 	a sign-in token	un token de conectare
 	a key or password	o cheie sau o parolă

@@ -4648,6 +4648,15 @@ which	{n} messages	{n} 件のメッセージ
 	Save {count} files in the folder {folder}: {files}	{count} 個のファイルをフォルダー {folder} に保存: {files}
 	Saved {path} in the folder {folder}	{path} をフォルダー {folder} に保存しました
 	Saved {count} files in the folder {folder}	{count} 個のファイルをフォルダー {folder} に保存しました
+	Filing documents as messages	ドキュメントをメッセージとして保管
+	Filed documents	保管したドキュメント
+	Filed as a message	メッセージとして保管
+	Filed by MailCraft's AI from {source}. Nobody sent this message, so it can't be answered.	MailCraft の AI が {source} から保管しました。このメッセージは誰も送信していないため、返信できません。
+	Filed by MailCraft's AI from {source} on {date}	MailCraft の AI が {source} から保管しました（{date}）
+	File {file} ({size}) in {folder} as a message from {source}: {subject}{before}	{file}（{size}）を {source} からのメッセージとして {folder} に保管: {subject}{before}
+	File {count} documents in {folder} as messages from {source}: {files}{before}	{count} 件のドキュメントを {source} からのメッセージとして {folder} に保管: {files}{before}
+	 (filed before, on {date})	（{date} に保管済み）
+	 ({n} of them filed before)	（うち {n} 件は保管済み）
 	a private key	秘密鍵
 	a sign-in token	サインイン用トークン
 	a key or password	キーまたはパスワード
