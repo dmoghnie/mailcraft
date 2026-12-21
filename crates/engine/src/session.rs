@@ -64,7 +64,7 @@ pub use ai::{
     SECRETS_MOST, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, ScriptAgent, ScriptAuthorship, ScriptCreator,
     ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions,
     TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
-    browser_internals, facts_from, money_of_text, money_said, secret_name_ok,
+    browser_internals, chrome_step, facts_from, money_of_text, money_said, secret_name_ok,
 };
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};

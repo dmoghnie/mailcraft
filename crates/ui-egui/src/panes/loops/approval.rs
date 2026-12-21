@@ -6,7 +6,7 @@
 //! `loop.decline`. Open loops shows it on the loop's card, and the assistant on its chat's card
 //! for the same message, so it's approved the same way from either.
 
-use egui::{Margin, RichText, Stroke, Ui};
+use egui::{Margin, RichText, Ui};
 use mailcraft_engine::loops::{APPROVAL_DAYS_DEFAULT, Asked, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, LoopItem};
 use serde_json::{Value, json};
 
@@ -79,37 +79,35 @@ pub(super) fn allowed_said(people: &str, follow_ups: u8, days: i64) -> String {
 pub(crate) fn card(t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &str, asked: &Asked, acts: &mut Vec<Action>) {
     let id = egui::Id::unique(("loop-approval", &l.id, call));
     let mut c = ui.data(|d| d.get_temp::<Choices>(id)).unwrap_or_else(|| Choices::of(asked));
-    egui::Frame::new().fill(t.accent_soft).stroke(Stroke::new(1.0, t.accent)).corner_radius(SURFACE_RADIUS).inner_margin(Margin::same(12)).show(
-        ui,
-        |ui| {
-            ui.set_width(ui.available_width());
-            let heading = if l.approval.is_none() { tl!("Approve the first message") } else { tl!("Approve this message") };
-            ui.label(RichText::new(heading).font(theme::semibold(BODY)).color(t.text));
-            let why = tf!("Asked because {why}", why = super::words::reason(&asked.why));
-            ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.dim)).wrap());
-            ui.add_space(GAP_S);
-            message(t, ui, &l.id, &asked.subject, &asked.body);
-            files(t, ui, &asked.files);
-            ui.add_space(GAP_S);
-            recipients(t, ui, &mut c);
-            ui.add_space(GAP_S);
-            limits(t, ui, &mut c);
-            ui.add(egui::Label::new(RichText::new(allowed(&c)).font(theme::regular(CAPTION)).color(t.text)).wrap());
-            ui.add_space(GAP_S);
-            let ready = !typed(&c.to).is_empty();
-            if !ready {
-                ui.label(RichText::new(tl!("Add at least one address to send it to")).font(theme::regular(CAPTION)).color(t.danger));
+    let (fill, line) = t.card();
+    egui::Frame::new().fill(fill).stroke(line).corner_radius(SURFACE_RADIUS).inner_margin(Margin::same(12)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        let heading = if l.approval.is_none() { tl!("Approve the first message") } else { tl!("Approve this message") };
+        ui.label(RichText::new(heading).font(theme::semibold(BODY)).color(t.text));
+        let why = tf!("Asked because {why}", why = super::words::reason(&asked.why));
+        ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.dim)).wrap());
+        ui.add_space(GAP_S);
+        message(t, ui, &l.id, &asked.subject, &asked.body);
+        files(t, ui, &asked.files);
+        ui.add_space(GAP_S);
+        recipients(t, ui, &mut c);
+        ui.add_space(GAP_S);
+        limits(t, ui, &mut c);
+        ui.add(egui::Label::new(RichText::new(allowed(&c)).font(theme::regular(CAPTION)).color(t.text)).wrap());
+        ui.add_space(GAP_S);
+        let ready = !typed(&c.to).is_empty();
+        if !ready {
+            ui.label(RichText::new(tl!("Add at least one address to send it to")).font(theme::regular(CAPTION)).color(t.danger));
+        }
+        ui.horizontal(|ui| {
+            if widgets::primary_button(ui, tl!("Approve and send"), t, ready).clicked() {
+                acts.push(Action::Run("loop.approve", approved(l, asked, &c)));
             }
-            ui.horizontal(|ui| {
-                if widgets::primary_button(ui, tl!("Approve and send"), t, ready).clicked() {
-                    acts.push(Action::Run("loop.approve", approved(l, asked, &c)));
-                }
-                if widgets::secondary_button(ui, tl!("Decline"), t, true).clicked() {
-                    acts.push(Action::Run("loop.decline", json!({"loop": l.id})));
-                }
-            });
-        },
-    );
+            if widgets::secondary_button(ui, tl!("Decline"), t, true).clicked() {
+                acts.push(Action::Run("loop.decline", json!({"loop": l.id})));
+            }
+        });
+    });
     ui.data_mut(|d| d.insert_temp(id, c));
 }
 

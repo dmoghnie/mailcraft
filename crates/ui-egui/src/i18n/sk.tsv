@@ -4707,3 +4707,5 @@ which	{n} messages	správy ({n})
 	{n} of {most} steps	Kroky: {n} z {most}
 	Waiting for Chrome…	Čaká sa na Chrome…
 	Jump to latest	Prejsť na najnovšie
+	Delete {n}	Odstrániť {n}
+	Ran {name}	Spustil {name}

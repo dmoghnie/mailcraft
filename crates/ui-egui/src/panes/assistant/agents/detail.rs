@@ -91,7 +91,7 @@ fn said(s: &Session, st: &UiState, r: &Row) -> Said {
                 facts.push((tl!("Storage use"), widgets::human_size(c.size())));
             }
             let runs = chat
-                .map(|c| c.runs.iter().rev().take(ACTIVITY_SHOWN).map(|run| (crate::panes::assistant::turns::run_line(run), None)).collect())
+                .map(|c| c.runs.iter().rev().take(ACTIVITY_SHOWN).map(|run| (crate::panes::assistant::turns::step_line(run), None)).collect())
                 .unwrap_or_default();
             (facts, Part::Ready(runs))
         }

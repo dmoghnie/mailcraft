@@ -119,7 +119,11 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 - **Ask or undo:** what can be undone happens at once, with Undo in the notice
   (`said_with_undo`). Only what can't be undone asks first, in a red button that isn't the default.
 - **MailCraft's AI's changes** wait on a card: Approve (the accent), Decline, and, where Undo puts
-  the change back, a plain **Always allow this** whose tooltip names what it would allow. A change
+  the change back, a plain **Always allow this** whose tooltip names what it would allow. A card
+  waiting is as neutral as one that's done (`Tokens::card`: the chrome's fill, the pane's line,
+  "Needs your approval" in the text's colour): the accent is its main button's alone
+  (`busy::a_proposals_card_is_neutral_with_the_accent_on_its_main_button_alone`). Where the change
+  deletes, that button is red and says what it does, **Delete**, or **Delete 3** for several. A change
   made under Always allow says so on its card, with Undo; a reply's changes are undone together
   (**Undo all**, under it). Waiting for you, the review inbox, ticks only what may go with others:
   a message sent, a loop's message and a delete are decided one by one, on their own cards
@@ -211,7 +215,8 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   list's search and filters over them; narrower, the list. A box is one Tab stop, named as the
   list's row and described by the rest; arrow keys go from box to box. Click or Enter expands it
   in place, Collapse or Esc puts the board back as it was, the keyboard on that box. Nothing
-  moves the keyboard by itself, whatever moves the boxes.
+  moves the keyboard by itself, whatever moves the boxes. What an agent is doing is said in
+  words, as the chat's lines say it, never by a tool's own name (`turns::step_said`).
 - What a list holds is said under its name, quietly ("1,234 items · 12 unread", or "3 selected"
   while several are; after the name in the single-line list), and a folder's on hover in the
   folder pane (`list/counts.rs`): what the status bar's counts were for. The folder pane's own

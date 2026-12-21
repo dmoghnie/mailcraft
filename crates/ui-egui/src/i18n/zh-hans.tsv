@@ -4698,3 +4698,5 @@ which	{n} messages	{n} 封邮件
 	{n} of {most} steps	第 {n} 步，共 {most} 步
 	Waiting for Chrome…	正在等待 Chrome…
 	Jump to latest	跳到最新
+	Delete {n}	删除 {n} 项
+	Ran {name}	运行了 {name}

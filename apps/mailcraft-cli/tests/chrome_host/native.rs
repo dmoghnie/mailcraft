@@ -376,7 +376,13 @@ fn the_page_maps_operations_and_their_refusals_cross_the_host() {
         let refused = host.heard();
         assert_eq!((refused["id"].clone(), refused["ok"].clone()), (json!(9), json!(false)), "{refused}");
     }
-    for (reason, says) in [("stale", "chrome_snapshot"), ("absent", "No element matched"), ("hidden", "isn't visible"), ("covered", "covers")] {
+    for (reason, says) in [
+        ("stale", "chrome_snapshot"),
+        ("absent", "No element matched"),
+        ("hidden", "isn't visible"),
+        ("covered", "covers"),
+        ("timeout", "didn't answer in time"),
+    ] {
         host.say(action(10, json!({"op":"click","tab":17,"host":SITE,"target":{"ref":"e3"}})));
         let sent = chrome.next();
         chrome.send(json!({"type":"reply","id":sent["id"],"ok":false,"reason":reason,"error":"sensitive page text"}));
@@ -389,6 +395,27 @@ fn the_page_maps_operations_and_their_refusals_cross_the_host() {
     let several = json!({"refused":"several","count":2,"matches":[{"ref":"e4","role":"row","name":"Zoe: invoice"},{"ref":"e6","role":"row","name":"Zoe: notes"}]});
     chrome.send(json!({"type":"reply","id":sent["id"],"ok":true,"result":several}));
     assert_eq!(host.heard()["result"], several);
+    // What covers an element, and a ref found again, come back as results too.
+    for result in [
+        json!({"refused":"covered","by":{"role":"dialog","name":"Cookie preferences","ref":"e9","close":"e12"}}),
+        json!({"done":"click","ref":"e44","refound":{"from":"e18","to":"e44"},"tab":17,"host":SITE}),
+    ] {
+        host.say(action(12, json!({"op":"click","tab":17,"host":SITE,"target":{"ref":"e18"}})));
+        let sent = chrome.next();
+        chrome.send(json!({"type":"reply","id":sent["id"],"ok":true,"result":result}));
+        assert_eq!(host.heard()["result"], result);
+    }
+    // An action MailCraft gave up waiting for is let go: the next is taken while Chrome still
+    // hasn't answered the first, and its late answer goes nowhere.
+    host.say(action(13, json!({"op":"snapshot","tab":17,"host":SITE})));
+    let first = chrome.next();
+    host.say(json!({"type":"forget","id":13}));
+    host.say(action(14, json!({"op":"snapshot","tab":17,"host":SITE})));
+    let again = chrome.next();
+    assert_eq!((again["type"].clone(), again["op"]["op"].clone()), (json!("action"), json!("snapshot")), "taken: {again}");
+    chrome.send(json!({"type":"reply","id":first["id"],"ok":true,"result":{"items":[],"title":"late"}}));
+    chrome.send(json!({"type":"reply","id":again["id"],"ok":true,"result":{"items":[],"title":"now"}}));
+    assert_eq!(host.heard(), json!({"type":"reply","id":14,"ok":true,"result":{"items":[],"title":"now"}}));
     host.say(json!({"type":"ended","reason":"disconnected"}));
     assert_eq!(chrome.next()["type"], "disconnected");
     chrome.exited();

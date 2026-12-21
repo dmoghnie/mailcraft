@@ -54,7 +54,7 @@ pub use script::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
-pub use tools::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
+pub use tools::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile, chrome_step};
 pub(crate) use trace::Bounds as AnswerBounds;
 #[cfg(test)]
 pub(crate) use trace::shape as shape_of;

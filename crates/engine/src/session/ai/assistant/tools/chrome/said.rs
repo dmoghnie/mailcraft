@@ -1,8 +1,9 @@
 //! What Chrome gave a call, as the model is told it: tabs listed, a page map's items one to a
 //! line with their refs, what an action changed (the address and title on approved sites only,
 //! new tabs, a download started, the map's items added, changed and removed), several matches
-//! by ref, how a wait went. Every part of a page is cut to its size here too: the extension
-//! cuts it first, but nothing from a page is taken on trust.
+//! by ref, what covers an element (with its close button's ref), a stale ref found again by its
+//! role and name, how a wait went. Every part of a page is cut to its size here too: the
+//! extension cuts it first, but nothing from a page is taken on trust.
 
 use super::*;
 
@@ -79,10 +80,23 @@ fn item_lines(items: &[Value], most: usize) -> (Vec<String>, usize) {
     (lines, 0)
 }
 
+/// A ref of the page map, as the extension gave it: nothing else is said as one.
+fn ref_of(value: &Value) -> Option<&str> {
+    value.as_str().filter(|r| mailcraft_model::job::chrome_ref_ok(r))
+}
+
+/// A stale ref the extension found again, by the role and name it was given with (exactly one
+/// element had them): which ref it was, and the one it has now, to use from here on.
+fn refound_said(value: &Value) -> Option<String> {
+    let (from, to) = (ref_of(&value["refound"]["from"])?, ref_of(&value["refound"]["to"])?);
+    Some(format!("{from} was re-found as {to}: the page made it anew, and one element has its role and name. Use {to} from here on."))
+}
+
 fn map_said(tab: u32, host: &str, value: &Value) -> String {
     let items = value["items"].as_array().map(Vec::as_slice).unwrap_or_default();
     let title = short(&value["title"], 300).map(|t| format!(": “{t}”")).unwrap_or_default();
     let mut out = vec![format!("The page map of tab {tab} ({host}){title}. Act on an item by its ref.")];
+    out.extend(refound_said(value));
     if items.is_empty() {
         out.push("Nothing a person can act on is visible: the page may still be loading (chrome_wait), or try mode text.".into());
     }
@@ -100,7 +114,7 @@ fn map_said(tab: u32, host: &str, value: &Value) -> String {
 
 /// What an action did, and what changed after it, as the extension found once the page settled.
 fn effects_said(op: &ChromeOp, value: &Value, approved: &dyn Fn(&str) -> bool) -> String {
-    let at = value["ref"].as_str().filter(|r| mailcraft_model::job::chrome_ref_ok(r)).map(|r| format!(" {r}")).unwrap_or_default();
+    let at = ref_of(&value["ref"]).map(|r| format!(" {r}")).unwrap_or_default();
     let mut out = vec![match op {
         ChromeOp::Click { .. } => format!("Clicked{at}."),
         ChromeOp::Type { .. } => format!("Typed into{at}. Nothing was submitted."),
@@ -112,6 +126,7 @@ fn effects_said(op: &ChromeOp, value: &Value, approved: &dyn Fn(&str) -> bool) -
             _ => "Done.".into(),
         },
     }];
+    out.extend(refound_said(value));
     let host = value["host"].as_str();
     let mine = host.is_some_and(approved);
     if value["closed"] == true {
@@ -182,11 +197,52 @@ fn map_changes(map: &Value) -> Vec<String> {
     out
 }
 
-/// Nothing was done: several elements, or options, matched what the call named; or a form wasn't
-/// submitted (the person is asked about it, `forms.rs`).
+/// What covers an element, as the extension named it: its role in a word (a dialog, else an
+/// overlay) with its name, its own ref, and its close button's when it has one.
+fn cover_of(value: &Value) -> (String, Option<&str>, Option<&str>) {
+    let by = &value["by"];
+    let role = short(&by["role"], 24).filter(|r| r.chars().all(|c| c.is_ascii_lowercase())).unwrap_or_else(|| "overlay".into());
+    let what = match short(&by["name"], NAME_SAID) {
+        Some(name) => format!("{role} \"{name}\""),
+        None => role,
+    };
+    (what, ref_of(&by["ref"]), ref_of(&by["close"]))
+}
+
+/// A click something covers, not made: what covers the element, and how to get past it (its
+/// close button's ref, else waiting, or a map of it to see what it offers).
+fn covered_said(value: &Value) -> String {
+    let (what, own, close) = cover_of(value);
+    let next = match (close, own) {
+        (Some(close), _) => format!("Its close button is {close}: click it, or wait for it to go with chrome_wait, then click again."),
+        (None, Some(own)) => {
+            format!(
+                "No close button was found in it: wait for it to go with chrome_wait, or take chrome_snapshot with `within` {own} to see what it offers."
+            )
+        }
+        (None, None) => "Wait for it to go with chrome_wait, or close it first.".into(),
+    };
+    format!("Nothing was clicked: the {what} covers the element. {next}")
+}
+
+/// What a kept script is told of a click something covers: an error, as it was before the
+/// extension named what covers it, with the close button's ref to click and never the page's
+/// words. None for any other answer.
+pub(super) fn covered_error(value: &Value) -> Option<String> {
+    (value["refused"] == "covered").then(|| match cover_of(value).2 {
+        Some(close) => format!("Something covers the element (an overlay or a dialog): click its close button, {close}, or wait for it to go."),
+        None => "Something covers the element (an overlay or a dialog): wait for it to go, or close it first.".into(),
+    })
+}
+
+/// Nothing was done: several elements, or options, matched what the call named; something
+/// covers the element; or a form wasn't submitted (the person is asked about it, `forms.rs`).
 fn refused_said(op: &ChromeOp, value: &Value) -> String {
     if value["refused"] == "form" {
         return "Nothing was submitted: the form is the person's to approve first.".into();
+    }
+    if value["refused"] == "covered" {
+        return covered_said(value);
     }
     if value["refused"] == "several" {
         let matches = value["matches"].as_array().map(Vec::as_slice).unwrap_or_default();

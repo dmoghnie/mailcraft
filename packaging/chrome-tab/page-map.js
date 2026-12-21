@@ -3,12 +3,16 @@
 // document, injected through the `scripting` API, and uses only standard DOM: Firefox and Safari
 // run it as it is. It walks the top document, the same-origin frames in it and open shadow
 // roots. Refs are kept here, per document: an element keeps its number while the document
-// lives, and a ref the latest map (or what an action said since) didn't give is stale. A new
-// document starts with none, so a ref never reaches a page it wasn't given for.
+// lives, and a ref the latest map (or what an action said since) didn't give is stale. A stale
+// ref is found again by the role and name it was given with when exactly one element in the
+// page has them now (a page that made its list anew), and the answer says so; else it's
+// refused. A new document starts with none, so a ref never reaches a page it wasn't given for.
 (() => {
 "use strict";
 const P = (globalThis.mailcraftPage ??= {});
 P.state ??= {next:1, numbers:new WeakMap(), listed:new Map(), baseline:null};
+// What each ref was given as (its role and name): a page an older version's code ran in has none yet.
+P.state.said ??= new Map();
 
 const ITEMS_DEFAULT = 300;
 const ITEMS_MOST = 500;
@@ -18,6 +22,8 @@ const VALUE_MOST = 120;
 const TEXT_MOST = 300;
 const VISIT_MOST = 30000;
 const DEPTH_MOST = 200;
+// The most refs whose role and name are remembered, the oldest forgotten first.
+const SAID_MOST = 4000;
 // Roles a person acts on, whether the page says them or its elements mean them.
 const ACTING = new Set(["button", "link", "menuitem", "menuitemcheckbox", "menuitemradio", "option", "tab", "row", "gridcell",
     "treeitem", "checkbox", "radio", "switch", "combobox", "textbox", "searchbox", "listbox", "slider", "spinbutton"]);
@@ -46,6 +52,7 @@ function style(el) {
 function parentOf(el) {
     return el.parentElement || el.parentNode?.host || null;
 }
+P.parentOf = parentOf;
 
 // Whether a person sees it: it has a box, isn't hidden, transparent or a 1-pixel screen-reader
 // box, and isn't placed left of or above the page.
@@ -138,6 +145,7 @@ function labelOf(el) {
     }
     return clean(el.getAttribute("aria-label"));
 }
+P.labelOf = labelOf;
 function fieldName(el) {
     const labels = el.labels ? Array.from(el.labels) : [];
     const said = clean(labels.map((l) => l.innerText || l.textContent).join(" "));
@@ -216,6 +224,16 @@ function refOf(el) {
     return "e" + n;
 }
 P.refOf = refOf;
+// Ref `ref` is given for `item`'s element: valid now, and what it was said to be remembered,
+// to find the element again by it once the page has made it anew.
+function given(ref, item) {
+    const s = P.state;
+    s.listed.set(ref, item.el);
+    s.said.delete(ref);
+    s.said.set(ref, {role:item.role, name:item.name});
+    if (s.said.size > SAID_MOST) s.said.delete(s.said.keys().next().value);
+}
+P.given = given;
 
 // The text an element holds itself: its text nodes and its inline children's, for a block.
 function ownText(el) {
@@ -327,12 +345,12 @@ function sayingOf(item) {
 function rootOf(within) {
     if (!within) return {root:document.body};
     const found = P.resolve(within);
-    return found.el ? {root:found.el} : {why:found.why};
+    return found.el ? {root:found.el, refound:found.refound} : {why:found.why};
 }
 
 // The map `op` asks for: the refs it gives are the ones valid now.
 P.snapshot = function (op) {
-    const {root, why} = rootOf(op.within);
+    const {root, why, refound} = rootOf(op.within);
     if (!root) return {ok:false, why};
     const most = Math.min(Math.max(Number(op.most) || ITEMS_DEFAULT, 1), ITEMS_MOST);
     const all = collect(root, op.mode === "text" ? "text" : "interactive");
@@ -344,11 +362,12 @@ P.snapshot = function (op) {
         const out = shown(item);
         const size = JSON.stringify(out).length;
         if (items.length >= most || chars + size > CHARS_MOST) break;
-        if (item.el) s.listed.set(out.ref, item.el);
+        if (item.el) given(out.ref, item);
         items.push(out);
         chars += size;
     }
     const result = {title:cut(document.title || "", TEXT_MOST), items};
+    if (refound) result.refound = refound;
     const more = all.items.length - items.length;
     if (more > 0) result.more = more;
     if (all.cut) result.cut = true;
@@ -397,7 +416,7 @@ P.delta = function () {
     const out = {};
     const give = (list) => list.slice(0, DELTA_MOST).map((item) => {
         const shownItem = shown(item);
-        s.listed.set(shownItem.ref, item.el);
+        given(shownItem.ref, item);
         return shownItem;
     });
     if (added.length) out.added = give(added);
@@ -409,6 +428,20 @@ P.delta = function () {
 };
 
 const MATCHES_SAID = 10;
+// A ref whose element went, or that the latest map didn't give: the one element in the page now
+// with the role and name the ref was given with, and the ref it has (`refound`, when it's
+// another). Stale as before when none or several have them, or the ref had no name: an action
+// never lands on one of two alike.
+function refound(ref) {
+    const was = P.state.said.get(ref);
+    if (!was || !was.name) return {why:"stale"};
+    const found = collect(document.body, "interactive").items.filter((item) => item.role === was.role && item.name === was.name);
+    if (found.length !== 1) return {why:"stale"};
+    const to = refOf(found[0].el);
+    given(to, found[0]);
+    return to === ref ? {el:found[0].el} : {el:found[0].el, refound:{from:ref, to}};
+}
+
 // The one element `target` names: by a ref of the map, by its name (and role), or by a CSS
 // selector. Else why not: stale, absent, hidden, several (with their refs, valid now) or a
 // selector that isn't one.
@@ -416,7 +449,7 @@ P.resolve = function (target) {
     const s = P.state;
     if (target.ref) {
         const el = s.listed.get(target.ref);
-        if (!el || !el.isConnected) return {why:"stale"};
+        if (!el || !el.isConnected) return refound(target.ref);
         return visible(el) ? {el} : {why:"hidden"};
     }
     let candidates;
@@ -440,7 +473,7 @@ P.resolve = function (target) {
 function several(items) {
     const matches = items.slice(0, MATCHES_SAID).map((item) => {
         const out = shown(item);
-        P.state.listed.set(out.ref, item.el);
+        given(out.ref, item);
         return {ref:out.ref, role:out.role, name:out.name};
     });
     return {why:"several", matches, count:items.length};

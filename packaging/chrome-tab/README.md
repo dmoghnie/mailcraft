@@ -10,11 +10,11 @@ shows no "debugging this browser" bar, and the same code can run in Firefox and 
 |---|---|
 | `manifest.json` | Chrome's manifest (MV3). Its `key` fixes the unpacked extension's ID. |
 | `api.js` | The one adapter: `ext` is `browser` where it exists (Firefox, Safari), else `chrome`; and the page files' list. |
-| `worker.js` | The connection to MailCraft's native host, and each action's dispatch. |
+| `worker.js` | The connection to MailCraft's native host, and each action's dispatch; a read or a wait the page doesn't answer in time is given up (MailCraft asks it once more), an action never. |
 | `tabs.js` | Tabs: listing, opening, an operation in a page, waits on the address, what an action changed. |
 | `files.js` | Downloads into a chat and uploads from it. |
-| `page-map.js` | Page code: the page map, its refs, finding an element by ref, text and role, or selector. |
-| `page-act.js` | Page code: click (the full pointer sequence), type, select, key, and the guards; a form submitted only as the policy MailCraft sends with the operation says. |
+| `page-map.js` | Page code: the page map, its refs, finding an element by ref, text and role, or selector; a stale ref found again by its role and name when one element has them. |
+| `page-act.js` | Page code: click (the full pointer sequence), type, select, key, and the guards; what covers an element, named with its close button; a form submitted only as the policy MailCraft sends with the operation says. |
 | `page-run.js` | Page code: waits (a MutationObserver), settling, the map's delta, and the operations' dispatch. |
 | `popup.html`, `popup.js` | Connect, Take control, Disconnect. |
 
@@ -36,7 +36,9 @@ that DOM can't show is checked by hand in Chrome, on a local HTTPS page such as
 
 - [ ] The map lists the fixture's mail rows (plain divs, no links) as rows with refs, and not their cells.
 - [ ] A click by ref opens the row (the fixture's own listener runs) and the answer lists what was added.
-- [ ] While "PLEASE WAIT…" covers the page, a click says something covers the element; `chrome_wait` with `gone` returns once it goes.
+- [ ] While "PLEASE WAIT…" covers the page, a click says what covers the element (an overlay, "PLEASE WAIT…"); `chrome_wait` with `gone` returns once it goes.
+- [ ] With a dialog over the page, a click names the dialog and gives its close button's ref; clicking that ref closes it.
+- [ ] After the page draws its list again (new elements, the same rows), a click by a row's old ref clicks the row of that name and says which ref it has now; with two rows of one name it's refused as stale.
 - [ ] Typing into the search field shows the text and fires the page's input listener; the password field is refused.
 - [ ] Choosing an option in the select changes it; Tab moves the focus to the next field.
 - [ ] A link to another site and a `target=_blank` link are refused; the form's submit button (and Enter in its field) submits it with Submitting forms allowed, is asked about on a card with Ask each time, and is refused with Off.

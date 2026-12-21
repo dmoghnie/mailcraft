@@ -3,7 +3,7 @@
 //! Change it… asks in the box what to change, after what's typed there; opened, Open draft
 //! brings it back while it's still being written.
 
-use egui::{Margin, RichText, Stroke, Ui};
+use egui::{Margin, RichText, Ui};
 use mailcraft_engine::{Chat, RunState, Session, ToolRun};
 use serde_json::{Value, json};
 
@@ -22,18 +22,16 @@ pub(super) fn show(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, ch
     let (to, cc, subject, body) = (field("to"), field("cc"), field("subject"), field("body"));
     let proposed = run.state == RunState::Proposed;
     let (state, color) = match (proposed, run.by_always, run.undone) {
-        (true, ..) => (tl!("Needs your approval"), t.accent),
+        // In the text's colour: the accent is the card's main button's alone.
+        (true, ..) => (tl!("Needs your approval"), t.text),
         // Saved to Drafts under Always allow, never opened.
         (false, true, false) => (tl!("Done by Always allow"), t.ok),
         (false, true, true) => (tl!("Undone"), t.faint),
         (false, false, _) => (tl!("Opened"), t.ok),
     };
     ui.add_space(4.0);
-    let frame = egui::Frame::new()
-        .fill(if proposed { t.accent_soft } else { t.chrome })
-        .stroke(Stroke::new(1.0, if proposed { t.accent } else { t.border }))
-        .corner_radius(crate::sizes::SURFACE_RADIUS)
-        .inner_margin(Margin::symmetric(10, 8));
+    let (fill, line) = t.card();
+    let frame = egui::Frame::new().fill(fill).stroke(line).corner_radius(crate::sizes::SURFACE_RADIUS).inner_margin(Margin::symmetric(10, 8));
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {

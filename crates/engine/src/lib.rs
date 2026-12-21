@@ -67,7 +67,7 @@ pub use session::{
     TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, Undo, UndoHold, UpdateCheck, VacationState, View,
     WrittenAs, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
-    brings_events, browser_internals, card_photo,
+    brings_events, browser_internals, card_photo, chrome_step,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
     event_numbers,
     invite::{

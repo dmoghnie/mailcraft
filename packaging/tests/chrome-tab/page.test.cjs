@@ -1,7 +1,8 @@
 // The extension's page code (page-map.js, page-act.js, page-run.js) on a small DOM (dom.cjs):
 // a mail list of plain divs with click handlers and no links or ids gets refs; acting by ref,
-// text and role or selector; what's ambiguous, absent, hidden, stale or covered says so; the
-// guards hold; a form is submitted only as the policy sent says; a "PLEASE WAIT" overlay is
+// text and role or selector; what's ambiguous, absent, hidden, stale or covered says so; a
+// stale ref is found again by its role and name when one element has them; what covers an
+// element is named, with its close button; the guards hold; a form is submitted only as the policy sent says; a "PLEASE WAIT" overlay is
 // waited out; an action's effects come back as a delta.
 // Run: node --test packaging/tests/chrome-tab/
 "use strict";
@@ -113,6 +114,48 @@ test("a ref from before is stale once its element went or the page is another", 
     assert.equal((await other.run({op:"click", target:{ref:first.ref}})).why, "stale", "a new document has no refs yet");
 });
 
+test("a stale ref is found again by its role and name when exactly one element has them, and says so", async () => {
+    const m = mailbox();
+    const map = await m.run({op:"snapshot"});
+    const rows = map.result.items.filter((i) => i.role === "row");
+    const cells = (from, subject, date) => ["from", "subject", "date"].map((k, i) => m.h("div", {class:k}, [from, subject, date][i]));
+    const row = (from, subject, date, on) => m.h("div", {class:"row", style:"display:flex", on:{click:on}}, ...cells(from, subject, date));
+    // The page makes its list anew, as a webmail does when mail arrives: the same rows, new elements.
+    const again = [];
+    const list = m.doc.querySelector("div.list");
+    for (const old of m.doc.querySelectorAll("div.row")) old.remove();
+    MAIL.forEach(([from, subject, date], i) => list.append(row(from, subject, date, () => again.push(i))));
+    const clicked = await m.run({op:"click", target:{ref:rows[1].ref}});
+    assert.equal(clicked.ok, true, JSON.stringify(clicked));
+    assert.deepEqual(again, [1], "the row of that name, as it is now");
+    assert.notEqual(clicked.result.ref, rows[1].ref);
+    assert.deepEqual(clicked.result.refound, {from:rows[1].ref, to:clicked.result.ref}, "said, with the ref valid now");
+    const direct = await m.run({op:"click", target:{ref:clicked.result.ref}});
+    assert.equal(direct.ok, true);
+    assert.equal(direct.result.refound, undefined, "the new ref is the element's own");
+    // A map of one part leaves the others' refs out of it: still the same elements, found silently.
+    const part = await m.run({op:"snapshot", within:{selector:"div.toolbar"}});
+    assert.equal(part.ok, true);
+    const same = await m.run({op:"click", target:{ref:clicked.result.ref}});
+    assert.equal(same.ok, true, JSON.stringify(same));
+    assert.equal(same.result.refound, undefined, "the same element keeps its ref: nothing to say");
+    // Two rows alike: never one of them by guessing.
+    list.append(row(...MAIL[2], () => again.push("twin")));
+    assert.equal((await m.run({op:"click", target:{ref:rows[2].ref}})).why, "stale");
+    // A row that's gone for good, and a ref never given, stay stale.
+    m.doc.querySelectorAll("div.row")[3].remove();
+    assert.equal((await m.run({op:"click", target:{ref:rows[3].ref}})).why, "stale");
+    assert.equal((await m.run({op:"click", target:{ref:"e999"}})).why, "stale");
+    assert.deepEqual(again, [1, 1, 1]);
+    // A map within a part found again says so too.
+    const bar = (await m.run({op:"snapshot"})).result.items.find((i) => i.name === "Archive");
+    m.doc.querySelector("div.btn").remove();
+    m.doc.querySelector("div.toolbar").append(m.h("div", {class:"btn", style:"cursor:pointer"}, "Archive"));
+    const within = await m.run({op:"snapshot", within:{ref:bar.ref}});
+    assert.equal(within.ok, true, JSON.stringify(within));
+    assert.equal(within.result.refound.from, bar.ref);
+});
+
 test("the site is checked in the page before anything is done", async () => {
     const m = mailbox();
     assert.deepEqual(await inject(m.win, "other.example")({op:"snapshot"}), {ok:false, why:"site"});
@@ -122,7 +165,9 @@ test("an overlay covering the list stops a click, and waiting sees it go", async
     const m = mailbox((h) => [h("div", {class:"overlay", style:"position:fixed"}, "PLEASE WAIT…")]);
     const map = await m.run({op:"snapshot"});
     const row = map.result.items.find((i) => i.role === "row");
-    assert.equal((await m.run({op:"click", target:{ref:row.ref}})).why, "covered");
+    const stopped = await m.run({op:"click", target:{ref:row.ref}});
+    assert.equal(stopped.why, "covered");
+    assert.deepEqual([stopped.by.role, stopped.by.name, stopped.by.close], ["overlay", "PLEASE WAIT…", undefined], "what covers it, with no button to close it");
     assert.deepEqual(m.opened, []);
     const short = await m.run({op:"wait", until:{for:"gone", text:"please wait"}, timeout_ms:150});
     assert.equal(short.result.met, false, "still there when the time is up");
@@ -137,6 +182,37 @@ test("an overlay covering the list stops a click, and waiting sees it go", async
     assert.equal(appeared.result.met, true);
     const element = await m.run({op:"wait", until:{for:"element", target:{selector:"div.overlay"}}, timeout_ms:100});
     assert.equal(element.result.met, false);
+});
+
+test("a dialog covering an element is named, with its close button's ref, and closing it frees the click", async () => {
+    const m = mailbox((h) => [
+        h("div", {class:"modal-root"},
+            h("div", {class:"backdrop", style:"position:fixed"}),
+            h("div", {class:"box", role:"dialog", "aria-modal":"true", style:"position:fixed"},
+                h("h2", {}, "Cookie preferences"), h("p", {}, "We use cookies to remember you."),
+                h("button", {class:"agree"}, "Accept all"),
+                h("button", {"aria-label":"Close", on:{click:() => m.doc.querySelector("div.modal-root").remove()}}, "×"))),
+    ]);
+    const map = await m.run({op:"snapshot"});
+    const row = map.result.items.find((i) => i.role === "row");
+    const stopped = await m.run({op:"click", target:{ref:row.ref}});
+    assert.equal(stopped.ok, false);
+    assert.equal(stopped.why, "covered");
+    assert.deepEqual([stopped.by.role, stopped.by.name], ["dialog", "Cookie preferences"], "its role, and its heading for a name");
+    const close = map.result.items.find((i) => i.name === "Close");
+    assert.equal(stopped.by.close, close.ref, "the button that closes it, never the one that agrees");
+    assert.deepEqual(m.opened, [], "nothing was clicked");
+    const inside = await m.run({op:"snapshot", within:{ref:stopped.by.ref}});
+    assert.deepEqual(inside.result.items.map((i) => i.name), ["Accept all", "Close"], "a map within it shows what it offers");
+    assert.equal((await m.run({op:"click", target:{ref:stopped.by.close}})).ok, true);
+    assert.equal((await m.run({op:"click", target:{ref:row.ref}})).ok, true);
+    assert.deepEqual(m.opened, [0]);
+    // A dialog named by its label, with a close button marked rather than worded.
+    const marked = mailbox((h) => [h("dialog", {"aria-label":"Sign in to continue", style:"position:fixed"}, h("button", {"data-dismiss":"modal"}, "Später"))]);
+    const first = (await marked.run({op:"snapshot"})).result.items.find((i) => i.role === "row");
+    const by = (await marked.run({op:"click", target:{ref:first.ref}})).by;
+    assert.deepEqual([by.role, by.name], ["dialog", "Sign in to continue"]);
+    assert.match(by.close, /^e\d+$/);
 });
 
 test("an action's effects: the map's items added, changed and removed, with refs valid now", async () => {
