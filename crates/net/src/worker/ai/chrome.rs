@@ -5,7 +5,7 @@
 //! it in a chat, or denies it, within [`ASK_FOR`]. Allowed, the connection is that chat's until
 //! either side ends it. Nothing about it is kept on disk or handed to scripts.
 use super::{AiDone, Arc, Duration, Event, HashMap, Instant, Mutex, Sink, lock, spawn};
-use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, ChromeOp};
+use mailcraft_model::job::{BrowserNetworkPolicy, BrowserResult, ChromeFormPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -113,7 +113,18 @@ impl ChromeTabs {
         }
     }
 
-    pub(super) fn action(&self, sink: &Sink, id: u64, binding: u64, op: ChromeOp, policy: BrowserNetworkPolicy, remaining_ms: u64) {
+    /// Action `id`, `op`, on connection `binding`: its sites held to `policy`, and a form
+    /// submitted only as `forms` says (the extension decides by it in the page).
+    pub(super) fn action(
+        &self,
+        sink: &Sink,
+        id: u64,
+        binding: u64,
+        op: ChromeOp,
+        policy: BrowserNetworkPolicy,
+        forms: ChromeFormPolicy,
+        remaining_ms: u64,
+    ) {
         let result = |value| Event::Ai { done: AiDone::Browser { id, result: BrowserResult(value) } };
         let Some(conn) = lock(&self.state).links.get(&binding).cloned() else { return sink.emit(result(Err(CLOSED.into()))) };
         if op.sites().iter().any(|site| policy.denies(site)) {
@@ -123,7 +134,7 @@ impl ChromeTabs {
         let Some((action, answer)) = conn.expect(most) else {
             return sink.emit(result(Err("Chrome already has a pending action.".into())));
         };
-        let message = json!({"type":"action","id":action,"op":op,"blocked":policy.blocked,"allowed":policy.allowed});
+        let message = json!({"type":"action","id":action,"op":op,"blocked":policy.blocked,"allowed":policy.allowed,"forms":forms});
         let events = sink.clone();
         let state = Arc::downgrade(&self.state);
         let waiting = conn.clone();

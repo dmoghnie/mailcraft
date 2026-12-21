@@ -152,10 +152,10 @@ fn allowed_the_connection_is_the_chats_and_carries_its_actions() {
     assert_eq!(heard(&mut reader), json!({"type":"attached","chat":"Shopping"}));
     assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 7, connected: true });
     let read = ChromeOp::ReadTitle { tab: 3, host: "shop.example".into() };
-    tabs.action(&sink, 40, 7, read.clone(), BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 40, 7, read.clone(), BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     let asked = heard(&mut reader);
     assert_eq!((asked["type"].clone(), asked["op"]["op"].clone()), (json!("action"), json!("read_title")));
-    tabs.action(&sink, 41, 7, read.clone(), BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 41, 7, read.clone(), BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     let AiDone::Browser { id: 41, result } = next(&rx) else { panic!("one at a time") };
     assert!(result.0.is_err());
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":"Your cart"}));
@@ -163,7 +163,7 @@ fn allowed_the_connection_is_the_chats_and_carries_its_actions() {
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":"late"}));
     assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "a reply after its action stopped waiting is let go");
     let blocked = BrowserNetworkPolicy { allowed: None, blocked: vec!["shop.example".into()] };
-    tabs.action(&sink, 42, 7, read, blocked, 5_000);
+    tabs.action(&sink, 42, 7, read, blocked, ChromeFormPolicy::default(), 5_000);
     let AiDone::Browser { id: 42, result } = next(&rx) else { panic!("refused here") };
     assert!(result.0.is_err());
     tabs.label(7, "Elsewhere".into());
@@ -180,7 +180,7 @@ fn chrome_closing_an_allowed_connection_ends_it_in_the_chat() {
     let (stream, reader, request) = hello(&tabs, &sink, &rx);
     tabs.accept(&sink, request, 9, "Chat".into());
     assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 9, connected: true });
-    tabs.action(&sink, 50, 9, ChromeOp::ListTabs {}, BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 50, 9, ChromeOp::ListTabs {}, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     drop((stream, reader));
     let mut done = [next(&rx), next(&rx)];
     done.sort_by_key(|d| format!("{d:?}"));
@@ -230,14 +230,14 @@ fn files_go_both_ways_within_their_sizes() {
         data: data.clone(),
         drop: false,
     };
-    tabs.action(&sink, 60, 4, upload, BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 60, 4, upload, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     let asked = heard(&mut reader);
     assert_eq!(asked["op"]["data"].as_str().map(str::len), Some(data.len()));
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":true}));
     assert_eq!(next(&rx), AiDone::Browser { id: 60, result: BrowserResult(Ok(json!(true))) });
     // A downloaded file's bytes come back whole too.
     let download = ChromeOp::Download { tab: 3, host: "shop.example".into(), selector: Some("a".into()), url: None };
-    tabs.action(&sink, 61, 4, download, BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 61, 4, download, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     let asked = heard(&mut reader);
     let file = json!({"name":"big.bin","mime":"application/octet-stream","size":data.len() / 4 * 3,"data":data,"left":false});
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":file}));
@@ -256,19 +256,43 @@ fn a_page_maps_answer_is_held_to_its_size() {
     assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 5, connected: true });
     let snapshot =
         ChromeOp::Snapshot { tab: 3, host: "shop.example".into(), mode: mailcraft_model::job::ChromeMapMode::Interactive, within: None, most: None };
-    tabs.action(&sink, 70, 5, snapshot.clone(), BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 70, 5, snapshot.clone(), BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     let asked = heard(&mut reader);
     assert_eq!(asked["op"], json!({"op":"snapshot","tab":3,"host":"shop.example"}));
     let map = json!({"items":[{"ref":"e1","role":"row","name":"Zoe: invoice"}]});
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":map}));
     assert_eq!(next(&rx), AiDone::Browser { id: 70, result: BrowserResult(Ok(map)) });
-    tabs.action(&sink, 71, 5, snapshot, BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 71, 5, snapshot, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     let asked = heard(&mut reader);
     let huge = json!({"items":[{"name":"a".repeat(PAGE_ANSWER_MOST)}]});
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":huge}));
     let AiDone::Browser { id: 71, result } = next(&rx) else { panic!("answered") };
     assert!(result.0.unwrap_err().contains("larger than MailCraft takes"));
     let click = ChromeOp::Click { tab: 3, host: "shop.example".into(), target: mailcraft_model::job::ChromeTarget::reference("e1") };
-    tabs.action(&sink, 72, 5, click, BrowserNetworkPolicy::default(), 5_000);
+    tabs.action(&sink, 72, 5, click, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
     assert_eq!(heard(&mut reader)["op"], json!({"op":"click","tab":3,"host":"shop.example","target":{"ref":"e1"}}));
+}
+
+/// The form policy goes with each action as the engine gave it: what a submission may do, and
+/// the chat's approved sites a form may send to.
+#[test]
+fn an_actions_form_policy_reaches_the_host() {
+    use mailcraft_model::job::ChromeSubmit;
+    let (sink, rx) = sink();
+    let tabs = ChromeTabs::default();
+    let (mut stream, mut reader, request) = hello(&tabs, &sink, &rx);
+    tabs.accept(&sink, request, 6, "Forms".into());
+    assert_eq!(heard(&mut reader), json!({"type":"attached","chat":"Forms"}));
+    assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 6, connected: true });
+    let click = ChromeOp::Click { tab: 3, host: "shop.example".into(), target: mailcraft_model::job::ChromeTarget::reference("e2") };
+    for (submit, said) in [(ChromeSubmit::Allow, "allow"), (ChromeSubmit::Ask, "ask"), (ChromeSubmit::Off, "off")] {
+        let forms = ChromeFormPolicy { submit, sites: vec!["shop.example".into(), "pay.example".into()] };
+        tabs.action(&sink, 80, 6, click.clone(), BrowserNetworkPolicy::default(), forms, 5_000);
+        let asked = heard(&mut reader);
+        assert_eq!(asked["forms"], json!({"submit": said, "sites": ["shop.example", "pay.example"]}), "{asked}");
+        say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":{"done":"click"}}));
+        assert_eq!(next(&rx), AiDone::Browser { id: 80, result: BrowserResult(Ok(json!({"done":"click"}))) });
+    }
+    tabs.action(&sink, 81, 6, click, BrowserNetworkPolicy::default(), ChromeFormPolicy::default(), 5_000);
+    assert_eq!(heard(&mut reader)["forms"], json!({"submit": "off"}), "none said: off");
 }

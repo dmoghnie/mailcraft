@@ -15,8 +15,8 @@ const UPLOAD_PURPOSE: &str = "chrome upload";
 
 impl Session {
     /// `op` for call `call` of chat `chat`, on connection `binding`: sent at once, or after the
-    /// call it waits behind on that connection.
-    pub(in crate::session::ai::assistant) fn chrome_send(&mut self, chat: &str, call: &str, binding: u64, op: ChromeOp) {
+    /// call it waits behind on that connection; `submit`, with the form it submits approved.
+    pub(in crate::session::ai::assistant) fn chrome_send(&mut self, chat: &str, call: &str, binding: u64, op: ChromeOp, submit: bool) {
         let (purpose, sent) = match &op {
             ChromeOp::Download { .. } => (DOWNLOAD_PURPOSE, 0),
             ChromeOp::Upload { data, .. } => (UPLOAD_PURPOSE, u64::try_from(data.len() / 4 * 3).unwrap_or(u64::MAX)),
@@ -32,12 +32,13 @@ impl Session {
             ..AiLogEntry::default()
         });
         let id = self.ai.next_id();
-        let waiting = Waiting { chat: chat.into(), call: call.into(), line, binding, op, sent: false };
+        let waiting = Waiting { chat: chat.into(), call: call.into(), line, binding, op, submit, sent: false };
         self.ai.assistant.chrome.waits.insert(id, waiting);
         self.chrome_next(binding);
     }
 
-    /// The next call waiting on connection `binding`, sent, unless one is with Chrome.
+    /// The next call waiting on connection `binding`, sent, unless one is with Chrome: with the
+    /// form policy AI settings and its chat's approvals give it as it goes.
     fn chrome_next(&mut self, binding: u64) {
         let waits = &mut self.ai.assistant.chrome.waits;
         if waits.values().any(|w| w.binding == binding && w.sent) {
@@ -45,10 +46,11 @@ impl Session {
         }
         let Some((&id, w)) = waits.iter_mut().find(|(_, w)| w.binding == binding) else { return };
         w.sent = true;
-        let op = w.op.clone();
+        let (op, chat, submit) = (w.op.clone(), w.chat.clone(), w.submit);
+        let forms = self.chrome_form_policy(&chat, submit);
         let blocked = self.prefs.ai.script_blocked_hosts.clone();
         let remaining_ms = op.answer_within_ms();
-        self.jobs.push(Job::Ai { work: AiWork::ChromeAction { id, binding, op, blocked, allowed: None, remaining_ms } });
+        self.jobs.push(Job::Ai { work: AiWork::ChromeAction { id, binding, op, blocked, allowed: None, forms, remaining_ms } });
     }
 
     /// What Chrome answered action `id`, when it's one of the chat's own calls; else it's given
@@ -79,15 +81,26 @@ impl Session {
         if chat.run(&w.call).is_some_and(|r| r.state == RunState::Waiting) {
             waited = true;
             let site = w.op.sites().join(", ");
-            let done = came.and_then(|(text, value)| match &w.op {
-                ChromeOp::Download { .. } => self.chrome_downloaded(&mut chat, &w.call, &site, &value),
-                _ => Ok(text),
-            });
+            // A form Chrome didn't submit, to ask the person about: a card in place of a result.
+            let asked = came.as_ref().ok().and_then(|(_, value)| forms::form_asked(&w.op, value));
+            let card = asked.map(|a| a.and_then(|a| self.chrome_form_card(&chat, &w.call, w.binding, w.op.clone(), a)));
+            let done = match card {
+                Some(Ok(what)) => Err(what),
+                Some(Err(why)) => Ok(Err(why)),
+                None => Ok(came.and_then(|(text, value)| match &w.op {
+                    ChromeOp::Download { .. } => self.chrome_downloaded(&mut chat, &w.call, &site, &value),
+                    _ => Ok(text),
+                })),
+            };
             if let Some(r) = chat.run_mut(&w.call) {
-                (r.state, r.result) = match done {
-                    Ok(text) => (RunState::Ran, text),
-                    Err(why) => (RunState::Failed, format!("Chrome couldn't do it: {why}")),
-                };
+                match done {
+                    Err(card) => {
+                        r.state = RunState::Proposed;
+                        r.say(card);
+                    }
+                    Ok(Ok(text)) => (r.state, r.result) = (RunState::Ran, text),
+                    Ok(Err(why)) => (r.state, r.result) = (RunState::Failed, format!("Chrome couldn't do it: {why}")),
+                }
             }
         }
         self.put_chat(chat);

@@ -56,7 +56,7 @@ pub(super) fn tools(approve: &str) -> [AiTool; 6] {
         tool(
             CHROME_CLICK,
             format!(
-                "Click an element of a tab's page as a person's pointer does: by `ref` from chrome_snapshot, by its `text` (and `role`), or by a CSS `selector`. Says what changed: the address, new tabs, the page map's items added and removed, with refs. Never a form's submit, a password or file field, or a link to another site, a new window or a download: go elsewhere with chrome_navigate, move files with chrome_download and chrome_upload. {approve} Example: {{\"tab\": 12, \"ref\": \"e5\"}}."
+                "Click an element of a tab's page as a person's pointer does: by `ref` from chrome_snapshot, by its `text` (and `role`), or by a CSS `selector`. Says what changed: the address, new tabs, the page map's items added and removed, with refs. A form's submit button submits the form as AI settings say: on approved sites unasked, or once the person approves a card naming the button (a form sending to another site has that site approved first), or never. Never a password or file field, a form's reset, or a link to another site, a new window or a download: go elsewhere with chrome_navigate, move files with chrome_download and chrome_upload. {approve} Example: {{\"tab\": 12, \"ref\": \"e5\"}}."
             ),
             schema(target_props("text", "Or: the element's text or name"), json!({}), &[]),
         ),
@@ -77,7 +77,7 @@ pub(super) fn tools(approve: &str) -> [AiTool; 6] {
         tool(
             CHROME_KEY,
             format!(
-                "Press a key in a tab's page, on the focused element or on `ref` (focused first): Enter, Escape, Tab or an arrow. {approve} Example: {{\"tab\": 12, \"ref\": \"e3\", \"key\": \"Enter\"}}."
+                "Press a key in a tab's page, on the focused element or on `ref` (focused first): Enter, Escape, Tab or an arrow. Enter in a form's field submits the form, as chrome_click on its submit button does. {approve} Example: {{\"tab\": 12, \"ref\": \"e3\", \"key\": \"Enter\"}}."
             ),
             json!({"type": "object", "properties": {
                 "tab": tab,

@@ -8,7 +8,7 @@ const ACCESS = {origins:["https://*/*"]};
 const HOST = "org.mailcraft.chrome_tab";
 // Why the page refused, as the host knows them: never an exception's text, which may quote it.
 const REASONS = ["site", "element", "file", "download", "too_large", "stale", "absent", "hidden", "covered", "disabled", "not_field",
-    "not_select", "selector", "unsupported"];
+    "not_select", "selector", "unsupported", "forms_off"];
 let link;
 let lastError = "";
 let connecting = false;

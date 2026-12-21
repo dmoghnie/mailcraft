@@ -10,8 +10,9 @@ pub const BROWSER_RUNS_MOST: usize = 4;
 
 pub use browser::{BrowserAction, BrowserPaneAction, BrowserResult, browser_key_code};
 pub use chrome::{
-    CHROME_DOWNLOAD_MOST, CHROME_FIND_TEXT_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_SELECTOR_MOST, CHROME_TYPE_MOST, CHROME_UPLOAD_MOST,
-    CHROME_WAIT_MOST_MS, ChromeMapMode, ChromeOp, ChromeTarget, ChromeWait, chrome_file_name_ok, chrome_mime_ok, chrome_ref_ok, chrome_site,
+    CHROME_DOWNLOAD_MOST, CHROME_FIND_TEXT_MOST, CHROME_FORM_SITES_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_SELECTOR_MOST, CHROME_TYPE_MOST,
+    CHROME_UPLOAD_MOST, CHROME_WAIT_MOST_MS, ChromeFormPolicy, ChromeMapMode, ChromeOp, ChromeSubmit, ChromeTarget, ChromeWait, chrome_file_name_ok,
+    chrome_mime_ok, chrome_ref_ok, chrome_site,
 };
 pub use pictures::{AiPages, PICTURE_DECODE_MOST, PICTURE_FILE_MOST, PICTURE_SIDE_MOST, PICTURES_MOST};
 pub use web::{
@@ -564,6 +565,9 @@ pub enum AiWork {
         blocked: Vec<String>,
         /// A kept script's own sites, when its permissions name them.
         allowed: Option<Vec<String>>,
+        /// Whether a form may be submitted, and to which sites (`chrome/forms.rs`).
+        #[serde(default)]
+        forms: ChromeFormPolicy,
         remaining_ms: u64,
     },
     Browser {

@@ -346,6 +346,10 @@ pub struct AiPrefs {
     pub chrome_downloads: ChromeFiles,
     #[serde(skip_serializing_if = "ChromeFiles::is_default")]
     pub chrome_uploads: ChromeFiles,
+    /// Forms submitted in Chrome (a submit button clicked, Enter in a form): on sites the chat
+    /// approved unless the person says otherwise (owner decision, 2026-12-21).
+    #[serde(skip_serializing_if = "ChromeFiles::is_default")]
+    pub chrome_forms: ChromeFiles,
 }
 
 impl AiPrefs {

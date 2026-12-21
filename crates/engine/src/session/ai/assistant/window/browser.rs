@@ -48,7 +48,8 @@ pub struct BrowserPane {
 enum Held {
     Handoff(u64),
     Dispatched(u64, Result<Value, String>),
-    Deferred(u64, AiWork),
+    /// Boxed: work is far larger than the other variants, and rarely held.
+    Deferred(u64, Box<AiWork>),
 }
 
 impl BrowserPane {
@@ -435,7 +436,7 @@ impl Session {
     pub(in crate::session::ai) fn dispatch_script_browser(&mut self, chat: &str, run: u64, id: u64, work: AiWork) {
         if let Some(pane) = self.ai.assistant.panes.by_id_mut(chat, run) {
             if pane.manual {
-                pane.held = Some(Held::Deferred(id, work));
+                pane.held = Some(Held::Deferred(id, Box::new(work)));
                 return;
             }
             pane.agent_request = Some(id);
@@ -514,7 +515,7 @@ impl Session {
                 self.script_browser_came(id, Err("The page changed during manual control. The pending script action was cancelled.".into()))
             }
             Some(Held::Deferred(_, work)) => {
-                self.jobs.push(Job::Ai { work });
+                self.jobs.push(Job::Ai { work: *work });
             }
             None => {}
         }

@@ -12,8 +12,10 @@ use serde::{Deserialize, Serialize};
 
 use super::ScriptHttp;
 
+mod forms;
 mod page;
 
+pub use forms::{CHROME_FORM_SITES_MOST, ChromeFormPolicy, ChromeSubmit};
 pub use page::{
     CHROME_FIND_TEXT_MOST, CHROME_KEYS, CHROME_MAP_ITEMS_MOST, CHROME_TYPE_MOST, CHROME_WAIT_MOST_MS, ChromeMapMode, ChromeTarget, ChromeWait,
     chrome_ref_ok,

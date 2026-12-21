@@ -120,8 +120,9 @@ impl Pool {
             #[cfg(target_os = "macos")]
             AiWork::ChromeDisconnect { binding } => self.chrome_tabs.disconnect(binding),
             #[cfg(target_os = "macos")]
-            AiWork::ChromeAction { id, binding, op, blocked, allowed, remaining_ms } => {
-                self.chrome_tabs.action(&self.sink, id, binding, op, mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed }, remaining_ms)
+            AiWork::ChromeAction { id, binding, op, blocked, allowed, forms, remaining_ms } => {
+                let policy = mailcraft_model::job::BrowserNetworkPolicy { blocked, allowed };
+                self.chrome_tabs.action(&self.sink, id, binding, op, policy, forms, remaining_ms)
             }
             #[cfg(not(target_os = "macos"))]
             AiWork::ChromeAccept { binding, .. } | AiWork::ChromeDisconnect { binding } => {

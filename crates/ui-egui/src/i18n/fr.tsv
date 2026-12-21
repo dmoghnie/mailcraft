@@ -4605,7 +4605,9 @@ which	{n} messages	{n} messages
 	Downloads in Chrome	Téléchargements dans Chrome
 	Uploads in Chrome	Envois de fichiers dans Chrome
 	A file from a site into the chat, kept there as the chat's files are	Un fichier d’un site vers la conversation, conservé comme ses fichiers
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Un fichier de la conversation, placé dans le champ de fichier ou la zone de dépôt d’un site. L’envoi du formulaire vous revient
+	A file the chat holds, put into a site's file field or drop area	Un fichier de la conversation, placé dans le champ de fichier ou la zone de dépôt d’un site
+	Submitting forms	Envoi de formulaires
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Le bouton d’envoi d’un formulaire, ou Entrée dans un formulaire, sur un site que la conversation a approuvé. Les mots de passe vous reviennent
 	Allowed on approved sites	Autorisé sur les sites approuvés
 	Ask each time	Demander à chaque fois
 	Site approval	Approbation des sites
@@ -4619,8 +4621,11 @@ which	{n} messages	{n} messages
 	Upload a file in a Chrome tab	Envoyer un fichier dans un onglet Chrome
 	Download a file from {site} in Chrome	Télécharger un fichier depuis {site} dans Chrome
 	Upload {name} to {site} in Chrome	Envoyer {name} sur {site} dans Chrome
+	Submit “{button}” on {site} in Chrome	Envoyer « {button} » sur {site} dans Chrome
+	Submit a form on {site} in Chrome	Envoyer un formulaire sur {site} dans Chrome
 	Chrome download	Téléchargement Chrome
 	Chrome upload	Envoi Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	Choisir si l’IA de MailCraft télécharge des fichiers dans Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Choisir si l’IA de MailCraft envoie les fichiers de la conversation dans Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Choisir si l’IA de MailCraft envoie des formulaires dans Chrome
 	Forget a site approved for Chrome in a chat	Oublier un site approuvé pour Chrome dans une conversation
