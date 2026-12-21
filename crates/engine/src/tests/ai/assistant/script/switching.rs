@@ -230,5 +230,5 @@ fn the_scripting_task_is_chosen_and_kept() {
     assert_eq!(crate::AiTask::from_code("scripting"), Some(crate::AiTask::Scripting));
     assert!(crate::AiTask::ALL.contains(&crate::AiTask::Scripting));
     s.run("ai.removeProfile", &json!({"id": strong})).unwrap();
-    assert!(s.prefs.ai.uses.get(&crate::AiTask::Scripting).is_none(), "a model removed is chosen for nothing");
+    assert!(!s.prefs.ai.uses.contains_key(&crate::AiTask::Scripting), "a model removed is chosen for nothing");
 }
