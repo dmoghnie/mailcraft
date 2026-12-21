@@ -107,6 +107,29 @@ fn every_morning_at_8_a_digest_of_what_needs_me() {
     assert!(questions(&mut s).is_empty(), "turned on after its time");
 }
 
+/// When an automation runs next, as the Agents board says it: its next time on one of its days,
+/// today's while it's still to come, else the next day it's for; none turned off or run as mail
+/// arrives.
+#[test]
+fn an_automations_next_run_is_its_next_time_on_its_days() {
+    let mut s = ready("automation-next-run");
+    let monday = monday_at(&s, 7 * 60);
+    s.clock.now = monday;
+    let v = json!({"name": "Weekdays", "job": "A digest", "when": {"kind": "daily", "at": "08:00", "days": [0, 1, 2, 3, 4]}});
+    s.run("automation.save", &v).unwrap();
+    let next = |s: &Session| s.ai.assistant.automations().first().and_then(|a| s.automation_next_run(a));
+    assert_eq!(next(&s), Some(monday + 3600), "this morning's, still to come");
+    s.clock.now = monday + 2 * 3600;
+    assert_eq!(next(&s), Some(monday + 86_400 + 3600), "past it: tomorrow's");
+    s.clock.now = monday + 4 * 86_400 + 2 * 3600;
+    assert_eq!(next(&s), Some(monday + 7 * 86_400 + 3600), "Friday after its time: Monday's");
+    s.run("automation.turn", &json!({"name": "Weekdays", "on": false})).unwrap();
+    assert_eq!(next(&s), None, "off");
+    s.run("automation.save", &json!({"name": "Invoices", "job": "File them", "when": {"kind": "arrives"}})).unwrap();
+    let invoices = s.ai.assistant.automations().iter().find(|a| a.name == "Invoices").cloned().expect("kept");
+    assert_eq!(s.automation_next_run(&invoices), None, "as mail arrives");
+}
+
 /// "When an invoice arrives, file it and add a task": run as mail its search matches arrives,
 /// given that mail and not the rest; the changes it calls for wait for the person, who's told
 /// so, and are made once approved.

@@ -23,6 +23,9 @@ const MESSAGES_MOST: usize = CONTEXT_ITEMS_MOST;
 const TOLD_MOST: usize = 200;
 /// Keep the latest attempt and up to 63 older ones per automation.
 const PREVIOUS_MOST: usize = 63;
+/// The days after today a schedule's next run is looked for: its own day next week at the
+/// latest.
+const WEEK_DAYS: i64 = 7;
 
 /// A run that ended, for the window to tell the person of.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -324,6 +327,23 @@ impl Session {
             Vec::new()
         };
         Some(Some(Ended { said, made, proposals }))
+    }
+
+    /// When automation `a` runs next on its schedule (Unix seconds), as [`Self::automations_due`]
+    /// would begin it: the first of its days' times after now, within a week. None for one
+    /// turned off, or one that runs as mail arrives. Read only: the Agents board says it.
+    pub fn automation_next_run(&self, a: &Automation) -> Option<i64> {
+        let AutomationWhen::Daily { at, days } = a.when else { return None };
+        if a.off {
+            return None;
+        }
+        let now = self.clock.now;
+        let today = self.clock.local_day(now);
+        (0..=WEEK_DAYS).map(|d| today.saturating_add(d)).find_map(|day| {
+            let on = 1u8.checked_shl(dates::weekday_index(day)).is_some_and(|d| days & d != 0);
+            let t = self.clock.utc(day.saturating_mul(86_400).saturating_add(i64::from(at) * 60));
+            (on && t > now && t > a.after).then_some(t)
+        })
     }
 
     /// The runs that ended since last asked, for the window to tell of.

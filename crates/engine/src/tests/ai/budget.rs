@@ -297,3 +297,22 @@ fn prices_and_spending_limits_are_numbers_or_null() {
     s.run("ai.saveProfile", &with("prices", Value::Null)).unwrap();
     assert_eq!(s.prefs.ai.profile(&id).and_then(|p| p.prices), None);
 }
+
+/// What each chat's replies cost today, by chat, for the Agents board: a priced model's answer
+/// counted in its chat, nothing for a chat whose model has no prices, none the next day.
+#[test]
+fn a_chats_cost_today_is_its_replies_since_midnight() {
+    let mut s = sample_session("ai-chat-cost-today");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    let small = json!({"name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small",
+        "prices": {"read": 2_000_000, "written": 10_000_000}});
+    s.run("ai.saveProfile", &small).unwrap();
+    s.take_jobs();
+    let chat = s.run("assistant.send", &json!({"text": "What's new?"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let id = s.ai.assistant.asking(&chat).expect("asked");
+    let answer = AiAnswer { text: "Nothing.".into(), input_tokens: Some(300), output_tokens: Some(100), ..AiAnswer::default() };
+    s.apply(Event::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    assert_eq!(s.ai_cost_today_by_chat().get(chat.as_str()), Some(&1_600), "300 × 2 + 100 × 10 millionths");
+    s.clock.now += 86_400;
+    assert!(s.ai_cost_today_by_chat().is_empty(), "yesterday's isn't today's");
+}

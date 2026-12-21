@@ -403,6 +403,20 @@ impl Session {
         self.ai.assistant.traces.replies.iter().rev().find(|r| r.parent.as_deref() == Some(parent) && r.parent_call.as_deref() == Some(call))
     }
 
+    /// What each chat's replies that began today cost, in millionths, by chat: only those with
+    /// a reply whose model's prices are known. Read only: the Agents board says it.
+    pub fn ai_cost_today_by_chat(&self) -> std::collections::HashMap<&str, u64> {
+        let today = self.clock.local_day(self.clock.now);
+        let mut by_chat = std::collections::HashMap::new();
+        for r in self.ai.assistant.traces.replies.iter().filter(|r| self.clock.local_day(r.began) == today) {
+            if let Some(cost) = r.cost {
+                let sum: &mut u64 = by_chat.entry(r.chat.as_str()).or_default();
+                *sum = sum.saturating_add(cost);
+            }
+        }
+        by_chat
+    }
+
     /// The replies kept, newest first; of chat `chat` alone when named.
     pub fn ai_traces(&self, chat: Option<&str>) -> Vec<ReplyTrace> {
         self.ai.assistant.traces.replies.iter().rev().filter(|r| chat.is_none_or(|c| r.chat == c)).cloned().collect()
