@@ -93,6 +93,16 @@ fn an_account_offline_is_answered_by_the_pool() {
         ),
         [Event::CopiesFiled { account: "a1".into(), folder: "Archive".into(), done: Vec::new(), failed: vec![(key, offline.into())], moved: true }]
     );
+    let made = mailcraft_model::job::MadeMail { id: "one@filed.mailcraft.invalid".into(), raw: b"Subject: x\r\n\r\n".to_vec(), date: 1 };
+    assert_eq!(
+        said(&mut pool, Job::FileMade { account: "a1".into(), folder: "Archive".into(), mail: vec![made] }),
+        [Event::MadeFiled {
+            account: "a1".into(),
+            folder: "Archive".into(),
+            done: Vec::new(),
+            failed: vec![("one@filed.mailcraft.invalid".into(), offline.into())]
+        }]
+    );
     let path = "mail/note.eml";
     assert_eq!(
         said(&mut pool, Job::FileMessages { account: "a1".into(), folder: "INBOX".into(), paths: vec![path.into()] }),

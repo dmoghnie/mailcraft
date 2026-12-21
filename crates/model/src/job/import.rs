@@ -270,6 +270,27 @@ impl ImportReport {
 /// asks for no more, and the network layer takes no more.
 pub const MESSAGE_FILES_MAX: usize = 500;
 
+/// The most messages [`super::Job::FileMade`] puts into a folder at once.
+pub const MADE_MAIL_MAX: usize = 20;
+
+/// A message MailCraft made, to put into a folder ([`super::Job::FileMade`]): its Message-ID,
+/// which the answer names it by, its source, and the day it's of (Unix seconds), which it's
+/// filed as received on.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MadeMail {
+    pub id: String,
+    pub raw: Vec<u8>,
+    pub date: i64,
+}
+
+/// Its size alone: what it says is the person's (a document of theirs), never the log's.
+impl std::fmt::Debug for MadeMail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "MadeMail({} bytes)", self.raw.len())
+    }
+}
+
 /// What kind of data file a file is, by its name.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

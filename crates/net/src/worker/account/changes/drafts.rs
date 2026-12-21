@@ -645,6 +645,12 @@ impl Worker {
                 self.sink.emit(Event::CopiesFiled { account, folder, done: Vec::new(), failed, moved });
                 continue;
             }
+            // Nor is what was to be filed here: its sender is told, to file it again.
+            if let Job::FileMade { account, folder, mail } = job {
+                let failed = mail.into_iter().map(|m| (m.id, "the account's connection stopped first".to_string())).collect();
+                self.sink.emit(Event::MadeFiled { account, folder, done: Vec::new(), failed });
+                continue;
+            }
             // Handed over by the second connection as this one stopped (found in the thirty-second
             // review: unanswered, a message closed while it was being sent was lost).
             if let Job::Send { id, raw, from, recipients, sent_folder, dsn, .. } = job {

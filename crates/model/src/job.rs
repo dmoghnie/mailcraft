@@ -304,6 +304,10 @@ pub enum Job {
     /// [`Event::CopiesFiled`], which says `moved` again. `once`, a rule's: none is put where the
     /// message is already, as another computer running the same rule may have put it there.
     FileCopies { account: String, folder: String, mail: Vec<(MessageKey, Flags)>, moved: bool, once: bool },
+    /// Put messages MailCraft made into a folder of the account, on its server, each as mail
+    /// received and read on its own day (fork issue 228: a document MailCraft's AI files as a
+    /// message). Answered by [`Event::MadeFiled`].
+    FileMade { account: String, folder: String, mail: Vec<MadeMail> },
     /// Read a message file (an Outlook `.msg`) as a standard message, to show it. Answered by
     /// [`Event::MessageFileRead`].
     ReadMessageFile { path: String },
@@ -545,6 +549,7 @@ impl Job {
             | Job::FileMessages { account, .. }
             | Job::FindIdentities { account }
             | Job::FileCopies { account, .. }
+            | Job::FileMade { account, .. }
             | Job::RereadDataFile { account, .. }
             | Job::StopImport { account, .. }
             | Job::KeepImport { account }
