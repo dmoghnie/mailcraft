@@ -332,7 +332,7 @@ fn a_loop_started_on_a_conversation_waits_for_its_reply() {
 /// "Always allow this". Declined with them, it is.
 #[test]
 fn starting_a_loop_is_never_approved_with_others() {
-    let (mut s, account) = studio("loops-tools-start-alone");
+    let (mut s, account) = studio("loops-tools-start-first-alone");
     local_model(&mut s, &account);
     let dana = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
     let c = s.run("assistant.send", &json!({"text": "Chase Dana"})).unwrap()["chat"].as_str().unwrap().to_string();
