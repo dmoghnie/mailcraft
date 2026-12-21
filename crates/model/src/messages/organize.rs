@@ -59,6 +59,13 @@ pub enum RuleAction {
         account: String,
         folder: String,
     },
+    /// Copy to a folder (its path) of `account`, or of the mail's own account (`None`): the
+    /// message stays where it is, unless the rule moves it too (issue #494).
+    CopyTo {
+        #[serde(default)]
+        account: Option<String>,
+        folder: String,
+    },
     /// Move to the folder with this role (Archive, Junk…).
     MoveToRole(FolderRole),
     MarkRead,

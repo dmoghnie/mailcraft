@@ -126,6 +126,21 @@ impl Conn {
         Some(r)
     }
 
+    /// The work time an Exchange or Microsoft 365 mailbox keeps, first changed to `set` when
+    /// given and the mailbox's is still as seen (`work_time`); `None` when it has none, and
+    /// whether it was written. Other mail servers keep none (a CalDAV server's is the worker's
+    /// to ask).
+    pub(crate) fn work_time(
+        &self,
+        set: Option<(&mailcraft_model::pim::work_hours::WorkHours, Option<&mailcraft_model::pim::work_hours::WorkHours>)>,
+    ) -> Result<(Option<mailcraft_model::pim::work_hours::WorkHours>, bool)> {
+        match self {
+            Conn::Graph(c) => c.work_time(set),
+            Conn::Ews(c) => c.work_time(set),
+            Conn::Imap(_) | Conn::Jmap(_) | Conn::Pop => Err(NetError::No("this account's server keeps no work time".into())),
+        }
+    }
+
     /// File a draft in `folder` on a server reached through its API (JMAP, Graph, Exchange),
     /// then delete the copy it replaces. `None` for IMAP and POP, whose drafts the worker files
     /// itself (a Drafts folder made, MailCraft's own copies looked for; the cache).
@@ -180,9 +195,9 @@ impl Conn {
                 r.map(|_| ())
             }
             Conn::Jmap(c) => jmap::append(c, jstate, folder, raw, &jmap_keywords(flags)).map(|_| ()),
-            // Exchange: EWS takes it as received (not a draft); Graph only makes drafts of what
-            // it's given whole.
-            Conn::Ews(c) => c.create_received(raw, jstate.mailbox(folder)?).map(|_| ()),
+            // Exchange: EWS takes it marked read and a draft as it was; Graph only makes drafts of
+            // what it's given whole.
+            Conn::Ews(c) => c.create_marked(raw, jstate.mailbox(folder)?, flags.seen, flags.draft).map(|_| ()),
             Conn::Graph(c) => crate::graph::append(c, jstate, folder, raw).map(|_| ()),
             Conn::Pop => crate::pop::file_locally(store, account, folder, raw, Flags { deleted: false, ..flags.clone() }, now()).map(|_| ()),
         }
@@ -248,7 +263,7 @@ fn imap_flags(flags: &Flags, keywords: bool) -> String {
 }
 
 /// The keywords a JMAP server gives a copy: how it was marked, and its own.
-fn jmap_keywords(flags: &Flags) -> Vec<&str> {
+pub(super) fn jmap_keywords(flags: &Flags) -> Vec<&str> {
     let mut out: Vec<&str> = Vec::new();
     for (on, name) in
         [(flags.seen, "$seen"), (flags.flagged, "$flagged"), (flags.answered, "$answered"), (flags.draft, "$draft"), (flags.forwarded, "$forwarded")]

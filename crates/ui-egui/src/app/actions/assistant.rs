@@ -1,0 +1,40 @@
+//! What the window does for MailCraft's AI: a chat shown in its pane, what waits for the
+//! person shown, and a script being written tried in its dialog.
+
+use serde_json::{Value, json};
+
+use crate::*;
+
+impl MailApp {
+    /// Chat `chat` shown in MailCraft's AI's pane, the pane shown, the File page put away.
+    pub fn open_chat(&mut self, chat: String) {
+        self.session.watch_browser_chat(Some(&chat));
+        self.ui.assistant.show_chat(Some(chat));
+        self.ui.backstage = None;
+        if !self.session.prefs.assistant_pane.shown {
+            self.run("assistant.pane", json!({"on": true}));
+        }
+    }
+
+    /// What waits for the person, shown (`--cmd ui.review`, Activity's Changes wait for you): the
+    /// assistant expanded, with its rail of it beside the chat where the window has room (else
+    /// its banner over the chat), every kind of item shown.
+    pub fn open_review(&mut self) {
+        self.ui.backstage = None;
+        if !self.session.prefs.assistant_pane.shown {
+            self.run("assistant.pane", json!({"on": true}));
+        }
+        self.ui.assistant.dismiss_history();
+        self.ui.assistant.expanded = true;
+        self.ui.assistant.agents_open = false;
+        self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
+    }
+
+    /// The script being written, run as it is now, and what it gave shown in its dialog.
+    pub(super) fn try_script(&mut self, p: &Value) {
+        let ran = self.session.run("script.run", p).map_err(|e| e.to_string().trim_start_matches("bad parameters: ").to_string());
+        if let Some(Dialog::Script(f)) = self.ui.dialog.as_mut() {
+            f.take_tried(ran);
+        }
+    }
+}

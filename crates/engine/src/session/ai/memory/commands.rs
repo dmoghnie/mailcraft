@@ -135,7 +135,7 @@ impl Session {
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("memory.list", "Show what MailCraft's AI remembers", WHERE, |s, v| s.memory_list(v)).params(
-            r#"{"query"?: string, "kind"?: "business" | "person" | "preference" | "commitment", "scope"?: {"on": "global" | "account" | "contact" | "deal" | "project", …}, "review"?: "kept" | "toReview" | "suggested", "cursor"?: number, "limit"?: number (at most 200)} (all of it, the latest changed first)"#,
+            r#"{"query"?: string, "kind"?: "business" | "person" | "preference" | "commitment", "scope"?: {"on": one of global, account, contact, deal, project, …}, "review"?: "kept" | "toReview" | "suggested", "cursor"?: number, "limit"?: number (at most 200)} (all of it, the latest changed first)"#,
         ),
         CommandSpec::new("memory.add", "Add a memory", WHERE, |s, v| {
             let text = p::req_str(v, "text")?.to_string();

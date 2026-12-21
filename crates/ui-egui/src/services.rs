@@ -396,6 +396,11 @@ pub trait Services: Sendable {
     fn rtl_font(&mut self) -> Option<crate::theme::RtlFont> {
         None
     }
+    /// The computer's colour emoji font (issue #423), drawn ahead of egui's black-and-white
+    /// emoji. None in the browser, which draws egui's.
+    fn emoji_font(&mut self) -> Option<egui::FontData> {
+        None
+    }
     /// A picture on the clipboard, as PNG bytes (`None` when there is none).
     fn clipboard_picture(&mut self) -> Option<Vec<u8>> {
         None
@@ -521,6 +526,16 @@ pub trait Services: Sendable {
     /// window here comes forward itself.
     fn open_window(&mut self, _opens: &Opens) -> bool {
         false
+    }
+    /// Whether Word, Excel and the computer's other programs send files with MailCraft (issue
+    /// #409), as the system has it; none: it can't be set from here (only Windows has it, for the
+    /// MailCraft installed there).
+    fn is_mail_app(&self) -> Option<bool> {
+        None
+    }
+    /// The computer's programs made to send with MailCraft, or as they did before.
+    fn set_mail_app(&mut self, _on: bool) -> Result<(), String> {
+        Err("MailCraft can't be chosen from here".into())
     }
     /// Whether files can be dragged out of the window to other apps (see
     /// [`MailApp::take_drag_out`](crate::MailApp::take_drag_out)).

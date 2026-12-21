@@ -69,14 +69,15 @@ pub use attachments::{REACTIONS, is_reaction_text, reaction};
 use attachments::{attached, fields, files_of, has_real_attachments, header_raw, reaction_of};
 pub use card_picture::{card_photo, picture_kind};
 use files::attachment_name;
-pub use files::{harmless_to_open, mime_from_name, runs_code, sanitize_filename};
+pub use files::{harmless_to_open, mime_from_name, runs_code, sanitize_filename, title_filename};
 use html::hidden_text_where;
 use html::*;
 pub use html::*;
 pub use html::{HIDDEN_WORDS_MIN, hidden_text};
 pub use outgoing::{
     COPY_HEADER, Draft, FOLLOW_UP_HEADER, FollowUpField, InlinePicture, OutAttachment, OutCalendar, REPORT_STATUS, SOURCE_HEADER, SUBJECT_MAX, build,
-    clean_subject, draft_follow_up, follow_up_field, new_message_id, read_follow_up, same_source, sending_options, with_date, with_subject,
+    clean_subject, draft_follow_up, follow_up_field, follows_recipients, new_message_id, read_follow_up, same_source, sending_options, with_date,
+    with_subject,
 };
 use outgoing::{b_addr, b_list, fnv, forward_of};
 pub use photos::without_location;
@@ -213,6 +214,7 @@ fn summary_from_message(m: &Message<'_>, key: MessageKey, flags: Flags, size: u3
             )
         }),
         importance: importance(m),
+        meeting: attachments::meeting_of(m),
         reaction: match reaction_of(m) {
             r if r.is_empty() && m.root_part().content_disposition().is_some_and(|d| d.ctype().eq_ignore_ascii_case("reaction")) => {
                 mailcraft_model::summary::REACTION_TO_READ.to_string()
@@ -256,6 +258,46 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
         return Some(Vec::new());
     }
     encodify::base64::LENIENT.decode(&clean).ok()
+}
+
+/// The largest picture a card's `PHOTO` is read as.
+const CARD_PHOTO_MAX: usize = 512 * 1024;
+
+/// A card's own picture, from the lines it keeps besides its fields (`extra`), when its `PHOTO`
+/// is in it (vCard 3's `ENCODING=b`, 2.1's bare `BASE64`, vCard 4's `data:` URI); `None` for one
+/// at a web address, or none.
+pub fn vcard_photo(extra: &[String]) -> Option<Vec<u8>> {
+    for line in extra {
+        let Some((head, value)) = line.split_once(':') else { continue };
+        let mut parts = head.split(';');
+        let name = parts.next().unwrap_or_default();
+        // A group before the name (`item1.PHOTO`).
+        let name = name.rsplit('.').next().unwrap_or(name);
+        if !name.eq_ignore_ascii_case("PHOTO") || value.len() > CARD_PHOTO_MAX * 2 {
+            continue;
+        }
+        let base64 = parts.any(|p| {
+            let p = p.trim().to_ascii_lowercase().replace('"', "");
+            matches!(p.as_str(), "encoding=b" | "encoding=base64" | "base64")
+        });
+        let data = if base64 {
+            value.to_string()
+        } else {
+            // A 4.0 value's escapes undone (`base64\,`, as RFC 6350 erratum 3845 writes it, and
+            // `\;`, as Radicale writes it back).
+            let value = value.trim().replace("\\,", ",").replace("\\;", ";");
+            match value.split_once(',') {
+                Some((kind, data)) if kind.to_ascii_lowercase().starts_with("data:image/") && kind.to_ascii_lowercase().ends_with(";base64") => {
+                    data.to_string()
+                }
+                _ => continue,
+            }
+        };
+        if let Some(bytes) = decode_base64(&data).filter(|b| !b.is_empty() && b.len() <= CARD_PHOTO_MAX) {
+            return Some(bytes);
+        }
+    }
+    None
 }
 
 /// How important the sender marked a message: 1 high, -1 low, 0 normal. `Importance` (RFC 2156),
@@ -478,7 +520,7 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
             // Flowing text at the size it sets; a layout has its own ([`layout::Block`]).
             let sized = if layout.is_empty() { layout::sized_html(h) } else { None };
             let (text, faces) = sized.as_ref().map_or((h, &[][..]), |(s, f)| (s.as_str(), f.as_slice()));
-            (html::html_to_rich_within(text, WRITTEN_MAX, r.hidden, faces), images, layout)
+            (html::html_to_rich_within(&html::link_color::mark_links(text), WRITTEN_MAX, r.hidden, faces), images, layout)
         }
         _ => (Vec::new(), Vec::new(), Vec::new()),
     };

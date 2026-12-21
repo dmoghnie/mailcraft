@@ -38,7 +38,7 @@ memchr = "2"
 # A PDF attachment's text, for MailCraft's AI: the interpreter the reading pane's PDF pictures
 # are drawn with (pure Rust, wasm too), its standard fonts built in so text in Helvetica and
 # the other fonts a PDF may leave out is read.
-hayro-interpret = { version = "0.9", default-features = false, features = ["embed-fonts"] }
+hayro-interpret = { version = "0.10", default-features = false, features = ["embed-fonts"] }
 
 [features]
 # Outlook's RTF bodies for other crates' tests (`tnef_fixtures`).

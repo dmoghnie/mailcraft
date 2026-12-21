@@ -248,8 +248,8 @@ fn hostile_nesting() -> [String; 3] {
 /// tree goes as deep as the message now, with nothing done once for each element around another
 /// (its elements written out and let go of one after another, a closing tag's element found
 /// without looking down those open), and the text converter is given few tables one in another:
-/// a megabyte of hostile nesting reads Outlook's copy in well under a second in a test build,
-/// and the whole message in a few times what the same megabyte without tables takes, timed in the
+/// a megabyte of hostile nesting reads Outlook's copy in under half what the same megabyte
+/// without tables takes to read whole, and the whole message in a few times that, timed in the
 /// same test so that a busy machine slows both. The cap that's left bounds time and memory: the
 /// 200,000 elements read ([`crate::layout`]'s): that many, each in the last, read in less time
 /// than as many side by side (about half a second in a test build), timed in the same test too.
@@ -267,7 +267,9 @@ fn a_megabyte_of_hostile_nesting_reads_outlooks_copy_in_time() {
     for html in hostile_nesting() {
         let copy = outlook_copy(&html);
         let read = time(&|| assert!(crate::layout::ready(&html, &copy).copy, "{}", &html[..60]));
-        assert!(read < std::time::Duration::from_millis(1_000), "{}: {read:?}", &html[..60]);
+        // Under half what the whole flat megabyte takes (about a fifth, unhurried): measured
+        // against it rather than the clock, so that a busy machine slows both.
+        assert!(read < flat_time / 2, "{}: {read:?} for {flat_time:?}", &html[..60]);
         let whole = time(&|| assert!(message(&html).text.trim_end().ends_with("Tail"), "{}", &html[..60]));
         assert!(whole < flat_time * 5, "{}: {whole:?} for {flat_time:?}", &html[..60]);
     }

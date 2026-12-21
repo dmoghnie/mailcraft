@@ -13,7 +13,9 @@ pub(crate) use picture_source::on_the_web;
 pub(super) use picture_source::{Pic, cover, held_back_box, held_back_words, picture_texture};
 pub(crate) use picture_source::{WEB_PICTURES, shown_size};
 mod table;
+mod written;
 use table::{Room, Rows, column_widths, room_margin};
+pub(super) use written::{PlainText, opens, plain};
 
 /// How deep tables are drawn inside one another, and measured inside the one measured (the
 /// pictures of a long message's parts not laid out are looked for as deep).
@@ -261,6 +263,13 @@ pub(crate) fn span_font(sp: &mime::Span) -> egui::FontId {
     }
 }
 
+/// A span's colour and highlight on `page`. A link with no colour of its own is in the accent,
+/// made to read where it's on a coloured box, as a message's colours are.
+fn span_colors(sp: &mime::Span, page: [u8; 3], t: &Tokens) -> (Color32, Option<Color32>) {
+    let link = sp.link.as_ref().map(|_| [t.accent.r(), t.accent.g(), t.accent.b()]);
+    theme::mail_colors_on(sp.color.or(link), sp.background, page, t, if link.is_some() { t.accent } else { t.text })
+}
+
 /// How much smaller raised and lowered text is drawn.
 const SCRIPT_SIZE: f32 = 0.72;
 
@@ -297,6 +306,7 @@ impl Body<'_> {
     /// Formatted lines `width` wide, on a background of `page` (for the text's contrast).
     pub(super) fn lines(&mut self, st: &mut UiState, ui: &mut Ui, lines: &[Vec<mime::Span>], width: f32, page: [u8; 3], align: Align) {
         let t = st.tokens;
+        let opened_file = self.s.opened_file_name(self.key).is_some();
         for line in lines {
             if line.is_empty() {
                 text_selection::blank(st);
@@ -305,12 +315,17 @@ impl Body<'_> {
             }
             text_selection::line(st);
             text_selection::structure::line(st, text_selection::structure::Line::of(line));
-            // A line with right-to-left text is laid out whole, egui putting it in order (its links
-            // show, but as text).
+            // In a message file opened to be looked at, what's written beside a link that lies is
+            // where it goes, for the reader to see (cut short, when it's long): never a link too.
+            let says_where = opened_file && line.iter().any(|sp| sp.link.is_some());
+            let linked = if says_where { None } else { written::linked(line) };
+            let line = linked.as_deref().unwrap_or(line);
+            // A line with right-to-left text is laid out whole, egui putting it in order.
             if line.iter().any(|sp| crate::bidi::has_rtl(&sp.text)) && line.iter().all(|sp| sp.image.is_none()) {
                 let mut job = egui::text::LayoutJob::default();
+                let mut links = Vec::new();
                 for sp in line {
-                    let (fg, bg) = theme::mail_colors_on(sp.color, sp.background, page, &t, if sp.link.is_some() { t.accent } else { t.text });
+                    let (fg, bg) = span_colors(sp, page, &t);
                     let format = egui::TextFormat {
                         font_id: span_font(sp),
                         color: fg,
@@ -321,7 +336,11 @@ impl Body<'_> {
                         valign: if sp.rise == mime::Rise::Sup { Align::TOP } else { Align::BOTTOM },
                         ..Default::default()
                     };
+                    let start = job.text.len();
                     job.append(&sp.text, 0.0, format);
+                    if let Some(link) = &sp.link {
+                        links.push((start..job.text.len(), link));
+                    }
                 }
                 let r = ui
                     .scope(|ui| {
@@ -331,6 +350,12 @@ impl Body<'_> {
                     .inner;
                 let written: String = line.iter().map(|sp| sp.text.as_str()).collect();
                 rtl_copy_menu(&r, Some(&written), &self.p.text);
+                let ranges: Vec<_> = links.iter().map(|(at, _)| at.clone()).collect();
+                for (r, (_, link)) in text_selection::links(st, ui, &r, &ranges, t.accent).into_iter().zip(links) {
+                    if let Some(r) = r {
+                        opens(r, link, self.s.prefs.clean_links, self.acts);
+                    }
+                }
                 continue;
             }
             // Centred or right-aligned: pictures in the middle (or at the end), and a line that
@@ -409,31 +434,14 @@ impl Body<'_> {
         if sp.underline {
             rt = rt.underline();
         }
-        let (fg, bg) = theme::mail_colors_on(sp.color, sp.background, page, &t, if sp.link.is_some() { t.accent } else { t.text });
+        let (fg, bg) = span_colors(sp, page, &t);
         if let Some(bg) = bg {
             rt = rt.background_color(bg);
         }
         match &sp.link {
             Some(link) => {
-                // Hovered, a link says where it will open (cleaned, when links are): written only
-                // when it's shown, or a screen reader is told it (not for every link every frame).
-                let clean = self.s.prefs.clean_links;
-                let shown = || if clean { mime::clean_link(link) } else { link.clone() };
                 let r = text_selection::run(st, ui, rt.color(fg), Some(fg));
-                let r = if r.ctx.has_accesskit_node(r.id) {
-                    // Where it goes, for a screen reader to say.
-                    r.ctx.accesskit_node_builder(r.id, |n| n.set_url(shown()));
-                    r.on_hover_text(shown())
-                } else {
-                    // As `on_hover_text` draws it.
-                    r.on_hover_ui(|ui| {
-                        ui.set_max_width(ui.spacing().tooltip_width);
-                        ui.add(egui::Label::new(shown()));
-                    })
-                };
-                if r.clicked() {
-                    self.acts.push(Action::OpenUrl(link.clone()));
-                }
+                opens(r, link, self.s.prefs.clean_links, self.acts);
             }
             None => {
                 text_selection::run(st, ui, rt.color(fg), None);
@@ -452,7 +460,7 @@ impl Body<'_> {
         align: mime::layout::Align,
         depth: usize,
     ) {
-        use mime::layout::{Align as A, Block, Width};
+        use mime::layout::{Align as A, Block};
         let main_align = |a: A| match a {
             A::Left => Align::Min,
             A::Center => Align::Center,
@@ -489,26 +497,29 @@ impl Body<'_> {
                         }
                     });
                     self.held = Some(held);
+                    // The room it keeps beside it, outside its line (a box's side margins, #445),
+                    // comes out of the room it's drawn in; a share of the room it asks for is a
+                    // share of the whole, as in a browser.
+                    let [right, left] = table.beside.map(f32::from);
+                    let inside = (width - right - left).max(1.0);
                     let tw = match table.width {
-                        Some(Width::Px(px)) => (px as f32).min(width),
-                        Some(Width::Percent(pc)) => width * f32::from(pc) / 100.0,
-                        None if table.fit => measures.whole.map_or(width, |f| f.max.min(width)),
-                        None => width,
-                    }
-                    .max(1.0);
+                        Some(mime::layout::Width::Percent(_)) => table::table_width(table, measures.whole, width).min(inside),
+                        _ => table::table_width(table, measures.whole, inside),
+                    };
                     // One in another table is scrolled sideways only when it's a table of values
                     // ([`table::sideways`]).
-                    let too_wide = table::sideways(table, measures.whole, width, !(depth == 0 && outer));
+                    let too_wide = table::sideways(table, measures.whole, inside, !(depth == 0 && outer));
                     let tw = too_wide.unwrap_or(tw);
                     // In a centred or right-aligned cell (`<td align="center">`), a table is
                     // too, as browsers do.
                     let at = table::table_place(table.align, align);
-                    let indent = match at {
-                        A::Center => (width - tw) / 2.0,
-                        A::Right => width - tw,
-                        A::Left => 0.0,
-                    }
-                    .max(0.0);
+                    let indent = left
+                        + match at {
+                            A::Center => (inside - tw) / 2.0,
+                            A::Right => inside - tw,
+                            A::Left => 0.0,
+                        }
+                        .max(0.0);
                     let tbg = theme::box_color(table.background, page, &st.tokens);
                     let page = tbg.unwrap_or(page);
                     let behind = table.background_image.as_deref().and_then(|src| self.background(st, ui.ctx(), src));

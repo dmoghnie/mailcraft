@@ -166,6 +166,7 @@ fn single(c: &Condition) -> Result<Pred> {
         Condition::Header { .. } | Condition::HeaderExists { .. } => return Err(cant("look at one header by its name")),
         Condition::Asks { .. } => return Err(cant("ask MailCraft's AI about a message")),
         Condition::Not { .. } => return Err(cant("match mail that isn't as a condition says")),
+        Condition::Every => return Err(cant("run on every message")),
         _ => return Err(cant("nest conditions")),
     })
 }
@@ -306,6 +307,7 @@ pub(crate) fn acts_of(rule: &Rule, extras: &ServerExtras) -> Result<Acts> {
                 }
             }
             RuleAction::MoveToAccount { .. } => return Err(cant("move mail into another account")),
+            RuleAction::CopyTo { .. } => return Err(cant("copy mail")),
             RuleAction::Flag => return Err(cant("flag mail")),
             RuleAction::Pin => return Err(cant("pin mail")),
         }

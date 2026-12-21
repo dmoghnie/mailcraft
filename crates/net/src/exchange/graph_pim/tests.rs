@@ -118,6 +118,7 @@ fn events_and_contacts_both_ways() {
         e.attendees.iter().map(|a| (a.cutype.as_str(), a.partstat.as_str(), a.is_optional())).collect::<Vec<_>>(),
         [("", "TENTATIVE", false), ("RESOURCE", "ACCEPTED", false), ("", "NEEDS-ACTION", true)]
     );
+    // Issue #429: an optional guest stays one.
     assert_eq!(
         event_json(&e)["attendees"].as_array().unwrap().iter().map(|a| a["type"].clone()).collect::<Vec<_>>(),
         [json!("required"), json!("resource"), json!("optional")]

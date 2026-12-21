@@ -18,6 +18,7 @@ use crate::fetch::{Fetch, events, sleep};
 mod indexing;
 mod jobs;
 mod pgp;
+mod site;
 mod smime;
 
 /// How often the Inbox is checked for new mail, and every how many checks everything is.
@@ -56,6 +57,13 @@ struct Account {
     windows: HashMap<String, usize>,
 }
 
+impl Account {
+    /// What's said of its mail still to be sent, as it goes ([`crate::queue::unsent`]).
+    fn unsent(&self) -> Vec<Event> {
+        crate::queue::unsent(self.queue.iter().filter_map(|t| if let Task::Job(j) = t { Some(j.as_ref().clone()) } else { None }))
+    }
+}
+
 /// The account document with [`Account::windows`] (the desktop's, too).
 const WINDOWS: &str = "windows.json";
 
@@ -78,6 +86,10 @@ struct Shared {
     pgp: HashMap<String, Vec<mailcraft_engine::pgp::Unlocked>>,
     /// The search indexes asked to be brought up to the mail.
     indexing: indexing::Indexing,
+    /// The account the site signs people in to, and when its sign-in was last asked again
+    /// (issue #457).
+    site: Option<crate::site::SiteSignIn>,
+    site_renewed: f64,
 }
 
 type Rcs = Rc<RefCell<Shared>>;
@@ -88,7 +100,8 @@ pub struct WebBackend {
 
 impl WebBackend {
     pub fn new(store: Store, ctx: egui::Context) -> WebBackend {
-        let opts = SyncOptions { window: 300, prefetch: 20, ..SyncOptions::default() };
+        // (The size limit a setting gives on a computer has none here, where mail is held in memory.)
+        let opts = SyncOptions { window: 300, prefetch: 20, prefetch_max_bytes: 2 << 20, ..SyncOptions::default() };
         WebBackend {
             shared: Rc::new(RefCell::new(Shared {
                 store,
@@ -102,6 +115,8 @@ impl WebBackend {
                 smime_sealing: HashMap::new(),
                 pgp: HashMap::new(),
                 indexing: indexing::Indexing::default(),
+                site: None,
+                site_renewed: f64::NEG_INFINITY,
             })),
         }
     }
@@ -189,6 +204,8 @@ async fn run(sh: Rcs, id: String) {
 fn failed(sh: &Rcs, id: &str, e: Error) {
     log::warn!("{id}: {e}");
     match e {
+        // The site's account signs in through the site again, not with a password.
+        Error::Auth(_) if site::refused(sh, id) => {}
         Error::Auth(m) => {
             if let Some(a) = sh.borrow_mut().accounts.get_mut(id) {
                 a.client = None;
@@ -211,23 +228,29 @@ async fn connect(sh: &Rcs, id: &str) {
     let Some(url) = config.jmap.clone() else {
         return status(sh, id, SyncStatus::error("only JMAP accounts work in the browser; use the desktop app for this one"));
     };
+    if let Some(s) = site::sign_in_of(sh, &config) {
+        return site::connect(sh, id, &url, s).await;
+    }
     let Some(password) = password else {
         return status(sh, id, SyncStatus::NeedsPassword { error: "enter the password: the browser doesn't keep it".into() });
     };
     status(sh, id, SyncStatus::Connecting);
-    match Client::connect(Fetch, &url, config.login_name(), &password, false).await {
-        Ok(c) => {
-            {
-                let mut s = sh.borrow_mut();
-                let Some(a) = s.accounts.get_mut(id) else { return };
-                a.client = Some(Rc::new(c));
-            }
-            // What waited is only sent: the sync after it reads back all it touched.
-            replay(sh, id, false).await;
-            sync_all(sh, id).await;
-        }
+    match Client::connect(Fetch::default(), &url, config.login_name(), &password, false).await {
+        Ok(c) => connected(sh, id, c).await,
         Err(e) => failed(sh, id, e),
     }
+}
+
+/// Signed in: what waited is sent, then the account synced.
+async fn connected(sh: &Rcs, id: &str, c: Client<Fetch>) {
+    {
+        let mut s = sh.borrow_mut();
+        let Some(a) = s.accounts.get_mut(id) else { return };
+        a.client = Some(Rc::new(c));
+    }
+    // What waited is only sent: the sync after it reads back all it touched.
+    replay(sh, id, false).await;
+    sync_all(sh, id).await;
 }
 
 /// Refresh the folder list; `false` when that failed.
@@ -286,7 +309,7 @@ async fn sync_all(sh: &Rcs, id: &str) {
 
 async fn sync_one(sh: &Rcs, id: &str, path: &str) {
     let Some(c) = client(sh, id) else { return };
-    status(sh, id, SyncStatus::Syncing { folder: path.to_string() });
+    status(sh, id, SyncStatus::Syncing { folder: path.to_string(), progress: None, waiting: Vec::new() });
     let (store, opts) = {
         let s = sh.borrow();
         // A folder asked to show more keeps more.
@@ -549,7 +572,7 @@ async fn push(sh: Rcs, id: String, generation: u32) {
             }
             true
         };
-        let r = events(&url, c.authorization(), &mut on_event).await;
+        let r = events(&url, (c.authorization(), c.http()), &mut on_event).await;
         set_pushing(&sh, &id, false);
         if let Err(e) = r {
             log::info!("{id}: push: {e}");
@@ -561,7 +584,7 @@ async fn push(sh: Rcs, id: String, generation: u32) {
 /// Download a picture a message links to (once the user asked to see pictures).
 async fn fetch_url(sh: Rcs, url: String) {
     use mailcraft_jmap::Http as _;
-    let r = Fetch.send(mailcraft_jmap::Request::get(&url, MAX_PICTURE)).await;
+    let r = Fetch::default().send(mailcraft_jmap::Request::get(&url, MAX_PICTURE)).await;
     let e = match r {
         Ok(resp) if (200..300).contains(&resp.status) => Event::Fetched { url, data: Some(resp.body), error: None },
         Ok(resp) => Event::Fetched { url, data: None, error: Some(format!("HTTP {}", resp.status)) },
@@ -574,7 +597,7 @@ async fn fetch_url(sh: Rcs, url: String) {
 /// let web pages read their calendars (CORS); the desktop app reads any.
 async fn fetch_calendar(sh: Rcs, account: String, calendar: String, url: String) {
     use mailcraft_jmap::Http as _;
-    let r = Fetch.send(mailcraft_jmap::Request::get(&url, MAX_CALENDAR)).await;
+    let r = Fetch::default().send(mailcraft_jmap::Request::get(&url, MAX_CALENDAR)).await;
     let (ics, error) = match r {
         Ok(resp) if (200..300).contains(&resp.status) => (Some(String::from_utf8_lossy(&resp.body).into_owned()), None),
         Ok(resp) => (None, Some(format!("the calendar's server answered HTTP {}", resp.status))),
@@ -694,6 +717,7 @@ impl Backend for WebBackend {
                     let mut s = sh.borrow_mut();
                     let store = s.store.clone();
                     let old = s.accounts.remove(&id);
+                    s.events.extend(old.iter().flat_map(Account::unsent));
                     let generation = old.as_ref().map_or(1, |a| a.generation.wrapping_add(1));
                     let password = password.map(|p| p.0).or_else(|| old.as_ref().and_then(|a| a.password.clone()));
                     s.accounts.insert(
@@ -721,8 +745,10 @@ impl Backend for WebBackend {
                 wasm_bindgen_futures::spawn_local(poll(sh.clone(), id.clone(), generation));
                 wasm_bindgen_futures::spawn_local(push(sh.clone(), id, generation));
             }
-            Job::Remove { account } => {
-                sh.borrow_mut().accounts.remove(&account);
+            // No account here moves to Microsoft Graph.
+            Job::Remove { account } | Job::StartOver { account } => {
+                let gone = sh.borrow_mut().accounts.remove(&account);
+                gone.iter().flat_map(Account::unsent).for_each(|e| emit(sh, e));
                 indexing::job(sh, Job::StopIndex { account });
             }
             Job::StopSearch => sh.borrow_mut().search = 0,

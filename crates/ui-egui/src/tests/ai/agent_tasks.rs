@@ -174,6 +174,10 @@ fn a_kept_scripts_change_says_which_script_asks() {
     let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
     assert!(has(&drawn, "Asked by the kept script board"), "{drawn:?}");
     assert!(!drawn.iter().any(|t| t.contains(TOKEN)), "the credential isn't shown");
+    // Allow waits a moment as a question comes to the front (a frame is a 60th of a second).
+    for _ in 0..70 {
+        frame(&ctx, &mut a, vec![]);
+    }
     click_named(&ctx, &mut a, "Allow");
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.agent_decisions(), vec![(ticket, Ok(serde_json::Value::Null))]);

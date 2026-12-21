@@ -17,7 +17,7 @@ mod welcome;
 
 pub(crate) use colour_picker::colour_picker;
 pub use dialog_buttons::*;
-pub(crate) use form_fields::{add_row, button_width, checkbox_wrapped, field_and_button, line_edit, password_field, text_area};
+pub(crate) use form_fields::{add_row, button_width, checkbox_truncated, checkbox_wrapped, field_and_button, line_edit, password_field, text_area};
 pub(crate) use grid::{Grid, Rows};
 pub(crate) use row_actions::row_actions;
 pub use segments::{segmented, segmented_in, toggle_segments};

@@ -171,6 +171,17 @@ impl Session {
         if addr::group_uid(address).is_some() {
             return self.expand_contact_group(field, address);
         }
+        let (text, n) = self.group_expanded(field, address)?;
+        *self.compose_field(field)? = text;
+        Ok(serde_json::json!({"expanded": address.trim().to_ascii_lowercase(), "people": n}))
+    }
+
+    /// The box `field` with the group `address` (a contact group's stand-in too) expanded in it,
+    /// and how many people that puts in.
+    pub(super) fn group_expanded(&self, field: &str, address: &str) -> Result<(String, usize), CmdError> {
+        if addr::group_uid(address).is_some() {
+            return self.contact_group_expanded(field, address).map(|(text, n, _)| (text, n));
+        }
         let address = address.trim().to_ascii_lowercase();
         let members: Vec<GroupMember> = match self.recipient_group(&address) {
             Some(m) => m.to_vec(),
@@ -180,8 +191,21 @@ impl Session {
             return Err(CmdError::Failed(format!("{address} is a group with no one in it")));
         }
         let people: Vec<EmailAddress> = members.iter().map(|m| EmailAddress::new(m.name.clone(), m.email.clone())).collect();
-        let n = self.put_in_place(field, &address, &|e| email_of(e).as_deref() == Some(address.as_str()), &people)?;
-        Ok(serde_json::json!({"expanded": address, "people": n}))
+        self.placed_in(field, &address, &|e| email_of(e).as_deref() == Some(address.as_str()), &people)
+    }
+
+    /// The message's box `field`, to read: not while the message is being sent.
+    fn compose_text(&self, field: &str) -> Result<&String, CmdError> {
+        let c = self.composing()?;
+        if c.sending {
+            return Err(CmdError::Disabled("the message is being sent".into()));
+        }
+        match field {
+            "to" => Ok(&c.to),
+            "cc" => Ok(&c.cc),
+            "bcc" => Ok(&c.bcc),
+            other => Err(CmdError::Params(format!("`{other}` isn't to, cc or bcc"))),
+        }
     }
 
     /// The message's box `field`, to change.
@@ -211,10 +235,11 @@ impl Session {
         ranges.into_iter().filter_map(|r| text.get(r)).find(|e| is_it(e)).map(str::to_string)
     }
 
-    /// `people` put in place of the first entry of the message's box `field` that `is_it` (`what`
-    /// is, to say when there's none), those already in the box left out: how many went in.
-    fn put_in_place(&mut self, field: &str, what: &str, is_it: &dyn Fn(&str) -> bool, people: &[EmailAddress]) -> Result<usize, CmdError> {
-        let text = self.compose_field(field)?;
+    /// The message's box `field` with `people` in place of its first entry that `is_it` (`what`
+    /// is, to say when there's none), those already in the box left out, and how many went in;
+    /// the box itself left as it is.
+    fn placed_in(&self, field: &str, what: &str, is_it: &dyn Fn(&str) -> bool, people: &[EmailAddress]) -> Result<(String, usize), CmdError> {
+        let text = self.compose_text(field)?;
         let (ranges, at) = addr::split_entries(text);
         let mut entries: Vec<String> = ranges.into_iter().filter_map(|r| text.get(r)).map(str::to_string).collect();
         let typing = text.get(at..).unwrap_or_default().to_string();
@@ -232,8 +257,7 @@ impl Session {
         }
         let n = put.len();
         entries.splice(i..=i, put);
-        *text = addr::join_entries(&entries, &typing);
-        Ok(n)
+        Ok((addr::join_entries(&entries, &typing), n))
     }
 }
 

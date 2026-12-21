@@ -5,6 +5,7 @@ use crate::menus::Choices as _;
 
 mod cleanup;
 mod conditions;
+mod key_list;
 mod quick_steps;
 mod rule_editor;
 mod rule_words;
@@ -16,6 +17,7 @@ mod sweep;
 mod toolbar;
 pub use cleanup::CleanupForm;
 pub(super) use cleanup::draw as draw_cleanup;
+pub use key_list::KeyList;
 pub use quick_steps::{QuickStepForm, StepMove};
 use rule_editor::put_first;
 pub use rule_editor::{RuleDo, RuleForm, RuleTest};
@@ -84,6 +86,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             }
             !cancel
         }
+        Dialog::Keys(f) => key_list::show(ui, f, t),
         Dialog::Toolbar(f) => toolbar::customize(ui, f, s, t, acts),
         Dialog::QuickStep(f) => {
             ui.set_width(crate::sizes::DIALOG_M);
@@ -218,13 +221,28 @@ pub(super) fn folder_path_label(s: &Session, path: &str) -> String {
 
 /// What a rule does, each action in words.
 pub(super) fn action_words(s: &Session, r: &Rule) -> Vec<String> {
-    r.actions
+    actions_said(s, &r.actions)
+}
+
+/// What a rule or a Quick Step does, in words: each action, in order.
+pub(crate) fn describe_actions(s: &Session, actions: &[RuleAction]) -> String {
+    actions_said(s, actions).join(", ")
+}
+
+/// Each of `actions` in words.
+fn actions_said(s: &Session, actions: &[RuleAction]) -> Vec<String> {
+    actions
         .iter()
         .map(|a| match a {
             RuleAction::MoveTo(f) => tf!("move to {folder}", folder = folder_path_label(s, f)),
             RuleAction::MoveToAccount { account, folder } => {
                 let email = s.account(account).map_or(account.as_str(), |a| a.config.email.as_str());
                 tf!("move to {folder}", folder = format!("{} ({email})", folder_path_label(s, folder)))
+            }
+            RuleAction::CopyTo { account: None, folder } => tf!("copy to {folder}", folder = folder_path_label(s, folder)),
+            RuleAction::CopyTo { account: Some(account), folder } => {
+                let email = s.account(account).map_or(account.as_str(), |a| a.config.email.as_str());
+                tf!("copy to {folder}", folder = format!("{} ({email})", folder_path_label(s, folder)))
             }
             RuleAction::MoveToRole(role) => tf!("move to {folder}", folder = tl!(role.label().unwrap_or("folder"))),
             RuleAction::MarkRead => tl!("mark read").to_string(),
@@ -237,9 +255,13 @@ pub(super) fn action_words(s: &Session, r: &Rule) -> Vec<String> {
 }
 
 /// One line describing a rule.
-pub(super) fn describe(s: &Session, r: &Rule) -> String {
-    let cond = conditions::said(&r.filter);
+pub(crate) fn describe(s: &Session, r: &Rule) -> String {
     let act = action_words(s, r).join(", ");
+    // Every message (issue #494): said as that, not as a condition.
+    if conditions::every(&r.filter) {
+        return if r.sent { tf!("Every message you send: {action}", action = act) } else { tf!("Every message: {action}", action = act) };
+    }
+    let cond = conditions::said(&r.filter);
     if r.sent {
         tf!("If mail you send {condition}: {action}", condition = cond, action = act)
     } else {

@@ -97,9 +97,9 @@ fn a_removed_account_leaves_the_rules() {
     assert_eq!(s.prefs.ai.always[0].accounts, accounts(&["sample"]));
 }
 
-/// A Microsoft account moved to Graph starts again as a new account under a new id: the id it
-/// leaves is freed, and an account added later can be given it. Its rules go with the old id,
-/// so that later account isn't covered by them.
+/// A Microsoft account moved to Graph keeps its id (its keys and drafts go with it), but starts
+/// again from the server: the rules of Always allow that covered it go, and are asked for again.
+/// Its id is never given to an account added later while MailCraft runs, which no rule covers.
 #[test]
 fn an_account_moved_to_graph_leaves_the_rules_and_its_id_given_again_is_not_covered() {
     let mut s = sample_session("always-graph");
@@ -107,12 +107,14 @@ fn an_account_moved_to_graph_leaves_the_rules_and_its_id_given_again_is_not_cove
     let zoe = s.run("account.add", &json!({"email": "zoe@hotmail.com", "oauth": "microsoft"})).unwrap()["account"].as_str().unwrap().to_string();
     s.run("assistant.allow", &json!({"action": "moveMessages", "accounts": [zoe]})).unwrap();
     let graph = s.run("account.useGraph", &json!({"account": zoe})).unwrap()["account"].as_str().unwrap().to_string();
-    assert_ne!(graph, zoe);
+    assert_eq!(graph, zoe, "the same id");
+    assert!(s.account(&zoe).is_some_and(|a| a.config.graph.is_some()));
     assert!(s.prefs.ai.always.iter().all(|r| !r.accounts.contains(&zoe)), "{:?}", s.prefs.ai.always);
-    // The id given again, to someone else's account.
+    assert_eq!(covering(&s.prefs.ai.always, &Allowable::MoveMessages, &accounts(&[&zoe]), &AllowSource::Chats), None);
+    // Removed, its id isn't given again to someone else's account, which no rule covers.
     s.run("account.remove", &json!({"account": graph})).unwrap();
     let later = add_local(&mut s, "later@studio.example");
-    assert_eq!(later, zoe, "the freed id is given again");
+    assert_ne!(later, zoe, "the freed id isn't given again while MailCraft runs");
     assert_eq!(covering(&s.prefs.ai.always, &Allowable::MoveMessages, &accounts(&[&later]), &AllowSource::Chats), None);
 }
 

@@ -21,9 +21,10 @@ const SUNDAY_REGIONS: &[&str] = &[
 const SATURDAY_REGIONS: &[&str] = &["AE", "AF", "BH", "DJ", "DZ", "EG", "IQ", "IR", "JO", "KW", "LY", "OM", "QA", "SD", "SY"];
 
 /// The first day of the week holding `day` (days since 1970-01-01), weeks starting on `first`
-/// (0 Monday … 6 Sunday; a larger number is taken as its weekday).
+/// (0 Monday … 6 Sunday; another number: Monday).
 pub fn week_start(day: i64, first: u32) -> i64 {
-    let back = (i64::from(weekday_index(day)) - i64::from(first % 7)).rem_euclid(7);
+    let first = if first < 7 { first } else { MONDAY };
+    let back = (i64::from(weekday_index(day)) - i64::from(first)).rem_euclid(7);
     day.saturating_sub(back)
 }
 
@@ -55,8 +56,8 @@ mod tests {
         let sunday = days_from_civil(2026, 11, 29);
         assert_eq!(week_start(sunday, SUNDAY), sunday);
         assert_eq!(week_start(sunday, MONDAY), days_from_civil(2026, 11, 23));
-        // Any day, however far off, and any number, has one.
-        assert_eq!(week_start(wednesday, 13), week_start(wednesday, SUNDAY));
+        // Any day, however far off, and any number, has one: a weekday no week has is Monday.
+        assert_eq!(week_start(wednesday, 13), week_start(wednesday, MONDAY));
         assert!(week_start(i64::MIN, SUNDAY) <= i64::MIN + 6);
         assert!(week_start(i64::MAX, SUNDAY) >= i64::MAX - 6);
     }

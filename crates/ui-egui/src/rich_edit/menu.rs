@@ -46,6 +46,12 @@ pub(super) fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose,
                 acts.push(Action::PasteFiles);
             }
         }
+        // Not in the browser, which gives a page the clipboard only with a paste of its own
+        // (Ctrl+Shift+V there is the browser's paste of the text alone).
+        if !c.plain && !cfg!(target_arch = "wasm32") && item(ui, "Paste as plain text", "Ctrl+Shift+V", !c.sending) {
+            ed.paste_plain = true;
+            ed.refocus = Some(sel.clone());
+        }
         ui.separator();
         if item(ui, "Select all", "Ctrl+A", n > 0) {
             ed.refocus = Some(0..n);

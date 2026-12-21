@@ -3,7 +3,8 @@
 //! - `received:2024`, `received:2024-03`, `received:2024-03-15` (or `/` between, or `20240315`)
 //!   are that whole year, month or day; so are `today`, `yesterday`, `"this week"`, `"last week"`
 //!   (also `lastweek`, `last-week`), and the same for months and years. Weeks start on the
-//!   clock's first day of the week ([`Clock::first_day`]).
+//!   clock's first day of the week ([`Clock::first_day`]): Monday unless another is chosen
+//!   (issue #444).
 //! - `received:2024-01-01..2024-03-31` runs from the first day's start to the last one's end (one
 //!   side may be left out); `received:>=2024-03-01`, `>`, `<` and `<=` compare with a period's
 //!   start (`>=`, `<`) or end (`>`, `<=`).
@@ -268,8 +269,8 @@ impl Query {
     /// either open, where every date the query names (not left out with `-`) holds; `None` when
     /// it names none. A day wider each side than the clock's zone gives: a server reads days in
     /// its own zone, and what it finds is checked here as any search is. A week (`this week`)
-    /// is taken whichever day it starts on, so the server is asked for every day the person's
-    /// week may hold, whatever the clock's first day.
+    /// is the widest it is from any first day (issue #444): the worker asking doesn't know the
+    /// one chosen, and the search here keeps to it.
     pub fn server_period(&self, clock: &Clock) -> Option<(Option<i64>, Option<i64>)> {
         let mut found = None;
         for c in self.clauses.iter().filter(|c| !c.negated) {

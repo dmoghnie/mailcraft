@@ -116,6 +116,7 @@ fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static
     // Flags first: the folder (or the Inbox) takes the message with them.
     let mut flags = Vec::new();
     let mut folder: Option<String> = None;
+    let mut copies: Vec<&str> = Vec::new();
     for a in &rule.actions {
         match a {
             RuleAction::MarkRead => flags.push("\\Seen".to_string()),
@@ -133,6 +134,8 @@ fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static
                 let p = cx.folder(FolderRole::Trash)?.to_string();
                 folder.get_or_insert(p);
             }
+            RuleAction::CopyTo { account: None, folder } => copies.push(folder),
+            RuleAction::CopyTo { .. } => return Err("a rule on the server can't copy mail into another account".into()),
             RuleAction::MoveToAccount { .. } => return Err("a rule on the server can't move mail into another account".into()),
         }
     }
@@ -141,6 +144,16 @@ fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static
         needs.push("imap4flags");
         let list: Vec<String> = flags.iter().map(|f| sieve_str(f)).collect();
         actions.push_str(&format!("    addflag [{}];\r\n", list.join(", ")));
+    }
+    // A copy (RFC 3894), which leaves the message to go where it would.
+    if !copies.is_empty() {
+        if !cx.has("copy") {
+            return Err("this server's Sieve can't copy mail (copy)".into());
+        }
+        needs.extend(["fileinto", "copy"]);
+        for path in copies {
+            actions.push_str(&format!("    fileinto :copy {};\r\n", sieve_str(&mailcraft_model::utf7::decode(path))));
+        }
     }
     if let Some(path) = folder {
         needs.push("fileinto");
@@ -183,6 +196,7 @@ fn test(c: &Condition, cx: &Context, needs: &mut Vec<&'static str>, depth: usize
         Condition::Header { name, value, op } => text(&[&header_name(name)?], *op, value),
         Condition::HeaderExists { name } => format!("exists {}", sieve_str(&header_name(name)?)),
         Condition::Bulk => BULK.into(),
+        Condition::Every => "true".into(),
         Condition::HasAttachment => {
             if !cx.has("mime") {
                 return Err("this server's Sieve can't tell whether mail has attachments (mime)".into());
@@ -410,6 +424,20 @@ mod tests {
         }
         let deep = Rule { filter: deep, ..rule("Deep", vec![], vec![RuleAction::Flag]) };
         assert!(written(&[deep], &cx()).unwrap_err().contains("nest too deep"));
+    }
+
+    /// Every message, copied (issue #494): where the server can, and never to another account.
+    #[test]
+    fn a_copy_is_filed_beside_the_message() {
+        let copy = |account: Option<&str>| RuleAction::CopyTo { account: account.map(String::from), folder: "Bills/&AMk-t&AOk-".into() };
+        let keep = rule("Keep", vec![Condition::Every], vec![RuleAction::MoveToRole(FolderRole::Archive), copy(None)]);
+        assert!(written(std::slice::from_ref(&keep), &cx()).unwrap_err().contains("copy"));
+        let mut can = cx();
+        can.extensions.push("copy".into());
+        let k = written(&[keep], &can).unwrap();
+        assert!(k.sieve.contains("if true {\r\n    fileinto :copy \"Bills/Été\";\r\n    fileinto \"Archive\";\r\n}"), "{}", k.sieve);
+        assert!(k.require.contains(&"copy".to_string()), "{:?}", k.require);
+        assert!(written(&[rule("Away", vec![Condition::Every], vec![copy(Some("b"))])], &can).unwrap_err().contains("another account"));
     }
 
     /// What's typed can't break out of its string or comment: quotes, backslashes and line ends

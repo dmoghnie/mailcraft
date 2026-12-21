@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod written;
+
 /// A formatted message with one tracked link, opened.
 fn open_with_link(a: &mut MailApp) -> MessageKey {
     let store = a.session.store.clone().unwrap();
@@ -202,4 +204,16 @@ fn a_linked_picture_written_into_the_message_shows_and_opens_its_link() {
     frame(&ctx, &mut a, vec![]);
     // The test's services open nothing: that they were asked to is the notice they give.
     assert!(a.session.notices.iter().any(|n| n.text.contains("The link couldn't be opened")), "{:?}", a.session.notices);
+}
+
+/// Services that remember the web pages they're asked to open.
+#[derive(Clone, Default)]
+struct Opens(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+impl crate::Services for Opens {
+    stub_services!();
+    fn open_url(&mut self, url: &str) -> Result<(), String> {
+        self.0.lock().unwrap().push(url.to_string());
+        Ok(())
+    }
 }

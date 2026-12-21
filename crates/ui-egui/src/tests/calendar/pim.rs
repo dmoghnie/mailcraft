@@ -354,7 +354,7 @@ fn invitations_read_and_the_new_footers_draw() {
     frame(&ctx, &mut a, vec![]);
     a.session.server_search = Some(mailcraft_engine::ServerSearch { query: "zzz-nothing".into(), pending: 1, ..Default::default() });
     frame(&ctx, &mut a, vec![]);
-    a.ui.dialog = Some(Dialog::LostOnClose { unsent: 2, changes: 1, sending: 1 });
+    a.ui.dialog = Some(Dialog::LostOnClose { unsent: 2, changes: 1, sending: 1, kept: 0 });
     frame(&ctx, &mut a, vec![]);
 }
 
@@ -692,6 +692,10 @@ fn an_events_form_moves_it_to_another_calendar() {
     // The choices drawn: the box opened.
     let offered = |a: &mut MailApp, uid: &str| {
         a.ui.dialog = Dialog::open_event(&a.session, uid, start(a, uid));
+        // Its form, past the view a meeting opens to (issue #429).
+        if let Some(Dialog::Event(f)) = a.ui.dialog.as_mut() {
+            f.reading = false;
+        }
         for _ in 0..5 {
             frame(&ctx, a, vec![]);
         }

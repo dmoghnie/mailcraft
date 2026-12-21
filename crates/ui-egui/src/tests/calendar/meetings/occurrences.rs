@@ -38,7 +38,7 @@ fn a_new_time_is_proposed_for_one_occurrence_from_its_form() {
     ctx.enable_accesskit();
     let (uid, start) = daily_meeting(&mut a);
     let at = start + 2 * 86_400;
-    let f = crate::pim_dialogs::EventForm::open_occurrence(&a.session, &uid, at).expect("the occurrence's form");
+    let f = crate::pim_dialogs::EventForm::open_occurrence(&a.session, None, &uid, at).expect("the occurrence's form");
     a.ui.dialog = Some(Dialog::Event(Box::new(f)));
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);

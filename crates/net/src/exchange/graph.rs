@@ -55,7 +55,7 @@ const HEADER_FIELDS: &str = "id,isRead,isDraft,flag,subject,from,sender,toRecipi
 /// expensive for the server to produce per item, and listing pages that include it are slow
 /// enough to hit gateway timeouts. [`fill_from_source`] recovers threading later.
 const LIST_FIELDS: &str = "id,subject,from,sender,toRecipients,ccRecipients,replyTo,internetMessageId,receivedDateTime,importance,hasAttachments,bodyPreview,isRead,flag,isDraft";
-/// Sent on every call, including inside each `$batch` entry, where the outer header is ignored.
+/// Sent on Exchange calls, including batch entries; Microsoft To Do rejects these preferences.
 const PREFER: &str = "IdType=\"ImmutableId\", outlook.timezone=\"UTC\"";
 
 /// A signed-in Graph session.
@@ -85,6 +85,11 @@ pub struct Client {
     /// The mailbox requests are aimed at (`/users/{mailbox}/…` instead of `/me/…`) while a
     /// shared mailbox's folder is worked in.
     anchor: RefCell<Option<String>>,
+    /// Kept-alive HTTP/1.1 connection to `base`.
+    conn: RefCell<conn::KeepAlive>,
+    /// The server refused a file's `contentId` asked by its type: not asked again on this
+    /// connection ([`Client::download_text`]).
+    no_content_id: Cell<bool>,
 }
 
 /// Turn an HTTP failure into the error the worker knows how to handle.
@@ -140,6 +145,7 @@ impl Client {
         if !url.https && !http::is_loopback(&url.host) {
             return Err(NetError::Tls("the Graph address isn't https".into()));
         }
+        let conn = RefCell::new(conn::KeepAlive::new(&base));
         let c = Client {
             base,
             auth: format!("Bearer {token}"),
@@ -152,6 +158,8 @@ impl Client {
             shared_tried: Cell::new(None),
             shared_again: Cell::new(shared::SHARED_AGAIN),
             anchor: RefCell::new(None),
+            conn,
+            no_content_id: Cell::new(false),
         };
         c.get("/me/mailFolders/inbox?$select=id")?;
         Ok(c)
@@ -196,10 +204,10 @@ impl Client {
     }
 
     fn request(&self, mut r: Request) -> Result<Value> {
-        for (name, value) in [("Authorization", self.auth.as_str()), ("Accept", "application/json"), ("Prefer", PREFER)] {
-            r = r.header(name, value);
-        }
-        let resp = send_through_limits(&r)?;
+        r = r.header("Authorization", self.auth.as_str()).header("Accept", "application/json");
+        let todo = r.url.split('?').next().unwrap_or_default().contains("/todo/");
+        r = if todo { r } else { r.header("Prefer", PREFER) };
+        let resp = self.send_through_limits(&r)?;
         check(&resp)?;
         if resp.body.iter().all(u8::is_ascii_whitespace) {
             return Ok(Value::Null);
@@ -380,12 +388,22 @@ impl Client {
         Ok(self.batch(&reqs)?.into_iter().filter(|(s, _)| *s == 200).map(|(_, b)| b).collect())
     }
 
+    /// Send a request on the client's kept-alive connection, retrying 429s.
+    pub(super) fn send_through_limits(&self, r: &Request) -> Result<Response> {
+        self.conn.borrow_mut().send_through_limits(r)
+    }
+
+    /// Build the `$value` download request for message `id`.
+    pub(super) fn download_request(&self, id: &str) -> Request {
+        Request::get(&self.url(&format!("/me/messages/{}/$value", seg(id))), MAX_MIME)
+            .header("Authorization", &self.auth)
+            .header("Prefer", "IdType=\"ImmutableId\"")
+    }
+
     /// A message's MIME source.
     pub fn download(&self, id: &str) -> Result<Vec<u8>> {
-        let r = Request::get(&self.url(&format!("/me/messages/{}/$value", seg(id))), MAX_MIME)
-            .header("Authorization", &self.auth)
-            .header("Prefer", "IdType=\"ImmutableId\"");
-        let resp = send_through_limits(&r)?;
+        let r = self.download_request(id);
+        let resp = self.send_through_limits(&r)?;
         check(&resp)?;
         Ok(resp.body)
     }
@@ -534,26 +552,6 @@ fn entry_retry_after(r: &Value) -> Option<String> {
     }
 }
 
-/// `http::send`, resubmitted while the answer is 429, up to [`BUSY_ROUNDS`] attempts.
-fn send_through_limits(r: &Request) -> Result<Response> {
-    let mut round = 0;
-    loop {
-        round += 1;
-        let resp = http::send(r)?;
-        if resp.status != 429 || round >= BUSY_ROUNDS {
-            return Ok(resp);
-        }
-        std::thread::sleep(std::time::Duration::from_secs(backoff_secs(resp.header("Retry-After"), round)));
-    }
-}
-
-/// Seconds to pause before attempt `round + 1`: a numeric `Retry-After` hint if present,
-/// otherwise 2 s per round so far; clamped to 1..=[`BUSY_WAIT_CAP`].
-fn backoff_secs(hint: Option<&str>, round: u32) -> u64 {
-    let fallback = 2 * u64::from(round.max(1));
-    hint.and_then(|h| h.trim().parse().ok()).unwrap_or(fallback).clamp(1, BUSY_WAIT_CAP)
-}
-
 /// Refresh the folder list (and the folder ids behind it).
 pub fn list_folders(c: &Client, st: &mut State, account: &str) -> Result<Vec<Folder>> {
     let boxes = c.mailboxes()?;
@@ -580,6 +578,12 @@ fn message_summary(m: &Value, key: MessageKey, headers: &[String]) -> Summary {
     mime::keep_headers(&mut s, if own { &block } else { &[] }, headers);
     s.preview = m.get("bodyPreview").and_then(Value::as_str).map(mime::preview).unwrap_or_default();
     s.has_attachments = m.get("hasAttachments").and_then(Value::as_bool).unwrap_or(false);
+    // A meeting's mail is a message of its own kind (#424); a cancellation's, once its source comes.
+    s.meeting = match m.get("@odata.type").and_then(Value::as_str).unwrap_or_default() {
+        "#microsoft.graph.eventMessageRequest" => mailcraft_model::Meeting::Request,
+        "#microsoft.graph.eventMessageResponse" => mailcraft_model::Meeting::Reply,
+        _ => mailcraft_model::Meeting::None,
+    };
     s
 }
 
@@ -768,11 +772,7 @@ fn op_with_keys(op: &Op, keys: Vec<MessageKey>) -> Op {
 
 fn apply_one(c: &Client, st: &State, op: &Op) -> Result<()> {
     let ids = |keys: &[MessageKey]| crate::exchange::window::server_ids(st, keys);
-    let patch_all = |keys: &[MessageKey], patch: Value| -> Result<()> {
-        let reqs: Vec<(&str, String, Option<Value>)> =
-            ids(keys).into_iter().map(|(id, _)| ("PATCH", format!("/me/messages/{}", seg(&id)), Some(patch.clone()))).collect();
-        c.batch_ok(&reqs)
-    };
+    let patch_all = |keys: &[MessageKey], patch: Value| -> Result<()> { flags::patch_all(c, ids(keys).into_iter().map(|(id, _)| id), patch) };
     match op {
         Op::SetFlag { keys, .. } | Op::SetFollowUp { keys, .. } | Op::SetReminder { keys, .. } | Op::SetKeyword { keys, .. } => {
             match flag_patch(op) {
@@ -855,9 +855,11 @@ pub fn send(c: &Client, raw: &[u8], from: Option<&str>, recipients: &[String]) -
 }
 
 mod availability;
+mod conn;
 mod directory;
 mod flags;
 mod photo;
+use conn::{backoff_secs, send_through_limits};
 pub use directory::{needs_consent, search_directory, search_directory_full};
 pub(crate) use flags::extended;
 use flags::{flag_patch, flags, reminder_expand};

@@ -27,6 +27,9 @@ END:VEVENT\r\nEND:VCALENDAR\r\n";
     assert!(out.contains("ORGANIZER;ROLE=CHAIR:mailto:zoe@studio.example"), "{out}");
     assert_eq!(parse(&out, 0).events[0].attendees, e.attendees);
     let mut odd = e.clone();
+    // Not optional, so that the role written is the one kept (an optional guest's is written as
+    // one, issue #429).
+    odd.attendees[1].optional = false;
     odd.attendees[1].role = "OPT\r\nATTENDEE:mailto:evil@z;X=\"".into();
     let out = write(std::slice::from_ref(&odd), None, 0).replace("\r\n ", "");
     assert_eq!(out.lines().filter(|l| l.starts_with("ATTENDEE")).count(), 4, "{out}");
@@ -37,10 +40,17 @@ END:VEVENT\r\nEND:VCALENDAR\r\n";
 /// read has none.
 #[test]
 fn a_guests_role_is_kept_in_the_cache() {
-    let a = Attendee { email: "ana@studio.example".into(), role: OPTIONAL.into(), ..Default::default() };
+    let a = Attendee { email: "ana@studio.example".into(), optional: true, role: OPTIONAL.into(), ..Default::default() };
     let json = serde_json::to_string(&a).unwrap();
     assert_eq!(serde_json::from_str::<Attendee>(&json).unwrap(), a);
     let old: Attendee = serde_json::from_str(r#"{"email":"sam@studio.example"}"#).unwrap();
     assert!(!old.is_optional());
+    // Kept with its role alone (before `optional` was kept): optional as its role says.
+    let before: Attendee = serde_json::from_str(r#"{"email":"ana@studio.example","role":"OPT-PARTICIPANT"}"#).unwrap();
+    assert!(before.is_optional());
+    // Made required here, it stays required, its role as read kept.
+    let required = Attendee { optional: false, ..before };
+    let json = serde_json::to_string(&required).unwrap();
+    assert_eq!(serde_json::from_str::<Attendee>(&json).unwrap(), required, "{json}");
     assert!(!serde_json::to_string(&old).unwrap().contains("role"));
 }

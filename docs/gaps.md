@@ -47,22 +47,27 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   asked again each time the page is opened (Unlock… in File › Info › Security): there's no "keep
   unlocked in this browser" for it, as there is for a certificate. Someone else's key is
   imported from a file in the desktop app only; in the browser theirs come with their mail
-  (Autocrypt headers and attached keys). Inline PGP is read in a message that is one text
-  (plain, HTML, or both versions of it), alone or with attachments beside it; files encrypted on
-  their own (`.pgp` and `.gpg` attachments) aren't decrypted, and a block in HTML sent with its
-  pictures (`multipart/related`) isn't read. A cleartext signature in an HTML message is checked
-  against the text read back from the HTML, so one whose text the HTML didn't keep exactly can't
-  be checked. A key's trust comes from where it came from (their own mail, or a file you
-  imported): there's no web of trust and no key servers.
+  (Autocrypt headers and attached keys), and one that carries more withdrawals than a read
+  checks holds the page up while every one is checked. Inline PGP is read in a message that is
+  one text (plain, HTML, or both versions of it), alone or with attachments beside it; files
+  encrypted on their own (`.pgp` and `.gpg` attachments) aren't decrypted, and a block in HTML
+  sent with its pictures (`multipart/related`) isn't read. A cleartext signature in an HTML
+  message is checked against the text read back from the HTML, so one whose text the HTML didn't
+  keep exactly can't be checked. A message whose encryption follows its recipients (S/MIME's
+  too) goes in plain text once one of them can't receive it encrypted, and so does its draft on
+  the server. MailCraft encrypts with version 4 keys (SEIPDv1), so a correspondent with only a
+  version 6 key can't be encrypted to. A key's trust comes from where it came from (their own
+  mail, or a file you imported): there's no web of trust and no key servers.
 - **Workaround:** Give the passphrase after opening the page, or use the desktop app, which
   keeps the key in the system's keychain; import someone's key file there. Save an encrypted
-  attachment and decrypt it with GnuPG.
+  attachment and decrypt it with GnuPG. Ask for version 4 keys.
 - **Cause:** Keeping the key unlocked between visits would seal its passphrase with the
   browser's own key, as a certificate's password is (gap 7), and that isn't done for OpenPGP
-  keys yet. The browser's file picker is wired for your own key, not yet for someone else's. An
-  attachment encrypted on its own needs a way to show what it held. Only a text with nothing but
-  attachments beside it is looked into, so a block placed among content of an attacker's own,
-  such as HTML and its pictures, is never decrypted into it (EFAIL). The rest is left for later.
+  keys yet. The browser's file picker is wired for your own key, not yet for someone else's, and
+  a page has no other thread to check a key on away from the window. An attachment encrypted on
+  its own needs a way to show what it held. Only a text with nothing but attachments beside it
+  is looked into, so a block placed among content of an attacker's own, such as HTML and its
+  pictures, is never decrypted into it (EFAIL). The rest is left for later.
 
 ### 4. Newsletters nested past what's read
 
@@ -132,22 +137,16 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   at most, so a longer one isn't taken whatever its rule. The archive takes events and tasks, not notes. The mark is a message keyword, which only
   IMAP keeps; Exchange's and Microsoft 365's listings don't carry the `Expires` header.
 
-### 9. Work time: what isn't done yet
+### 9. The first day of the week off a Mac
 
-- **Impact:** Your work time and first day of the week are kept on this computer alone: those set
-  in Outlook for an Exchange or Microsoft 365 mailbox aren't read, and colleagues see the work
-  time Outlook set, not MailCraft's. Until a first day of the week is chosen, it's the one a Mac
-  is set to, and elsewhere the one the system's region starts weeks on, not the first day Windows
-  or a Linux desktop may be set to apart from it. **File › Options › Calendar** offers Sunday,
-  Monday and Saturday, where Outlook offers every day. MailCraft shows no week numbers; any it
-  shows will be ISO 8601's, which start on Monday whatever the first day of the week.
-- **Workaround:** Set the same work time and first day of the week in **File › Options ›
-  Calendar** as in Outlook, and on Windows or Linux as the system's.
-- **Cause:** MailCraft doesn't read or write a mailbox's own settings (Exchange's
-  `GetUserConfiguration`, Microsoft Graph's `mailboxSettings`) yet. Off a Mac, a system's own
-  first day is kept in its own settings (Windows' region settings, a desktop's locale), which
-  MailCraft doesn't read: it takes the region from the system's language and region (the
-  `sys-locale` crate) alone.
+- **Impact:** Until a first day of the week is chosen, it's the one a Mac is set to, and elsewhere
+  the one the system's region starts weeks on, not the first day Windows or a Linux desktop may
+  be set to apart from it.
+- **Workaround:** Choose the first day of the week in **File › Options › Calendar**, on Windows
+  or Linux as the system's.
+- **Cause:** Off a Mac, a system's own first day is kept in its own settings (Windows' region
+  settings, a desktop's locale), which MailCraft doesn't read: it takes the region from the
+  system's language and region (the `sys-locale` crate) alone.
 
 ### 10. Finding a time: what isn't done yet
 
@@ -195,28 +194,32 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 13. Meetings: what isn't done yet
 
-- **Impact:** An account with calendars only (no mail) can't delegate a meeting. Invitations
-  already in the Inbox aren't offered as an account is added: Invitations in the Inbox… in the
-  calendar finds them.
-- **Workaround:** Delegate from an account with mail, or in the server's web calendar.
-- **Cause:** A delegate is told by the account's mail: without mail, the server would have to
-  tell them, and Nextcloud and Stalwart don't (Nextcloud doesn't tell the organizer whom either).
+- **Impact:** A new time for one occurrence of a series can't be proposed from its invitation. An
+  account with calendars only (no mail) can't delegate a meeting. Invitations already in the
+  Inbox aren't offered as an account is added: Invitations in the Inbox… in the calendar finds
+  them.
+- **Workaround:** Suggest the occurrence's new time in a reply to the organizer. Delegate from an
+  account with mail, or in the server's web calendar.
+- **Cause:** A proposal is made for the meeting as a whole; one for an occurrence would have to
+  name it. A delegate is told by the account's mail: without mail, the server would have to tell
+  them, and Nextcloud and Stalwart don't (Nextcloud doesn't tell the organizer whom either).
 
 ### 14. Tasks on CalDAV servers: what isn't done yet
 
-- **Impact:** MailCraft doesn't sync Microsoft To Do. A task's files (`ATTACH`) are kept as
-  they are, not shown. A task made from a message in an Exchange account doesn't link to it, as
-  one in a CalDAV task list does. A calendar that holds events as well as tasks (SOGo's,
+- **Impact:** Microsoft To Do's checklist items aren't synced. A task's files (`ATTACH`) are kept
+  as they are, not shown. A task made from a message in an Exchange account doesn't link to it,
+  as one in a CalDAV task list does. A calendar that holds events as well as tasks (SOGo's,
   Radicale's) can be renamed from Tasks but not deleted there. Times of day and subtasks are a
-  CalDAV task list's alone: tasks kept on this computer or in Exchange are by day, with no
-  subtasks.
-- **Workaround:** See a task's files, and delete a calendar that holds tasks, in the server's own
-  web page (Nextcloud's Tasks) or in Thunderbird.
+  CalDAV task list's alone: tasks kept on this computer, in Exchange or in Microsoft To Do are by
+  day, with no subtasks.
+- **Workaround:** See a task's files or Microsoft To Do's checklist items, and delete a calendar
+  that holds tasks, in the server's own web page (Nextcloud's Tasks, Microsoft To Do) or in
+  Thunderbird.
 - **Cause:** A collection is taken for a task list only when it says it takes `VTODO`s: one
   that says nothing (SOGo's calendars' `.ics` and `.xml` views) isn't, so tasks don't go where
   they'd be lost; deleting one that holds events would delete them too. Outlook keeps tasks by
   day with no subtasks, and a task's message as a file in it: Exchange's tasks are written field
-  by field, files aside.
+  by field, files aside. Microsoft To Do's checklist items aren't separate task resources.
 
 ### 15. Everything with one person: what isn't done yet
 
@@ -337,12 +340,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 18. Work and school accounts: Need admin approval
 
-- **Impact:** Where an organisation lets people approve only apps from a verified publisher,
-  **Sign in with Microsoft** stops at **Need admin approval**, and the account can't be added.
+- **Impact:** Where an organisation doesn't let its people approve apps that read mail, **Sign in
+  with Microsoft** stops at **Need admin approval**, and the account can't be added.
 - **Workaround:** An administrator approves MailCraft once for everyone, or the organisation
   gives its own app in its profile ([how](oauth.md#your-organisation-needs-to-approve-mailcraft)).
-- **Cause:** MailCraft's Microsoft app has no verified publisher. That takes a publisher verified
-  in Microsoft's partner programme.
+- **Cause:** The organisation's own setting. Microsoft's default leaves apps that read mail to an
+  administrator, but for a few mail apps it names, and MailCraft isn't one. MailCraft's Microsoft
+  app has a verified publisher, which is enough only where the organisation lets people approve
+  such apps for mail.
 
 ### 19. Starting at sign-in: a portable copy, Flatpak and Snap, a Mac's Login Items
 
@@ -571,7 +576,8 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   be written here, so a new rule can't reply with one. A forward to a name from the
   organisation's directory (a list or a contact the server gives by its directory path) shows
   by that name: the editor says mail to it may leave the organisation, without telling whether
-  it does.
+  it does. A rule for every message, and one that copies, are MailCraft's own there, run while
+  it's open (#494).
 - **Workaround:** Change those parts in Outlook or Outlook on the web; the rest of the rule can
   be edited here after. A directory name's address is on its card in Outlook's address book.
 - **Cause:** MailCraft's rules have no such conditions or actions, and the editor shows one
@@ -874,6 +880,50 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   Graph's and EWS's receipt flags, aren't wired in yet. Windows' toasts carry a link that names a
   message, not a loop, and no buttons ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)).
   The counts are kept in memory.
+
+### 46. Mail copied into a Microsoft 365 account
+
+- **Impact:** Mail you copy or move into a Microsoft 365 account (one signed in through
+  Microsoft Graph) is kept there as drafts, as Outlook shows them too. Sent mail moved there
+  doesn't count as people you write to: they aren't suggested as you type an address, and mail
+  from their domains can be pointed out as a lookalike's.
+- **Workaround:** It fills back in as you send from that account. An Exchange account signed in
+  through EWS, or an IMAP one, keeps copies as they were.
+- **Cause:** Microsoft Graph makes a message from its source only as a draft, and a message's
+  draft state can't be changed once it's been saved.
+
+### 47. Which servers are one site's
+
+- **Impact:** MailCraft gives a calendar or contacts server the account's password, and follows
+  a redirect with it, only on the account's own site: its mail server's, or its address's. A
+  name given out to anyone that MailCraft doesn't know (a small dynamic DNS service, a region's
+  name under a country's) is taken for one person's, so two strangers' servers there count as
+  one site; a provider's own name it takes for a registry's counts as two, and a calendar
+  server beside its mail server is then not found by itself.
+  Beside the mail server, only a server named for its service (`caldav.`, `dav.`, `calendar.`,
+  `contacts.`, `sync.` and the like) counts as the account's, as a provider's other machines
+  there may be rented by anyone: a provider whose calendar server has another name beside its
+  mail server (a numbered one, say) isn't found by itself, except iCloud's and Yahoo's, which
+  MailCraft knows.
+  Every host under the address's own domain counts as the account's, so at a free mail
+  provider that also gives its users web addresses under its own domain (personal pages at
+  `<user>.<provider>`), another user's server there counts as the account's too.
+- **Workaround:** Type the calendar and contacts servers' addresses in the account's settings
+  (**Calendars and contacts**); an address typed is used as it is.
+- **Cause:** Which names are given out to anyone is the Public Suffix List, under MPL-2.0, which
+  MailCraft's licences don't take. A short rule and a list kept by hand stand in for it
+  (`crates/model/src/site.rs`): the names under a country's short ones, and the shared hosting,
+  dynamic DNS and tunnel names most used.
+
+### 48. Boxes in a row: what's still stretched
+
+- **Impact:** Boxes side by side in a message are as wide as their words, as in a browser, but
+  still share the whole row when the row has a width or a colour of its own, spreads its boxes
+  (`justify-content: space-between`), floats one to the right, or is a flex row in centred words.
+- **Workaround:** None: everything in them can be read, only wider than in a browser.
+- **Cause:** A row is laid out as one table, as wide as its colour and its width: boxes narrower
+  than it need the room left over kept beside, between or after them
+  (`crates/mime/src/layout/box_row.rs`).
 
 ## Not planned
 

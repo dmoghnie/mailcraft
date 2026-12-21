@@ -362,6 +362,8 @@ fn arranged_before(list: &mut [Summary], arrange: Arrange, reverse: bool) {
             Arrange::Sent => b.date.cmp(&a.date),
             Arrange::DueDate => due(a).cmp(&due(b)),
             Arrange::Mailbox => text(MadeUp.mailbox(&a.key.account)).cmp(&text(MadeUp.mailbox(&b.key.account))),
+            // Its messages carry no categories: all in one group, newest first.
+            Arrange::Categories => std::cmp::Ordering::Equal,
         };
         let primary = if reverse { primary.reverse() } else { primary };
         primary.then_with(|| b.date.cmp(&a.date)).then_with(|| b.key.cmp(&a.key))

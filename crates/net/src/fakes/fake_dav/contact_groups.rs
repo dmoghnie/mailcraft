@@ -10,7 +10,8 @@ use mailcraft_model::zone::Zone;
 use super::*;
 use crate::dav::{Dav, Kind, Where, sync};
 
-const AT: Where<'static> = Where { email: USER, username: "", others: &[], imap_host: "imap.example", caldav: None, carddav: None, mails: true };
+const AT: Where<'static> =
+    Where { email: USER, username: "", others: &[], imap_host: "127.0.0.1", caldav: None, carddav: None, mails: true, own_sign_in: false };
 
 fn person(uid: &str, name: &str, email: &str) -> Card {
     Card { uid: uid.into(), name: name.into(), emails: vec![Typed { value: email.into(), kind: String::new() }], ..Default::default() }

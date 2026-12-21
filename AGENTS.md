@@ -24,6 +24,11 @@ the owner's commits directly, and dates keep MailCraft's own `model::dates`.
   when a report names the place.
 - **Narrow and tested.** Fix what the report describes, where the bug is, with a test that fails
   without the fix. Nothing unrelated rides along.
+- **What wasn't meant to change, didn't.** `crates/ui-egui/src/tests/snapshots.rs` compares every
+  view, every dialog and typical messages (light and dark) with what was saved. After a change
+  meant to show, save them again (`MAILCRAFT_SNAPSHOTS=save cargo test -p mailcraft-ui-egui
+  snapshots`) and read their diff: a screen in it the change wasn't about is a bug it brought. A
+  message drawn wrong joins `snapshots/mail` (made up, nothing of the sender's).
 - **Read the diff before committing:** every name used exists, the test fails without the fix,
   the message says what's true, and the line endings are the file's own.
 - **Report only what ran:** say what was tested, and what couldn't be (no Mac, no Flatpak, no
@@ -57,7 +62,7 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
 - **No panics in non-test code:** no `unwrap()`, `expect()`, `panic!`, `unreachable!`, `todo!`,
   `unimplemented!`; no `unsafe` (`unsafe_code = "forbid"`). Crate roots carry the `#![deny(clippy::…)]`
   line; new crates start with it.
-- **The one `unsafe` exception** (signed off by the owner, as PhotoCraft's tablet crate):
+- **The one exception for `unsafe` code** (signed off by the owner, as PhotoCraft's tablet crate):
   `crates/keys`, where the Windows CNG and macOS Security calls that have no safe wrapper live.
   The crate sets `unsafe_code = "deny"`; only `src/windows/cng.rs` and `src/macos/sec.rs` allow it,
   every block has a `SAFETY:` comment, and both are tested against the real system (the Windows
@@ -68,6 +73,10 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   `src/android.rs` (`#[unsafe(no_mangle)]` on the JNI methods, through the `jni` crate) and
   `src/ios.rs` (the C functions, and the C strings Swift hands over) allow it, each with its
   `SAFETY:` comment. No UniFFI (MPL-2.0, outside the allowlist): the bindings are written by hand.
+- **The DLL Word and Excel load** (`crates/mapi`, #409) has no `unsafe` block, only the two
+  `#[unsafe(no_mangle)]` names Windows finds its functions by (signed off by the owner; the crate
+  sets `unsafe_code = "deny"`). It runs inside someone else's program: that program's memory is
+  copied through `ReadProcessMemory`, never read through a pointer, and it starts no threads.
 - **Errors are `Result`** (`CmdError`, `NetError`, `StoreError`) through `?`.
 - **Everything from the network or disk is hostile:** IMAP responses (line and literal sizes are
   capped in `net/src/protocols/imap.rs`), SMTP replies (`net/src/protocols/smtp/wire.rs`), message sources, attachment pictures (decode limits in
@@ -215,6 +224,7 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
 | Layer | Crate | Job |
 |---|---|---|
 | L0 | `model` | data model, jobs/events, threading, search, dates (pure, wasm) |
+| L0 | `mapi` | the DLL other Windows programs load to send a file with MailCraft (Simple MAPI; native only, on its own) |
 | L1 | `mime`, `store`, `pst`, `print`, `smime`, `pgp` | MIME parse/build; the cache (on disk, or in memory for the browser); Outlook data files; PDF export; S/MIME; OpenPGP |
 | L2 | `jmap`, `keys` | the JMAP transport, async over any HTTP client (portable, wasm); keys on smart cards, in the macOS Keychain and the Windows certificate store (native only) |
 | L3 | `net` | IMAP client + sync, SMTP, JMAP push, Microsoft Graph, CalDAV/CardDAV, ManageSieve, `.pst` import, HTTP/DNS/OAuth, worker pool (native only) |
@@ -237,7 +247,7 @@ How it looks is decided once, in `docs/interface.md`; read it before changing a 
 dialog. In short:
 - **Sizes from `look/sizes.rs` only:** text 12, 14, 20 or 28 (Semibold, never Bold), controls 32
   in dialogs and 26 in panes, corners 4 and 8, gaps 8, 16 and 24, dialogs 360, 440 or 560 wide.
-- **The accent** for the one main button, the selection, the unread bar and links; icons in the
+- **The accent** for the one main button, the selection, the unread dot and links; icons in the
   text's colour. Destructive buttons are red and never the default.
 - **Dialogs** through `dialogs/frame.rs`: buttons in `button_row` (the system's order), saying
   what they do; labels over their fields, errors under them. What can be undone happens with

@@ -6,11 +6,16 @@ use super::*;
 mod columns;
 mod ignored;
 mod look;
+mod offline;
+mod ribbon;
 
 pub use columns::{COLUMN_WIDTH, ListColumn, ListColumns};
 pub use ignored::IgnoredIds;
 pub use look::{ACCENTS, NORMAL_TEXT, TEXT_SIZE_RANGE, TEXT_SIZES, accent_code, accent_rgb, text_size_step};
 use look::{checked_text_size, is_normal_text, normal_text};
+use offline::{checked_offline, checked_offline_mb};
+pub use offline::{offline_count, offline_mb};
+pub use ribbon::{HOME_BUTTONS, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -206,6 +211,30 @@ impl OpenGroups {
     }
 }
 
+/// One day's work hours, minutes past midnight.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DayHours {
+    pub start: u16,
+    pub end: u16,
+}
+
+/// A work time a mailbox (or a calendar server) and MailCraft agreed on: each side as it was
+/// then, so a change on either is told as its own, whatever their time zones.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AgreedWork {
+    /// MailCraft's days and hours, in `zone` (`None`: this computer's): one set for all, the
+    /// earliest start to the latest end.
+    pub local: mailcraft_model::pim::work_hours::WorkPeriod,
+    /// MailCraft's as the server keeps them: each day's own hours (a CalDAV server's), or one set
+    /// for all (`local`, Exchange's). Empty in an agreement from before days had their own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub each_day: Vec<mailcraft_model::pim::work_hours::WorkPeriod>,
+    pub zone: Option<mailcraft_model::pim::work_hours::WorkZone>,
+    /// The mailbox's, as it gave it.
+    pub mailbox: mailcraft_model::pim::work_hours::WorkHours,
+}
+
 /// Settings the user changes from the View tab (saved by the app).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -236,6 +265,9 @@ pub struct Prefs {
     pub tasks_list: Option<String>,
     /// Calendars left out of the calendar (`account/calendar id`), as Outlook's unticked ones.
     pub hidden_calendars: BTreeSet<String>,
+    /// Calendars left out of the calendar's side pane as well (issue #496), named as those.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub unlisted_calendars: BTreeSet<String>,
     /// Day and week show each calendar in a column of its own (Outlook's side-by-side view)
     /// rather than all of them together.
     pub calendars_side_by_side: bool,
@@ -245,16 +277,37 @@ pub struct Prefs {
     pub schedule_work_hours: bool,
     /// Months shown one under another in the calendar's side pane (1 to 6).
     pub calendar_months: u8,
+    /// While [`Prefs::calendar_months`] is 1: more of them where there's room over the calendars
+    /// (issue #496; off once one month is asked for).
+    pub months_fit: bool,
+    /// ISO week numbers beside the calendar's weeks.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub calendar_week_numbers: bool,
+    /// The weekday the calendar's weeks start on (issue #444, Outlook's First day of week): 0
+    /// Monday … 6 Sunday; `None`: the system's. The months, the week views, the date pickers and
+    /// "this week" (the message list's, the To-Do Bar's and a search's) go from it.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_weekday")]
+    pub first_day: Option<u8>,
     /// The days and hours worked (issue #185): the work week shows those days, and the day and
     /// week views shade the hours outside.
     pub work_time: mailcraft_model::pim::work_hours::WorkPeriod,
-    /// The hours worked on each day (0 Monday … 6 Sunday: start and end, minutes past
-    /// midnight) when they differ by day; none while every day has `work_time`'s.
+    /// Hours of each weekday's own (0 Monday … 6 Sunday), when they differ from day to day (as
+    /// new Outlook's work hours may); none, the work time's hours every day worked.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub work_day_hours: BTreeMap<u8, (u16, u16)>,
-    /// The day the calendar's weeks start on (0 Monday … 6 Sunday); `None`: the system's.
+    pub day_hours: BTreeMap<u8, DayHours>,
+    /// The time zone the work hours are in, as Outlook keeps one with them: `None` for this
+    /// computer's; a mailbox's when its hours, taken from it, would run past midnight here.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub first_day: Option<u8>,
+    pub work_zone: Option<mailcraft_model::pim::work_hours::WorkZone>,
+    /// The work time each Exchange or Microsoft 365 mailbox and MailCraft last agreed on, by
+    /// account: what tells which of them changed since.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub mailbox_work: BTreeMap<String, AgreedWork>,
+    /// Whether the work time was ever set here (in Options, or put back in this computer's
+    /// zone): a mailbox met then is given MailCraft's; till then, it keeps its own. One taken
+    /// from a mailbox isn't set here. Always saved: settings without it are from before it was
+    /// kept ([`Prefs::from_saved`]).
+    pub work_time_set: bool,
     /// How long a time free for everyone is looked for (issue #186), in minutes.
     pub free_time_minutes: u16,
     /// The address book Select Names opens with (Outlook's "Show this address list first"):
@@ -264,8 +317,15 @@ pub struct Prefs {
     /// The newest messages of each folder kept on this computer (0: all of them), as Outlook's
     /// "Mail to keep offline".
     pub keep_messages: u32,
-    /// Of those, the newest downloaded in full ahead of reading (the rest when opened).
+    /// Of those, the newest downloaded in full ahead of reading (the rest when opened);
+    /// [`OFFLINE_ALL`](mailcraft_model::OFFLINE_ALL): every one, mail with files too, a thousand
+    /// at a time till all are here. Given as `"all"` too.
+    #[serde(deserialize_with = "checked_offline")]
     pub keep_offline: u32,
+    /// The largest message downloaded ahead, in MB (0: any size), up to 64; larger ones come
+    /// when opened.
+    #[serde(deserialize_with = "checked_offline_mb")]
+    pub keep_offline_mb: u32,
     /// With `ReadInPane::Shown`: after it's been shown this many seconds (0: at once).
     pub read_after_secs: u32,
     /// Show the first line of text under each message.
@@ -466,6 +526,10 @@ pub struct Prefs {
     pub last_open: Option<StartIn>,
     /// The folder pane shows Favorites at its top (issue #11: it could only be collapsed).
     pub show_favorites: bool,
+    /// Favorites has All Inboxes, with several accounts (issue #408: it was always there).
+    pub all_inboxes: bool,
+    /// Favorites has All Sent, with several accounts (issue #408).
+    pub all_sent: bool,
     /// Meeting invitations go into the calendar as tentative when they arrive, before they're
     /// answered, as Outlook shows them (issue #20).
     pub tentative_invites: bool,
@@ -480,12 +544,12 @@ pub struct Prefs {
     /// Agents may ask to run commands, each asked about in the window first. Off, they only
     /// read: the first step the issue asks for.
     pub agents_run: bool,
-    /// The commands agents may run without the window asking first (Always allow), by id.
+    /// The commands agents may run without the window asking first (Always allow), by id: one
+    /// not marked safe ([`crate::AgentRule`]), kept from before that was so, counts for nothing.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub agents_always: Vec<String>,
-    /// Agents run every command without the window asking first, but those still asked about
-    /// ([`crate::CommandSpec::asks`]: sending to other people, accounts and security, the web,
-    /// files, deleting for good), unless always allowed one by one.
+    /// Agents run every command marked safe ([`crate::AgentRule`]) without the window asking
+    /// first; every other is asked about, always.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub agents_always_all: bool,
     /// The accounts kept from agents, by id: what agents read leaves them out.
@@ -523,7 +587,8 @@ pub struct Prefs {
     /// The folder pane minimized to a narrow strip (View › Folder pane, or its ‹ button).
     pub folder_pane_minimized: bool,
     /// What's collapsed in the folder pane, kept from one start to the next as Outlook keeps it:
-    /// `favorites`, `account:<id>`, `folder:<account>/<path>`.
+    /// `favorites`, `account:<id>`, `folder:<account>/<path>`; and Calendar's calendar groups
+    /// folded to their heading (issue #435), [`Session::calendar_group_fold_key`].
     #[serde(default)]
     pub collapsed: BTreeSet<String>,
     /// The folder pane's order of mailboxes, moved by the user ([`Session::pane_sections`]):
@@ -566,6 +631,9 @@ pub struct Prefs {
     /// The Reminders window comes up over other apps' windows, without taking the keyboard
     /// (issue #299: drawn in MailCraft's window, it was behind the app being worked in).
     pub reminders_on_top: bool,
+    /// A calendar file opened asks which calendar its events go to, when there's more than one
+    /// (issue #506; off: the default one of the account on screen).
+    pub ask_calendar_file: bool,
     /// Compact data files as MailCraft closes, when one has room to give back and that takes
     /// no longer than closing waits for (File › Options › Data files; off unless chosen: it's
     /// done when MailCraft is left alone, or by hand, either way).
@@ -665,67 +733,6 @@ impl SenderAddresses {
     }
 }
 
-/// The ribbon's Home buttons, by the command each runs, in their order there.
-pub const HOME_BUTTONS: [&str; 19] = [
-    "mail.new",
-    "mail.delete",
-    "mail.archive",
-    "mail.junk",
-    "mail.move",
-    "quickStep.run",
-    "rules.list",
-    "mail.reply",
-    "mail.replyAll",
-    "mail.forward",
-    "mail.toggleRead",
-    "mail.flag",
-    "mail.categorize",
-    "mail.pin",
-    "mail.snooze",
-    "list.filter",
-    "assistant.pane",
-    "ui.aiSettings",
-    "mail.digest",
-];
-
-/// The simplified ribbon's buttons as it starts: the most used of Home's.
-pub const RIBBON_ROW: [&str; 8] =
-    ["mail.new", "mail.delete", "mail.archive", "mail.move", "mail.reply", "mail.replyAll", "mail.forward", "mail.flag"];
-
-/// The most commands besides Home's own the simplified ribbon takes: each is reached by a digit
-/// after Alt, H, as Outlook numbers what's added to its toolbar.
-pub const RIBBON_ADDED_MOST: usize = 9;
-
-/// The most buttons the simplified ribbon takes: Home's, and those added.
-pub const RIBBON_MOST: usize = HOME_BUTTONS.len() + RIBBON_ADDED_MOST;
-
-impl Session {
-    /// The simplified ribbon's buttons, by command, in order: each once, only commands (a
-    /// settings file from another version may name others), and at most [`RIBBON_ADDED_MOST`]
-    /// besides Home's. Only the first [`RIBBON_MOST`] named are read: the file may be damaged.
-    pub fn ribbon_row(&self) -> Vec<&'static str> {
-        let reg = self.registry();
-        let named: Vec<&str> =
-            if self.prefs.ribbon_buttons.is_empty() { RIBBON_ROW.to_vec() } else { self.prefs.ribbon_buttons.iter().map(String::as_str).collect() };
-        let mut row: Vec<&'static str> = Vec::new();
-        let mut added = 0usize;
-        for name in named.into_iter().take(RIBBON_MOST) {
-            let Some(id) = reg.get(name).map(|c| c.id) else { continue };
-            if row.contains(&id) {
-                continue;
-            }
-            if !HOME_BUTTONS.contains(&id) {
-                if added >= RIBBON_ADDED_MOST {
-                    continue;
-                }
-                added = added.saturating_add(1);
-            }
-            row.push(id);
-        }
-        row
-    }
-}
-
 impl Default for Prefs {
     fn default() -> Self {
         Prefs {
@@ -741,16 +748,23 @@ impl Default for Prefs {
             tasks_folded: BTreeSet::new(),
             tasks_list: None,
             hidden_calendars: BTreeSet::new(),
+            unlisted_calendars: BTreeSet::new(),
             calendars_side_by_side: false,
             schedule_work_hours: false,
             calendar_months: 1,
-            work_time: mailcraft_model::pim::work_hours::WorkPeriod::default(),
-            work_day_hours: BTreeMap::new(),
+            months_fit: true,
+            calendar_week_numbers: false,
             first_day: None,
+            work_time: mailcraft_model::pim::work_hours::WorkPeriod::default(),
+            day_hours: BTreeMap::new(),
+            work_zone: None,
+            mailbox_work: BTreeMap::new(),
+            work_time_set: false,
             free_time_minutes: 30,
             address_book: "all".into(),
             keep_messages: 1000,
             keep_offline: 40,
+            keep_offline_mb: mailcraft_model::OFFLINE_MB,
             read_after_secs: 0,
             show_preview: true,
             compact: false,
@@ -822,6 +836,8 @@ impl Default for Prefs {
             new_mail_window: true,
             reply_window: false,
             show_favorites: true,
+            all_inboxes: true,
+            all_sent: true,
             tentative_invites: true,
             record_answers: true,
             agents: false,
@@ -846,6 +862,7 @@ impl Default for Prefs {
             search_folders: Vec::new(),
             animations: true,
             reminders_on_top: true,
+            ask_calendar_file: true,
             compact_on_close: false,
             auto_archive: AutoArchive::default(),
             search_scope: SearchScope::Mailbox,
@@ -879,6 +896,16 @@ impl Prefs {
     /// a setting otherwise: a setting that can't be read starts as it does for everyone (its name
     /// is in the answer), the others are kept. `None` when `saved` isn't preferences at all.
     pub fn from_saved(saved: &serde_json::Value) -> Option<(Prefs, Vec<String>)> {
+        let (mut p, unread) = Prefs::read_saved(saved)?;
+        // Saved before MailCraft kept whether the work time was set here: one not as it starts
+        // was (no mailbox's could be taken then).
+        if saved.get("workTimeSet").is_none() {
+            p.work_time_set = p.work_time != mailcraft_model::pim::work_hours::WorkPeriod::default() || p.day_hours.keys().any(|d| *d < 7);
+        }
+        Some((p, unread))
+    }
+
+    fn read_saved(saved: &serde_json::Value) -> Option<(Prefs, Vec<String>)> {
         if let Ok(p) = serde_json::from_value::<Prefs>(saved.clone()) {
             return Some((p, Vec::new()));
         }
@@ -914,6 +941,11 @@ fn checked_reminders<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeMap<
     let mut kept = BTreeMap::new();
     mailcraft_model::organize::merge_reminders(&mut kept, read);
     Ok(kept)
+}
+
+/// A weekday, 0 (Monday) to 6 (Sunday): another from a hand-edited file is the system's.
+fn checked_weekday<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+    Ok(serde_json::Value::deserialize(d).ok().and_then(|v| v.as_u64()).and_then(|n| u8::try_from(n).ok()).filter(|n| *n < 7))
 }
 
 fn is_default_columns(c: &ListColumns) -> bool {

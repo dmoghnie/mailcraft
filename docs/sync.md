@@ -34,7 +34,16 @@ The local cache lives on disk and is managed by the `store` crate (`crates/store
 5. **Fetch new mail.** `UID SEARCH UID <UIDNEXT>:*` finds new messages, and their headers arrive
    in chunks. A first sync takes the newest 1,000 by default.
 6. **Save** the folder atomically: MailCraft writes a temporary file, then renames it.
-7. **Download the newest 40 messages** of up to 2 MB each. Other messages download when opened.
+7. **Download the newest messages ahead:** 40 to start, or as many as **File › Options › Mail**
+   sets (All for every message kept), each up to 20 MB (2, 5, 10, 20 MB or no limit). Other
+   messages download when opened. One sync downloads at most 1,000, and stops after 200 MB;
+   when there are more, the folder is synced again once nothing else waits (what was asked
+   meanwhile and new mail go first), until all are here, a sync brings none of those it asked
+   for, or receiving is cancelled. The folder's list is shown
+   before its messages download, and again every 100 messages, with the changes waiting for the
+   server put back on it each time. With All, Exchange Online's mail with files is downloaded
+   ahead too (Graph lists no sizes): one past the limit is left when it comes, and its size kept,
+   so it isn't downloaded again until the limit is raised.
 8. **Count unread mail** with `UID SEARCH UNSEEN`.
 
 Every fetch uses `PEEK`, so syncing never marks mail as read.
@@ -50,7 +59,7 @@ Each account's worker repeats these stages:
   2. lists the folders with `LIST`, and finds each folder's role (Sent, Drafts…) from SPECIAL-USE
      (RFC 6154) or from the usual folder names;
   3. syncs every folder, Inbox first, and downloads messages the user opens between folders;
-  4. syncs calendars and contacts (an account whose calendars were never read has them read
+  4. syncs calendars, contacts and tasks (an account whose calendars were never read has them read
      right after its Inbox, so a big mailbox's first sync doesn't leave the calendar empty).
 - **Wait for new mail.** IDLE (RFC 2177) keeps a connection open so the server can announce new
   mail at once. The worker IDLEs on the Inbox and renews it every 10 minutes. Mail the server's
@@ -117,18 +126,51 @@ messages with strings get stable numbers in their place, used as UIDs under UIDV
   - It fetches headers in `$batch` requests and waits as told by `Retry-After` when the server
     answers 429 (too many requests).
   - It sends the message's MIME source with `sendMail`.
+  - With every message kept, a folder's first sync lists its newest 1000 and each next one four
+    times as many (`listed_now` in `exchange/window.rs`), one after another, so a folder of
+    tens of thousands shows in seconds. EWS does the same. A part takes nothing
+    out of the list; the listing that ends it does.
+  - Once a folder is listed whole, the syncs that only download its next batch ahead list just
+    its newest 1000 (`SyncOptions::newest_only`), for new mail, and take nothing out; what was
+    removed on the server goes with the next full sync's whole listing.
+  - Each folder is brought up to date by a delta query (`/messages/delta`, `graph/sync/delta.rs`):
+    its first sync lists its newest window through one, and the link that ends it, kept in
+    `jmap.json`, says what changed since at the next. A link Graph no longer knows (410) lists
+    the folder again (another 40X with a lost sync state too); a server that refuses delta
+    queries has its folders listed whole, and so does a window past 5,000, what a delta query
+    filtered by date says at most. Keep all messages (no window) is brought up to date the same
+    way: its first round is the whole folder, by a delta query with no date filter (#499). Its
+    newest thousand are listed first, the round's pages go into the list as they come, and one
+    that stopped on the way goes on from there at the next sync (from the start after MailCraft
+    was closed). A delta query can't say a flag's reminder (Microsoft 365 refuses its `$expand`,
+    #503): the flagged messages of a round are asked for theirs through `$batch`.
+  - The Inbox is read every 2 minutes, and between the folders of a full sync that takes
+    longer.
+  - Calendars and contacts are mapped to MailCraft's PIM model. Microsoft To Do task lists and
+    their tasks are read and written through the `/todo` endpoints, with the delegated
+    `Tasks.ReadWrite` permission.
 - **EWS** (`crates/net/src/exchange/ews.rs`), Exchange Web Services, serves on-premises Exchange
   2010 SP2 and later.
   - It signs in with NTLMv2 (Windows sign-in) or Basic, and finds the server with Autodiscover.
+  - The account's online archive (`ews/mailbox/archive.rs`) is listed as a mailbox of the account's
+    own address. It may be on another server: when it can't be read and the mailbox itself
+    answers, its folders and cache stay as they were, changes made in it wait in
+    their order while the account's others go ahead, and it's left until the next listing.
+    Settings that keep every message aren't applied to it (`worker/account/sync/archive.rs`).
   - Calendars and contacts are in `ews_pim.rs`, read a step at a time (`ews_pim/pass.rs`): the
     mail is looked at between steps, and Send / Receive reads it then.
   - A pull subscription to the mailbox's folders (`ews/watch.rs`) says which changed. It's
     asked every 30 seconds, and the folders it names are read then, so mail an Inbox rule files
     elsewhere doesn't wait for the full sync; the Inbox is read every 2 minutes besides. One
-    naming the Calendar, Contacts, Tasks or Notes folder has the calendars and contacts read
-    then too. The
+    naming the Calendar, Contacts, Tasks or Notes folder has that folder alone read then
+    (`Pass::of`), not others' calendars or the public folders. A pass under way when the
+    subscription names a folder it read, or when Send / Receive is asked, reads it again before
+    its next step (`Pass::again`). The
     looks count from the last, whatever else is done meanwhile, and go on between the folders
     of a long full sync. A subscription that lapsed is made again.
+  - What a pass sends (an answer to an invitation, an event changed here) is told to the engine
+    as soon as it's stored (`sent_only`), before the pass reads anything: an answered
+    invitation leaves the Inbox then.
   - A moved message shows as a new one.
 - **POP** (`crates/net/src/protocols/pop.rs`) gives an Inbox plus local folders. MailCraft
   downloads each message whose `UIDL` it hasn't seen. With `popDelete` set, it then deletes them

@@ -5,6 +5,8 @@ use mailcraft_model::{Flags, Folder, MessageKey, Summary};
 
 use super::*;
 
+mod auto_archive;
+
 /// When the old mail is from: before a year ago.
 const BEFORE: i64 = NOW - 365 * 86_400;
 
@@ -137,6 +139,19 @@ fn old_mail_leaves_the_mailbox_once_the_archive_has_it() {
     assert!(s.accounts.iter().any(|a| a.config.name == "archive" && a.is_local()));
     assert!(s.notices.iter().any(|n| !n.error && n.text.contains("3 messages archived to archive.pst")), "{:?}", s.notices);
     assert!(s.archiving.is_none(), "another can start");
+}
+
+/// New mail that isn't here isn't downloaded for the archive: only the old is.
+#[test]
+fn only_old_mail_is_downloaded_to_archive() {
+    let (mut s, id, [_, older, ..]) = mailbox("archive-downloads");
+    let key = MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 3, uid: 4 };
+    file_in(&mut s, Summary { key, subject: "Newer".into(), date: NOW - 60, ..Default::default() }, None);
+    s.take_jobs();
+    s.run("dataFile.archive", &json!({"path": "C:/Mail/archive.pst", "before": BEFORE, "account": id, "folder": "INBOX"})).unwrap();
+    searched(&mut s, &id, std::slice::from_ref(&older));
+    let jobs = s.take_jobs();
+    assert!(matches!(jobs.as_slice(), [Job::FetchBody { key }] if *key == older), "{jobs:?}");
 }
 
 /// A folder that found as many as a server finds at a time may have more: another round

@@ -223,6 +223,14 @@ impl Session {
     /// Expand the contact group whose stand-in is `address` in the message's box `field`: its
     /// people in its place (the groups inside it too), those already in the box left out.
     pub(super) fn expand_contact_group(&mut self, field: &str, address: &str) -> CmdResult {
+        let (text, n, without_address) = self.contact_group_expanded(field, address)?;
+        *self.compose_field(field)? = text;
+        Ok(serde_json::json!({"expanded": address.trim(), "people": n, "withoutAddress": without_address}))
+    }
+
+    /// The box `field` with the contact group whose stand-in is `address` expanded in it, how
+    /// many people that puts in, and how many of the group's have no address.
+    pub(super) fn contact_group_expanded(&self, field: &str, address: &str) -> Result<(String, usize, usize), CmdError> {
         let uid = addr::group_uid(address).ok_or_else(|| CmdError::Params(format!("{address} isn't a contact group's")))?;
         let e =
             self.contact_group_people(&uid, true).ok_or_else(|| CmdError::Params("that contact group isn't in the address book any more".into()))?;
@@ -234,7 +242,7 @@ impl Session {
         if e.people.is_empty() {
             return Err(CmdError::Failed(format!("no one in the contact group {name} has an email address")));
         }
-        let n = self.put_in_place(field, address.trim(), &is_it, &e.people)?;
-        Ok(serde_json::json!({"expanded": address.trim(), "people": n, "withoutAddress": e.without_address}))
+        let (text, n) = self.placed_in(field, address.trim(), &is_it, &e.people)?;
+        Ok((text, n, e.without_address))
     }
 }

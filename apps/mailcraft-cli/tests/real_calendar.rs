@@ -17,6 +17,10 @@ mod servers;
 #[path = "real_calendar/lengths.rs"]
 mod lengths;
 
+/// A calendar file opened into a calendar picked (issue #506).
+#[path = "real_calendar/files.rs"]
+mod files;
+
 /// Distribution groups (issues #320, #321), over EWS.
 #[path = "real_calendar/ews_groups.rs"]
 mod ews_groups;
@@ -47,9 +51,15 @@ mod cards;
 /// Calendars' colours as their server gives them (issue #337).
 #[path = "real_calendar/colours.rs"]
 mod colours;
+/// A meeting's optional guests, and a guest's own changes keeping their copy's version (#429).
+#[path = "real_calendar/guests.rs"]
+mod guests;
 /// Subtasks, and a task's link to its message (issue #325).
 #[path = "real_calendar/subtasks.rs"]
 mod subtasks;
+/// The work time a CalDAV server keeps (RFC 7953), each day's own hours.
+#[path = "real_calendar/work_time.rs"]
+mod work_time;
 
 use mailcraft_engine::model::{Event, Job};
 use serde_json::json;

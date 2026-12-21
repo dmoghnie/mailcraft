@@ -26,6 +26,7 @@ impl Session {
             account_check: None,
             checks: 0,
             asked_password: HashSet::new(),
+            gone_ids: HashSet::new(),
             remembered: HashSet::new(),
             list: Vec::new(),
             threads: Vec::new(),
@@ -33,6 +34,8 @@ impl Session {
             selection: Vec::new(),
             focus: None,
             anchor: None,
+            chosen: Vec::new(),
+            stood_in: Vec::new(),
             heading: None,
             folder_folds: None,
             reading: None,
@@ -42,6 +45,9 @@ impl Session {
             composes: Vec::new(),
             sent_away: Vec::new(),
             saving: Vec::new(),
+            sealing: Vec::new(),
+            unkept_on_close: false,
+            keys_coming: HashSet::new(),
             quiet_saves: HashSet::new(),
             templates: Arc::default(),
             templates_shown: Arc::default(),
@@ -96,7 +102,12 @@ impl Session {
             reply_watches: Vec::new(),
             draft_follow_ups: Vec::new(),
             moved_at: 0,
+            work_read: HashMap::new(),
+            work_asked: HashMap::new(),
+            work_requests: 0,
             transfers: Vec::new(),
+            rule_copies: Vec::new(),
+            rule_copies_saved: Vec::new(),
             archiving: None,
             exporting: None,
             auto_archiving: Default::default(),
@@ -129,6 +140,11 @@ impl Session {
             handed: Vec::new(),
             last_handed: 0,
             open_urls: Vec::new(),
+            event_account: None,
+            for_agent: std::cell::Cell::new(false),
+            agents_wrote: Vec::new(),
+            agents_had_decrypted: false,
+            agents_at: None,
             pim: HashMap::new(),
             pim_unread: HashSet::new(),
             todo: pim::TodoMail::default(),
@@ -146,6 +162,7 @@ impl Session {
             body: Default::default(),
             importing: Imports::default(),
             send_receive: SendReceive::default(),
+            reading_scroll: None,
             indexing: Default::default(),
             compaction: Compaction::default(),
             backups: Backups::new(clock.now),
@@ -215,6 +232,17 @@ impl Session {
                     s.notice("The mail sent to follow up couldn't be read: a reply to it won't mark it complete", true);
                 }
             }
+            match store.load_doc::<Vec<organize::RuleCopy>>(organize::RULE_COPIES) {
+                Ok(c) => {
+                    s.rule_copies = organize::sound_copies(c);
+                    s.rule_copies_saved = s.rule_copies.clone();
+                }
+                Err(e) => {
+                    // Mail rules were copying when MailCraft closed: it stays where it is.
+                    log::warn!("the mail rules were copying couldn't be read: {e}");
+                    s.docs_unread.insert(organize::RULE_COPIES);
+                }
+            }
             match store.load_doc::<Vec<Template>>(writing::TEMPLATES_DOC) {
                 Ok(t) => {
                     s.templates = Arc::new(writing::sound_templates(t));
@@ -244,6 +272,7 @@ impl Session {
             }
         }
         s.load_accounts();
+        s.recover_graph_moves();
         for id in s.accounts.iter().map(|a| a.config.id.clone()).collect::<Vec<_>>() {
             s.mark_role(&id, FolderRole::Junk);
             s.read_drafts(&id);
@@ -252,6 +281,8 @@ impl Session {
         s.restore_unsent();
         s.load_pim();
         s.load_smime();
+        // Once the accounts' certificates and keys are known.
+        s.hold_plain_kept_drafts();
         s.view = s.default_view();
         s.refresh_list();
         s

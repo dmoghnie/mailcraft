@@ -68,6 +68,8 @@ pub(crate) fn event_from(s: &Session, v: &Value, mut e: mailcraft_model::ical::C
                     partstat: known.map_or_else(|| "NEEDS-ACTION".to_string(), |k| k.partstat.clone()),
                     rsvp: known.is_none_or(|k| k.rsvp),
                     cutype: cutype.unwrap_or_default(),
+                    // An optional guest stays one when the meeting is saved again (issue #429).
+                    optional: known.is_some_and(|k| k.optional),
                     role: known.map(|k| k.role.clone()).unwrap_or_default(),
                     email: a.email,
                     name: a.name,
@@ -82,13 +84,17 @@ pub(crate) fn event_from(s: &Session, v: &Value, mut e: mailcraft_model::ical::C
     if let Some(list) = p::str(v, "optional") {
         let optional = mailcraft_model::addr::parse_list(list).map_err(|bad| CmdError::Params(format!("not an email address: {bad}")))?;
         for a in &mut e.attendees {
-            if optional.iter().any(|o| o.email.eq_ignore_ascii_case(&a.email)) {
-                if !a.is_optional() {
+            let named = optional.iter().any(|o| o.email.eq_ignore_ascii_case(&a.email));
+            // By the role it has: `optional` may not say a role set elsewhere.
+            let role_optional = matches!(a.role.as_str(), mailcraft_model::ical::OPTIONAL | "NON-PARTICIPANT");
+            if named {
+                if !role_optional {
                     a.role = mailcraft_model::ical::OPTIONAL.to_string();
                 }
-            } else if a.is_optional() {
+            } else if role_optional {
                 a.role.clear();
             }
+            a.optional = named;
         }
     }
     if let Some(list) = categories_param(v) {

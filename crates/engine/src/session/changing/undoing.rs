@@ -60,6 +60,18 @@ pub enum Undo {
     /// A memory the person added, changed, kept or deleted: the change in the memory book's
     /// journal, undone while the memory is still as it left it.
     Memory { change: u64 },
+    /// Something taken off Favorites (issue #408).
+    Favorite(Favorite),
+}
+
+/// What's in Favorites: All Inboxes, All Sent, or a folder and its place there. Tagged in its
+/// own field, so [`Undo::Favorite`] is kept as one JSON object as the other variants are.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "favorite", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Favorite {
+    AllInboxes,
+    AllSent,
+    Folder { folder: FolderRef, at: usize },
 }
 
 /// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
@@ -84,8 +96,15 @@ impl Session {
         }
     }
 
-    /// Put the last change back (Undo).
+    /// Put the last change back (Undo). An AI agent's puts back none in an account kept from
+    /// agents, and leaves it to be undone (found in the twenty-fourth review: the user's own
+    /// change there, put back by an agent's Undo).
     pub fn undo_last(&mut self) -> CmdResult {
+        if let Some(u) = self.undo.last()
+            && self.undo_accounts(u).iter().any(|a| !self.reaches(a))
+        {
+            return Err(CmdError::Disabled("the last change is in an account kept from AI agents".into()));
+        }
         let u = self.undo.pop().ok_or_else(|| CmdError::Disabled("nothing to undo".into()))?;
         let (done, again) = self.undo_apply(u.clone());
         // An approved change of MailCraft's AI keeps it in its chat too: undone there no more.
@@ -166,6 +185,27 @@ impl Session {
             Undo::TaskMade { account, uid, left } => self.task_made_back(&account, &uid, &left),
             Undo::TaskWas { account, uid, was, left, copy } => self.task_was_back(&account, &uid, *was, &left, copy.as_deref()),
             Undo::DraftSaved { account, message_id, at } => self.draft_saved_back(&account, &message_id, at).map_err(|(e, _)| e),
+            Undo::Favorite(what) => self.favorite_back(what),
+        }
+    }
+
+    /// The accounts a change kept for Undo is in (none named: in no one account's mail).
+    fn undo_accounts(&self, u: &Undo) -> Vec<String> {
+        let one = |a: &str| vec![a.to_string()];
+        match u {
+            Undo::Move { moves } => moves.iter().map(|(a, ..)| a.clone()).collect(),
+            Undo::Ops { ops } | Undo::FollowUp { ops, .. } => ops.iter().map(|(a, _)| a.clone()).collect(),
+            Undo::Folder { account, .. }
+            | Undo::EventCalendar { account, .. }
+            | Undo::ContactGroup { account, .. }
+            | Undo::TaskMade { account, .. }
+            | Undo::TaskWas { account, .. }
+            | Undo::DraftSaved { account, .. } => one(account),
+            Undo::Subject { key, .. } => one(&key.account),
+            Undo::Favorite(Favorite::Folder { folder, .. }) => one(&folder.account),
+            Undo::EventMove { uid, .. } => self.find_event(uid).map(|(a, _)| one(a)).unwrap_or_default(),
+            Undo::Rule { was, now, .. } => was.account.iter().chain(now.as_ref().and_then(|n| n.account.as_ref())).cloned().collect(),
+            Undo::Favorite(_) | Undo::Deal { .. } | Undo::IgnoredWords { .. } | Undo::Memory { .. } => Vec::new(),
         }
     }
 

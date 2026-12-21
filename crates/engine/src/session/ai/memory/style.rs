@@ -237,7 +237,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             s.style_keep(text, from)?;
             Ok(s.style_shown())
         })
-        .params(r#"{"text": string ("": none)} (how the person writes, given to MailCraft's AI with each email it writes for them; it keeps the accounts it was learned from)"#),
+        .params(r#"{"text": string (empty: none)} (how the person writes, given to MailCraft's AI with each email it writes for them; it keeps the accounts it was learned from)"#),
         CommandSpec::new("ai.style", "Show my writing style", WHERE, |s, _| {
             s.memory_load();
             Ok(s.style_shown())

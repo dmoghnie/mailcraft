@@ -107,6 +107,12 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 acts.push(Action::Dialog(Dialog::customize_toolbar(s.module)));
             }
         });
+        // Issue #414: every key in one list (changed in keymap.json, docs/keyboard.md).
+        setting(ui, &t, false, tl!("Keyboard shortcuts"), Some(tl!("Every key and what it does")), |ui| {
+            if ui.button(tl!("Show")).clicked() {
+                acts.push(Action::Dialog(Dialog::keys(&s.registry(), &st.keymap)));
+            }
+        });
         // Windows, Linux and the BSDs: the top bar is the window's title bar (issue #22), or the
         // system's is kept.
         if cfg!(any(windows, all(unix, not(target_os = "macos")))) {
@@ -230,6 +236,17 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                     switch_row(s, ui, &t, false, unread, acts);
                 }
             }
+        }
+        // Issue #409: as Windows has it, read back after each change.
+        if let Some(on) = st.mail_app {
+            let label = tl!("Send files from Word, Excel and other programs with MailCraft");
+            let about = tl!("Sending a file by email from them opens a new message here, with the file attached");
+            setting(ui, &t, false, label, Some(about), |ui| {
+                let mut v = on;
+                if widgets::switch(ui, &t, &mut v, label).changed() {
+                    acts.push(Action::MailApp(v));
+                }
+            });
         }
         let language_locked = s.org.language.as_ref().is_some_and(|g| g.locked);
         setting_held(language_locked, ui, &t, false, tl!("Language"), None, |ui| {

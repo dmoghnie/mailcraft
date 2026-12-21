@@ -1,5 +1,8 @@
 //! The session: how the message list is arranged, and the rows it shows.
 
+use mailcraft_model::organize::Category;
+use mailcraft_model::organize::keywords::{is_system_keyword, readable};
+
 use super::nav::NO_ROW;
 use super::*;
 use crate::TodoGroup;
@@ -15,6 +18,8 @@ pub enum Arrange {
     From,
     /// By the first recipient, A to Z.
     To,
+    /// By the categories each message carries, A to Z, those with none last (issue #456).
+    Categories,
     /// By subject (without Re:, Fwd:…), A to Z.
     Subject,
     /// Largest first, under size ranges.
@@ -35,10 +40,11 @@ pub enum Arrange {
 }
 
 impl Arrange {
-    pub const ALL: [Arrange; 10] = [
+    pub const ALL: [Arrange; 11] = [
         Arrange::Date,
         Arrange::From,
         Arrange::To,
+        Arrange::Categories,
         Arrange::Subject,
         Arrange::Size,
         Arrange::Flag,
@@ -53,6 +59,7 @@ impl Arrange {
             Arrange::Date => "date",
             Arrange::From => "from",
             Arrange::To => "to",
+            Arrange::Categories => "categories",
             Arrange::Subject => "subject",
             Arrange::Size => "size",
             Arrange::Flag => "flag",
@@ -73,6 +80,7 @@ impl Arrange {
             Arrange::Date => "Date",
             Arrange::From => "From",
             Arrange::To => "To",
+            Arrange::Categories => "Categories",
             Arrange::Subject => "Subject",
             Arrange::Size => "Size",
             Arrange::Flag => "Flag status",
@@ -90,8 +98,9 @@ impl Arrange {
 }
 
 /// What a list is arranged by that a message's summary doesn't hold: the day its follow-up is
-/// due, the name of the mailbox it's in, and today and the first day of the week (the due days'
-/// headings are from them). The session gives them; a test, its own.
+/// due, the name of the mailbox it's in, today and the first day of the week (the due days'
+/// headings are from them), and the categories' names for their keywords. The session gives
+/// them; a test, its own.
 pub trait ListKeys {
     /// The local day a flagged message's follow-up is due, if one was given.
     fn due_day(&self, m: &Summary) -> Option<i64>;
@@ -101,6 +110,10 @@ pub trait ListKeys {
     fn today(&self) -> i64;
     /// The day weeks start on (`dates::week`'s numbering), for This week and Next week.
     fn first_day(&self) -> u32;
+    /// The categories, which name their keywords (none: each keyword as it reads).
+    fn categories(&self) -> &[Category] {
+        &[]
+    }
 }
 
 impl ListKeys for Session {
@@ -117,7 +130,11 @@ impl ListKeys for Session {
     }
 
     fn first_day(&self) -> u32 {
-        Session::first_day(self)
+        self.clock.first_day
+    }
+
+    fn categories(&self) -> &[Category] {
+        &self.prefs.categories
     }
 }
 
@@ -136,7 +153,7 @@ pub const PINNED_HEADING: &str = "Pinned";
 
 /// The fixed headings an arranged list shows (for translations): those of a list by the due
 /// date are the task list's ([`TodoGroup`]).
-pub const ARRANGE_HEADINGS: [&str; 21] = [
+pub const ARRANGE_HEADINGS: [&str; 22] = [
     "Under 10 KB",
     "10 to 25 KB",
     "25 to 100 KB",
@@ -158,7 +175,26 @@ pub const ARRANGE_HEADINGS: [&str; 21] = [
     "Next week",
     "Later",
     "No date",
+    "No category",
 ];
+
+/// What a message is shown under, arranged by categories: the names of the categories it
+/// carries (those in the list by their names, another keyword as it reads), A to Z, together;
+/// empty for none. As [`Session::categories_of`] finds them.
+pub(super) fn category_group(m: &Summary, categories: &[Category]) -> String {
+    let mut names: Vec<String> = m
+        .flags
+        .keywords
+        .iter()
+        .filter_map(|k| match categories.iter().find(|c| c.keyword.eq_ignore_ascii_case(k)) {
+            Some(c) => Some(c.name.clone()),
+            None => (!is_system_keyword(k)).then(|| readable(k)),
+        })
+        .collect();
+    names.sort_by_cached_key(|n| n.to_lowercase());
+    names.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    names.join(", ")
+}
 
 /// Where a list arranged by the flag puts a message: flagged first, then those marked complete.
 fn flag_rank(m: &Summary) -> u8 {
@@ -193,6 +229,13 @@ pub fn arrange_list<S: std::borrow::Borrow<Summary>>(list: &mut [S], arrange: Ar
         Arrange::To => return by_key(list, reverse, |m| person(m.to.first()).to_lowercase()),
         Arrange::Subject => return by_key(list, reverse, |m| m.base_subject().to_lowercase()),
         Arrange::Mailbox => return by_key(list, reverse, |m| keys.mailbox(&m.key.account).to_lowercase()),
+        // By categories: those with none after the rest.
+        Arrange::Categories => {
+            return by_key(list, reverse, |m| {
+                let g = category_group(m, keys.categories()).to_lowercase();
+                (g.is_empty(), g)
+            });
+        }
         // The soonest first, those with no day after them.
         Arrange::DueDate => {
             return by_key(list, reverse, |m| {
@@ -209,7 +252,9 @@ pub fn arrange_list<S: std::borrow::Borrow<Summary>>(list: &mut [S], arrange: Ar
             Arrange::Flag => flag_rank(y).cmp(&flag_rank(x)),
             Arrange::Attachments => y.has_attachments.cmp(&x.has_attachments),
             Arrange::Sent => sent_at(y).cmp(&sent_at(x)),
-            Arrange::Date | Arrange::From | Arrange::To | Arrange::Subject | Arrange::DueDate | Arrange::Mailbox => y.when().cmp(&x.when()),
+            Arrange::Date | Arrange::From | Arrange::To | Arrange::Categories | Arrange::Subject | Arrange::DueDate | Arrange::Mailbox => {
+                y.when().cmp(&x.when())
+            }
         };
         let primary = if reverse { primary.reverse() } else { primary };
         primary.then_with(|| newest(x, y))
@@ -258,6 +303,7 @@ pub(super) fn heading_of(
         Arrange::Mailbox => Row::Group(m.map(|m| keys.mailbox(&m.key.account)).unwrap_or_default()),
         Arrange::From => Row::Group(m.map(|m| person(Some(&m.from))).unwrap_or_default()),
         Arrange::To => Row::Group(m.map(|m| person(m.to.first())).unwrap_or_default()),
+        Arrange::Categories => Row::Group(m.map(|m| category_group(m, keys.categories())).unwrap_or_default()),
         Arrange::Subject => Row::Group(m.map(|m| m.base_subject()).unwrap_or_default()),
         Arrange::Size => Row::Header(size_group(m.map_or(0, |m| m.size))),
         Arrange::Flag => Row::Header(match m.map(flag_rank) {
@@ -268,7 +314,11 @@ pub(super) fn heading_of(
         Arrange::Attachments => Row::Header(if m.is_some_and(|m| m.has_attachments) { "With attachments" } else { "Without attachments" }),
     };
     match heading {
-        Row::Group(g) if g.trim().is_empty() => Row::Header(if arrange == Arrange::Subject { "(no subject)" } else { "(nobody)" }),
+        Row::Group(g) if g.trim().is_empty() => Row::Header(match arrange {
+            Arrange::Subject => "(no subject)",
+            Arrange::Categories => "No category",
+            _ => "(nobody)",
+        }),
         h => h,
     }
 }

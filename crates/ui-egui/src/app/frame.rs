@@ -5,7 +5,9 @@ use crate::*;
 use super::ribbon::{RIBBON_H, RIBBON_H_CLASSIC, module_switch, module_switch_vertical};
 
 mod background_work;
+mod closing;
 mod guard;
+mod pane_room;
 mod reminding;
 mod sign_in;
 mod windowless;
@@ -184,107 +186,16 @@ impl MailApp {
         // app ends, and be lost (found in review).
         let kept = self.session.keep_drafts();
         log::info!("graphics: {kept} message(s) being written kept as drafts");
-        self.flush_jobs();
+        // The worker's answers taken in, as a close does: a message whose encryption is refused
+        // as it's handed out is kept on this computer then (found in the eighth review: handed
+        // out alone, it was kept nowhere). Nothing can be shown, so it's said in the log.
+        if self.flush_jobs_closing() {
+            log::error!("graphics: a message to be encrypted couldn't be kept on this computer either");
+        }
         self.ui.dialog = None;
         self.ui.closing_anyway = true;
         self.ui.close_now = true;
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-    }
-
-    /// Closing with messages being written, online-only accounts' unsent mail or changes held in
-    /// memory, a data file being imported or to be compacted, or an update waiting: ask first.
-    fn decide_close(&mut self, ctx: &egui::Context) {
-        if std::mem::take(&mut self.ui.exit_wanted) {
-            self.exit(ctx);
-        }
-        self.forget_cancelled_close();
-        // Decided already (Close anyway, an update's restart or its question answered, the
-        // graphics lost): closed now, nothing asked.
-        if self.ui.close_now {
-            self.ui.close_now = false;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        } else if ctx.input(|i| i.viewport().close_requested()) {
-            // Kept running (issue #67): the window is hidden, or minimized where it couldn't be
-            // brought back from hiding; nothing ends and nothing is asked. Exit, an update's restart and a close already being
-            // answered go on to close it.
-            let ending = self.ui.quit_wanted || self.ui.closing_anyway || self.ui.restart_wanted || self.ui.graphics_lost;
-            if self.session.prefs.close_to_tray
-                && !ending
-                && let Some(kept) = self.services.kept_on_close()
-            {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                match kept {
-                    KeptOnClose::Hidden => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-                        self.ui.in_tray = true;
-                    }
-                    KeptOnClose::Minimized => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
-                        self.ui.minimized_away = Some(false);
-                    }
-                }
-                return;
-            }
-            // Messages being written: kept as drafts if wanted, as Outlook asks; never lost.
-            let written = self.session.all_composes().filter(|c| self.session.written(c) && !c.sending).count();
-            let (unsent, changes) = self.session.lost_on_close();
-            // Messages still on their way: not in the Outbox yet, so closing now would lose them.
-            let sending = self.session.all_composes().filter(|c| c.sending).count();
-            let asked = if self.ui.closing_anyway {
-                false
-            } else if written > 0 {
-                self.ui.dialog = Some(Dialog::SaveOnClose(written));
-                self.ui.dialog_for = None;
-                true
-            } else if unsent + changes + sending > 0 {
-                self.ui.dialog = Some(Dialog::LostOnClose { unsent, changes, sending });
-                true
-            } else if super::importing::ask_on_close(&self.session) {
-                // It pauses, and goes on as MailCraft opens again: said, not asked to be undone.
-                self.ask_import_on_close();
-                true
-            } else if self.ask_backup_on_close() {
-                // A backup started by hand: asked whether to stop it (one on the schedule stops quietly).
-                true
-            } else if self.ask_compact_on_close() {
-                // Data files compacted first, when that was chosen and is short (or offered by
-                // hand, when it isn't); the part that has a file to itself is waited for.
-                true
-            } else if self.ask_about_update() {
-                // An update about to be installed, or still downloading: said first.
-                self.ask_update_on_close();
-                true
-            } else {
-                false
-            };
-            if asked {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                self.ui.close_asked = true;
-                // Exit from the notification area's icon: the question needs the window.
-                if self.ui.in_tray {
-                    self.show_window(ctx);
-                }
-                // Closed from the taskbar or the Dock while minimized: the window comes back to ask.
-                if ctx.input(|i| i.viewport().minimized == Some(true)) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-                }
-            } else if self.ui.restart_wanted {
-                // Restart now, and nothing stopped the close: the new version opens once installed.
-                self.services.restart_to_update();
-            }
-            if !asked {
-                // Closing, however it was decided (nothing to ask, Don't save, Close anyway, the
-                // graphics lost): the messages held while their drafts were on the way to the
-                // server were chosen to be kept, and the save may never finish (#53). On this
-                // computer now, with the pool, as a minimized window draws no frame to send them.
-                // Messages waiting to be undone go now, rather than at the next start.
-                let released = self.session.release_undo_holds();
-                if self.session.keep_held() > 0 || released {
-                    self.flush_jobs();
-                }
-            }
-        }
     }
 
     /// The pictures (and the video thumbnails) this frame drew ask for their work, and what's
@@ -635,6 +546,7 @@ impl MailApp {
                 // The folders close to the edge, as their rows are; the other modules' side panes
                 // (a month, the calendars, people) 12 points in (6, against the panes' 14).
                 .frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(if module == Module::Mail { 6 } else { 12 }, 8)));
+            pane_room::give(ui, "nav", self.ui.pane_sizes.folders);
             let nav = egui::Panel::show_switched(ui, &mut expanded, strip, full, |ui, wide| {
                 if !wide {
                     ui.vertical_centered(|ui| {
@@ -673,7 +585,7 @@ impl MailApp {
             self.ui.panes.push((Pane::Folders, nav.response.rect));
             // Its width kept while it's open (a slide to or from the strip settles on it).
             if expanded && !self.session.prefs.folder_pane_minimized && nav.response.rect.width() >= 170.0 {
-                self.ui.pane_sizes.folders = PaneSizes::kept(nav.response.rect.width()).or(self.ui.pane_sizes.folders);
+                self.ui.pane_sizes.folders = pane_room::taken(ui, "nav", self.ui.pane_sizes.folders, nav.response.rect.width(), most_nav);
             }
             // Dragged narrower than it goes: minimized, as the button does.
             if expanded == self.session.prefs.folder_pane_minimized {
@@ -736,6 +648,7 @@ impl MailApp {
                 (None, pane) => match pane {
                     ReadingPane::Right => {
                         let most = (ui.available_width() - READING_LEAST).clamp(LIST_LEAST, 720.0);
+                        pane_room::give(ui, "list", self.ui.pane_sizes.list);
                         let list = start("list")
                             .resizable(true)
                             .default_size(self.ui.pane_sizes.list.unwrap_or(390.0))
@@ -744,7 +657,7 @@ impl MailApp {
                             .show(ui, |ui| {
                                 list::show(&self.session, &mut self.ui, ui, acts);
                             });
-                        self.ui.pane_sizes.list = PaneSizes::kept(list.response.rect.width()).or(self.ui.pane_sizes.list);
+                        self.ui.pane_sizes.list = pane_room::taken(ui, "list", self.ui.pane_sizes.list, list.response.rect.width(), most);
                         let reading = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
                             reading::show(&mut self.session, &mut self.ui, ui, acts);
                         });
@@ -755,6 +668,7 @@ impl MailApp {
                         // pane had saved, the whole height, and the pane had no room (issue #17).
                         // The pane always keeps some.
                         let most = (ui.available_height() - 160.0).max(140.0);
+                        pane_room::give(ui, "list-above", self.ui.pane_sizes.list_above);
                         let above = egui::Panel::top("list-above")
                             .resizable(true)
                             .default_size(self.ui.pane_sizes.list_above.unwrap_or(300.0))
@@ -763,14 +677,17 @@ impl MailApp {
                             .show(ui, |ui| {
                                 list::show(&self.session, &mut self.ui, ui, acts);
                             });
-                        self.ui.pane_sizes.list_above = PaneSizes::kept(above.response.rect.height()).or(self.ui.pane_sizes.list_above);
+                        self.ui.pane_sizes.list_above =
+                            pane_room::taken(ui, "list-above", self.ui.pane_sizes.list_above, above.response.rect.height(), most);
                         let reading = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
                             reading::show(&mut self.session, &mut self.ui, ui, acts);
                         });
                         self.ui.panes.extend([(Pane::List, above.response.rect), (Pane::Reading, reading.response.rect)]);
                     }
                     ReadingPane::Off => {
-                        let writing = self.session.compose.is_some();
+                        // Written here, not in a window of its own: one popped out gives the list
+                        // back (issue #461: the main window was held on the message it answered).
+                        let writing = self.session.compose.as_ref().is_some_and(|c| compose_inline(c, ui.ctx()));
                         let main = egui::CentralPanel::default().frame(list_frame).show(ui, |ui| {
                             if writing {
                                 reading::show(&mut self.session, &mut self.ui, ui, acts);
@@ -793,11 +710,14 @@ impl MailApp {
         let t = self.ui.tokens;
         self.recheck_names(&mut acts);
         self.refresh_dialog(&ctx);
+        self.dialog_keeps_to_its_message();
+        let about = self.ui.dialog_about.as_ref().map(|a| a.id);
         // A message window's own dialogs show in that window: the message it's for, else the one
         // acted on, is written in a window of its own.
         let dialog_in_window = self
             .ui
             .dialog_for
+            .or(about)
             .or(self.session.compose.as_ref().map(|c| c.id))
             .and_then(|id| self.session.all_composes().find(|c| c.id == id))
             .is_some_and(|c| !compose_inline(c, &ctx));
@@ -810,9 +730,16 @@ impl MailApp {
             if dialog_in_window && d.for_compose() {
                 self.ui.dialog = Some(d);
             } else {
+                // One about a message being written: shown with that one at hand, and what it
+                // asks for done to that one, whatever else is done first.
+                let about = about.filter(|id| d.for_compose() && self.use_compose(*id));
+                let mut asked = Vec::new();
                 // Its boxes of people suggest from the session, which drawing it can't change.
-                d.refresh_people(&mut self.session, &mut acts);
-                let keep = dialogs::show(&ctx, &mut d, &self.session, &mut self.ui.pictures, &t, &mut acts);
+                d.refresh_people(&mut self.session, &mut asked);
+                let keep = dialogs::show(&ctx, &mut d, &self.session, &mut self.ui.pictures, &t, &mut asked);
+                // Looked at as it's answered, which closes it.
+                let keep = self.answers_its_message(&d, &mut asked) && keep;
+                acts.extend(Action::all_for(about, asked));
                 if keep && self.ui.dialog.is_none() {
                     self.ui.dialog = Some(d);
                 } else if !keep && self.ui.dialog.is_none() {
@@ -860,6 +787,7 @@ impl MailApp {
     /// The dialogs that follow the session, brought up to date before they're drawn (in the main
     /// window, or a message's own).
     pub(crate) fn refresh_dialog(&mut self, ctx: &egui::Context) {
+        self.dialog_keeps_to_listed();
         // Invitations in the Inbox: looked for in the session (issue #237).
         if let Some(Dialog::WaitingInvites(f)) = self.ui.dialog.as_mut() {
             f.refresh(&mut self.session, ctx.input(|i| i.time));
@@ -904,9 +832,21 @@ impl MailApp {
     /// What ends a pass of the main window or of a window of its own, after drawing: the people
     /// shown asked after, the pictures asked for, the actions run and the work they ask for sent.
     pub(crate) fn after_drawing(&mut self, ctx: &egui::Context, acts: Vec<Action>) {
+        self.act_on(ctx, acts);
+        // The dialog opened from a list is done with (saved, cancelled, Esc): the list again.
+        // Another opened in its place: the list is done with too.
+        if let Some(list) = self.ui.dialog_list.take() {
+            match &self.ui.dialog {
+                None => self.ui.dialog = Some(list),
+                Some(d) if list.lists(d) => self.ui.dialog_list = Some(list),
+                Some(_) => {}
+            }
+        }
+    }
+
+    fn act_on(&mut self, ctx: &egui::Context, acts: Vec<Action>) {
         // The people shown: their photos asked after (issue #223).
-        let shown = crate::photos::take_shown(ctx);
-        if !shown.is_empty() {
+        if let Some(shown) = crate::photos::take_shown(ctx) {
             self.session.want_photos(&shown);
         }
         // Video thumbnails the cards asked for.
@@ -919,10 +859,13 @@ impl MailApp {
         // frame was drawn and takes none of its units there: the next frame steps and shows it
         // now, not at the next wake (the settings tick: on a real file the results waited 2–5 s).
         let mut searched = false;
-        for a in acts {
+        for a in &acts {
             searched |= matches!(a, Action::Run(id, _) if id.starts_with("search")) || matches!(a, Action::Search(_));
-            self.act(a);
         }
+        // Shift held with a Delete button: for good.
+        let shift = ctx.input(|i| i.modifiers.shift_only());
+        let acts = if shift { acts.into_iter().map(Action::with_shift).collect() } else { acts };
+        self.act_all(acts);
         if searched || self.session.search_progress().is_some_and(|p| !p.done) {
             ctx.request_repaint();
         }
@@ -934,7 +877,7 @@ impl MailApp {
         // A dialog answered is for no message any more: the next one opened for the main
         // window's showed in the window the last was for.
         if self.ui.dialog.is_none() {
-            self.ui.dialog_for = None;
+            (self.ui.dialog_for, self.ui.dialog_about) = (None, None);
         }
     }
 }

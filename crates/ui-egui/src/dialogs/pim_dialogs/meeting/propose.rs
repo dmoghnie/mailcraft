@@ -11,9 +11,13 @@ use super::*;
 /// A new time for a meeting the user is invited to.
 #[derive(Clone, Debug)]
 pub struct ProposeForm {
+    /// Whose invitation it is, as it opened: another of the user's accounts may have one.
+    pub account: Option<String>,
     pub uid: String,
     /// The occurrence of a series proposed for alone (when the series starts it), if one is.
     pub occurrence: Option<i64>,
+    /// The message with the invitation: it's the one a time is proposed for.
+    pub message: Option<mailcraft_engine::model::MessageKey>,
     pub summary: String,
     /// Local `YYYY-MM-DD` days, as the date boxes keep them, and the times as typed.
     pub date: String,
@@ -28,10 +32,12 @@ pub struct ProposeForm {
 
 impl ProposeForm {
     /// The form for `e`, at its own time to begin with: for the occurrence it is, when it's one.
-    pub fn new(s: &Session, e: &CalEvent) -> ProposeForm {
+    pub fn new(s: &Session, account: Option<&str>, e: &CalEvent) -> ProposeForm {
         ProposeForm {
+            account: account.map(str::to_string),
             uid: e.uid.clone(),
             occurrence: e.recurrence_id,
+            message: None,
             summary: e.summary.clone(),
             date: local_date(e.start, s),
             start: local_time(e.start, s),
@@ -55,6 +61,9 @@ impl ProposeForm {
         }
         if let Some(at) = self.occurrence {
             p["occurrence"] = json!(at);
+        }
+        if let Some(a) = &self.account {
+            p["account"] = json!(a);
         }
         Some(p)
     }
@@ -88,7 +97,7 @@ pub fn propose(ui: &mut Ui, f: &mut ProposeForm, t: &Tokens, acts: &mut Vec<Acti
         if widgets::primary_button(ui, "Send proposal", t, run.is_some()).clicked()
             && let Some(p) = run
         {
-            acts.push(Action::Submit("invite.propose", p));
+            acts.push(super::passing::submit_for(f.message.as_ref(), "invite.propose", p));
             keep = true;
         }
     });

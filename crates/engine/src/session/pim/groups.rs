@@ -23,17 +23,18 @@ impl Session {
 
     /// Whether `account`'s calendars are on a CalDAV server that schedules meetings (RFC 6638),
     /// found already.
-    fn caldav_schedules(&self, account: &str) -> bool {
+    pub(super) fn caldav_schedules(&self, account: &str) -> bool {
         self.pim.get(account).is_some_and(|p| p.auto_schedule && p.caldav_home.as_deref().is_some_and(|h| !h.is_empty()))
     }
 
     /// The account a calendar group or shared calendar is opened from: the one named, else the
-    /// first Exchange one, else the first whose calendar server schedules.
+    /// first Exchange one, else the first whose calendar server schedules; for an AI agent, of
+    /// those it sees (found in review: it reached one kept from it).
     pub(super) fn people_account(&self, account: Option<&str>) -> Result<String, CmdError> {
         let account = match account {
             Some(a) => self.account_or_shown(Some(a))?,
             None => {
-                let ids = || self.accounts.iter().map(|a| a.config.id.clone());
+                let ids = || self.accounts.iter().map(|a| a.config.id.clone()).filter(|id| self.reaches(id));
                 ids()
                     .find(|id| self.account(id).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some()))
                     .or_else(|| ids().find(|id| self.caldav_schedules(id)))
@@ -218,6 +219,8 @@ impl Session {
                 self.notice(format!("{name}'s calendar: {e}"), true);
             }
         }
+        // A group the found ones were in, made again under its name, keeps its fold.
+        self.forget_gone_group_folds(account);
     }
 
     /// Delete a calendar group: its people's calendars close too, but those in another group.
@@ -235,6 +238,7 @@ impl Session {
             p.calendars.retain(|c| c.id != id);
             p.events.retain(|ev| ev.calendar != id);
         }
+        self.forget_gone_group_folds(&account);
         self.after_pim_change(&account, false);
         Ok(serde_json::json!({"deleted": gone.name, "closed": closing}))
     }
@@ -258,6 +262,28 @@ impl Session {
         }
         self.pim_revision = self.pim_revision.wrapping_add(1);
         Ok(serde_json::json!({"group": name.trim(), "shown": shown}))
+    }
+
+    /// What `view.collapse` folds a calendar group in Calendar's side pane by, as the folder
+    /// pane's folders are, kept from one start to the next (issue #435): its name in any case,
+    /// as groups are told apart (`eq_ignore_ascii_case`: "Équipe" and "équipe" are two groups).
+    pub fn calendar_group_fold_key(account: &str, name: &str) -> String {
+        format!("calgroup:{account}/{}", name.trim().to_ascii_lowercase())
+    }
+
+    /// Forget the folds of `account`'s calendar groups that are gone, however they went (deleted,
+    /// or left with no one as their calendars closed): one made again by that name starts
+    /// unfolded.
+    pub(crate) fn forget_gone_group_folds(&mut self, account: &str) {
+        let prefix = format!("calgroup:{account}/");
+        let kept: Vec<String> =
+            self.pim.get(account).map(|p| p.groups.iter().map(|g| Session::calendar_group_fold_key(account, &g.name)).collect()).unwrap_or_default();
+        self.prefs.collapsed.retain(|k| !k.starts_with(&prefix) || kept.contains(k));
+    }
+
+    /// Whether a calendar group is folded to its heading in Calendar's side pane.
+    pub fn calendar_group_folded(&self, account: &str, name: &str) -> bool {
+        self.prefs.collapsed.contains(&Session::calendar_group_fold_key(account, name))
     }
 
     /// The calendar groups of an account, and whether each is shown (every calendar of it ticked).

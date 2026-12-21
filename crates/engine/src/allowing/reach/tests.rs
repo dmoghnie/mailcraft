@@ -10,7 +10,7 @@ use crate::tests::sample_session;
 
 /// Commands that leave an Undo entry for some params but not all, so they aren't marked
 /// undoable: what they change otherwise stays changed.
-const PARTLY_UNDONE: [(&str, &str); 9] = [
+const PARTLY_UNDONE: [(&str, &str); 11] = [
     ("mail.move", "moved to another account's folder, it's copied there and deleted here, with no Undo"),
     ("mail.ignore", "the conversation is kept on the ignored list, a setting"),
     ("mail.sweep", "allAndLater makes a rule, olderThan a standing sweep"),
@@ -20,6 +20,8 @@ const PARTLY_UNDONE: [(&str, &str); 9] = [
     ("hub.save", "a new deal has no Undo"),
     ("spelling.ignoreAll", "only clearing the words has Undo"),
     ("quickStep.1", "a Quick Step can do anything a step can"),
+    ("view.allInboxes", "taken off Favorites has Undo; put back, a setting, has none"),
+    ("view.allSent", "taken off Favorites has Undo; put back, a setting, has none"),
 ];
 
 /// The inbox's first message selected, the folder open.

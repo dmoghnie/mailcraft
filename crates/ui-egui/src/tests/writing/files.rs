@@ -182,6 +182,15 @@ fn files_handed_to_send_start_a_message() {
     a.attach_handed(&[path(&photo)]);
     assert_ne!(a.session.compose.as_ref().map(|c| c.id), first);
     assert_eq!(attached(&a), ["photo one.jpg"]);
+    // Who it's to, its subject and its text, from Word or Excel (issue #409); with no files too.
+    let link = "mailto:zoe@studio.example?subject=Budget&body=Here%20it%20is.".to_string();
+    a.attach_handed(&[link.clone(), path(&report)]);
+    let c = a.session.compose.as_ref().unwrap();
+    assert_eq!((c.to.as_str(), c.subject.as_str(), c.attachments.len()), ("zoe@studio.example", "Budget", 1));
+    assert!(c.body.starts_with("Here it is."), "{}", c.body);
+    let written = c.id;
+    a.attach_handed(&[link]);
+    assert!(a.session.compose.as_ref().is_some_and(|c| c.id != written && c.attachments.is_empty()), "a message of its own");
     // A folder alone: no message.
     let now = a.session.compose.as_ref().map(|c| c.id);
     a.attach_handed(&[path(&dir)]);
@@ -528,6 +537,44 @@ fn a_message_dragged_onto_the_message_is_attached() {
     assert_eq!(c.attachments.len(), 1, "{:?}", c.attachments.iter().map(|x| &x.name).collect::<Vec<_>>());
     assert_eq!(c.attachments[0].mime, "message/rfc822");
     assert!(!egui::DragAndDrop::has_any_payload(&ctx), "the drag is over");
+}
+
+/// A message dragged from the list out of the main window (issue #438): the drag's label isn't
+/// drawn by the main window there, where egui kept it at the window's edge (on two screens, at
+/// the edge of the first while the pointer went on to a message on the other); a message's window
+/// of its own under the pointer draws it, by the pointer, unless the main window is over it.
+#[test]
+fn a_drags_label_stays_by_the_pointer_out_of_the_main_window() {
+    let (mut a, _) = app("drag-label-out");
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let m = a.session.list.first().cloned().expect("a message");
+    let size = crate::tests::windows::layout::SIZE.with(std::cell::Cell::get);
+    let row = drawn_text(&ctx, &mut a, size).into_iter().filter(|d| d.text == m.subject).min_by(|x, y| x.rect.left().total_cmp(&y.rect.left()));
+    let from = row.expect("its row in the list").rect.center();
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    let label = |ctx: &egui::Context, a: &mut MailApp| drawn_text(ctx, a, size).into_iter().any(|d| d.text == "Move 1 message");
+    frame(&ctx, &mut a, vec![Event::PointerMoved(from)]);
+    frame(&ctx, &mut a, vec![press(from, true)]);
+    for k in 1..=3 {
+        frame(&ctx, &mut a, vec![Event::PointerMoved(from + egui::vec2(20.0 * k as f32, 0.0))]);
+    }
+    assert!(label(&ctx, &mut a), "in the window: by the pointer");
+    let out = egui::pos2(size.x + 300.0, from.y);
+    frame(&ctx, &mut a, vec![Event::PointerMoved(out)]);
+    assert!(!label(&ctx, &mut a), "out of the window: not at its edge");
+    frame(&ctx, &mut a, vec![press(out, false)]);
+
+    // In pixels on the screen: a message's window at (1000, 100), 400 by 300, the main window at
+    // (0, 0); the message's window on a screen at 100 % or 150 %.
+    let mine = egui::Rect::from_min_size(egui::pos2(1000.0, 100.0), egui::vec2(400.0, 300.0));
+    let main = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0)));
+    let place = crate::reading::dragged::label_place;
+    assert_eq!(place(egui::pos2(1250.0, 160.0), main, mine, 1.0), Some(egui::pos2(250.0, 60.0)), "by the pointer, in that window");
+    assert_eq!(place(egui::pos2(1250.0, 160.0), main, mine, 1.5), Some(egui::pos2(250.0 / 1.5, 40.0)), "in its own points");
+    assert_eq!(place(egui::pos2(1100.0, 160.0), main, mine, 1.0), None, "the main window is over it there");
+    assert_eq!(place(egui::pos2(1500.0, 160.0), main, mine, 1.0), None, "out of it");
+    assert_eq!(place(egui::pos2(1100.0, 160.0), None, mine, 1.0), Some(egui::pos2(100.0, 60.0)));
 }
 
 /// Services that remember the files handed to their app.

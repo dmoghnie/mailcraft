@@ -10,6 +10,9 @@ mod outbox;
 mod send_again;
 mod tracked;
 mod undo_send;
+pub use outbox::OutboxGoing;
+#[cfg(test)]
+pub(crate) use outbox::ROWS_READ;
 pub use undo_send::{UNDO_SEND_MAX, UndoHold};
 
 /// Why mail can't be sent from an account.

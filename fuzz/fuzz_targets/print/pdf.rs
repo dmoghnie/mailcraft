@@ -73,6 +73,7 @@ fn block(data: &mut &[u8], depth: usize) -> print::Block {
                     height: (byte(data) % 3 == 0).then(|| length(data)),
                     radius: length(data),
                     borders: [line(data), line(data), line(data), line(data)],
+                    beside: [length(data), length(data)],
                 })
                 .collect()
         })
@@ -87,6 +88,7 @@ fn block(data: &mut &[u8], depth: usize) -> print::Block {
         padding: length(data),
         radius: length(data),
         border: line(data),
+        beside: [length(data), length(data)],
     })
 }
 

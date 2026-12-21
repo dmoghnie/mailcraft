@@ -7,14 +7,23 @@ use super::*;
 
 impl MailApp {
     /// Whether agents run `command` with `params` without the window asking first, by their older
-    /// list (kept as the person set it, owner decision 16): always allowed on its own, or every
-    /// command is, and it isn't one still asked about
-    /// ([`mailcraft_engine::CommandSpec::asks`]). Without `params`, one that may be is taken as
-    /// being.
+    /// list (kept as the person set it, owner decision 16): the user always allows it, on its own
+    /// or with every safe one, and it's marked safe where it's written
+    /// ([`MailApp::agent_still_asks`]). Always allowing any other counts for nothing
+    /// (GHSA-j6hp-9m89-5m2c: sending, an account's servers, deleting for good went unasked).
     pub(super) fn agent_runs_unasked(&self, command: &str, params: Option<&Value>) -> bool {
         let s = &self.session;
-        let asks = |c: &mailcraft_engine::CommandSpec| c.asks.is_some_and(|f| params.is_none_or(|v| f(s, v)));
-        s.prefs.agents_always.iter().any(|c| c == command) || (s.prefs.agents_always_all && s.registry().get(command).is_some_and(|c| !asks(c)))
+        (s.prefs.agents_always_all || s.prefs.agents_always.iter().any(|c| c == command)) && !self.agent_still_asks(command, params)
+    }
+
+    /// Whether `command` with `params` is asked about however agents are allowed: any not marked
+    /// safe ([`mailcraft_engine::AgentRule`]), and one there isn't. Without `params`, one that
+    /// may be is taken as being.
+    pub(super) fn agent_still_asks(&self, command: &str, params: Option<&Value>) -> bool {
+        // As the agent's run would find what it acts on (found in the ninth review: an event's
+        // copy in an account kept from agents, with no guests, waived the question).
+        let s = &*self.session.as_agent();
+        s.registry().get(command).is_none_or(|c| params.map_or(!c.agents_always_free(), |v| c.agents_ask(s, v)))
     }
 
     /// Whether an agent may have `command` run with `params` now, asked when it asks, every frame
@@ -52,6 +61,9 @@ impl MailApp {
         };
         view || s.selection.iter().any(|k| !s.agent_sees(&k.account))
             || s.reading.as_ref().is_some_and(|r| !s.agent_sees(&r.key.account))
-            || s.compose.as_ref().is_some_and(|c| !s.agent_sees(&c.account))
+            // The one acted on, the user's while an agent's is, and any in the main window.
+            || s.all_composes()
+                .enumerate()
+                .any(|(i, c)| !s.agent_sees(&c.account) && (i == 0 && s.compose.is_some() || !c.window || Some(c.id) == self.ui.agents.users_message))
     }
 }

@@ -20,6 +20,8 @@ pub(super) struct Ctx {
     pub(super) bold: bool,
     /// Text here is in italics, as the boxes around set it (a cell's `font-style`).
     pub(super) italic: bool,
+    /// How words here line up, as the boxes around set it (`text-align`).
+    pub(super) lines_up: Align,
     /// The typefaces of text here, as the boxes around write them (a cell's `font-family`).
     pub(super) face: Option<String>,
     /// The typefaces the text's marks are of, as they came ([`crate::html::typeface_mark`]).
@@ -111,8 +113,8 @@ impl Ctx {
     }
 }
 
-/// `f` with the text colour, size, weight, slant and typeface `n` sets, if it sets them, as CSS
-/// inherits them.
+/// `f` with the text colour, size, weight, slant, typeface and place across its line `n` sets, if
+/// it sets them, as CSS inherits them.
 pub(super) fn colored<R>(ctx: &mut Ctx, n: &Node, f: impl FnOnce(&mut Ctx) -> R) -> R {
     let size = n.text_size(ctx.size);
     let saved_size = std::mem::replace(&mut ctx.size, size);
@@ -120,11 +122,14 @@ pub(super) fn colored<R>(ctx: &mut Ctx, n: &Node, f: impl FnOnce(&mut Ctx) -> R)
     let saved_bold = std::mem::replace(&mut ctx.bold, bold);
     let italic = n.italic(ctx.italic);
     let saved_italic = std::mem::replace(&mut ctx.italic, italic);
+    let lines_up = n.lines_up(ctx.lines_up);
+    let saved_lines_up = std::mem::replace(&mut ctx.lines_up, lines_up);
     let saved_face = n.typefaces().map(|face| ctx.face.replace(face.to_string()));
     let r = colored_only(ctx, n, f);
     ctx.size = saved_size;
     ctx.bold = saved_bold;
     ctx.italic = saved_italic;
+    ctx.lines_up = saved_lines_up;
     if let Some(face) = saved_face {
         ctx.face = face;
     }
@@ -210,9 +215,10 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
         if pending.chars().any(|c| !c.is_whitespace()) || pending.contains("<img") {
             // With the sizes the text was marked with as it was written ([`super::ready`]).
             let rich = |html: &str| crate::html::html_to_rich_within(html, crate::HTML_MAX, false, &ctx.faces.borrow());
+            let marked = crate::html::link_color::mark_links(pending);
             let rich = match &ctx.color {
-                Some(c) => rich(&format!("{}<div style=\"color:{c}\">{}</div>", ctx.css, pending)),
-                None => rich(&format!("{}{}", ctx.css, pending)),
+                Some(c) => rich(&format!("{}<div style=\"color:{c}\">{marked}</div>", ctx.css)),
+                None => rich(&format!("{}{marked}", ctx.css)),
             };
             if !rich.is_empty() {
                 out.push(Block::Text(rich));
@@ -306,6 +312,8 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         radius: c.radius(),
                                         rows: 0,
                                         place: None,
+                                        // A table's cell keeps no margins, as in a browser.
+                                        beside: [0, 0],
                                     };
                                     (cell, super::row_spans::rows_spanned(c.attr("rowspan")))
                                 })
@@ -359,6 +367,7 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     fit: n.width().is_none(),
                     radius: n.radius(),
                     border: n.table_line(),
+                    beside: [0, 0],
                 }));
             }
             // A box with others placed over it: its content, and theirs on top.
@@ -397,7 +406,13 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     radius: n.radius(),
                     ..Default::default()
                 };
-                out.push(Block::Table(Table { rows: vec![vec![cell]], width: n.width(), align: n.table_align(), ..Default::default() }));
+                out.push(Block::Table(Table {
+                    rows: vec![vec![cell]],
+                    width: n.width(),
+                    align: n.table_align(),
+                    beside: n.side_margins(),
+                    ..Default::default()
+                }));
             }
             // A box with a picture behind it (a banner): one cell that carries it.
             Kid::El(n) if depth < MAX_DEPTH && !matches!(n.tag.as_str(), "img" | "td" | "th" | "tr") && n.background_image().is_some() => {
@@ -416,7 +431,13 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     radius: n.radius(),
                     ..Default::default()
                 };
-                out.push(Block::Table(Table { rows: vec![vec![cell]], width: n.width(), align: n.table_align(), ..Default::default() }));
+                out.push(Block::Table(Table {
+                    rows: vec![vec![cell]],
+                    width: n.width(),
+                    align: n.table_align(),
+                    beside: n.side_margins(),
+                    ..Default::default()
+                }));
             }
             // A link drawn as a button (in wrappers that hold nothing else): a box of its own, as
             // wide as its words and room unless it sets a width, as tall as it says at least.
@@ -425,23 +446,33 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                 flush(&mut pending, &mut out, ctx);
                 let width = b.width();
                 let block = b.style("display").is_some_and(|d| d == "block");
+                let beside = b.side_margins();
                 let cell = button_cell(b, ctx, depth);
-                out.push(Block::Table(Table { rows: vec![vec![cell]], width, align, fit: width.is_none() && !block, ..Default::default() }));
+                out.push(Block::Table(Table { rows: vec![vec![cell]], width, align, fit: width.is_none() && !block, beside, ..Default::default() }));
             }
             // Boxes side by side with CSS: a table of one row per line of boxes.
             Kid::El(n) if depth < MAX_DEPTH && n.columns().is_some() => {
                 flush(&mut pending, &mut out, ctx);
+                // As wide as what it holds, unless its boxes ask for the room there is.
+                let fitted = n.fitted(ctx.lines_up, ctx.size);
+                let beside = |i: usize, c: &Node| fitted.as_ref().map_or(c.side_margins(), |f| f.beside(i, c.side_margins()));
                 let rows: Vec<Vec<Cell>> = colored(ctx, n, |ctx| {
                     n.columns()
                         .unwrap_or_default()
                         .into_iter()
                         .map(|row| {
                             row.into_iter()
-                                .map(|c| {
+                                .enumerate()
+                                .map(|(i, c)| {
                                     ctx.cells += 1;
                                     // Buttons side by side: each its box, its words still a link.
                                     if c.button() && ctx.buttons < MAX_BUTTONS && ctx.cells <= MAX_CELLS {
-                                        return Cell { width: c.width(), valign: c.valign().unwrap_or_default(), ..button_cell(c, ctx, depth) };
+                                        return Cell {
+                                            width: c.width(),
+                                            valign: c.valign().unwrap_or_default(),
+                                            beside: beside(i, c),
+                                            ..button_cell(c, ctx, depth)
+                                        };
                                     }
                                     // A box's own content (its children when it has them, else itself).
                                     let content = if c.kids.is_empty() {
@@ -464,6 +495,8 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         radius: c.radius(),
                                         rows: 0,
                                         place: None,
+                                        // The room beside it, outside its line and colour (#445).
+                                        beside: beside(i, c),
                                     }
                                 })
                                 .filter(held)
@@ -476,7 +509,8 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     out.push(Block::Table(Table {
                         rows,
                         width: n.width(),
-                        align: n.table_align(),
+                        align: fitted.as_ref().map_or_else(|| n.table_align(), |f| f.align),
+                        fit: fitted.is_some(),
                         background: n.background(),
                         background_image: n.background_image(),
                         ..Default::default()
@@ -513,6 +547,7 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                         align: Align::Center,
                         background: None,
                         background_image: None,
+                        beside: n.side_margins(),
                         ..Default::default()
                     }));
                 }
@@ -576,6 +611,8 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                         align,
                         background: None,
                         background_image: None,
+                        // The room beside it, outside its line, as a box of no set width keeps.
+                        beside: n.side_margins(),
                         ..Default::default()
                     }));
                 }
@@ -587,10 +624,11 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                 flush(&mut pending, &mut out, ctx);
                 ctx.cells += 1;
                 let room = n.padding().unwrap_or_default();
+                let beside = n.side_margins();
                 let wide = match n.width() {
                     Some(Width::Px(w)) => Some(ctx.around.room.map_or(w, |r| r.min(w))),
                     Some(Width::Percent(p)) => ctx.around.room.map(|r| r.saturating_mul(u32::from(p)) / 100),
-                    None => ctx.around.room,
+                    None => ctx.around.room.map(|r| r.saturating_sub(u32::from(beside[0]).saturating_add(u32::from(beside[1])))),
                 };
                 let align = n.own_align().unwrap_or(ctx.around.align);
                 let around = Around {
@@ -611,7 +649,7 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     ..Default::default()
                 };
                 let fit = n.width().is_none() && n.style("display").is_some_and(|d| d == "inline-block");
-                out.push(Block::Table(Table { rows: vec![vec![cell]], width: n.width(), align: n.table_align(), fit, ..Default::default() }));
+                out.push(Block::Table(Table { rows: vec![vec![cell]], width: n.width(), align: n.table_align(), fit, beside, ..Default::default() }));
             }
             // A wrapper around tables (`<div>`, `<center>`): its parts in turn.
             Kid::El(n) if depth < MAX_DEPTH && n.has_table(0) => {
@@ -708,10 +746,17 @@ fn picture_width(blocks: &[Block]) -> Option<Width> {
     (widest > 0).then(|| Width::Px(widest.saturating_add(16)))
 }
 
-/// Whether any table puts content side by side, or a picture behind it, or boxes over it, or is
-/// a set number of pixels wide (a centred 600-pixel column), or a box of colour has round corners
-/// (a button), or centres what it holds (a logo, a title): a layout worth keeping (otherwise the
-/// text flows, the width of the window, from its start).
+/// Whether a colour is seen as a box on a white page.
+fn seen_as_a_box(c: [u8; 3]) -> bool {
+    c.iter().any(|v| *v < 0xf8)
+}
+
+/// Whether any table puts content side by side (or beside an empty cell that sets it in, as a web
+/// form's answers under their questions: flowing, the text drew that table in lines, #419), or a
+/// picture behind it, or boxes over it, or is a set number of pixels wide (a centred 600-pixel
+/// column), or a box of colour has round corners (a button), or centres what it holds (a logo, a
+/// title): a layout worth keeping (otherwise the text flows, the width of the window, from its
+/// start).
 pub(super) fn has_columns(b: &[Block]) -> bool {
     b.iter().any(|b| match b {
         Block::Text(_) => false,
@@ -719,8 +764,10 @@ pub(super) fn has_columns(b: &[Block]) -> bool {
             matches!(t.width, Some(Width::Px(_)))
                 || t.rows.iter().flatten().any(|c| c.align == Align::Center && !c.blocks.is_empty())
                 || t.background_image.is_some()
-                || t.rows.iter().any(|r| r.iter().filter(|c| !c.blocks.is_empty()).count() > 1)
+                || t.rows.iter().any(|r| r.len() > 1 && r.iter().any(|c| !c.blocks.is_empty()))
                 || (t.radius.is_some() && t.background.is_some())
+                // A box of colour (a notice's bar): flowing, its colour was behind its words alone.
+                || t.rows.iter().flatten().any(|c| c.background.or(t.background).is_some_and(seen_as_a_box) && !c.blocks.is_empty())
                 || t.rows.iter().flatten().any(|c| {
                     c.background_image.is_some() || !c.overlays.is_empty() || (c.radius.is_some() && c.background.is_some()) || has_columns(&c.blocks)
                 })

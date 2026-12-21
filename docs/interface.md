@@ -30,12 +30,16 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 ## Colour
 
 - The app colour (the accent) is for the one main button of a surface, the selection, the unread
-  bar and links (`ui.link`, which the theme draws in it). Icons are in the text's colour, dim at
+  dot and links (`ui.link`, which the theme draws in it). Icons are in the text's colour, dim at
   rest.
 - A colour that comes from elsewhere (a calendar's, as its server gives it) is drawn through
   `theme::standing_out`, which keeps 3:1 against the pane in either theme, and what's drawn on it
   takes `theme::ink_on` (`theme::tests::a_servers_calendar_colour_stands_out_in_both_themes`).
 - A destructive button (delete for good, empty, remove, replace) is red, `ButtonKind::Danger`.
+- A message's own colours in the dark theme: a pale box is a dark shade of its hue, a light grey one
+  a little lighter than the pane, a white one the pane's colour; a strong colour (a brand's band, a
+  button) stays. Its text always reads on what it's on
+  (`theme::tests::a_messages_text_reads_in_every_box`).
 - A disabled button looks unavailable (the chrome colour with a border), never like a dark one,
   and what blocks it is said under the field that does.
 
@@ -46,7 +50,9 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   buttons for a dialog's others.
 - A dialog's buttons go through `button_row`, in the system's order: on Windows the main button
   first and **Cancel** last; on a Mac and Linux **Cancel** first. Enter presses the main button
-  unless it's destructive; Esc is Cancel.
+  unless it's destructive; Esc is Cancel. A form's buttons at the row's other end
+  (`button_row_from`: Print, Delete) go on a line of their own over the others when both ends
+  don't fit side by side; they're never drawn over each other.
 - Buttons say what they do ("Use this address", "Not now", "Delete folder"), never OK, Yes or No.
 - A command is on a surface once: the calendar's views over the calendar, New on the ribbon,
   Reply in the reading pane, the list's filters over the list.
@@ -57,8 +63,9 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   File › Options) adds, takes off and orders its buttons. What it can have is that module's list
   in `engine/src/toolbar.rs`; a new Home button goes there and is drawn by its id
   (`ribbon/toolbar.rs`).
-- **The Mac's menu bar** has the application menu and Edit, in the window's language
-  (`i18n::app_menu_word`); Edit's items are MailCraft's own, given to the window as their keys.
+- **The Mac's menu bar** has the application menu, File and Edit, in the window's language
+  (`i18n::app_menu_word`); File's Close (⌘W) closes the window in front, and Edit's items are
+  MailCraft's own, given to the window as their keys.
 
 ## Dialogs and forms
 
@@ -70,6 +77,22 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   the item's name and what it is. Its form is held apart from the main window's dialog
   (`UiState::item`), so the main window stays at work beside it; one item is open at a time.
   Inside a page (the browser) it's a dialog.
+- What isn't the user's to change is shown as words, never as fields: in a meeting someone else
+  organised, its title, time, repeat and place are read, and its form offers only the guest's own
+  (their answer, reminder, Show as, Private, categories, notes), which is all Save sends
+  (`EventForm::is_guest`, `save_params`).
+- What's mostly read opens to read: a meeting someone else organised opens to its essentials
+  (title, when, the user's answer, place, notes), its guests in a column at the side (under the
+  details below `SIDE_BY_SIDE`, at the left from right to left), what's needed less
+  in a one-line toolbar (`fitted_toolbar`, ⋯ for the rest), Close and Edit at the foot; Edit or a
+  double-click on the details opens the form (`pim_dialogs/reading.rs`). What's the user's alone
+  there (Show as, the reminder, Private, their answer) changes at once, as a setting does.
+  The user's own meeting and what can't be changed open so too; an appointment without guests
+  opens to its form, which shows it all.
+- A form's choices that aren't what it's about (an event's Show as, reminder, Private) are on a
+  toolbar over it, saved with it, not rows of fields; a toolbar button showing its choice is named
+  by what it's the choice of ("Reminder: 15 minutes"). A span of time is one line: the date, both
+  times and All day, the end's day joining them only when it's another.
 - A field's label is over it (`label_over`), never only a placeholder; fields fill the width they
   have, short ones (a port, a year) are as wide as what they hold. An error goes under its field
   (`field_error`), as a sentence that says what to do.
@@ -82,6 +105,11 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 - Menus and drop-down lists are opened through `crate::menus` (`drop_down`, `right_click`,
   `submenu`, a list's `show_choices`), which start their items from the side the text starts on;
   egui's own calls leave them at the left in Arabic and Hebrew (`menus::tests::every_menu_is_mirrored`).
+- A right-click menu may start with a row of icons for what's done most with it (`menus::icon_row`,
+  a message's: Reply, Reply all, Forward, Archive, Delete), each named on hover and to a screen
+  reader; what's in the row isn't in the list again under it.
+- What a right-click menu is for stays lit while the menu is open (`menus::lit`): the pointer is
+  over the menu by then.
 - Up and Down in the message list stop on messages and on collapsed headings; on a heading no
   message is selected, so nothing acts on one out of sight. Left and Right collapse and expand,
   the other way round from right to left.
@@ -127,8 +155,12 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 
 ## Panes and lists
 
-- A list row has two text sizes (body and caption); unread is the bar at its start and Semibold,
-  nothing more.
+- A list row has two text sizes (body and caption). Unread is a dot at its start, 8 points across
+  in the app colour, in the middle of its first line, and its sender and subject in Semibold,
+  nothing more (#413). A mark that is a shape is seen at a glance where the eye starts each row,
+  and without its colour (colour blindness, a desktop's high contrast) or in a font whose
+  Semibold is near its Regular. A bar at a row's start is the selection's (the folder pane's),
+  never another state's.
 - A table's header (People's List view, the single-line message list) names its columns in
   Semibold caption, dim; the column it's sorted by says which way with ↑ or ↓. A click on a name
   sorts by it, again the other way; a right-click chooses the columns. Where columns are resized
@@ -143,6 +175,13 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   the names are one Tab stop (the one last used): Left and Right go from name to name, Ctrl with
   them moves a column, Shift with them widens or narrows it, all as drawn, and a screen reader is
   told what was done.
+- A row's buttons under the pointer are a pane's controls (26), on its first line at the end,
+  where its time and tags give way (the time goes to its second line); in the single-line list,
+  on its one line.
+- A long list of names folds to a line: as many as fit and "+N more", which unfolds it, and
+  "Show fewer" at its end, which folds it again (a conversation, a message's To and Cc, a
+  recipient box). A group of rows folds by an arrow at its heading's start, kept from one start
+  to the next where the user would miss it (the folder pane's, Calendar's groups).
 - Side panes are 12 points in from the window's edge.
 - In Arabic and Hebrew the window reads from the right: what starts a row at the left starts it
   at the right (`bidi::Mirror`, `bidi::row_from_start`), joined buttons and the calendar's days
@@ -167,8 +206,15 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   fades: nothing blinks. Send / Receive's own progress window goes the same way, a moment after
   all is done well (not while the pointer is over it, nor when something failed); Esc puts it
   away, and a click outside it once nothing is under way.
+- What a list holds is said under its name, quietly ("1,234 items · 12 unread", or "3 selected"
+  while several are; after the name in the single-line list), and a folder's on hover in the
+  folder pane (`list/counts.rs`): what the status bar's counts were for. The folder pane's own
+  number stays the unread count.
 
 ## Checking a change
+
+Every view, dialog and typical message is compared with what was saved from the last change
+(`crates/ui-egui/src/tests/snapshots.rs`, which says how to save them again).
 
 A change to the interface is looked at in the real app, light and dark, and in German (the longest
 labels), as well as tested: `crates/ui-egui/src/tests.rs` draws every pane and dialog headless, and

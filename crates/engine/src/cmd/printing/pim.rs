@@ -465,13 +465,13 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
             write(s, v, &doc)
         })
         .params(r#"{"uid"?: string, "occurrence"?: number (an occurrence's start, Unix seconds), "path": string, … the fields of event.update, as its form has them, not saved}"#)
-        .asks(),
+        .asks().ai_asks(),
         CommandSpec::new("contact.exportPdf", "Save contact as PDF", "People › Print", |s, v| {
             let doc = s.contact_doc(v)?;
             write(s, v, &doc)
         })
         .params(r#"{"uid"?: string, "path": string, … the fields of contact.update, not saved}"#)
-        .asks(),
+        .asks().ai_asks(),
         CommandSpec::new("people.exportPdf", "Save people as PDF", "People › Print", |s, v| {
             let uids: Vec<String> =
                 v.get("uids").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
@@ -479,19 +479,19 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
             write(s, v, &doc)
         })
         .params(r#"{"uids"?: [string] (in this order; none: everyone), "path": string}"#)
-        .asks(),
+        .asks().ai_asks(),
         CommandSpec::new("task.exportPdf", "Save task as PDF", "Tasks › Task › Print", |s, v| {
             let doc = s.task_doc(v)?;
             write(s, v, &doc)
         })
         .params(r#"{"uid"?: string, "path": string, … the fields of task.update, as its form has them, not saved}"#)
-        .asks(),
+        .asks().ai_asks(),
         CommandSpec::new("tasks.exportPdf", "Save tasks as PDF", "Tasks › Print", |s, v| {
             let doc = s.tasks_doc(p::str(v, "query").unwrap_or_default());
             write(s, v, &doc)
         })
         .params(r#"{"query"?: string, "path": string}"#)
-        .asks(),
+        .asks().ai_asks(),
         CommandSpec::new("calendar.exportPdf", "Save calendar as PDF", "Calendar › Print", |s, v| {
             let (first, end) = s.cal_days();
             let from = day(v, "from", first)?;
@@ -510,6 +510,6 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         .params(
             r#"{"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD" (the last day; default: the days on screen), "style"?: "list" | "shown", "path": string}"#,
         )
-        .asks(),
+        .asks().ai_asks(),
     ]
 }

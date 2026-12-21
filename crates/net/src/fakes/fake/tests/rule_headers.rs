@@ -37,7 +37,7 @@ X-Mailer: Acme\r\n Monitor 2\r\nX-Secret: never kept\r\n\r\nNearly full.\r\n";
     crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     // The listing alone: nothing downloaded ahead.
-    pool.submit(Job::SetSync { messages: 50, offline: 0 });
+    pool.submit(Job::SetSync { messages: 50, offline: 0, offline_mb: 0 });
     pool.submit(Job::KeepHeaders { names: vec!["X-Mailer".into(), "x-spam".into(), "not a name:".into()] });
     pool.submit(Job::Start { account: imap_account(imap_port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));

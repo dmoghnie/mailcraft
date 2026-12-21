@@ -100,5 +100,46 @@ pub(super) fn item_summary(it: &El, key: MessageKey) -> Summary {
     let size = it.text_of("Size").and_then(|s| s.trim().parse::<u32>().ok()).unwrap_or(0);
     let mut s = mime::summary_from_header(&header_block(it), key, flags(it), size, received);
     s.has_attachments = it.text_of("HasAttachments").is_some_and(|v| v == "true");
+    s.meeting = meeting_of(it);
     s
+}
+
+/// What meeting's mail an item is, as Exchange keeps it (issue #424): an invitation, a
+/// cancellation or a guest's answer each has an element of its own.
+fn meeting_of(it: &El) -> mailcraft_model::Meeting {
+    use mailcraft_model::Meeting;
+    match it.name.as_str() {
+        "MeetingRequest" => Meeting::Request,
+        "MeetingCancellation" => Meeting::Cancel,
+        "MeetingResponse" => Meeting::Reply,
+        _ => Meeting::None,
+    }
+}
+
+impl Client {
+    /// A folder's messages of this Message-ID (without its angle brackets), each with when it was
+    /// made, before its id.
+    pub(crate) fn of_message_id(&self, folder: &str, message_id: &str) -> Result<Vec<(String, String)>> {
+        let m = self.in_folder(folder, || {
+            self.call_one(&format!(
+                "<m:FindItem Traversal=\"Shallow\"><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
+                 <t:FieldURI FieldURI=\"message:InternetMessageId\"/><t:FieldURI FieldURI=\"item:DateTimeCreated\"/></t:AdditionalProperties></m:ItemShape>\
+                 <m:IndexedPageItemView MaxEntriesReturned=\"16\" Offset=\"0\" BasePoint=\"Beginning\"/><m:Restriction><t:IsEqualTo>\
+                 <t:FieldURI FieldURI=\"message:InternetMessageId\"/><t:FieldURIOrConstant><t:Constant Value=\"{}\"/></t:FieldURIOrConstant>\
+                 </t:IsEqualTo></m:Restriction><m:ParentFolderIds><t:FolderId Id=\"{}\"/></m:ParentFolderIds></m:FindItem>",
+                esc(&format!("<{message_id}>")),
+                esc(folder)
+            ))
+        })?;
+        let Some(items) = m.find("Items") else { return Ok(Vec::new()) };
+        let is = |it: &&El| it.text_of("InternetMessageId").is_some_and(|i| i.trim().trim_matches(['<', '>']) == message_id);
+        let one = |it: &El| Some((it.text_of("DateTimeCreated").unwrap_or_default().to_string(), it.child("ItemId")?.attr("Id")?.to_string()));
+        Ok(items.kids.iter().filter(is).filter_map(one).collect())
+    }
+
+    /// Take a copy out of `folder`; the server can still get it back.
+    pub(crate) fn remove_item(&self, folder: &str, id: &str) -> Result<()> {
+        let body = format!("<m:DeleteItem DeleteType=\"SoftDelete\"><m:ItemIds><t:ItemId Id=\"{}\"/></m:ItemIds></m:DeleteItem>", esc(id));
+        self.in_folder(folder, || self.call_one(&body)).map(drop)
+    }
 }

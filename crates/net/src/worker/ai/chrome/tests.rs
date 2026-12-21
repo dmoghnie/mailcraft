@@ -6,14 +6,17 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 
-fn sink() -> (Sink, mpsc::Receiver<Event>) {
+/// What the sink says, each with the account it was for.
+type Events = mpsc::Receiver<(Event, Option<crate::worker::lives::Life>)>;
+
+fn sink() -> (Sink, Events) {
     let (tx, rx) = mpsc::channel();
-    (Sink { tx, wake: Arc::new(Mutex::new(None)) }, rx)
+    (Sink { tx, wake: Arc::new(Mutex::new(None)), life: None }, rx)
 }
 
 /// The next of `rx`'s Chrome events.
-fn next(rx: &mpsc::Receiver<Event>) -> AiDone {
-    match rx.recv_timeout(Duration::from_secs(5)).unwrap() {
+fn next(rx: &Events) -> AiDone {
+    match rx.recv_timeout(Duration::from_secs(5)).unwrap().0 {
         Event::Ai { done } => done,
         other => panic!("not Chrome's: {other:?}"),
     }
@@ -41,7 +44,7 @@ fn heard(reader: &mut BufReader<UnixStream>) -> Value {
 }
 
 /// The host says hello and is asked about: the request's id.
-fn hello(tabs: &ChromeTabs, sink: &Sink, rx: &mpsc::Receiver<Event>) -> (UnixStream, BufReader<UnixStream>, u64) {
+fn hello(tabs: &ChromeTabs, sink: &Sink, rx: &Events) -> (UnixStream, BufReader<UnixStream>, u64) {
     let (mut stream, mut reader) = host(tabs, sink);
     say(&mut stream, json!({"type":"hello","profile":"Work"}));
     let AiDone::ChromeAsked { request, profile } = next(rx) else { panic!("asked") };

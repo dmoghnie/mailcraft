@@ -41,6 +41,6 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("options.agentSendingPaused", "Pause sending by MailCraft's AI", OPTIONS, |s, v| s.agent_sending_pause(v))
             .params(r#"{"on"?: bool (true: every message it writes is asked; none: switch)}"#),
         // Deleting for good: agents are asked first.
-        CommandSpec::new("loop.delete", "Delete a loop", WHERE, |s, v| s.loop_delete(v)).params(r#"{"loop": string (done or failed)}"#).asks(),
+        CommandSpec::new("loop.delete", "Delete a loop", WHERE, |s, v| s.loop_delete(v)).params(r#"{"loop": string (done or failed)}"#).asks().ai_asks(),
     ]
 }

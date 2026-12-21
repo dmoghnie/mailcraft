@@ -1,8 +1,9 @@
-//! Contacts' pictures in an Exchange account's own contacts (gap 12). Exchange keeps a contact's
-//! picture apart from its fields (Graph's contact `photo`, EWS's file attachment marked
-//! `IsContactPhoto`), so a card's `PHOTO` is sent after its fields, and read back apart.
+//! Contacts' pictures in a Microsoft 365 (Graph) account's own contacts (gap 12). Exchange keeps a
+//! contact's picture apart from its fields (Graph's contact `photo`), so a card's `PHOTO` is sent
+//! after its fields, and read back apart. On-premises Exchange (EWS) reads and keeps them its own
+//! way (`ews_pim/photo.rs`, issue #533).
 //!
-//! Each contact says whether it has a picture (`PidLidHasPicture`, EWS's `HasPicture`), but not
+//! Each contact says whether it has a picture (`PidLidHasPicture`), but not
 //! the picture itself: reading every one at every sync would be a request a contact. So a
 //! contact keeps the picture it had here while the server's version of it is the one read
 //! before, and the one just sent; a contact new or changed there has its picture read, a few

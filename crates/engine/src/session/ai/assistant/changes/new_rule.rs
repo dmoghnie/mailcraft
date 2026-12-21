@@ -150,6 +150,9 @@ pub(super) fn rule_said(s: &Session, r: &Rule) -> String {
             RuleAction::Pin => "pin".into(),
             RuleAction::Categorize(c) => format!("categorize {}", short(c)),
             RuleAction::Delete => "delete".into(),
+            RuleAction::CopyTo { account: to, folder } => {
+                format!("copy to {}", folder_path_shown(s, to.as_deref().unwrap_or(account), folder))
+            }
         })
         .collect();
     let mail = if r.sent { "mail you send" } else { "it" };
@@ -208,5 +211,6 @@ fn condition_said(c: &Condition) -> String {
         Condition::Larger { kb } => format!("is larger than {kb} KB"),
         Condition::Smaller { kb } => format!("is smaller than {kb} KB"),
         Condition::Asks { question } => format!("gets a yes from MailCraft's AI to “{}”", short(question)),
+        Condition::Every => "is any message".into(),
     }
 }
