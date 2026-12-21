@@ -467,6 +467,36 @@ fn a_rule_holding_what_cant_be_written_back_is_left_out() {
     assert!(rules.rules.is_empty(), "{rules:?}");
 }
 
+/// What the fuzz run found: damaged tags (quotes in them) give an element a name with a `>` in
+/// it, or an attribute one with a quote. A rule's actions, kept to send back as they came, are
+/// written with those names and read otherwise then (it stops no more; its folder is lost), so a
+/// rule edited here would be sent as another. Such a rule is left out, as one holding what can't
+/// be written back is (fork issue 140); one that is said reads back edited, as the fuzz target
+/// checks.
+#[test]
+fn a_rule_that_reads_otherwise_written_back_is_kept_as_it_is() {
+    let stops = "<GetInboxRulesResponse ResponseClass=\"Success\"><InboxRules><Rule><RuleId>x</RuleId><IsEnabled>true</IsEnabled>\
+         <Conditions><ContainsSubjectStrings><String>invoice</String></ContainsSubjectStrings></Conditions><Actions><MarkAsRead>true</MarkAsRead>\
+         <StopProcessingRules>true<x\"?><s>E</t:Actions>\"/></StopProcessingRules></Actions></Rule></InboxRules></GetInboxRulesResponse>";
+    let rules = crate::ews::read_rules_answer(stops).unwrap();
+    assert!(rules.rules.iter().all(|r| r.rule.is_none()), "{rules:?}");
+    for answer in [stops, include_str!("../../../../../../fuzz/seeds/ews/rules-damaged.xml")] {
+        for r in crate::ews::read_rules_answer(answer).unwrap().rules {
+            let Some(rule) = &r.rule else { continue };
+            let Some(i) = conditions(rule).iter().position(|c| !matches!(c, Condition::HasAttachment)) else { continue };
+            let new = match &conditions(rule)[i] {
+                Condition::From { .. } => Condition::from("new@fuzz.example"),
+                Condition::To { .. } => to_("new@fuzz.example"),
+                _ => Condition::subject("new"),
+            };
+            let changed = changed_at(rule, i, new);
+            let written = crate::ews::rule_written_over(&r, &changed, &r.extras).unwrap();
+            let back = read_one(&written);
+            assert_eq!(conditions(&back), conditions(&changed), "{written}");
+        }
+    }
+}
+
 /// A text of a rule's condition as one could be typed: no spaces at its ends.
 fn typed() -> impl proptest::strategy::Strategy<Value = String> {
     "[a-z]([a-z0-9 .@_-]{0,8}[a-z0-9])?"

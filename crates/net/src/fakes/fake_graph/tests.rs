@@ -11,17 +11,19 @@ use crate::waiting::{eventually, until, until_idle};
 
 mod answers;
 mod checks;
-mod contacts;
+mod delta;
 mod directory;
 mod follow_up;
-mod free_busy;
 mod large_folder;
-mod photos;
+mod offline_all;
+mod pim;
+mod prefetch;
 mod renewal;
 mod rules;
-mod series;
 mod shared;
 mod subject;
+mod text_first;
+mod watching;
 
 /// HTTP answers from a token endpoint, one per connection, in order: (status, JSON); an empty
 /// status, the connection closed with no answer.
@@ -227,6 +229,135 @@ fn exchange_calendars_and_contacts_sync_both_ways() {
     assert!(server.data.lock().unwrap().calls.iter().all(|c| !c.contains("contacts/p1")), "a local uid is never sent as an id");
 }
 
+/// A Microsoft 365 account gets its Microsoft To Do lists and tasks. Changes go to the task in
+/// their list, and a task deleted here is deleted there.
+#[test]
+fn exchange_tasks_sync_both_ways() {
+    use mailcraft_model::pim::{Pim, StoredTask, Task, TaskPriority, TaskStatus, Tombstone};
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"));
+    d.task_lists.push(("TL1".into(), "Tasks".into()));
+    d.tasks.push(json!({
+        "id": "T1", "list": "TL1", "@odata.etag": "old", "title": "From Outlook",
+        "body": {"contentType": "text", "content": "Book a room"},
+        "status": "waitingOnOthers", "importance": "high",
+        "startDateTime": {"dateTime": "2026-10-18T23:00:00.0000000", "timeZone": "UTC"},
+        "dueDateTime": {"dateTime": "2026-10-20T23:00:00.0000000", "timeZone": "UTC"},
+        "isReminderOn": true, "reminderDateTime": {"dateTime": "2026-10-20T09:00:00.0000000", "timeZone": "UTC"},
+        "categories": ["Work"], "lastModifiedDateTime": "2026-10-17T12:00:00Z"
+    }));
+    d.tasks.push(json!({
+        "id": "T-OLD", "list": "TL1", "@odata.etag": "old", "title": "Gone",
+        "status": "notStarted", "importance": "normal", "lastModifiedDateTime": "2026-10-17T12:00:00Z"
+    }));
+    let server = serve(d);
+    let c = crate::graph::Client::connect(&server.base, TOKEN).unwrap();
+    let new = StoredTask {
+        list: "TL1".into(),
+        task: Task {
+            uid: "local-task".into(),
+            title: "Send the draft".into(),
+            notes: "Before lunch".into(),
+            due: Some(1_792_000_000),
+            priority: TaskPriority::Low,
+            ..Default::default()
+        },
+        dirty: true,
+        ..Default::default()
+    };
+    let pim = Pim { tasks: vec![new], deleted: vec![Tombstone { href: "graph-task:TL1/T-OLD".into(), ..Default::default() }], ..Default::default() };
+    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    assert!(sync.errors.is_empty(), "{:?}", sync.errors);
+    assert_eq!(sync.task_lists.as_deref().map(|l| l[0].name.as_str()), Some("Tasks"));
+    let read = sync.list_tasks.iter().find(|t| t.task.title == "From Outlook").unwrap();
+    assert_eq!(read.task.status, TaskStatus::Waiting);
+    assert_eq!(read.task.priority, TaskPriority::High);
+    assert_eq!(read.task.categories, ["Work"]);
+    assert!(read.task.start.is_some() && read.task.due.is_some() && read.task.reminder.is_some());
+    assert_eq!(read.task.notes, "Book a room");
+    assert_eq!(sync.pushed_tasks.len(), 1);
+    assert!(sync.pushed_tasks[0].href.starts_with("graph-task:TL1/"));
+    assert_eq!(
+        sync.list_tasks.iter().find(|task| task.task.title == "Send the draft").map(|task| task.task.uid.as_str()),
+        Some("local-task"),
+        "the Graph copy keeps the uid of the task made here"
+    );
+    assert_eq!(sync.deleted, ["graph-task:TL1/T-OLD"]);
+    let data = server.data.lock().unwrap();
+    assert!(
+        data.tasks.iter().any(|t| t["title"] == "Send the draft" && t["body"]["contentType"] == "html" && t["body"]["content"] == "Before lunch")
+    );
+    assert!(!data.tasks.iter().any(|t| t["id"] == "T-OLD"));
+
+    // The server's task changed here: PATCH, rather than another item.
+    drop(data);
+    let changed = StoredTask {
+        task: Task { status: TaskStatus::Completed, percent: 100, completed: Some(1_792_000_100), title: "Finished".into(), ..read.task.clone() },
+        dirty: true,
+        ..read.clone()
+    };
+    let again = crate::graph_pim::sync(&c, &Pim { tasks: vec![changed], ..Default::default() }, 1_792_000_100).unwrap();
+    assert!(again.errors.is_empty(), "{:?}", again.errors);
+    let data = server.data.lock().unwrap();
+    assert_eq!(data.tasks.iter().filter(|t| t["id"] == "T1").count(), 1);
+    assert!(data.tasks.iter().any(|t| t["id"] == "T1" && t["title"] == "Finished" && t["status"] == "completed"));
+}
+
+/// An old sign-in without `Tasks.ReadWrite` says to sign in again, while the calendar and
+/// contacts it can already read still come through.
+#[test]
+fn graph_without_the_tasks_permission_still_syncs_other_pim() {
+    let mut d = Data { tasks_forbidden: true, ..Default::default() };
+    d.folder("Inbox", None, Some("inbox"));
+    d.calendars.push(("CAL1".into(), "Calendar".into()));
+    d.events.push(json!({
+        "id": "E1", "calendar": "CAL1", "iCalUId": "e1", "subject": "Appointment",
+        "start": {"dateTime": "2026-10-20T09:00:00.0000000"}, "end": {"dateTime": "2026-10-20T10:00:00.0000000"}
+    }));
+    d.contacts.push(json!({"id": "C1", "displayName": "Ana Lima"}));
+    let server = serve(d);
+    let c = crate::graph::Client::connect(&server.base, TOKEN).unwrap();
+    let sync = crate::graph_pim::sync(&c, &mailcraft_model::pim::Pim::default(), 1_792_000_000).unwrap();
+    assert_eq!(sync.events.len(), 1);
+    assert_eq!(sync.cards.len(), 1);
+    assert!(sync.task_lists.is_none());
+    assert!(sync.errors.iter().any(|e| e.contains("sign in again") && e.contains("Microsoft To Do")), "{:?}", sync.errors);
+}
+
+/// To Do writes happen after the other PIM reads, so a failed calendar read cannot leave a task
+/// list or task acknowledged only on the server and posted again on the next pass.
+#[test]
+fn graph_waits_to_write_tasks_until_other_pim_reads_succeed() {
+    use mailcraft_model::pim::{Pim, StoredTask, Task};
+    let mut d = Data { calendars_forbidden: true, ..Default::default() };
+    d.folder("Inbox", None, Some("inbox"));
+    d.task_lists.push(("TL1".into(), "Tasks".into()));
+    let server = serve(d);
+    let c = crate::graph::Client::connect(&server.base, TOKEN).unwrap();
+    let pim = Pim {
+        tasks: vec![StoredTask {
+            list: "TL1".into(),
+            task: Task { uid: "local".into(), title: "Send only once".into(), ..Default::default() },
+            dirty: true,
+            ..Default::default()
+        }],
+        new_task_lists: vec!["Later".into()],
+        ..Default::default()
+    };
+    assert!(crate::graph_pim::sync(&c, &pim, 1_792_000_000).is_err());
+    {
+        let data = server.data.lock().unwrap();
+        assert!(data.tasks.is_empty(), "the task isn't written before calendar discovery");
+        assert_eq!(data.task_lists, [("TL1".into(), "Tasks".into())], "the new list isn't lost before its acknowledgement");
+    }
+    server.data.lock().unwrap().calendars_forbidden = false;
+    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_100).unwrap();
+    assert!(sync.errors.is_empty(), "{:?}", sync.errors);
+    assert_eq!(sync.made_task_lists, ["Later"]);
+    assert_eq!(sync.pushed_tasks.len(), 1);
+    assert_eq!(server.data.lock().unwrap().tasks.len(), 1);
+}
+
 /// Issue #337: Exchange Online's calendars were drawn in colours given in turn, though their
 /// `hexColor` was asked for. Each has the colour the user gave it in Outlook; one never given one
 /// (its `hexColor` empty) has none of its own.
@@ -387,6 +518,9 @@ impl Exchange for Server {
     fn replies_are(&self, _: &Vacation) {
         assert_eq!(self.data.lock().unwrap().replies["scheduledEndDateTime"]["dateTime"], "2026-10-20T23:59:59");
     }
+    fn work_time(&self) -> Option<mailcraft_model::pim::work_hours::WorkHours> {
+        crate::exchange::work_time::from_graph(&self.data.lock().unwrap().own_hours)
+    }
     fn at_the_end(&self) {
         assert!(self.data.lock().unwrap().calls.iter().any(|c| c.starts_with("POST /$batch")), "small requests go in batches");
     }
@@ -402,46 +536,6 @@ fn one_unreadable_message_holds_up_nothing() {
         crate::graph::list_folders(&c, &mut st, "a1").unwrap();
         crate::graph::sync_folder(&c, &mut st, store, "a1", "INBOX", &crate::sync::SyncOptions::default()).unwrap();
     });
-}
-
-/// Issue #24: a message with files comes as its text first (its files named and sized, no
-/// bytes), then whole, downloaded on the account's second connection.
-#[test]
-fn a_message_with_files_comes_as_its_text_first() {
-    let mut d = Data::default();
-    let inbox = d.folder("Inbox", None, Some("inbox"));
-    let big = "A".repeat(3 << 20);
-    let raw = format!(
-        "From: Sam <sam@contoso.example>\r\nTo: me@contoso.example\r\nSubject: Rushes\r\nMessage-ID: <r1@x>\r\nMIME-Version: 1.0\r\n\
-         Content-Type: multipart/mixed; boundary=\"B\"\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\nThe notes, to read now.\r\n\
-         --B\r\nContent-Type: video/quicktime; name=\"reel.mov\"\r\nContent-Disposition: attachment; filename=\"reel.mov\"\r\n\r\n{big}\r\n--B--\r\n"
-    );
-    d.deliver(&inbox, raw.as_bytes(), false, "2024-05-06T10:00:00Z");
-    let server = serve(d);
-    let store = crate::fake::store("graph-text-first");
-    let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
-    let account = account("a1", &server.base);
-    pool.submit(Job::Start { account, password: Some(Secret(TOKEN.into())) });
-    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    let st = store.load_folder("a1", "INBOX").unwrap();
-    let m = st.messages.first().unwrap();
-    assert!(m.has_attachments && !store.has_body(&m.key), "not downloaded ahead");
-    let key = m.key.clone();
-    pool.submit(Job::FetchBody { key: key.clone() });
-    let seen = until(&pool, "the whole of it", |e| matches!(e, Event::Body { key: k, raw } if *k == key && !mailcraft_mime::is_text_first(raw)));
-    let first = seen.iter().find_map(|e| match e {
-        Event::Body { key: k, raw } if *k == key => Some(raw.clone()),
-        _ => None,
-    });
-    let first = first.unwrap();
-    assert!(mailcraft_mime::is_text_first(&first), "its text first");
-    let p = mailcraft_mime::parse(&first).unwrap();
-    assert!(p.text.contains("The notes, to read now."), "{}", p.text);
-    assert_eq!(p.attachments.iter().map(|a| (a.name.as_str(), a.size)).collect::<Vec<_>>(), [("reel.mov", big.len())]);
-    assert!(first.len() < 4096, "no bytes of the file: {}", first.len());
-    assert!(store.has_body(&key), "the whole of it kept");
-    let calls = server.data.lock().unwrap().calls.clone();
-    assert!(calls.iter().any(|c| c.contains("$expand=attachments")) && calls.iter().any(|c| c.ends_with("$value")), "{calls:?}");
 }
 
 /// Issue #32 against the fake Graph: a private, tentative event is created with Graph's

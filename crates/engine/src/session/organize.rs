@@ -4,6 +4,7 @@
 use mailcraft_model::organize::{Rule, RuleAction, Snooze};
 use mailcraft_model::{PINNED, is_keyword};
 
+use super::mailboxes::Asked;
 use super::*;
 
 pub mod attached;
@@ -12,7 +13,10 @@ pub mod cleanup;
 pub mod inbox_groups;
 pub mod junk;
 pub mod quick_steps;
+mod rule_copies;
 mod rules;
+pub(crate) use rule_copies::RuleCopy;
+pub(super) use rule_copies::{RULE_COPIES, sound_copies};
 #[cfg(test)]
 pub(crate) use rules::RUN_NOW_SOURCES;
 pub mod search_folders;
@@ -298,13 +302,21 @@ impl Session {
                 }
             }
         }
-        for a in rules.iter_mut().flat_map(|r| r.actions.iter_mut()) {
-            if let RuleAction::MoveToAccount { account: in_account, folder } = a
-                && in_account == account
-                && let Some(new) = mailcraft_model::rebase_path(folder, from, to, delimiter)
-            {
-                *folder = new;
-                changed = true;
+        for r in rules.iter_mut() {
+            let own = r.account.clone();
+            for a in r.actions.iter_mut() {
+                let (in_account, folder) = match a {
+                    RuleAction::MoveToAccount { account, folder } => (Some(&*account), folder),
+                    // (One for every account's mail, with no account named: each one's own.)
+                    RuleAction::CopyTo { account, folder } => (account.as_ref().or(own.as_ref()), folder),
+                    _ => continue,
+                };
+                if in_account.map_or_else(|| !elsewhere(self, folder), |a| a == account)
+                    && let Some(new) = mailcraft_model::rebase_path(folder, from, to, delimiter)
+                {
+                    *folder = new;
+                    changed = true;
+                }
             }
         }
         if changed {
@@ -476,7 +488,11 @@ impl Session {
                 self.prefs.focus_overrides.insert(sender, focused);
             }
         }
-        self.reading = None;
+        // Another message being read stays open (an AI agent's command on mail the user hasn't
+        // open: found in GHSA-j6hp's twenty-ninth review).
+        if self.reading.as_ref().is_some_and(|r| sel.iter().any(|m| m.key == r.key)) {
+            self.reading = None;
+        }
         self.selection.clear();
         // Which pane its mail is in changed: a list kept from before a search is built again.
         self.mail_changed();
@@ -501,7 +517,7 @@ impl Session {
         self.folders_ready(folders)?;
         for (a, f) in folders {
             // Deleted Items and Junk aren't cleaned up into Deleted Items.
-            if self.folder(a, f).is_none_or(|x| matches!(x.role, FolderRole::Trash | FolderRole::Junk)) {
+            if self.folder(a, f).is_none_or(|x| matches!(x.look(), FolderRole::Trash | FolderRole::Junk)) {
                 continue;
             }
             let msgs: Vec<SharedSummary> = self.folder_state(a, f).messages.iter().filter(|m| !m.flags.deleted).cloned().collect();
@@ -537,9 +553,9 @@ impl Session {
             return Ok(serde_json::json!({ "moved": 0, "conversations": looked }));
         }
         // Through the selection, so it can be undone like any move.
-        let n = gone.len();
         self.selection = gone;
-        self.move_selection(MoveTarget::Role(FolderRole::Trash))?;
+        // What moved (none of what's in its Deleted Items already).
+        let n = self.move_selection(MoveTarget::Role(FolderRole::Trash))?["moved"].as_u64().and_then(|n| usize::try_from(n).ok()).unwrap_or(0);
         let what = if n == 1 { "1 message".to_string() } else { format!("{n} messages") };
         self.notice(format!("Clean Up moved {what} to Deleted Items"), false);
         Ok(serde_json::json!({ "moved": n, "conversations": looked }))

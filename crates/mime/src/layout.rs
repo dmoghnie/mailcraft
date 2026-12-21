@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::RichText;
 
 mod blocks;
+mod box_row;
 mod collapse;
 mod flat;
 mod node;
@@ -131,6 +132,16 @@ pub struct Table {
     /// The line around it (`border`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border: Option<Line>,
+    /// Room kept beside it, outside its line, `[right, left]` in pixels (a box's `margin-right`
+    /// and `margin-left`): what's next to it stands that far off, as in a browser (#445). Kept on
+    /// the table rather than in another table around it, which made a box two tables deep, and
+    /// a box set a share of its room wide took that share of what the room left.
+    #[serde(default, skip_serializing_if = "no_room_beside")]
+    pub beside: [u16; 2],
+}
+
+fn no_room_beside(beside: &[u16; 2]) -> bool {
+    *beside == [0, 0]
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -176,6 +187,10 @@ pub struct Cell {
     /// still known as itself, and so are the cells of that table.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<[u32; 2]>,
+    /// Room kept beside it in its column, outside its line and colour, `[right, left]` in pixels
+    /// (a box's side margins, in a line of boxes, #445): its column that much wider than it.
+    #[serde(default, skip_serializing_if = "no_room_beside")]
+    pub beside: [u16; 2],
 }
 
 fn is_zero(n: &u16) -> bool {
@@ -695,6 +710,7 @@ fn laid_out(html: &str, max: usize, tables: bool, row_spans: RowSpans) -> Vec<Bl
             size: 0,
             bold: false,
             italic: false,
+            lines_up: Align::Left,
             face: None,
             faces: Default::default(),
             row_spans,
@@ -708,12 +724,27 @@ fn laid_out(html: &str, max: usize, tables: bool, row_spans: RowSpans) -> Vec<Bl
         } else {
             blocks(&body.kids, &mut ctx, 0)
         };
-        if ctx.cells > MAX_CELLS { Vec::new() } else { out }
+        if ctx.cells > MAX_CELLS { (Vec::new(), false) } else { (out, cells_side_by_side(&root, 0)) }
     });
     match built {
-        Ok(b) if has_columns(&b) || (tables && b.iter().any(|b| matches!(b, Block::Table(_)))) => b,
+        Ok((b, _)) if has_columns(&b) || (tables && b.iter().any(|b| matches!(b, Block::Table(_)))) => b,
+        Ok((b, true)) if !b.is_empty() && drawn_in_lines(html, max) => b,
         _ => Vec::new(),
     }
+}
+
+/// Whether some table under `n` has a row of several cells, empty or not.
+fn cells_side_by_side(n: &Node, depth: usize) -> bool {
+    let kids = || n.kids.iter().filter_map(|k| if let Kid::El(e) = k { Some(e) } else { None });
+    depth <= MAX_OPEN
+        && ((n.tag == "tr" && kids().filter(|k| matches!(k.tag.as_str(), "td" | "th")).count() > 1)
+            || kids().any(|k| cells_side_by_side(k, depth + 1)))
+}
+
+/// Whether the message's text, flowing, has a table drawn in lines: one with no columns of words,
+/// but a row of empty cells among its rows (#419).
+fn drawn_in_lines(html: &str, max: usize) -> bool {
+    crate::html::html_to_rich_within(html, max, false, &[]).iter().flatten().any(|s| s.text.contains(['┬', '┴', '┼', '│']))
 }
 
 /// A CSS or attribute width: `600`, `600px`, `450pt` (as Outlook writes them), `37.5em`, `80%`.

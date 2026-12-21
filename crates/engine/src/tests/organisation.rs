@@ -462,17 +462,69 @@ fn a_locked_work_time_holds_each_days_hours() {
     s.run("calendar.workDayHours", &json!({"day": 4, "end": "13:00"})).unwrap();
     let hours = json!({"days": 31, "start": 540, "end": 1020});
     s.set_organisation(org(json!({"settings": {"workTime": {"value": hours, "locked": true}}})));
-    assert_eq!(s.work_hours_on(4), (540, 1020), "the locked hours, not Friday's own");
-    assert!(!s.work_hours_by_day());
+    assert_eq!(s.day_hours(4), (540, 1020), "the locked hours, not Friday's own");
+    assert!(!s.hours_each_day());
     assert_eq!(s.run("calendar.workTime", &json!({})).unwrap()["start"], "09:00", "read");
     assert!(s.run("calendar.workDayHours", &json!({"eachDay": true})).is_err());
-    assert!(!s.work_hours_by_day());
+    assert!(!s.hours_each_day());
     assert!(s.command_locked("calendar.workDayHours").is_some(), "its switch and rows are held");
 
     let mut s = sample_session("org-work-day-hours");
-    s.set_organisation(org(json!({"settings": {"workDayHours": {"value": {}, "locked": true}}})));
+    s.set_organisation(org(json!({"settings": {"dayHours": {"value": {}, "locked": true}}})));
     let r = s.run("calendar.workTime", &json!({"days": [0, 1, 2, 3], "start": "09:00"})).unwrap();
     assert_eq!((&r["days"], &r["start"]), (&json!([0, 1, 2, 3]), &json!("09:00")));
     assert!(s.run("calendar.workDayHours", &json!({"eachDay": true})).is_err());
     assert!(s.command_locked("calendar.workTime").is_none());
+}
+
+/// An organisation keeps every message offline as `account.keepMail` says it (`"all"`), and a
+/// size limit past what it takes is taken as its most (64 MB). `"all"` was refused as not a
+/// value the setting takes, and 500 kept as it was, which no choice in Options is.
+#[test]
+fn an_organisation_keeps_every_message_offline() {
+    let mut s = sample_session("org-offline");
+    s.set_organisation(org(json!({"settings": {"keepOffline": "all", "keepOfflineMb": 500, "compact": true}})));
+    assert!(s.org.notes.is_empty(), "{:?}", s.org.notes);
+    assert_eq!((s.prefs.keep_offline, s.prefs.keep_offline_mb, s.prefs.compact), (mailcraft_model::OFFLINE_ALL, 64, true));
+    let jobs = s.take_jobs();
+    assert!(jobs.iter().any(|j| matches!(j, Job::SetSync { offline: mailcraft_model::OFFLINE_ALL, offline_mb: 64, .. })), "{jobs:?}");
+    // Kept as a number, read back as All.
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(serde_json::from_value::<crate::Prefs>(saved).unwrap().keep_offline, mailcraft_model::OFFLINE_ALL);
+    // Not a count: refused, said.
+    s.set_organisation(org(json!({"settings": {"keepOfflineMb": -1, "keepOffline": "lots"}})));
+    assert_eq!(s.org.notes.len(), 2, "{:?}", s.org.notes);
+    // Nor a part of one: half a megabyte was taken as 0, no limit.
+    s.set_organisation(org(json!({"settings": {"keepOfflineMb": 0.5, "keepOffline": 40.5}})));
+    assert_eq!(s.org.notes.len(), 2, "{:?}", s.org.notes);
+    assert_eq!(s.prefs.keep_offline_mb, 64, "left as it was");
+    s.set_organisation(org(json!({"settings": {"keepOfflineMb": 5.0}})));
+    assert_eq!(s.prefs.keep_offline_mb, 5, "a whole number written with a point");
+}
+
+/// Found in review: a profile that locks how much mail is kept, and not the size limit that came
+/// after, leaves the size limit the person's, and how much is kept still read. In one command,
+/// both were refused.
+#[test]
+fn a_lock_on_the_mail_kept_leaves_the_size_limit() {
+    let mut s = sample_session("org-keep-locked");
+    s.set_organisation(org(json!({"settings": {"keepMessages": {"value": 5000, "locked": true}, "keepOffline": {"value": 200, "locked": true}}})));
+    assert_eq!(s.run("account.keepMail", &json!({})).unwrap()["messages"], 5000);
+    assert!(s.run("account.keepMail", &json!({"offline": "all"})).is_err());
+    assert!(s.command_locked("account.offlineSizeLimit").is_none(), "its control isn't held");
+    assert_eq!(s.run("account.offlineSizeLimit", &json!({"mb": 5})).unwrap()["mb"], 5);
+    assert_eq!(s.prefs.keep_offline_mb, 5);
+}
+
+/// Found in review: a change refused leaves what was queued before it, though how much mail is
+/// kept goes ahead of the queue (cut back to its length, the sync asked before was lost).
+#[test]
+fn a_change_refused_keeps_what_was_queued() {
+    let mut s = sample_session("org-refused-queue");
+    s.set_organisation(org(json!({"settings": {"keepOfflineMb": {"value": 2, "locked": true}}})));
+    s.take_jobs();
+    s.jobs_push_for_test(Job::SyncAll { account: "sample".into() });
+    assert!(s.run("account.offlineSizeLimit", &json!({"mb": 0})).is_err());
+    assert_eq!(s.prefs.keep_offline_mb, 2);
+    assert_eq!(s.take_jobs(), vec![Job::SyncAll { account: "sample".into() }]);
 }

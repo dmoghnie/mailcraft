@@ -29,6 +29,8 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
+pub use agents::agents_params;
+pub use cmd::asking::{AgentRule, Begins};
 pub use mailcraft_mime as mime;
 pub use mailcraft_model as model;
 pub use mailcraft_pgp as pgp;
@@ -43,41 +45,44 @@ pub use session::camel as setting_key;
 pub use session::memory;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountCheck, AccountState, AgeUnit,
-    AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, AiTokens, ArchiveRule, Arrange, Assistant, AssistantPane,
-    AutoArchive, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations, BACKUP_RETRY_AFTER_S,
+    AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, AiTokens, AlreadyThere, ArchiveRule, Arrange, Assistant,
+    AssistantPane, AutoArchive, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations, BACKUP_RETRY_AFTER_S,
     BACKUP_START_AFTER_S, BROWSER_STEPS_MOST, BY_ORGANISATION, BackingUp, BackupChange, BackupEnded, Backups, BodyWork, BrowserPane,
     CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COLUMN_WIDTH, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST,
     CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, CardSearch, Changes, Chat, ChatHead, ChatSummary, ChatTurn, ChromeFiles, Compacting,
-    Compaction, Compose, ContactGroupMember, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Filed, FolderArchive, FolderDensity,
-    FolderRef, Fork, HOME_BUTTONS, HelperOf, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass, KEPT_BY_ORGANISATION,
-    KeptScript, KeySource, KnownCert, KnownKey, Leaving, ListColumn, ListColumns, ListFilter, Lock, MONEY_MOST, MadeFile, McpSampling, McpServer,
-    MeaningProgress, MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NOTICE_APPROVE_MOST, NotesOrder, Notice, ORG_SETTINGS, OpenGroups, PANICS_CAUGHT,
-    PGP_DOC, PINNED_HEADING, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, PaneSection, Pending, PersonActivity, PersonFile, PersonLink, PersonMeeting,
-    PersonPeer, PersonSearch, PersonThread, PgpSettings, Picture, Plan, PlanItem, PlanState, Prefs, PreparedBody, PrintTypeface, ProviderServers,
-    Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW,
-    ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem,
-    ReviewOrigin, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState, SAVE_DRAFTS_MAX, SKILLS_MOST, SMIME_DOC,
-    SOURCE_SHOWN, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, Scheme, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview,
-    ScriptStoreCall, Seal, SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock, SendCheck, SendReceive, SenderAddresses,
-    SenderMarks, SentFollowUp, ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck,
-    SpamCheckState, SpamFound, StandingInstructions, StartIn, SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES, TRACE_DAYS, TRACES_MOST,
-    Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, UndoHold, UpdateCheck,
-    VacationState, View, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
+    Compaction, Compose, ContactGroupMember, ContextItem, CtrlEnter, DETAILS, Digest, DigestWhen, Drafted, Favorite, Filed, FolderArchive,
+    FolderDensity, FolderRef, Fork, HOME_BUTTONS, HelperOf, IDLE_AFTER_S, INSTRUCTIONS_MOST, ImportState, Imports, InboxGroup, IndexPass,
+    KEPT_BY_ORGANISATION, KeptScript, KeySource, KnownCert, KnownKey, Leaving, ListColumn, ListColumns, ListFilter, Lock, MONEY_MOST, MadeFile,
+    McpSampling, McpServer, MeaningProgress, MoveTarget, NO_HELD_KEYS, NORMAL_TEXT, NOTICE_APPROVE_MOST, NotesOrder, Notice, ORG_SETTINGS,
+    OpenGroups, OutboxGoing, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, PaneSection, Pending, PersonActivity,
+    PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonSearch, PersonThread, PgpSettings, Picture, Plan, PlanItem, PlanState, Prefs,
+    PreparedBody, PrintTypeface, ProviderServers, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST,
+    RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyTrace,
+    ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState,
+    SAVE_DRAFTS_MAX, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, Scheme, ScriptAgent, ScriptAuthorship,
+    ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Seal, SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock,
+    SendCheck, SendReceive, SenderAddresses, SenderMarks, SentFollowUp, ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools,
+    SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound, StandingInstructions, StartIn, SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE,
+    TEXT_SIZES, TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate,
+    UNDO_SEND_MAX, Undo, UndoHold, UpdateCheck, VacationState, View, WrittenAs, accent_code, accent_rgb, ai_server, ai_url_is_local,
+    assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
-    browser_internals, card_photo,
+    brings_events, browser_internals, card_photo,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
+    event_numbers,
     invite::{
-        AnsweredInvites, Fit, Invite, InviteDay, InviteProblem, MailWords, PRINT_WORDS, PrintWords, Route, WaitingInvite, forwarding_allowed,
-        proposals_allowed,
+        AnsweredInvites, Fit, Invite, InviteDay, InviteProblem, MailWords, PRINT_WORDS, PassedOn, PrintWords, Route, WaitingInvite,
+        forwarding_allowed, proposals_allowed,
     },
     junk::{JunkList, junk_entry},
     leaving_way, money_of_text, money_said, newer_release,
     no_answer::{NO_ANSWER_DAYS, NO_ANSWER_DAYS_MAX, NO_ANSWER_FOLDER},
     parse_key,
     pim::{
-        AgendaItem, CALENDAR_COLORS, CalColor, CalMode, DueReminder, EVENT_HITS_MAX, EventHit, EventWhen, FREE_LENGTHS, FreeBusyState, GuestTimes,
-        ListedTask, LocalEvents, Module, NoteRef, Person, RoomsState, SUBTASK_DEPTH_MAX, TASKS_CALENDAR, TODO_BAR_SPLIT, TODO_BAR_WIDTH, TaskHeading,
-        TaskLine, TaskRef, TasksOrder, TasksView, TodoBar, TodoGroup, TodoItem, TodoWhat, WorkDayHoursChange, parse_local, side_by_side,
+        AgendaItem, CALENDAR_COLORS, CalColor, CalMode, CalendarWay, DueReminder, EVENT_HITS_MAX, EventHit, EventWhen, FREE_LENGTHS, FreeBusyState,
+        GuestTimes, ListedTask, LocalEvents, LocalMove, Module, NoteRef, Person, RoomsState, SUBTASK_DEPTH_MAX, TASKS_CALENDAR, TODO_BAR_SPLIT,
+        TODO_BAR_WIDTH, TaskHeading, TaskLine, TaskRef, TasksOrder, TasksView, TodoBar, TodoGroup, TodoItem, TodoWhat, WorkDayHoursChange,
+        parse_local, side_by_side,
     },
     quick_steps::{QuickForward, QuickStep},
     search_folders::SearchFolder,
@@ -153,14 +158,46 @@ pub struct CommandSpec {
     /// It acts on the selected messages: `keys` (messages in the list shown) selects them first,
     /// as clicks would (issue #255: an agent couldn't name the messages to delete).
     pub on_selection: bool,
-    /// Whether agents are still asked before it runs with these params, as things are, when they
-    /// may run every other command without asking (issue #281): it sends mail or invitations to
-    /// other people (a message, a reaction, automatic replies, a meeting's invitations, changes
-    /// or cancellation, an answer to one); it adds or changes an account, its servers, password
-    /// or addresses (a password sent elsewhere, mail copied out); it reaches the web (a calendar
-    /// subscribed to, pictures shown); it changes certificates, keys or how mail is encrypted;
-    /// it saves a file, or attaches one from disk; or it deletes for good. `None`: none of these.
-    /// A command that does any of these is marked where it's written.
+    /// With no `account`, it acts on the account shown (`account_or_shown`): an agent's is asked
+    /// about naming that account, and acts on it whatever is shown by the time it's allowed
+    /// (GHSA-j6hp-9m89-5m2c, found in review).
+    pub on_shown_account: bool,
+    /// It acts on the message open: `key`, when given, must be that message (an agent's is
+    /// asked about naming it, and acts on no other), which is checked before any runs
+    /// ([`Session::run`]). One that names its own item (`uid`) acts on that instead.
+    pub on_open_message: bool,
+    /// The message `key` names needn't be open: with none, it's the one open
+    /// ([`CommandSpec::on_open_message_or_named`]).
+    pub names_any_message: bool,
+    /// With no `key`, it acts on the message in focus in the list ([`Session::message_in_focus`]):
+    /// an agent's is asked about naming that one, and acts on no other.
+    pub on_message_in_focus: bool,
+    /// With no `folder` (and `account`), it acts on the folder shown: an agent's is asked about
+    /// naming it, and acts on it whatever is shown by then (found in review).
+    pub on_shown_folder: bool,
+    /// What AI agents may do with it: with no mark, the user is asked every time, however agents
+    /// are allowed (GHSA-j6hp-9m89-5m2c). One that's safe is marked so where it's written, with
+    /// why ([`CommandSpec::agents_free`]).
+    pub agents: AgentRule,
+    /// Agents are asked before it runs whatever `agents` says ([`CommandSpec::asks()`]).
+    pub must_ask: bool,
+    /// It begins a message, with what an agent gives it or what it answers in it
+    /// ([`CommandSpec::agents_begin`]).
+    pub begins: Option<Begins>,
+    /// Why it would be refused with these params, as things are, said before an agent's is asked
+    /// about (issue #469: approved, it was refused): what it checks first, changing nothing.
+    /// `None`: nothing checked first.
+    pub checks: Option<fn(&Session, &Value) -> Result<(), CmdError>>,
+    /// Whether MailCraft's own AI, and an Always allow rule, still ask before it runs with these
+    /// params, as things are (issue #281; outside agents' own question is [`CommandSpec::agents`]
+    /// and [`CommandSpec::must_ask`], which [`CommandSpec::asks()`] sets too): it sends mail or
+    /// invitations to other people (a message, a reaction, automatic replies, a meeting's
+    /// invitations, changes or cancellation, an answer to one); it adds or changes an account,
+    /// its servers, password or addresses (a password sent elsewhere, mail copied out); it
+    /// reaches the web (a calendar subscribed to, pictures shown); it changes certificates, keys
+    /// or how mail is encrypted; it saves a file, or attaches one from disk; or it deletes for
+    /// good. `None`: none of these. A command that does any of these is marked where it's
+    /// written.
     pub asks: Option<fn(&Session, &Value) -> bool>,
     /// What it does to the person's things, for MailCraft's own AI: reads only, changes Undo
     /// puts back, or changes that last (the default). `asks` wins over it.
@@ -211,6 +248,15 @@ impl CommandSpec {
             leaves_body: false,
             setting: "",
             on_selection: false,
+            on_shown_account: false,
+            on_open_message: false,
+            names_any_message: false,
+            on_message_in_focus: false,
+            on_shown_folder: false,
+            agents: AgentRule::Asks,
+            must_ask: false,
+            begins: None,
+            checks: None,
             asks: None,
             reach: CommandReach::Lasting,
         }
@@ -228,13 +274,9 @@ impl CommandSpec {
         self.leaves_body = true;
         self
     }
-    /// Agents are always asked before it runs ([`CommandSpec::asks`]).
-    pub const fn asks(self) -> Self {
-        self.asks_when(|_, _| true)
-    }
-    /// Agents are asked before it runs when `f` says so ([`CommandSpec::asks`]).
-    pub const fn asks_when(mut self, f: fn(&Session, &Value) -> bool) -> Self {
-        self.asks = Some(f);
+    /// What it checks before an agent's is asked about ([`CommandSpec::checks`]).
+    pub const fn checks(mut self, f: fn(&Session, &Value) -> Result<(), CmdError>) -> Self {
+        self.checks = Some(f);
         self
     }
     pub const fn when(mut self, f: fn(&Session) -> Option<&'static str>) -> Self {
@@ -245,6 +287,42 @@ impl CommandSpec {
     pub const fn on_selection(mut self, f: fn(&Session) -> Option<&'static str>) -> Self {
         self.enabled = f;
         self.on_selection = true;
+        self
+    }
+    /// With no `account`, it acts on the account shown ([`CommandSpec::on_shown_account`]).
+    pub const fn on_shown_account(mut self) -> Self {
+        self.on_shown_account = true;
+        self
+    }
+    /// It acts on the message open ([`CommandSpec::on_open_message`]).
+    pub const fn on_open_message(mut self) -> Self {
+        self.on_open_message = true;
+        self
+    }
+    /// It acts on the message named, open or not, or with none named on the one open.
+    pub const fn on_open_message_or_named(mut self) -> Self {
+        self.on_open_message = true;
+        self.names_any_message = true;
+        self
+    }
+    /// It acts on the message in focus ([`CommandSpec::on_message_in_focus`]).
+    pub const fn on_message_in_focus(mut self) -> Self {
+        self.on_message_in_focus = true;
+        self
+    }
+    /// It acts on the folder shown ([`CommandSpec::on_shown_folder`]).
+    pub const fn on_shown_folder(mut self) -> Self {
+        self.on_shown_folder = true;
+        self
+    }
+    /// MailCraft's own AI, and an Always allow rule, ask every time before it runs (its `asks`).
+    pub const fn ai_asks(self) -> Self {
+        self.asks_when(|_, _| true)
+    }
+    /// MailCraft's own AI, and an Always allow rule, still ask with these params, as things are
+    /// (its `asks`).
+    pub const fn asks_when(mut self, f: fn(&Session, &Value) -> bool) -> Self {
+        self.asks = Some(f);
         self
     }
     /// It only reads ([`CommandReach::Reads`]).

@@ -275,7 +275,7 @@ impl Session {
     /// The messages of `account` the lists in memory have marked "Do not AutoArchive": a mark
     /// just made is there before the cache on disk has it (on a server's account, once the server
     /// has taken it).
-    fn kept_here(&self, account: &str) -> HashSet<MessageKey> {
+    fn kept_from_archive_here(&self, account: &str) -> HashSet<MessageKey> {
         let lists = self.cache.iter().filter(|((a, _), _)| a == account);
         lists.flat_map(|(_, st)| st.messages.iter().filter(|m| m.kept_from_archive()).map(|m| m.key.clone())).collect()
     }
@@ -284,7 +284,7 @@ impl Session {
     /// marked "Do not AutoArchive".
     fn archive_old_here(&self) -> Vec<Summary> {
         let (Some(a), Some(store)) = (self.archiving.as_ref(), self.store.as_ref()) else { return Vec::new() };
-        let kept = self.kept_here(&a.account);
+        let kept = self.kept_from_archive_here(&a.account);
         let mut old = Vec::new();
         for f in &a.folders {
             let Ok(st) = store.load_folder(&a.account, f) else { continue };
@@ -455,7 +455,7 @@ impl Session {
         let before = a.before;
         // Only this account's, and each once (a round may name again what's still going); one
         // marked "Do not AutoArchive" as it was written stays, its copy in the file.
-        let kept = self.kept_here(account);
+        let kept = self.kept_from_archive_here(account);
         let Some(a) = self.archiving.as_mut() else { return };
         let new: Vec<MessageKey> = archived.into_iter().filter(|k| k.account == account && !a.gone.contains(k) && !kept.contains(k)).collect();
         a.gone.extend(new.iter().cloned());

@@ -118,10 +118,13 @@ impl Drop for Scratch {
 
 thread_local!(static SCRATCH: std::cell::RefCell<Scratch> = std::cell::RefCell::default());
 
-/// A scratch folder for the test, `mailcraft-ui-<name>-<pid>` in the temporary folder: what a
-/// run before left there is removed now, and the folder with all in it once the test is over.
+/// A scratch folder for the test, `mailcraft-ui-<name>-<pid>-<n>` in the temporary folder: what
+/// a run before left there is removed now, and the folder with all in it once the test is over.
+/// Asked again for the same name, a test gets a folder of its own each time: a cache it made in
+/// the first is still open, and could write in the folder as it was removed.
 pub(crate) fn scratch(name: &str) -> std::path::PathBuf {
-    let folder = std::env::temp_dir().join(format!("mailcraft-ui-{name}-{}", std::process::id()));
+    let before = SCRATCH.with(|s| s.borrow().folders.len());
+    let folder = std::env::temp_dir().join(format!("mailcraft-ui-{name}-{}-{before}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     SCRATCH.with(|s| s.borrow_mut().folders.push(folder.clone()));
     folder
@@ -439,9 +442,14 @@ pub(crate) fn tour() {
             Dialog::move_to(),
             Dialog::commands("mark"),
             Dialog::commands("zzz"),
-            Dialog::ConfirmDelete { count: 2, one: None },
+            Dialog::ConfirmDelete { count: 2, keys: Vec::new(), one: None, window: false },
             Dialog::ConfirmDeleteContact { uid: "zoe".into(), name: "Zoe Park".into() },
-            Dialog::TaskListName { rename: Some("https://dav.example.org/cal/zoe/errands/".into()), name: "Errands".into(), error: None },
+            Dialog::TaskListName {
+                rename: Some("https://dav.example.org/cal/zoe/errands/".into()),
+                name: "Errands".into(),
+                account: None,
+                error: None,
+            },
             Dialog::DeleteTaskList { list: "https://dav.example.org/cal/zoe/errands/".into(), name: "Errands".into(), error: None },
             Dialog::ContactGroupName { rename: Some("crew".into()), name: "Film crew".into(), error: Some("give the contact group a name".into()) },
             Dialog::EmptySubject,
@@ -515,7 +523,13 @@ pub(crate) fn tour() {
                     .map(|f| Box::new(crate::dialogs::FolderArchiveForm { mode: crate::dialogs::FolderMode::Own, ..f })),
             },
             Dialog::OpenSharedCalendar { email: "ana@contoso.example".into(), error: Some("no access".into()) },
-            Dialog::SubscribeCalendar { url: "webcal://holidays.example/de.ics".into(), name: String::new(), error: Some("HTTP 404".into()) },
+            Dialog::SubscribeCalendar {
+                url: "webcal://holidays.example/de.ics".into(),
+                name: String::new(),
+                google: None,
+                account: None,
+                error: Some("HTTP 404".into()),
+            },
             Dialog::CalendarColor { account: "sample".into(), calendar: "local".into(), name: "Calendar".into(), rgb: [0x01, 0x82, 0xC9] },
             Dialog::AddSharedMailbox { account: "sample".into(), address: "sales@contoso.example".into(), error: Some("already open".into()) },
             Dialog::Address(crate::dialogs::AddressForm {
@@ -916,12 +930,12 @@ mod accounts;
 mod activity;
 mod ai;
 mod calendar;
-mod commands;
 mod organisation;
 mod organize;
 mod pictures;
 mod reading;
 mod selecting;
+mod snapshots;
 mod soak;
 mod typing;
 mod updates;

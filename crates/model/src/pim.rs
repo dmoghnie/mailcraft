@@ -29,6 +29,28 @@ pub use task::*;
 /// The id of a calendar or address book that lives on this computer only.
 pub const LOCAL: &str = "local";
 
+/// The line an Exchange contact's card is given when the contact has a picture on the server that
+/// isn't in the card (too big to be read, not a picture of a kind a card keeps, or not read this
+/// time): written again, the contact keeps that picture. A picture chosen or taken away here takes
+/// it off.
+pub const PICTURE_ON_SERVER: &str = "X-MAILCRAFT-EXCHANGE-PICTURE:on-server";
+/// As [`PICTURE_ON_SERVER`], for a picture read that a card can't keep (not a picture of a kind it
+/// keeps): not read again while the contact is as it was.
+pub const PICTURE_UNREADABLE: &str = "X-MAILCRAFT-EXCHANGE-PICTURE:unreadable";
+
+/// The line an Exchange contact's card is given when its picture was taken away here: written
+/// again, the contact has none. A card with neither this nor a picture may be of a contact that
+/// has one on the server all the same (added since it was read, or read by a MailCraft that read
+/// no pictures), which is kept.
+pub const PICTURE_REMOVED: &str = "X-MAILCRAFT-EXCHANGE-PICTURE:removed";
+
+/// Whether `line` of a card is one of those notes of its picture on the server
+/// ([`PICTURE_ON_SERVER`], [`PICTURE_UNREADABLE`], [`PICTURE_REMOVED`]): MailCraft's, nothing of
+/// the contact's.
+pub fn is_picture_note(line: &str) -> bool {
+    matches!(line, PICTURE_ON_SERVER | PICTURE_UNREADABLE | PICTURE_REMOVED)
+}
+
 /// The id of an Exchange (EWS) account's own calendar.
 pub const EWS_CALENDAR: &str = "ews:calendar";
 
@@ -242,6 +264,21 @@ impl Note {
     }
 }
 
+impl Pim {
+    /// How many of its notes, tasks, events and contacts are kept nowhere else: only in
+    /// MailCraft, or not on the server yet (what an online-only account loses as MailCraft
+    /// closes; found in the twenty-second review, GHSA-j6hp-9m89-5m2c: closing didn't ask).
+    /// A web calendar's events are read again from its link.
+    pub fn kept_nowhere_else(&self) -> usize {
+        let web = |c: &str| self.subscribed.iter().any(|w| w.id == c);
+        let events = self.events.iter().filter(|e| !web(&e.calendar) && (e.calendar == LOCAL || e.href.is_empty())).count();
+        let cards = self.cards.iter().filter(|c| c.book == LOCAL || c.href.is_empty()).count();
+        let notes = self.notes.iter().filter(|n| n.href.is_empty()).count();
+        let tasks = self.tasks.iter().filter(|t| t.href.is_empty()).count();
+        events.saturating_add(cards).saturating_add(notes).saturating_add(tasks)
+    }
+}
+
 /// A note with where it lives: `href` is its item on the server (Exchange's Notes folder),
 /// empty for a note kept on this computer only.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -296,8 +333,8 @@ pub struct Pim {
     /// Tasks (Outlook's Tasks): the server's (Exchange, CalDAV) and those kept here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tasks: Vec<StoredTask>,
-    /// The CalDAV server's task lists (issue #201); none when it keeps no tasks (tasks then stay
-    /// on this computer).
+    /// The server's task lists (CalDAV, issue #201, or Microsoft To Do); none when it keeps no
+    /// tasks (tasks then stay on this computer).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub task_lists: Vec<TaskList>,
     /// Task lists to make on the server, by name, at the next sync (issue #294: one with none kept
@@ -318,6 +355,13 @@ pub struct Pim {
     pub caldav_home: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carddav_home: Option<String>,
+    /// The host each home was found at from an address the user gave, where a redirect sent
+    /// MailCraft on (a home on its site is kept: found in the ninth review, one there but not on
+    /// the given address's own site was dropped and looked for at every sync).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caldav_found_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carddav_found_at: Option<String>,
     /// When the server was last asked where they are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dav_checked: Option<i64>,
@@ -456,6 +500,11 @@ pub struct DavSync {
     /// The homes found (`None`: the server offers none).
     pub caldav_home: Option<String>,
     pub carddav_home: Option<String>,
+    /// The host each was found at, from an address given ([`Pim::caldav_found_at`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caldav_found_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carddav_found_at: Option<String>,
     pub checked: i64,
     /// The server's calendars (`None`: no CalDAV).
     pub calendars: Option<Vec<CalendarInfo>>,
@@ -487,7 +536,7 @@ pub struct DavSync {
     pub tasks: Option<Vec<StoredTask>>,
     #[serde(default)]
     pub pushed_tasks: Vec<StoredTask>,
-    /// The CalDAV server's task lists (issue #201; `None`: no CalDAV), the tasks of those read
+    /// The server's task lists (issue #201; `None`: no task lists), the tasks of those read
     /// in full (`synced_task_lists`) except those unchanged (`kept`, by href).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task_lists: Option<Vec<TaskList>>,
@@ -513,9 +562,14 @@ pub struct DavSync {
     pub colors_written: Vec<String>,
     /// Deletions done (by href).
     pub deleted: Vec<String>,
+    /// Items left on the server by a change the connection was lost in (by href): the copy before
+    /// the change, or one made for it that isn't the item's; they're to be deleted at the next
+    /// sync, as those deleted here ([`Pim::deleted`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left_behind: Vec<String>,
     /// What couldn't be stored or deleted (tried again next time).
     pub errors: Vec<String>,
-    /// Events (by uid) whose change the server refused for good (a colleague's event the user's
+    /// Events, tasks and contacts (by uid) whose change the server refused for good (a colleague's event the user's
     /// role there doesn't let them change): what's here gives way to the server's copy, read
     /// again in this sync.
     #[serde(default)]
@@ -544,6 +598,10 @@ pub struct DavSync {
     /// taken in, everything else left as it is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub people_only: bool,
+    /// Only what was sent to the server, told as soon as it's stored (issue #385): an answered
+    /// invitation leaves the Inbox then. Nothing was read in it; the pass that sent it follows.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sent_only: bool,
     /// Addresses opened as someone's calendar that are distribution groups' (issue #320), with
     /// their people: their calendars are opened instead.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -590,13 +648,15 @@ impl Pim {
     }
 
     /// The calendar server changed (issue #7): what came from the old one goes, except what was
-    /// changed here and not yet sent, which is kept in the calendar and contacts on this computer
+    /// changed here and not yet sent, which is kept in the calendar, contacts and tasks on this computer
     /// (it would otherwise be sent to the old server with the new one's password, or lost).
-    /// Where the homes are is looked for again.
+    /// Calendars subscribed to by their links aren't the server's: they stay. Where the homes are
+    /// is looked for again.
     pub fn leave_server(&mut self) {
         let mut kept_any = false;
+        let stays = |calendar: &str| calendar == LOCAL || calendar.starts_with(SHARED) || is_web_calendar(calendar);
         self.events.retain_mut(|e| {
-            if e.calendar == LOCAL || e.calendar.starts_with(SHARED) {
+            if stays(&e.calendar) {
                 return true;
             }
             if !e.dirty {
@@ -623,8 +683,20 @@ impl Pim {
             kept_any = true;
             true
         });
+        // Those of its task lists; one in none is kept here, or on an Exchange server.
+        self.tasks.retain_mut(|t| {
+            if t.list.is_empty() {
+                return true;
+            }
+            t.list.clear();
+            t.href.clear();
+            t.etag.clear();
+            std::mem::take(&mut t.dirty)
+        });
+        self.task_lists.clear();
+        self.new_task_lists.clear();
         self.deleted.clear();
-        self.calendars.retain(|c| c.id == LOCAL || c.id.starts_with(SHARED));
+        self.calendars.retain(|c| stays(&c.id));
         self.books.retain(|b| b.id == LOCAL);
         if kept_any || self.calendars.is_empty() {
             if !self.calendars.iter().any(|c| c.id == LOCAL) {
@@ -636,6 +708,7 @@ impl Pim {
         }
         self.caldav_home = None;
         self.carddav_home = None;
+        (self.caldav_found_at, self.carddav_found_at) = (None, None);
         self.dav_checked = None;
         // The old server's calendar can't be the default any more; the user said to keep the
         // calendar here for the old one.

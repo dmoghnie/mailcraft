@@ -119,6 +119,10 @@ pub struct UiState {
     pub(crate) kept_reports: Option<Vec<mailcraft_engine::AutomationReport>>,
     /// With no window here, the kinds of dialog told of in a notification (once each).
     pub(crate) needs_told: Vec<std::mem::Discriminant<crate::Dialog>>,
+    /// Whether the computer's programs send files with MailCraft ([`Services::is_mail_app`]).
+    ///
+    /// [`Services::is_mail_app`]: crate::Services::is_mail_app
+    pub(crate) mail_app: Option<bool>,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
     /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,
@@ -168,8 +172,9 @@ pub struct UiState {
     pub(crate) search_tick: Option<web_time::Duration>,
     /// The time the search running has spent on each kind of its work, all told.
     pub(crate) search_times: app::SearchTimes,
-    /// Why the message being written couldn't be sent or saved, shown over it until dismissed.
-    pub compose_alert: Option<reading::ComposeAlert>,
+    /// Why a message being written (its id) couldn't be sent or saved, shown over that one
+    /// until dismissed.
+    pub compose_alert: Option<(u64, reading::ComposeAlert)>,
     /// A message started from another app (files sent to MailCraft, issue #96), whose window
     /// comes to the front once it opens: it opened behind the main window, which that launch had
     /// just brought forward.
@@ -230,6 +235,12 @@ pub struct UiState {
     /// the change it undoes, by how many were remembered then and how many could be undone (its
     /// Undo shows while that's still the last).
     pub(crate) toast_undo: Option<(usize, u64, usize)>,
+    /// How tall a small month and what's under them in the calendar's side pane were last drawn:
+    /// how many months fit.
+    pub(crate) months_room: Option<(f32, f32)>,
+    /// Accounts added in this run, whose calendars to list are asked about once they're known
+    /// (issue #496).
+    pub(crate) new_accounts: Vec<String>,
     pub(crate) seen_notices: usize,
     pub(crate) scroll_to_focus: bool,
     /// When the list's focus last moved by the keyboard: the row it's on takes the keyboard once
@@ -269,6 +280,17 @@ pub struct UiState {
     pub(crate) editors: HashMap<u64, rich_edit::Editor>,
     /// The message whose window a dialog for messages belongs to (Save changes, Address Book).
     pub(crate) dialog_for: Option<u64>,
+    /// The message a dialog over one is about, as it was when it opened
+    /// ([`MailApp::dialog_keeps_to_its_message`]).
+    pub(crate) dialog_about: Option<mailcraft_engine::WrittenAs>,
+    /// The list (its revision) the dialog open last looked for its messages in
+    /// ([`MailApp::dialog_keeps_to_listed`]).
+    pub(crate) dialog_listed: Option<u64>,
+    /// What the main window reads, while a message in a window of its own is drawn in its place
+    /// ([`crate::reading::window`]).
+    pub(crate) read_aside: Option<Option<mailcraft_engine::Reading>>,
+    /// Whether the command run last for an [`Action`] failed: what was to follow it doesn't.
+    pub(crate) step_failed: bool,
     /// Check Names waits on a directory for the names of this message: checked again once the
     /// directory answers are no longer these (its `rev`).
     pub(crate) names_pending: Option<(u64, u64)>,
@@ -317,6 +339,8 @@ pub struct UiState {
     pub(crate) interface_font: Option<(Option<String>, bool)>,
     /// A fallback font for Arabic and Hebrew, Regular and Bold (when the main font hasn't them).
     pub(crate) rtl_font: Option<crate::theme::RtlFont>,
+    /// The computer's colour emoji font (issue #423), ahead of egui's black-and-white emoji.
+    pub(crate) emoji_font: Option<egui::FontData>,
     /// The language whose CJK font is loaded.
     pub(crate) cjk_loaded: Option<&'static str>,
     /// The language the meeting mail is written in (`i18n::mail_words`, issue #235).
@@ -380,6 +404,9 @@ pub struct UiState {
     pub people_view: people::PeopleView,
     /// The People list's columns and sort.
     pub people_list: people::ListSettings,
+    /// The list (Categories, Rules) the dialog open was opened from, back when that one closes
+    /// (issue #492: it was opened again from the menu for each category made).
+    pub(crate) dialog_list: Option<Dialog>,
     /// The folder pane's and the message list's sizes as last dragged, kept between runs.
     pub pane_sizes: PaneSizes,
     /// The calendar's search (issue #33): what's typed, the switches, what it found.

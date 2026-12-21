@@ -760,6 +760,7 @@ month	May	מאי
 	Cut	גזור
 	Copy	העתק
 	Paste	הדבק
+	Paste as plain text	הדבק כטקסט פשוט
 	Select all	בחר הכול
 	Link…	קישור…
 	Open link	פתח קישור
@@ -934,6 +935,7 @@ month	May	מאי
 	On this computer	במחשב הזה
 	Open…	פתיחה…
 	Remove account	הסרת חשבון
+	Account added: {address}	החשבון נוסף: {address}
 	Save your rules in a file, to keep them or to use them on another computer.	שומר את הכללים שלך בקובץ, כדי לשמור אותם או להשתמש בהם במחשב אחר.
 	Rules saved in {file}: {n}	כללים נשמרו ב-{file}: {n}
 	Save {n} Selected…	שמירת {n} שנבחרו…
@@ -973,6 +975,7 @@ month	May	מאי
 	Remove shared mailbox	הסרת תיבת הדואר המשותפת
 	Opened by the server for your access to it	נפתחה על ידי השרת כי יש לך גישה אליה
 	Shared mailbox {address}, opened by {email}	תיבת דואר משותפת {address}, נפתחת על ידי {email}
+	Online archive of {email}	הארכיון המקוון של {email}
 	The outgoing server has its own user name and password	לשרת הדואר היוצא יש שם משתמש וסיסמה משלו
 	Sign in with	כניסה באמצעות
 	NTLM (Secure Password Authentication)	NTLM (אימות סיסמה מאובטח)
@@ -997,7 +1000,7 @@ month	May	מאי
 	Close anyway	לסגור בכל זאת
 	Edit notes	עריכת הערות
 	Getting them from the server…	מביא אותן מהשרת…
-	Messages download when you open them and are held in memory only: nothing is written to this computer. Changes made while offline, mail still waiting to be sent, and calendars, contacts and notes kept only in MailCraft are lost when it closes (you're asked first).	ההודעות מורדות כשפותחים אותן ונשמרות בזיכרון בלבד: שום דבר לא נכתב למחשב הזה. שינויים שנעשו במצב לא מקוון, דואר שעדיין ממתין לשליחה ולוחות שנה, אנשי קשר ופתקים שנשמרו רק ב־MailCraft אובדים כשהוא נסגר (תתבקש לאשר קודם).
+	Messages download when you open them and are held in memory only: nothing is written to this computer. Changes made while offline, mail still waiting to be sent, and calendars, contacts, notes and tasks kept only in MailCraft are lost when it closes (you're asked first).	ההודעות מורדות כשפותחים אותן ונשמרות בזיכרון בלבד: שום דבר לא נכתב למחשב הזה. שינויים שנעשו במצב לא מקוון, דואר שעדיין ממתין לשליחה ולוחות שנה, אנשי קשר, פתקים ומשימות שנשמרו רק ב־MailCraft אובדים כשהוא נסגר (תתבקש לאשר קודם).
 	Mail older than what's kept here is only on the server.	דואר ישן יותר ממה שנשמר כאן נמצא רק בשרת.
 	Search the server	חיפוש בשרת
 	Searching the server…	מחפש בשרת…
@@ -1110,6 +1113,7 @@ month	May	מאי
 	Clear	ניקוי
 	No results. Try fewer words.	אין תוצאות. נסה פחות מילים.
 	This update wasn't sent by the meeting's organizer, so it can't change your calendar.	העדכון הזה לא נשלח על ידי מארגן הפגישה, ולכן אינו יכול לשנות את לוח השנה שלך.
+	You don't organize this meeting, so this message can't change your calendar.	הפגישה הזאת אינה מאורגנת על ידך, ולכן ההודעה הזאת אינה יכולה לשנות את לוח השנה שלך.
 	This answer wasn't sent by the guest it's from, so it can't be recorded.	התשובה הזו לא נשלחה על ידי המוזמן שבשמו היא נכתבה, ולכן לא ניתן לרשום אותה.
 	This invitation is out of date: your calendar has a newer version.	ההזמנה הזו אינה עדכנית: בלוח השנה שלך יש גרסה חדשה יותר.
 	Left out because they couldn't be read: {n}	הושמטו כי לא ניתן היה לקרוא אותם: {n}
@@ -1790,6 +1794,11 @@ count	occurrences	פעמים
 	Downloading: {n} of {total} ({done} of {all})	מוריד: {n} מתוך {total} ({done} מתוך {all})
 	Downloading: {n} of {total}	מוריד: {n} מתוך {total}
 	Updating {folder} ({n} of {total})	מעדכן את {folder} ({n} מתוך {total})
+	Updating {folder}: {listed} of {total} listed, {done} of {all} downloaded	מעדכן את {folder}: {listed} מתוך {total} ברשימה, {done} מתוך {all} הורדו
+	Updating {folder}: {listed} of {total} listed	מעדכן את {folder}: {listed} מתוך {total} ברשימה
+	Updating {folder}: {done} of {all} downloaded	מעדכן את {folder}: {done} מתוך {all} הורדו
+	Waiting: {folders}	ממתינות: {folders}
+	Waiting: {folders} and {n} more	ממתינות: {folders} ועוד {n}
 	Checking for new mail…	בודק אם יש דואר חדש…
 	{account}: sending	{account}: שליחה
 	{account}: receiving	{account}: קבלה
@@ -1992,7 +2001,6 @@ count	occurrences	פעמים
 	{name} proposes a new time: {when}	{name} מציע/ה מועד חדש: {when}
 	{name} proposes a new time for the occurrence on {day}: {when}	{name} מציע/ה מועד חדש למופע ב-{day}: {when}
 	Forward meeting	העברת הפגישה
-	Forward meeting…	העברת הפגישה…
 	Invitations in the Inbox	הזמנות בתיבת הדואר הנכנס
 	Invitations in the Inbox…	הזמנות בתיבת הדואר הנכנס…
 	Meetings waiting for your answer that your calendar doesn't have yet. Those you tick go in unanswered.	פגישות שמחכות לתשובתכם ועדיין אינן ביומן. אלה שתסמנו ייכנסו בלי תשובה.
@@ -2320,7 +2328,7 @@ count	occurrences	פעמים
 	Thinking	חשיבה
 	Not every model takes these: Test shows whether it does.	לא כל מודל מקבל אותם: „לבדוק” מראה אם הוא מקבל.
 	Tokens a month, at most	טוקנים בחודש, לכל היותר
-	No limit	ללא הגבלה
+	No limit	ללא מגבלה
 	As its server counts them. Past them, the model it falls back to is asked instead.	כפי שהשרת שלו סופר אותם. מעבר לכך, נשאל במקומו המודל החלופי.
 	It has used its {budget} tokens this month: questions go to the model it falls back to	הוא ניצל החודש את {budget} הטוקנים שלו: השאלות עוברות למודל החלופי
 	{used} of {budget} tokens used this month	נוצלו החודש {used} מתוך {budget} טוקנים
@@ -2493,9 +2501,6 @@ count	occurrences	פעמים
 	You didn't allow it	לא אישרת זאת
 	Didn't run: {why}	לא בוצע: {why}
 	Let AI agents ask to run commands	לאפשר לסוכני בינה מלאכותית לבקש להריץ פקודות
-	Sending, moving, answering an invitation… each asked about here first, unless you always allow it. Off, agents only read.	שליחה, העברה, מענה להזמנה… כל אחת נשאלת כאן קודם, אלא אם תמיד תאפשר אותה. כשכבוי, הסוכנים רק קוראים.
-	Always allow every command	לאפשר תמיד כל פקודה
-	Still asked about first: sending to other people, accounts and security, the web, saving files, and deleting for good.	עדיין נשאל קודם: שליחה לאנשים אחרים, חשבונות ואבטחה, הרשת, שמירת קבצים ומחיקה לצמיתות.
 	Accounts AI agents read	חשבונות שסוכני בינה מלאכותית קוראים
 	One turned off is left out of all they read, and they can't take pictures of the window	חשבון כבוי מושמט מכל מה שהם קוראים, והם לא יכולים לצלם את החלון
 	… and {n} more characters	… ועוד {n} תווים
@@ -2601,7 +2606,7 @@ count	occurrences	פעמים
 	Click a time to move the meeting there	לחיצה על שעה מעבירה אליה את הפגישה
 	Drag to move the meeting	גרירה מעבירה את הפגישה
 	Required or optional	חובה או רשות
-	Required	חובה
+	Required	נדרש
 	Optional	רשות
 	Start of {title}	תחילת {title}
 	End of {title}	סוף {title}
@@ -2844,6 +2849,8 @@ count	occurrences	פעמים
 	{n} seconds after it's shown	{n} שניות אחרי שהיא מוצגת
 	Messages kept from each folder	הודעות שנשמרות מכל תיקייה
 	Messages downloaded in full to read offline	הודעות שמורדות במלואן לקריאה ללא חיבור
+	Size limit for messages downloaded ahead	מגבלת גודל להודעות שמורדות מראש
+	Larger messages are downloaded when opened.	הודעות גדולות יותר מורדות כשהן נפתחות.
 	Keep messages light in the dark theme	השארת הודעות בהירות בערכת הנושא הכהה
 	Top bar in the panes' colours	הסרגל העליון בצבעי החלוניות
 	Use a certificate on this computer	שימוש באישור במחשב זה
@@ -2970,6 +2977,7 @@ count	occurrences	פעמים
 	Ctrl+A	Ctrl+A
 	Ctrl+Shift+{n}	Ctrl+Shift+{n}
 	Ctrl+Space	Ctrl+Space
+	Ctrl+Shift+V	Ctrl+Shift+V
 	Services	שירותים
 	Hide MailCraft	הסתר את MailCraft
 	Hide others	הסתר אחרים
@@ -3571,7 +3579,7 @@ count	occurrences	פעמים
 	Approve the first message	אישור ההודעה הראשונה
 	Approve this message	אישור ההודעה הזו
 	Ask before every message the AI sends	שאל לפני כל הודעה שה-AI שולח
-	Ask for read receipts	בקש אישורי קריאה
+	Ask for read receipts	בקשת אישורי קריאה
 	Asked because {why}	נשאל כי {why}
 	Asked for your approval	התבקש אישורכם
 	Cancel send	בטל שליחה
@@ -3976,6 +3984,615 @@ which	{n} messages	{n} הודעות
 	Press a key in a Chrome tab	הקשה על מקש בכרטיסייה ב־Chrome
 	Wait in a Chrome tab	המתנה בכרטיסייה ב־Chrome
 	Let MailCraft's AI use {sites} in Chrome	לאפשר לבינה המלאכותית של MailCraft להשתמש ב־{sites} ב־Chrome
+	Send files from Word, Excel and other programs with MailCraft	שליחת קבצים מ-Word, מ-Excel ומתוכניות אחרות באמצעות MailCraft
+	Sending a file by email from them opens a new message here, with the file attached	שליחת קובץ בדוא״ל מהן פותחת כאן הודעה חדשה עם הקובץ מצורף
+	Sending from other programs couldn't be changed: {error}	לא ניתן היה לשנות את השליחה מתוכניות אחרות: {error}
+	Keyboard shortcuts	קיצורי מקלדת
+	Every key and what it does	כל מקש ומה הוא עושה
+	Yours, from {file}	שלך, מתוך {file}
+	MailCraft's	של MailCraft
+	Flag / Unflag	סימון / ביטול סימון
+	First message	ההודעה הראשונה
+	Last message	ההודעה האחרונה
+	A page down	עמוד למטה
+	A page up	עמוד למעלה
+	Select the next message too	בחירת ההודעה הבאה גם כן
+	Select the previous message too	בחירת ההודעה הקודמת גם כן
+	Select to the first message	בחירה עד ההודעה הראשונה
+	Select to the last message	בחירה עד ההודעה האחרונה
+	Select a page down	בחירת עמוד למטה
+	Select a page up	בחירת עמוד למעלה
+	Larger text	טקסט גדול יותר
+	Smaller text	טקסט קטן יותר
+	Text at its own size	טקסט בגודל הרגיל
+	“{name}” removed from Favorites	"{name}" הוסר ממועדפים
+	Show week numbers	הצג מספרי שבועות
+	The calendar of {email} isn't synced	היומן של {email} אינו מסונכרן
+	Show it here…	הצגה כאן…
+	With an app password, Google lets mail apps read mail only, not the calendar. Its secret address shows it here, read-only: in Google Calendar's settings on the web, pick your calendar, then Integrate calendar, and copy the secret address in iCal format. Anyone who has that address can read the calendar.	עם סיסמת אפליקציה, Google מאפשרת לאפליקציות דואר לקרוא דואר בלבד, לא את היומן. הכתובת הסודית שלו מציגה אותו כאן, לקריאה בלבד: בהגדרות של יומן Google באינטרנט בוחרים את היומן, אחר כך „שילוב היומן”, ומעתיקים את הכתובת הסודית בפורמט iCal. כל מי שיש לו הכתובת הזו יכול לקרוא את היומן.
+	Open Google Calendar's settings	פתיחת ההגדרות של יומן Google
+	Meeting request	הזמנה לפגישה
+	Meeting cancelled	הפגישה בוטלה
+	Meeting response	תשובה לפגישה
+	You accepted	אישרת
+	You accepted tentatively	אישרת באופן זמני
+	You declined	דחית
+	You delegated it	האצלת אותה
+	You haven't answered	עדיין לא השבת
+	Change response	שינוי התשובה
+	View series	הצגת הסדרה
+	Room	חדר
+	Equipment	ציוד
+	Read receipts	אישורי קריאה
+	New messages, replies and forwards from these accounts ask for a read receipt. You can turn it off for one message as you write it.	הודעות חדשות, תשובות והעברות מחשבונות אלה מבקשות אישור קריאה. אפשר לבטל זאת להודעה אחת בזמן כתיבתה.
+	Weeks start on it in the calendar and the lists	השבועות מתחילים בו בלוח השנה וברשימות
+	Work time taken from your mailbox	שעות העבודה נלקחו מתיבת הדואר שלך
+	Work time taken from your calendar server	שעות העבודה נלקחו משרת לוח השנה שלך
+	Time zone	אזור זמן
+	Your server's: the hours run past midnight in this computer's	של השרת שלך: באזור של המחשב הזה השעות עוברות את חצות
+	Use this computer's time zone	שימוש באזור הזמן של המחשב הזה
+	Exchange gets the earliest start and the latest end; a calendar server, each day's hours	Exchange מקבל את ההתחלה המוקדמת ביותר ואת הסיום המאוחר ביותר; שרת לוח שנה, את השעות של כל יום
+	1 item	פריט אחד
+	{n} items	{n} פריטים
+	{n} unread	{n} שלא נקראו
+	{n} selected	{n} נבחרו
+# A command's name, as the AI agents' window and Options › AI agents show it.
+	A message's own button in the list	הלחצן של ההודעה ברשימה
+	Add a meeting host	הוספת שרת פגישות
+	Add account	הוסף חשבון
+	Add message files to a folder	הוספת קובצי הודעות לתיקייה
+	Add or change an address	הוספה או שינוי של כתובת
+	Add sender to contacts	הוספת השולח לאנשי הקשר
+	Address book to open with	פנקס הכתובות שנפתח תחילה
+	All inboxes	כל תיבות הדואר הנכנס
+	Allow searching the directory	לאפשר חיפוש בספרייה
+	Answer an invitation	מענה להזמנה
+	Answer the invitation	מענה להזמנה הזו
+	Arrange notes	סידור פתקים
+	Arrange tasks	סידור משימות
+	Can it be encrypted?	האם אפשר להצפין אותה?
+	Categories not in the list	קטגוריות שאינן ברשימה
+	Change view	שינוי תצוגה
+	Check account settings	בדיקת הגדרות החשבון
+	Check for new mail every	בדיקת דואר חדש כל
+	Choose default signature	בחירת חתימת ברירת מחדל
+	Close shared calendar	סגירת לוח שנה משותף
+	Close the message source	סגירת מקור ההודעה
+	Close the message window	סגירת חלון ההודעה
+	Collapse or expand in the folder pane	כיווץ או הרחבה בחלונית התיקיות
+	Collapse or expand the folder open	כיווץ או הרחבה של התיקייה הפתוחה
+	Commands agents run without asking	פקודות שסוכנים מריצים בלי לשאול
+	Connect through Microsoft Graph	התחברות דרך Microsoft Graph
+	Copy to	העתק אל
+	Customize Search Folder	התאם אישית תיקיית חיפוש
+	Data file health	תקינות קובץ הנתונים
+	Dates and times	תאריכים ושעות
+	Day, week or month	יום, שבוע או חודש
+	Delete Quick Step	מחק צעד מהיר
+	Delete a rule on the server	מחק כלל בשרת
+	Delete category	מחק קטגוריה
+	Delete contact	מחק איש קשר
+	Delete event	מחק אירוע
+	Delete note	מחק פתק
+	Delete rule	מחק כלל
+	Delete signature	מחק חתימה
+	Delete task	מחק משימה
+	Desktop notifications	התראות בשולחן העבודה
+	Do a Quick Step	ביצוע צעד מהיר
+	Don't show pictures from this sender	אל תציג תמונות מהשולח הזה
+	Edit a junk list	עריכת רשימת דואר זבל
+	Edit draft	עריכת טיוטה
+	Edit event	עריכת אירוע
+	Edit message	עריכת הודעה
+	Edit note	עריכת פתק
+	Edit queued message	עריכת הודעה בדואר היוצא
+	Edit task	עריכת משימה
+	Empty folder	רוקן תיקייה
+	Events	אירועים
+	Everything with this person	כל מה שקשור לאדם הזה
+	Export categories	ייצוא קטגוריות
+	Find addresses on the server	חיפוש כתובות בשרת
+	Find server settings	חיפוש הגדרות השרת
+	Focused / Other	ממוקד / אחר
+	Folder's AutoArchive settings	הגדרות העברה אוטומטית לארכיון של התיקייה
+	Forget someone's key	שכחת מפתח של מישהו
+	Go to a date	מעבר לתאריך
+	Hide completed tasks	הסתרת משימות שהושלמו
+	Ignore conversation	התעלם מהשיחה
+	Import again	ייבוא מחדש
+	Import key	ייבוא מפתח
+	Import someone's key	ייבוא מפתח של מישהו
+	Import status	מצב הייבוא
+	Insert picture	הוספת תמונה
+	Insert template	הוספת תבנית
+	Invitations into the calendar as tentative	הזמנות ללוח השנה כטנטטיביות
+	Junk Email options	אפשרויות דואר זבל
+	Keep events on this computer	שמירת אירועים במחשב הזה
+	Keep the messages being written	שמירת ההודעות שבכתיבה
+	List messages	הצגת הודעות ברשימה
+	Look at a data file	עיון בקובץ נתונים
+	Mail, Calendar, People, Tasks or Notes	דואר, לוח שנה, אנשים, משימות או הערות
+	MailCraft is idle	מצב סרק של MailCraft
+	Make a room the default	קבע חדר כברירת מחדל
+	Mark as read when opened	סימון כנקרא בעת הפתיחה
+	Messages being written	הודעות בכתיבה
+	Messages on a light background	הודעות על רקע בהיר
+	Months in the side pane	חודשים בחלונית הצד
+	Move a rule on the server	העבר כלל בשרת
+	Move account	העבר חשבון
+	Move event	העבר אירוע
+	Move events to the server's calendar	העבר אירועים ללוח השנה של השרת
+	Move folder	העבר תיקייה
+	Move mailbox	העבר תיבת דואר
+	Move to Focused	העבר למיקוד
+	Move to Other	העבר לאחר
+	New messages in their own window	הודעות חדשות בחלון נפרד
+	Next folder	התיקייה הבאה
+	Next free time for everyone	הזמן הפנוי הבא לכולם
+	Next unread message	ההודעה הבאה שלא נקראה
+	Online only	מקוון בלבד
+	Open Search Folder	פתח תיקיית חיפוש
+	Open attached message	פתח הודעה מצורפת
+	Open message	פתח הודעה
+	Open progress on Send / Receive	פתיחת ההתקדמות בשליחה / קבלה
+	Open shared calendar	פתח לוח שנה משותף
+	OpenPGP keys	מפתחות OpenPGP
+	OpenPGP options	אפשרויות OpenPGP
+	People's OpenPGP keys	מפתחות OpenPGP של אנשים
+	Pick a name	בחירת שם
+	Picture size	גודל התמונה
+	Pin / Unpin	הצמד / בטל הצמדה
+	Plain text / Formatted	טקסט רגיל / מעוצב
+	Plain top bar	סרגל עליון פשוט
+	Play a sound with new mail notifications	השמעת צליל עם התראות על דואר חדש
+	Preview attachment	תצוגה מקדימה של קובץ מצורף
+	Previous folder	התיקייה הקודמת
+	Previous unread message	ההודעה הקודמת שלא נקראה
+	Put folder in place	הצבת התיקייה במקומה
+	Put in the calendar	הכנסה ללוח השנה
+	Quick Step 1	צעד מהיר 1
+	Quick Step 2	צעד מהיר 2
+	Quick Step 3	צעד מהיר 3
+	Quick Step 4	צעד מהיר 4
+	Quick Step 5	צעד מהיר 5
+	Quick Step 6	צעד מהיר 6
+	Quick Step 7	צעד מהיר 7
+	Quick Step 8	צעד מהיר 8
+	Quick Step 9	צעד מהיר 9
+	Quick Steps	צעדים מהירים
+	Read / Unread	נקרא / לא נקרא
+	Read message	קריאת הודעה
+	Reading pane options	אפשרויות חלונית הקריאה
+	Record guests' answers as they arrive	רישום תשובות המוזמנים כשהן מגיעות
+	Refresh address books	רענון פנקסי הכתובות
+	Refresh subscribed calendars	רענון לוחות השנה שנרשמת אליהם
+	Remember a search	שמירת החיפוש
+	Remove OpenPGP key	הסרת מפתח OpenPGP
+	Remove a meeting host	הסרת שרת פגישות
+	Remove a meeting room	הסרת חדר ישיבות
+	Remove a shared mailbox	הסרת תיבת דואר משותפת
+	Remove a subscribed calendar	הסרת לוח שנה שנרשמת אליו
+	Remove an address	הסרת כתובת
+	Remove attachment	הסרת קובץ מצורף
+	Remove certificate	הסרת תעודה
+	Replace rules	החלפת הכללים
+	Replies and forwards in their own window	תשובות והעברות בחלון משלהן
+	Rooms	חדרים
+	Rules on the server	כללים בשרת
+	Run AutoArchive now	הפעלת העברה אוטומטית לארכיון עכשיו
+	Run my rules on the server again	הפעלה מחדש של הכללים שלי בשרת
+	Run rules now	הפעלת כללים עכשיו
+	Save a rule on the server	שמור כלל בשרת
+	Save all attachments	שמור את כל הקבצים המצורפים
+	Save as PDF	שמור כ-PDF
+	Save attachment	שמור קובץ מצורף
+	Save calendar as PDF	שמור לוח שנה כ-PDF
+	Save contact as PDF	שמור איש קשר כ-PDF
+	Save event as PDF	שמור אירוע כ-PDF
+	Save note's file	שמור את קובץ הפתק
+	Save people as PDF	שמור אנשים כ-PDF
+	Save picture	שמור תמונה
+	Save task as PDF	שמור משימה כ-PDF
+	Save tasks as PDF	שמור משימות כ-PDF
+	Save template	שמור תבנית
+	Scroll the message down	גלילת ההודעה למטה
+	Scroll the message up	גלילת ההודעה למעלה
+	Search the calendar	חיפוש בלוח השנה
+	Search the directory	חיפוש בספרייה
+	Select	בחירה
+	Select to here	בחירה עד כאן
+	Show All Inboxes in Favorites	הצגת כל תיבות הדואר הנכנס במועדפים
+	Show All Sent in Favorites	הצגת כל הנשלחים במועדפים
+	Show Favorites	הצגת מועדפים
+	Show HTML formatted	הצגת HTML מעוצב
+	Show a task list	הצגת רשימת משימות
+	Show as conversations	הצגה כשיחות
+	Show more from the server	הצג עוד מהשרת
+	Show or hide a calendar	הצגה או הסתרה של לוח שנה
+	Show or hide a calendar group	הצגה או הסתרה של קבוצת לוחות שנה
+	Show pictures from a sender	הצגת תמונות משולח
+	Show sender addresses in the message list	הצגת כתובות השולחים ברשימת ההודעות
+	Show the signature's pictures	הצגת התמונות של החתימה
+	Sign and encrypt	חתימה והצפנה
+	Sign in with the browser	כניסה באמצעות הדפדפן
+	Sign or encrypt new messages	חתימה או הצפנה של הודעות חדשות
+	Start MailCraft with its window put away	הפעלת MailCraft כשהחלון שלו מוסתר
+	Stop importing	לעצור את הייבוא
+	Stop trusting this certificate	הפסקת האמון באישור זה
+	Suggest recipients	הצעת נמענים
+	Switch to a message being written	מעבר להודעה שבכתיבה
+	Tag mail from outside the organisation	סימון דואר מחוץ לארגון
+	The unread count on the notification area's icon	מספר הדואר שלא נקרא על הסמל באזור ההודעות
+	Turn a rule on the server on or off	הפעלה או כיבוי של כלל בשרת
+	Turn automatic replies on or off	הפעלה או כיבוי של תשובות אוטומטיות
+	Unsnooze	ביטול נודניק
+	Update the calendar	עדכון לוח השנה
+	Use the mail service's servers	שימוש בשרתים של שירות הדואר
+	Use this certificate	שימוש בתעודה זו
+	Wait before sending, to undo Send	המתנה לפני שליחה, לביטול השליחה
+	What Ctrl+Enter does in a message	מה עושה Ctrl+Enter בהודעה
+	Work time	שעות העבודה
+	Write to a mailto: link	כתיבה לקישור mailto:
+	Your details for your organisation's signature	הפרטים שלך עבור החתימה של הארגון שלך
+	It's kept on this computer if you save it, and in Drafts only encrypted.	אם תשמור אותה, היא נשמרת במחשב הזה, ובטיוטות רק מוצפנת.
+	{n} messages are being written. They're kept in Drafts if you save them; those to be encrypted on this computer, and in Drafts only encrypted.	{n} הודעות נכתבות. אם תשמור אותן, הן נשמרות בטיוטות; אלה שיוצפנו – במחשב הזה, ובטיוטות רק מוצפנות.
+	The message is kept in Drafts, encrypted, if you save it.	ההודעה נשמרת בטיוטות מוצפנת אם תשמור אותה.
+	The draft couldn't be encrypted, so it isn't saved on the server: it's kept on this computer, and the message stays open until its certificate or key can be used. A copy saved there before, or on its way, stays as it was.	לא ניתן היה להצפין את הטיוטה, ולכן היא לא נשמרת בשרת: היא נשמרת במחשב הזה, וההודעה נשארת פתוחה עד שאפשר יהיה להשתמש בתעודה או במפתח שלה. עותק שנשמר שם קודם, או שבדרך, נשאר כפי שהיה.
+	This account has no certificate or OpenPGP key to encrypt the draft with, so it isn't saved on the server: it's kept on this computer. Set one up in File › Info › Security, or turn encryption off for this message. A copy saved there before, or on its way, stays as it was.	לחשבון הזה אין תעודה או מפתח OpenPGP להצפנת הטיוטה, ולכן היא לא נשמרת בשרת: היא נשמרת במחשב הזה. הגדר אחד בקובץ › מידע › אבטחה, או כבה את ההצפנה להודעה הזו. עותק שנשמר שם קודם, או שבדרך, נשאר כפי שהיה.
+	With no certificate or key to encrypt it with, it isn't saved in Drafts: it's kept on this computer if you save it.	ללא תעודה או מפתח להצפנה, היא לא נשמרת בטיוטות: היא נשמרת במחשב הזה אם תשמור אותה.
+	The draft couldn't be encrypted, so it isn't saved on the server, and this computer couldn't keep it either. The message stays open: don't close it until it's saved or sent, or encryption is turned off for it.	לא ניתן היה להצפין את הטיוטה, ולכן היא לא נשמרת בשרת, וגם המחשב הזה לא הצליח לשמור אותה. ההודעה נשארת פתוחה: אל תסגור אותה עד שתישמר או תישלח, או שההצפנה שלה תכובה.
+	Drafts an earlier version kept unencrypted, still held on this computer and not saved on the server: {n}. MailCraft opens as many as there's room for each time it starts, once those already open are saved, sent or thrown away. One that can't be read stays held.	טיוטות שגרסה קודמת שמרה ללא הצפנה, עדיין מוחזקות במחשב הזה ולא נשמרו בשרת: {n}. MailCraft פותח בכל הפעלה כמה שיש להן מקום, אחרי שהטיוטות הפתוחות כבר נשמרו, נשלחו או נמחקו. טיוטה שלא ניתן לקרוא נשארת מוחזקת.
+	This account's certificate or OpenPGP key is still being set up, so the draft isn't saved on the server yet: it's kept on this computer. Save it again once it's ready. A copy saved there before, or on its way, stays as it was.	האישור או מפתח ה-OpenPGP של חשבון זה עדיין בהגדרה, לכן הטיוטה עדיין לא נשמרת בשרת: היא נשמרת במחשב זה. שמרו אותה שוב כשיהיה מוכן. עותק שנשמר שם קודם, או שבדרך, נשאר כפי שהיה.
+	From: {who}	מאת: {who}
+	Bcc: {names}	עותק מוסתר: {names}
+	Subject: “{subject}”	נושא: „{subject}”
+	Files: {names}	קבצים מצורפים: {names}
+	{server}, not encrypted	{server}, ללא הצפנה
+	Incoming server: {server}	שרת דואר נכנס: {server}
+	Outgoing server: {server}	שרת דואר יוצא: {server}
+	Signs in as: {user}	מתחבר בתור: {user}
+	Replies go to: {who}	התשובות נשלחות אל: {who}
+	Sent no sooner than {when}	נשלחת לא לפני {when}
+	The message changed after you were asked. This is what Send sends now:	ההודעה השתנתה אחרי שנשאלת. זה מה ששליחה שולחת עכשיו:
+	Forwards each message to: {who}	מעביר כל הודעה אל: {who}
+	Trusts certificate {fingerprint}	סומך על התעודה {fingerprint}
+	Outgoing server signs in as: {user}	השרת היוצא מתחבר בתור: {user}
+	Sign-in: {method}	התחברות: {method}
+	Outgoing server's sign-in: {method}	התחברות השרת היוצא: {method}
+	Account's address: {email}	כתובת החשבון: {email}
+	What it acts on changed after you were asked. This is what it does now:	מה שהוא פועל עליו השתנה אחרי שנשאלת. זה מה שהוא עושה עכשיו:
+	Encrypted and signed	מוצפנת וחתומה
+	Encrypted, not signed	מוצפנת, לא חתומה
+	Not encrypted, signed	לא מוצפנת, חתומה
+	Not encrypted or signed	לא מוצפנת ולא חתומה
+	every account	כל החשבונות
+	Rule “{name}”, for {whose}: {what}	הכלל „{name}”, עבור {whose}: {what}
+	{rule} (turned off)	{rule} (כבוי)
+	In place of every rule here:	במקום כל הכללים כאן:
+	Rules from {path}	כללים מתוך {path}
+	On the mail in the Inbox, and in Sent for rules for mail you send	על הדואר בתיבת הדואר הנכנס, ובפריטים שנשלחו לכללים של דואר שאתם שולחים
+	On the messages in the list	על ההודעות ברשימה
+	Rule “{name}”	הכלל „{name}”
+	Turned on	מופעל
+	Turned off	כבוי
+	Moved up	הועבר למעלה
+	Moved down	הועבר למטה
+	Deleted	נמחק
+	Encryption no longer follows who can receive it	ההצפנה כבר לא תלויה במי שיכול לקבל אותה
+	Changed: {rule}	שונה: {rule}
+	New: {rule}	חדש: {rule}
+	Removed: {rule}	הוסר: {rule}
+	Rules as they are: {n}	כללים ללא שינוי: {n}
+	Invitation: “{name}”, {when}, from {organizer}	הזמנה: “{name}”, {when}, מאת {organizer}
+	Every attachment	כל הקבצים המצורפים
+	File: {path}	קובץ: {path}
+	Folder on this computer: {dir}	תיקייה במחשב זה: {dir}
+	Folder: {folder}	תיקייה: {folder}
+	For good, not to Deleted Items	לצמיתות, לא אל פריטים שנמחקו
+	Was: {rule}	היה: {rule}
+	Outlook's own copy of these rules is removed, with its rules that are turned off or run only on its computer	העותק של Outlook לכללים אלה מוסר, עם הכללים שלו שכבויים או שפועלים רק במחשב שלו
+	The order of the rules changes	סדר הכללים משתנה
+	OpenPGP key for {addresses}	מפתח OpenPGP עבור {addresses}
+	And {count} more	ועוד {count}
+	Whole conversations, every message in each	שיחות שלמות, כל הודעה בכל אחת
+	Actions: {actions}	פעולות: {actions}
+	Name: {name}	שם: {name}
+	Calendar server: {url}	שרת לוח שנה: {url}
+	Contacts server: {url}	שרת אנשי קשר: {url}
+	The account's mail password goes to them	סיסמת הדואר של החשבון נשלחת אליהם
+	Address: {address}	כתובת: {address}
+	Signature: {name}	חתימה: {name}
+	Text: {text}	טקסט: {text}
+	HTML: {code}	HTML: {code}
+	{name}: {value}	{name}: {value}
+	Mail is deleted from the POP server once it's downloaded	הדואר נמחק משרת ה-POP לאחר שהוא מורד
+	Mail is deleted from the POP server {days} days after it's downloaded	הדואר נמחק משרת ה-POP {days} ימים לאחר שהוא מורד
+	A copy of mail stays on the POP server	עותק של הדואר נשאר בשרת ה-POP
+	Mail deleted here for good is deleted from the POP server	דואר שנמחק כאן לצמיתות נמחק משרת ה-POP
+	Root folder: {folder}	תיקיית השורש: {folder}
+	Keeps none of its mail on this computer	לא שומר אף פריט מהדואר שלו במחשב הזה
+	Keeps its mail on this computer	שומר את הדואר שלו במחשב הזה
+	The password it has goes to {server}	הסיסמה השמורה לו נשלחת אל {server}
+	The outgoing server's password it has goes to {server}	סיסמת השרת היוצא השמורה לו נשלחת אל {server}
+	New mail is written from it	דואר חדש נכתב מהכתובת הזו
+	Automatic replies turned on	התשובות האוטומטיות מופעלות
+	Automatic replies turned off	התשובות האוטומטיות מושבתות
+	Reply: {text}	תשובה: {text}
+	Reply to people outside the organization: {text}	תשובה לאנשים מחוץ לארגון: {text}
+	Everyone outside the organization gets one	כל מי שמחוץ לארגון מקבל אותה
+	Only your contacts outside the organization get one	רק אנשי הקשר שלך מחוץ לארגון מקבלים אותה
+	No one outside the organization gets one	אף אחד מחוץ לארגון לא מקבל אותה
+	Action: {action}	פעולה: {action}
+	{rule}; then stop processing more rules	{rule}; ואז להפסיק לעבד כללים נוספים
+	Added to each forward's subject: {words}	נוסף לנושא של כל העברה: {words}
+	Makes {sender} a safe sender: web pictures in their mail load, and their mail stays out of Junk	הופך את {sender} לשולח בטוח: תמונות מהרשת בדואר שלו נטענות, והדואר שלו נשאר מחוץ לדואר הזבל
+	Meeting room link: {link}	קישור לחדר הפגישות: {link}
+	Default meeting room link: {link}	קישור לחדר הפגישות המוגדר כברירת מחדל: {link}
+	Every new meeting with guests gets the default room's link: {link}	כל פגישה חדשה עם אורחים מקבלת את הקישור של החדר המוגדר כברירת מחדל: {link}
+	Online meeting in the invitations: {link}	פגישה מקוונת בהזמנות: {link}
+	Online meeting in the invitations: {room}, {link}	פגישה מקוונת בהזמנות: {room}, {link}
+	New messages, replies and forwards from {account} ask for a read receipt	הודעות חדשות, תשובות והעברות מ-{account} מבקשות אישור קריאה
+	Photos you attach are sent with where they were taken	תמונות שאתה מצרף נשלחות עם המקום שבו צולמו
+	Links you open reach their tracking first	קישורים שאתה פותח מגיעים קודם למעקב שלהם
+	Loads a picture from the web: {link}	טוען תמונה מהרשת: {link}
+	Signature on new messages: {name}	חתימה בהודעות חדשות: {name}
+	Signature on replies and forwards: {name}	חתימה בתשובות ובהעברות: {name}
+	Saves {email} on the contact “{name}”: it's then treated as someone you write to	שומר את {email} באיש הקשר „{name}”: מעתה הוא נחשב למישהו שאתה כותב אליו
+	Asks {domain} and the web for its mail server settings, sending {email}	שואל את {domain} ואת הרשת על הגדרות שרת הדואר, ושולח את {email}
+	Replaces the template “{title}”	מחליף את התבנית „{title}”
+	Before: {text}	לפני: {text}
+	After: {text}	אחרי: {text}
+	Contact: “{name}”	איש קשר: „{name}”
+	Contact: “{name}”, {emails}	איש קשר: „{name}”, {emails}
+	Note: “{text}”	פתק: „{text}”
+	Template: “{title}”	תבנית: „{title}”
+	Deleted for good: it can't be undone	נמחק לצמיתות: אי אפשר לבטל זאת
+	Tracking pictures, links that report clicks and hidden text are no longer pointed out	תמונות מעקב, קישורים שמדווחים על לחיצות וטקסט מוסתר כבר לא מצוינים
+	Sender addresses are never shown in the message list, not even a stranger's	כתובות השולחים לעולם לא מוצגות ברשימת ההודעות, גם לא של זרים
+	Mail from outside the organisation is no longer tagged	דואר מחוץ לארגון כבר לא מסומן
+	Mail from {domains} is no longer tagged as from outside the organisation	דואר מ-{domains} כבר לא מסומן כדואר מחוץ לארגון
+	Messages you're writing are no longer saved in Drafts as you write	הודעות שאתה כותב כבר לא נשמרות בטיוטות תוך כדי כתיבה
+	Thrown away with what you wrote in it: it can't be undone	נזרקת יחד עם מה שכתבת בה: לא ניתן לבטל
+	Replaces what you wrote: {text}	מחליף את מה שכתבת: {text}
+	With: {text}	ב: {text}
+	Nothing goes in its place	דבר לא בא במקומו
+	File taken out: {name}	קובץ שהוסר: {name}
+	Not sent: it comes back to be written	לא נשלחת: היא חוזרת לכתיבה
+	Links to {host} in invitations are shown as ways to join the meeting	קישורים אל {host} בהזמנות מוצגים כדרכים להצטרף לפגישה
+	Notes, tasks, events and contacts kept only in MailCraft, held in memory as their accounts are online only: {n}. They're lost if MailCraft closes now: turn off Online only in the account's settings to keep them.	פתקים, משימות, אירועים ואנשי קשר שנשמרים רק ב-MailCraft, בזיכרון בלבד כי החשבונות שלהם מקוונים בלבד: {n}. הם יאבדו אם MailCraft ייסגר עכשיו: כבה את "מקוון בלבד" בהגדרות החשבון כדי לשמור אותם.
+	The whole series, every occurrence	כל הסדרה, כל מופע
+	Quick Step: “{name}”	צעד מהיר: "{name}"
+	Search Folder: “{name}”	תיקיית חיפוש: "{name}"
+	Category: “{name}”	קטגוריה: "{name}"
+	Meeting host: {host}	מארח פגישות: {host}
+	Shared mailbox: {address}	תיבת דואר משותפת: {address}
+	Certificate trusted: {fingerprint}	אישור מהימן: {fingerprint}
+	Messages being written from it go from {address} instead	הודעות שנכתבות ממנה יישלחו במקום זאת מ-{address}
+	Was: {text}	היה: {text}
+	Now: {text}	עכשיו: {text}
+	Sent at once	נשלחת מיד
+	A read receipt is asked for	מתבקש אישור קריאה
+	No read receipt is asked for	לא מתבקש אישור קריאה
+	Mail is deleted for good with nothing asked first	דואר נמחק לצמיתות בלי לשאול קודם
+	Microsoft's sign-in is asked for permission to read and send other people's mail	הכניסה של Microsoft תתבקש להרשות קריאה ושליחה של דואר של אנשים אחרים
+	Goes into your message: {text}	נכנס להודעה שלך: {text}
+	Messages attached: {names}	הודעות מצורפות: {names}
+	Blocks {sender}: mail from it goes to Junk in every account	חוסם את {sender}: הדואר ממנו עובר לדואר הזבל בכל חשבון
+	Events moved to the server's calendar “{name}”: {n}	אירועים שמועברים ליומן “{name}” בשרת: {n}
+	The server may mail its guests an invitation: {who}	ייתכן שהשרת ישלח הזמנה בדואר למוזמנים: {who}
+	Everything in this account now is deleted: its mail, contacts, calendar, notes and tasks, with what was changed since they came in	כל מה שנמצא עכשיו בחשבון הזה נמחק: הדואר, אנשי הקשר, היומן, הפתקים והמשימות, עם מה ששונה מאז שהגיעו
+	Read again from: {path}	נקרא מחדש מתוך: {path}
+	Link: {link}	קישור: {link}
+	Calendar group: “{name}”, {who}	קבוצת יומנים: “{name}”, {who}
+	Run safe commands without asking	הפעלת פקודות בטוחות בלי לשאול
+	Each command is asked about here first, but the safe ones you let run without asking. Off, agents only read.	על כל פקודה נשאלת כאן קודם שאלה, מלבד הבטוחות שהרשית להפעיל בלי לשאול. כשזה כבוי, סוכנים רק קוראים.
+	Reading, searching, moving around, how the window looks, and writing in messages they began. Everything else is always asked about first.	קריאה, חיפוש, מעבר ממקום למקום, מראה החלון וכתיבה בהודעות שהם התחילו. על כל השאר תמיד נשאלת קודם שאלה.
+	Closed, and kept in Drafts	נסגרת ונשמרת בטיוטות
+	On or off, the other way from how it is now	מופעל או כבוי, ההפך מהמצב עכשיו
+	Reminder: {name}	תזכורת: {name}
+	Messages moved back to where they were: {count}	הודעות שמוחזרות למקומן: {count}
+	Flags, categories and read marks put back as they were	דגלים, קטגוריות וסימוני קריאה חוזרים למה שהיו
+	Folder put back: {folder}	תיקייה שמוחזרת למקומה: {folder}
+	Put back in Favorites: {name}	מוחזר למועדפים: {name}
+	The message changed after you were asked. Look it over, then try again.	ההודעה השתנתה לאחר שנשאלת. יש לעבור עליה ולנסות שוב.
+	An AI agent wrote it, and you haven't changed it.	סוכן בינה מלאכותית כתב אותה, ולא שינית בה דבר.
+	Asks the directory of {emails} for the names typed	מחפש את השמות שהוקלדו בספרייה של {emails}
+	Its guests are told by mail: {who}	המוזמנים יעודכנו בדואר: {who}
+	The organizer is told by mail: {who}	המארגן יעודכן בדואר: {who}
+	The messages you chose aren't in the list any more.	ההודעות שבחרת כבר אינן ברשימה.
+	This rule changed after you opened it: open it again	הכלל השתנה לאחר שנפתח: יש לפתוח אותו שוב
+	This occurrence: “{name}”, {when}	המופע הזה: „{name}”, {when}
+	It was to wait until {when}	ההודעה הייתה אמורה להמתין עד {when}
+	Not encrypted any more: there's no certificate or OpenPGP key for {names}	לא מוצפנת עוד: אין תעודה או מפתח OpenPGP עבור {names}
+	Not encrypted any more	לא מוצפנת עוד
+	An AI agent has seen an encrypted message, and this one isn't encrypted	סוכן AI ראה הודעה מוצפנת, וההודעה הזאת אינה מוצפנת
+	This message is about more than one meeting, so it can't be answered or change your calendar.	הודעה זו עוסקת ביותר מפגישה אחת, ולכן אי אפשר להשיב עליה והיא אינה יכולה לשנות את לוח השנה שלך.
+	its key came with mail and isn't confirmed	המפתח שלה הגיע עם דואר ולא אושר
+	Its key's fingerprint is {fingerprint}: confirm it once you've compared it with the one its owner gives you.	טביעת האצבע של המפתח היא {fingerprint}: אשרו אותה אחרי שהשוויתם אותה לזו שבעליו נותן לכם.
+	Confirm key	אישור המפתח
+	Their mail brought another key than the one you confirmed, {fingerprint}: it's used only once you confirm it.	הדואר שלהם הביא מפתח אחר מזה שאישרתם, {fingerprint}: הוא ישמש רק אחרי שתאשרו אותו.
+	Confirm this as {address}'s key	אישור כמפתח של {address}
+	Their mail brought another key than the one you imported, {fingerprint}: it's used only once you confirm it.	הדואר שלהם הביא מפתח אחר מזה שייבאתם, {fingerprint}: הוא ישמש רק אחרי שתאשרו אותו.
+	Checking OpenPGP keys	בודק מפתחות OpenPGP
+	Importing your OpenPGP key	מייבא את מפתח ה-OpenPGP שלך
+	Saved. Make or change another, or close.	נשמר. צרו או שנו חתימה נוספת, או סגרו.
+	Every message: {action}	כל הודעה: {action}
+	Every message you send: {action}	כל הודעה שאתם שולחים: {action}
+	copy to {folder}	העתק אל {folder}
+	In this calendar already, changed to what the file says: {n}	כבר בלוח הזה, ישתנה לפי הקובץ: {n}
+	In another calendar of this account, moved to this one: {n}	בלוח אחר של החשבון הזה, יועבר ללוח הזה: {n}
+	Also in {calendar}, where they stay: {n}	גם ב-{calendar}, ונשאר שם: {n}
+	Tasks in it, added to the account's: {n}	משימות בקובץ, יתווספו למשימות החשבון: {n}
+	Changed where they were, as they couldn't be moved: {n}	שונו במקומם, כי לא ניתן להעבירם: {n}
+	Choose calendars	בחירת לוחות שנה
+	Choose calendars…	בחירת לוחות שנה…
+	Calendars shown	לוחות שנה מוצגים
+	The calendars ticked are listed in Calendar. The others stay as they are on the server, and aren't shown.	לוחות השנה המסומנים מופיעים בלוח השנה. האחרים נשארים כפי שהם בשרת ואינם מוצגים.
+	Left as they are, as the calendar has a later version: {n}	נשארו כפי שהם, כי בלוח יש גרסה מאוחרת יותר: {n}
+	Ask where an opened calendar file goes	לשאול לאן הולך קובץ לוח שנה שנפתח
+	Off, its events go to the default calendar of the account you're in.	כשכבוי, האירועים הולכים ללוח ברירת המחדל של החשבון שבו אתם נמצאים.
+	As many months as fit	כמה חודשים שנכנסים
+	Add or change a model MailCraft's AI may ask	הוספה או שינוי של מודל שהבינה המלאכותית של MailCraft רשאית לשאול
+	Add or change an MCP server	הוספה או שינוי של שרת MCP
+	Add the rule written from my words	הוספת הכלל שנכתב מהמילים שלי
+	Add to contact group	הוספה לקבוצת אנשי קשר
+	Allow approved scripts to use public HTTPS	התרת HTTPS ציבורי לסקריפטים מאושרים
+	Always allow a change by MailCraft's AI	לאפשר תמיד שינוי של הבינה המלאכותית של MailCraft
+	Answer a form an MCP server asks you to fill in	מענה לטופס ששרת MCP מבקש למלא
+	Apply suggestions	החלת ההצעות
+	Approve an open loop MailCraft's AI proposed	אישור מעקב פתוח שהבינה המלאכותית של MailCraft הציעה
+	Approve and send a loop's message	אישור ושליחה של הודעת מעקב
+	Approve or decline what MailCraft's AI proposed	אישור או דחייה של מה שהבינה המלאכותית של MailCraft הציעה
+	Approve or turn off a plugin revision	אישור או כיבוי של גרסת תוסף
+	Archive old read mail	העברה לארכיון של דואר ישן שנקרא
+	Ask MailCraft's AI about an account's mail	לשאול את הבינה המלאכותית של MailCraft על הדואר של חשבון
+	Ask MailCraft's AI again in a chat, as it is	לשאול שוב את הבינה המלאכותית של MailCraft בשיחה, כמו שהיא
+	Ask MailCraft's AI for its last answer again	לבקש שוב מהבינה המלאכותית של MailCraft את התשובה האחרונה שלה
+	Backup schedule	לוח זמנים לגיבוי
+	Backup status	מצב הגיבוי
+	Cancel a loop's held message	ביטול הודעה מעוכבת של מעקב
+	Cancel the restore	ביטול השחזור
+	Change my writing style	שינוי סגנון הכתיבה שלי
+	Change table	שינוי טבלה
+	Change the standing instructions for MailCraft's AI	שינוי ההוראות הקבועות לבינה המלאכותית של MailCraft
+	Change what you said to MailCraft's AI and send it again	שינוי מה שאמרת לבינה המלאכותית של MailCraft ושליחה מחדש
+	Chase a commitment	תזכורת על התחייבות
+	Check whether each local browser is ready	בדיקה אם כל דפדפן מקומי מוכן
+	Choose a configured browser for this chat	בחירת דפדפן מוגדר לשיחה הזו
+	Choose domains to block for approved scripts	בחירת דומיינים לחסימה עבור סקריפטים מאושרים
+	Choose how MailCraft's AI searches the web	בחירת האופן שבו הבינה המלאכותית של MailCraft מחפשת באינטרנט
+	Choose how far an account's mail may go to a model	בחירה עד היכן דואר של חשבון רשאי להגיע למודל
+	Choose how long chats with MailCraft's AI are kept	בחירת משך השמירה של שיחות עם הבינה המלאכותית של MailCraft
+	Choose the model a chat asks	בחירת המודל ששיחה שואלת
+	Choose the model for a kind of work	בחירת המודל לסוג עבודה
+	Choose when the digest is made	בחירת המועד שבו נוצר התקציר
+	Configure a local browser for approved scripts	הגדרת דפדפן מקומי לסקריפטים מאושרים
+	Confirm a commitment	אישור התחייבות
+	Contact group members	חברי קבוצת אנשי הקשר
+	Days before sent mail nobody answered comes back	ימים עד שדואר שנשלח ולא נענה חוזר
+	Decline a loop's message	דחיית הודעת מעקב
+	Delete a chat with MailCraft's AI	מחיקת שיחה עם הבינה המלאכותית של MailCraft
+	Delete a folder set aside	מחיקת תיקייה שהועברה הצידה
+	Delete a kept script	מחיקת סקריפט שמור
+	Delete a loop	מחיקת מעקב
+	Delete a memory	מחיקת זיכרון
+	Delete a skill	מחיקת מיומנות
+	Delete an automation	מחיקת אוטומציה
+	Delete contact group	מחיקת קבוצת אנשי קשר
+	Delete every chat with MailCraft's AI	מחיקת כל השיחות עם הבינה המלאכותית של MailCraft
+	Delete task list	מחיקת רשימת משימות
+	Dismiss a commitment	התעלמות מהתחייבות
+	Dismiss suggestions	התעלמות מההצעות
+	Draft replies to mail that needs me	ניסוח טיוטות תשובה לדואר שזקוק לי
+	Export a plugin revision	ייצוא גרסת תוסף
+	Export a plugin to a file or folder	ייצוא תוסף לקובץ או לתיקייה
+	Find commitments in an account's mail	חיפוש התחייבויות בדואר של חשבון
+	Hold the AI's messages before they go	עיכוב ההודעות של הבינה המלאכותית לפני שהן יוצאות
+	How MailCraft's AI's replies went	איך הלכו התשובות של הבינה המלאכותית של MailCraft
+	Import a plugin for review	ייבוא תוסף לבדיקה
+	Import a plugin from a file or folder	ייבוא תוסף מקובץ או מתיקייה
+	Install the pinned script reviewer	התקנת בודק הסקריפטים בגרסה הקבועה
+	Keep a script for MailCraft's AI	שמירת סקריפט עבור הבינה המלאכותית של MailCraft
+	Keep a skill for MailCraft's AI	שמירת מיומנות עבור הבינה המלאכותית של MailCraft
+	Keep an automation for MailCraft's AI	שמירת אוטומציה עבור הבינה המלאכותית של MailCraft
+	Keep or delete a memory to review	שמירה או מחיקה של זיכרון לבדיקה
+	Learn my writing style from my sent mail	למידת סגנון הכתיבה שלי מהדואר ששלחתי
+	Let MailCraft's AI hand parts of its work to helpers	לאפשר לבינה המלאכותית של MailCraft להעביר חלקים מעבודתה לעוזרים
+	Let MailCraft's AI read web pages by their links	לאפשר לבינה המלאכותית של MailCraft לקרוא דפי אינטרנט לפי הקישורים שלהם
+	Let the rule written from my words go	ויתור על הכלל שנכתב מהמילים שלי
+	List an MCP server's tools again	הצגת הכלים של שרת MCP מחדש
+	List commitments	הצגת ההתחייבויות
+	List files	הצגת הקבצים
+	List open loops	הצגת המעקבים הפתוחים
+	List sent mail nobody answered	הצגת דואר שנשלח ואיש לא ענה עליו
+	List the MCP servers MailCraft's AI may use, and their tools	הצגת שרתי ה-MCP שהבינה המלאכותית של MailCraft רשאית להשתמש בהם, והכלים שלהם
+	List the automations of MailCraft's AI	הצגת האוטומציות של הבינה המלאכותית של MailCraft
+	List the chats with MailCraft's AI	הצגת השיחות עם הבינה המלאכותית של MailCraft
+	List the plugin library	הצגת ספריית התוספים
+	List the scripts MailCraft's AI keeps	הצגת הסקריפטים שהבינה המלאכותית של MailCraft שומרת
+	List the skills of MailCraft's AI	הצגת המיומנויות של הבינה המלאכותית של MailCraft
+	Mail, Calendar, People, Tasks, Notes or Files	דואר, לוח שנה, אנשים, משימות, הערות או קבצים
+	Mark a commitment done	סימון התחייבות כבוצעה
+	Mark a loop done	סימון מעקב כהושלם
+	Mark read, archive or delete what a notification told of	סימון כנקרא, העברה לארכיון או מחיקה של מה שהתראה הודיעה עליו
+	Move what looks like spam to Junk, or say it isn't	העברת מה שנראה כמו ספאם לדואר זבל, או ציון שאינו ספאם
+	Open a commitment again	פתיחה מחדש של התחייבות
+	Open what a deal links to	פתיחת מה שעסקה מקושרת אליו
+	Open what a notification told of, to answer it	פתיחת מה שהתראה הודיעה עליו, כדי לענות
+	Open what an answer of MailCraft's AI links to	פתיחת מה שתשובה של הבינה המלאכותית של MailCraft מקשרת אליו
+	Pause a loop	השהיית מעקב
+	Pause or go on with the spam check	השהיה או המשך של בדיקת דואר הזבל
+	Pause sending by MailCraft's AI	השהיית השליחה על ידי הבינה המלאכותית של MailCraft
+	Pin or unpin a kept script	הצמדה או ביטול הצמדה של סקריפט שמור
+	Preview file	תצוגה מקדימה של קובץ
+	Put the rewrite in the message	הכנסת השכתוב להודעה
+	Record whether a saved script solved its task	תיעוד אם סקריפט שמור פתר את המשימה שלו
+	Remove a model and forget its key	הסרת מודל ושכחת המפתח שלו
+	Remove an MCP server and forget its key	הסרת שרת MCP ושכחת המפתח שלו
+	Remove from contact group	הסרה מקבוצת אנשי קשר
+	Reopen a loop	פתיחה מחדש של מעקב
+	Restore a backup	שחזור גיבוי
+	Restore a plugin revision	שחזור גרסת תוסף
+	Resume a loop	המשך מעקב
+	Retire a saved script	הוצאה משימוש של סקריפט שמור
+	Rewrite the message with MailCraft's AI	שכתוב ההודעה עם הבינה המלאכותית של MailCraft
+	Run a script MailCraft's AI keeps, or one of your own, to read	הרצת סקריפט שהבינה המלאכותית של MailCraft שומרת, או סקריפט משלך, לקריאה
+	Run an automation now	הרצת אוטומציה עכשיו
+	Save a deal	שמירת עסקה
+	Save a file MailCraft's AI made	שמירת קובץ שהבינה המלאכותית של MailCraft יצרה
+	Save file	שמירת קובץ
+	Say now what waits to be said to MailCraft's AI	לומר עכשיו את מה שממתין להיאמר לבינה המלאכותית של MailCraft
+	Say something to MailCraft's AI	לומר משהו לבינה המלאכותית של MailCraft
+	Show MailCraft's AI settings	הצגת ההגדרות של הבינה המלאכותית של MailCraft
+	Show a chat with MailCraft's AI	הצגת שיחה עם הבינה המלאכותית של MailCraft
+	Show a loop	הצגת מעקב
+	Show a loop's report in the Inbox	הצגת הדוח של מעקב בדואר הנכנס
+	Show a message's translation by MailCraft's AI	הצגת התרגום של הודעה על ידי הבינה המלאכותית של MailCraft
+	Show another version of a chat with MailCraft's AI	הצגת גרסה אחרת של שיחה עם הבינה המלאכותית של MailCraft
+	Show files	הצגת קבצים
+	Show my writing style	הצגת סגנון הכתיבה שלי
+	Show the digest	הצגת התקציר
+	Show the latest changes to memory	הצגת השינויים האחרונים בזיכרון
+	Show the rewrite of the message being written	הצגת השכתוב של ההודעה שנכתבת
+	Show the rule written from my words	הצגת הכלל שנכתב מהמילים שלי
+	Show the spam check	הצגת בדיקת דואר הזבל
+	Show the standing instructions for MailCraft's AI	הצגת ההוראות הקבועות לבינה המלאכותית של MailCraft
+	Show the summary of a conversation by MailCraft's AI	הצגת הסיכום של שיחה על ידי הבינה המלאכותית של MailCraft
+	Show what MailCraft's AI may do without asking	הצגת מה שהבינה המלאכותית של MailCraft רשאית לעשות בלי לשאול
+	Show what MailCraft's AI remembers	הצגת מה שהבינה המלאכותית של MailCraft זוכרת
+	Show what MailCraft's AI sent where	הצגת מה שהבינה המלאכותית של MailCraft שלחה ולאן
+	Show what MailCraft's AI used and cost	הצגת השימוש והעלות של הבינה המלאכותית של MailCraft
+	Show what was found in a message	הצגת מה שנמצא בהודעה
+	Show what's written about a file	הצגת מה שנכתב על קובץ
+	Sign in to an MCP server on the web, in the browser	התחברות לשרת MCP באינטרנט, בדפדפן
+	Sign-in checked	ההתחברות נבדקה
+	Stop MailCraft's AI in a chat	עצירת הבינה המלאכותית של MailCraft בשיחה
+	Stop the backup	עצירת הגיבוי
+	Stop the spam check	עצירת בדיקת דואר הזבל
+	Suggest searches	הצעת חיפושים
+	Summarize a file with AI	סיכום קובץ עם בינה מלאכותית
+	Summarize the conversation with MailCraft's AI	סיכום השיחה עם הבינה המלאכותית של MailCraft
+	Take back a loop's approval to send	ביטול אישור השליחה של מעקב
+	Take back what waits to be said to MailCraft's AI	ביטול מה שממתין להיאמר לבינה המלאכותית של MailCraft
+	Take the answer to a question asked	קבלת התשובה לשאלה שנשאלה
+	Test a model	בדיקת מודל
+	Translate the message with MailCraft's AI	תרגום ההודעה עם הבינה המלאכותית של MailCraft
+	Turn a kept script on or off	הפעלה או כיבוי של סקריפט שמור
+	Turn a skill on or off	הפעלה או כיבוי של מיומנות
+	Turn an MCP server on or off	הפעלה או כיבוי של שרת MCP
+	Turn an automation on or off	הפעלה או כיבוי של אוטומציה
+	Undo a change MailCraft's AI made	ביטול שינוי שהבינה המלאכותית של MailCraft עשתה
+	Undo a change to memory	ביטול שינוי בזיכרון
+	Undo all a reply of MailCraft's AI made	ביטול כל מה שתשובה של הבינה המלאכותית של MailCraft עשתה
+	Undo the rewrite put in the message	ביטול השכתוב שהוכנס להודעה
+	Undo what MailCraft's AI wrote to memory	ביטול מה שהבינה המלאכותית של MailCraft כתבה בזיכרון
+	Use Chrome in this chat instead of the chat holding it	שימוש ב-Chrome בשיחה הזו במקום בשיחה שמחזיקה אותו
+	Use the browser pane for this chat	שימוש בחלונית הדפדפן לשיחה הזו
+	VIPs	אנשי VIP
+	What MailCraft's AI proposed that waits for you	מה שהבינה המלאכותית של MailCraft הציעה וממתין לך
+	Whether a message needs me	האם הודעה זקוקה לי
+	Write a rule from my words	כתיבת כלל מהמילים שלי
+	Write the message from a few words with MailCraft's AI	כתיבת ההודעה מכמה מילים עם הבינה המלאכותית של MailCraft
 	Chrome wants to connect. Use it in this chat?	Chrome מבקש להתחבר. להשתמש בו בשיחה הזו?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	כדי להשתמש כאן ב-Chrome, בחרו „התחברות” בתוסף MailCraft ב-Chrome.
 	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome מבקש להתחבר: בחרו ב-Chrome כדי לאשר אותו בשיחה הזו.
@@ -4003,3 +4620,6 @@ which	{n} messages	{n} הודעות
 	Submit a form on {site} in Chrome	שליחת טופס באתר {site} ב-Chrome
 	Chrome download	הורדה ב-Chrome
 	Chrome upload	העלאה ב-Chrome
+	Choose whether MailCraft's AI downloads files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מורידה קבצים ב-Chrome
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מעלה את קבצי השיחה ב-Chrome
+	Forget a site approved for Chrome in a chat	שכחת אתר שאושר ל-Chrome בשיחה

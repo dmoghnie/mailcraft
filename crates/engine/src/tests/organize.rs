@@ -5,7 +5,6 @@ use super::*;
 mod attached;
 mod categories;
 mod cleanup;
-mod combined_rules;
 mod focused;
 mod folders;
 mod inbox_groups;
@@ -14,8 +13,7 @@ mod many;
 mod notices;
 mod quick_forward;
 mod row_buttons;
-mod sent_rules;
-mod server_rules;
+mod rules;
 mod sweep;
 mod vips;
 

@@ -99,6 +99,8 @@ pub(crate) struct Editor {
     link: Option<LinkForm>,
     /// Paste once the text has the keyboard back (asked from the right-click menu).
     pub(crate) paste: bool,
+    /// The same, the clipboard's text alone (issue #464).
+    paste_plain: bool,
     /// The right-click menu was open last frame (closing it gives the text the keyboard back).
     menu_open: bool,
     pictures: HashMap<String, Option<pictures::Pic>>,
@@ -145,6 +147,7 @@ impl Editor {
             last_change: 0.0,
             link: None,
             paste: false,
+            paste_plain: false,
             menu_open: false,
             pictures: HashMap::new(),
             resizing: None,
@@ -498,12 +501,17 @@ pub(crate) fn body_with(
             if std::mem::take(&mut ed.paste) {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::RequestPaste);
             }
+            // As its keys, Ctrl+Shift+V, which the window's input takes for the text alone.
+            if std::mem::take(&mut ed.paste_plain) {
+                crate::app::keys::pick(ui.ctx(), crate::EditItem::PastePlain);
+            }
         }
     }
     if ui.memory(|m| m.has_focus(id)) {
         mention::keys(ui, ed, c);
         keys(ui, ed, c, acts);
-        if !c.plain && ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))) {
+        // Not when it's to be the text alone (Ctrl+Shift+V, issue #464): the text box types it.
+        if !c.plain && !crate::app::pasted_plain(ui.ctx()) && ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))) {
             paste_formatted(ui, ed, c, id);
         }
     }
@@ -564,6 +572,9 @@ pub(crate) fn body_with(
         // Tab indents; Escape stays the text's while people are suggested for a mention, to
         // put them away (it took the keyboard from the text), and in a table's cell.
         .event_filter(egui::EventFilter { tab: true, horizontal_arrows: true, vertical_arrows: true, escape: mentioning || ed.keeps_escape })
+        // Come to with Tab, its cursor at the text's start, as the window opening in it puts it:
+        // egui's put it at the end, under the signature or the quote (#436).
+        .cursor_at_end(false)
         .desired_width(f32::INFINITY)
         .min_size(vec2(ui.available_width(), height))
         .desired_rows(if ed.min_height.is_some() { 1 } else { 4 })

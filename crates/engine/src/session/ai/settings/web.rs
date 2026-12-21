@@ -62,7 +62,7 @@ fn web_search(s: &mut Session, v: &Value) -> CmdResult {
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("ai.webSearch", "Choose how MailCraft's AI searches the web", WHERE, web_search).params(
-            r#"{"provider": "brave"|"tavily"|"off" (the search provider; off: no web search), "key"?: string (the provider's key, kept in the keychain; "": forgotten)} (what the assistant searches for goes to the provider; never in runs that arriving mail started, nor in a chat holding mail of an account not let go to any model)"#,
+            r#"{"provider": "brave"|"tavily"|"off" (the search provider; off: no web search), "key"?: string (the provider's key, kept in the keychain; empty: forgotten)} (what the assistant searches for goes to the provider; never in runs that arriving mail started, nor in a chat holding mail of an account not let go to any model)"#,
         ),
         CommandSpec::new("ai.webFetch", "Let MailCraft's AI read web pages by their links", WHERE, |s, v| {
             s.prefs.ai.web_fetch = p::bool(v, "on").ok_or_else(|| CmdError::Params("`on` (true or false) is required".into()))?;

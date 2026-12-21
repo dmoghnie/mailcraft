@@ -143,7 +143,7 @@ impl Session {
             security: None,
             text_first: false,
         };
-        let (mut c, signature) = self.reply_to(r, ReplyMode::Reply)?;
+        let (mut c, signature) = self.reply_draft(r, ReplyMode::Reply, self.prefs.reply_window)?;
         self.style_signature_in(&mut c, signature.as_ref());
         self.smime_defaults(&mut c);
         rich::splice(&mut c.body, &mut c.styles, 0..0, text, &Styles::plain(text));

@@ -228,7 +228,7 @@ fn open_card(
                 keep(ui, folded_id(&r.key), true);
             }
             let Some(p) = &r.parsed else {
-                not_ready(ui, &t, r, summary, waiting, acts);
+                not_ready(ui, &t, r, summary, waiting, false, acts);
                 return;
             };
             let formatted = shown_formatted(s, st, &r.key, p);

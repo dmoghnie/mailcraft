@@ -289,6 +289,20 @@ impl Store {
         &self.root
     }
 
+    /// The folders on disk MailCraft's own data is in: the cache's, and its data files' where
+    /// they're elsewhere. None for one in memory.
+    pub fn own_folders(&self) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        match &self.files.main {
+            Files::Disk => out.push(self.root.clone()),
+            #[cfg(not(target_arch = "wasm32"))]
+            Files::Packed(p) => out.extend([self.root.clone(), p.dir().to_path_buf()]),
+            _ => {}
+        }
+        out.retain(|p| !p.as_os_str().is_empty());
+        out
+    }
+
     fn folder_dir(&self, account: &str, folder: &str) -> PathBuf {
         self.account_dir(account).join(format!("f{:016x}", fnv64(folder)))
     }
@@ -330,6 +344,15 @@ impl Store {
             })),
             Some(None) => Ok(T::default()),
             None => self.read_json(&self.root.join(safe_doc(name))),
+        }
+    }
+
+    /// [`Store::load_doc`], an error when the document is larger than `max` bytes (it isn't read).
+    pub fn load_doc_at_most<T: DeserializeOwned + Default>(&self, name: &str, max: u64) -> Result<T> {
+        let path = self.root.join(safe_doc(name));
+        match self.files.len(&path) {
+            Ok(n) if n > max => Err(io_err(&path)(io::Error::new(io::ErrorKind::InvalidData, format!("{n} bytes, more than {max}")))),
+            _ => self.read_json(&path),
         }
     }
 
@@ -411,6 +434,26 @@ impl Store {
         self.read_json(&self.account_dir(account).join(safe_doc(name)))
     }
 
+    /// [`Store::load_account_doc`], an error when the document is larger than `max` bytes (it
+    /// isn't read).
+    pub fn load_account_doc_at_most<T: DeserializeOwned + Default>(&self, account: &str, name: &str, max: u64) -> Result<T> {
+        let path = self.account_dir(account).join(safe_doc(name));
+        match self.files.len(&path) {
+            Ok(n) if n > max => Err(io_err(&path)(io::Error::new(io::ErrorKind::InvalidData, format!("{n} bytes, more than {max}")))),
+            _ => self.read_json(&path),
+        }
+    }
+
+    /// [`Store::load_account_doc_bytes`], an error when it's longer than `max` bytes, told
+    /// without reading it.
+    pub fn load_account_doc_bytes_at_most(&self, account: &str, name: &str, max: u64) -> Result<Option<Vec<u8>>> {
+        let path = self.account_dir(account).join(safe_doc(name));
+        match self.files.len(&path) {
+            Ok(n) if n > max => Err(io_err(&path)(io::Error::new(io::ErrorKind::InvalidData, format!("{n} bytes, more than {max}")))),
+            _ => self.load_account_doc_bytes(account, name),
+        }
+    }
+
     /// An account's document as it's kept, for a reader that checks it itself (one that can't be
     /// read is left where it is, not set aside); `None` when there's none.
     pub fn load_account_doc_bytes(&self, account: &str, name: &str) -> Result<Option<Vec<u8>>> {
@@ -424,6 +467,11 @@ impl Store {
 
     pub fn save_account_doc<T: Serialize + ?Sized>(&self, account: &str, name: &str, value: &T) -> Result<()> {
         self.write_json(&self.account_dir(account).join(safe_doc(name)), value)
+    }
+
+    /// [`Store::load_account_doc_bytes`]'s kept as it is.
+    pub fn save_account_doc_bytes(&self, account: &str, name: &str, bytes: &[u8]) -> Result<()> {
+        self.files.write(&self.account_dir(account).join(safe_doc(name)), bytes)
     }
 
     pub fn load_accounts(&self) -> Result<Vec<AccountConfig>> {
@@ -525,8 +573,9 @@ pub fn scratch_dir(_name: &str) -> Option<PathBuf> {
 }
 
 /// The [`scratch_dir`]s MailCraft puts mail in: attachments opened with other apps, the pictures
-/// and video frames made of them, and messages printed (the PDF the viewer prints from).
-pub const SCRATCH: [&str; 4] = ["open", "thumbs", "frames", "print"];
+/// and video frames made of them, and messages printed (the PDF the viewer prints from). `send`:
+/// the files Word, Excel and other Windows programs hand over to send (`crates/mapi`).
+pub const SCRATCH: [&str; 5] = ["open", "thumbs", "frames", "print", "send"];
 
 /// As MailCraft closes, a file handed to another app this long ago or less stays (issue #336):
 /// that app may not have opened it yet. MailCraft hands a file over and goes on (Windows' shell,

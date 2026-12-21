@@ -7,6 +7,9 @@ use crate::session::{Lock, Seal};
 use mailcraft_smime as smime;
 
 mod addresses;
+mod agents;
+mod automatic;
+mod leaving;
 mod pgp;
 mod quick_forward;
 mod sender;
@@ -131,6 +134,11 @@ fn encrypted_mail_is_decrypted_and_kept_off_the_web() {
     let c = s.compose.clone().unwrap();
     assert!(c.encrypt && c.sign);
     s.run("compose.discard", &json!({})).unwrap();
+    // So is the message forwarded whole.
+    s.run("mail.forwardAsAttachment", &json!({})).unwrap();
+    let c = s.compose.clone().unwrap();
+    assert!(c.encrypt && c.sign);
+    s.run("compose.discard", &json!({})).unwrap();
 }
 
 /// Audit #265: with more messages decrypted than are held in memory (64), the oldest is let go
@@ -202,7 +210,7 @@ fn sending_signs_and_encrypts_to_known_people_only() {
         raw: Some(mailcraft_model::Private(b"From: riley@studio.example\r\nSubject: Plan\r\n\r\nsealed\r\n".to_vec())),
         error: None,
     });
-    assert!(s.compose.as_ref().is_none_or(|c| c.id != id) && s.composes.iter().all(|c| c.id != id), "it went");
+    assert!(s.all_composes().all(|c| Some(c.id) != sent["protecting"].as_u64()), "it went");
     // With the certificate out of date, nothing is signed with it.
     let now = s.clock.now;
     s.clock.now = now + 86_400 * 1000;
@@ -215,8 +223,7 @@ fn sending_signs_and_encrypts_to_known_people_only() {
     // Signing fails on the way: said over the message, which stays.
     s.run("mail.new", &json!({})).unwrap();
     s.run("compose.update", &json!({"to": "ana@posteo.example", "subject": "Again"})).unwrap();
-    s.run("compose.send", &json!({})).unwrap();
-    let id = s.compose.as_ref().unwrap().id;
+    let id = s.run("compose.send", &json!({})).unwrap()["request"].as_u64().unwrap();
     s.apply(Event::Protected { account: "sample".into(), id, raw: None, error: Some("the key is gone".into()) });
     let c = s.compose.clone().unwrap();
     assert!(!c.sending && c.error.as_deref().is_some_and(|e| e.contains("the key is gone")));

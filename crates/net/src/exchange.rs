@@ -12,6 +12,7 @@ pub mod ntlm;
 pub(crate) mod pictures;
 pub mod rules;
 pub(crate) mod window;
+pub mod work_time;
 
 /// An automatic reply's text as the HTML both transports send it as: the text's own `&`, `<`
 /// and `>` escaped (a reply saying `Back <soon>` or `R&D` isn't taken for markup), its lines

@@ -48,7 +48,7 @@ fuzz_target!(|input: &[u8]| {
         let _ = mime::table_blocks(&t.code);
         let text = words.join("\n");
         for e in [
-            mime::TableEdit::Cell { row: 0, cell: 0, text },
+            mime::TableEdit::Cell { row: 0, cell: 0, styles: mime::rich::Styles::plain(&text), text },
             mime::TableEdit::InsertRow { row: 0, below: true },
             mime::TableEdit::InsertColumn { row: 0, cell: 0, right: false },
             mime::TableEdit::DeleteRow { row: 0 },

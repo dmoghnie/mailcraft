@@ -114,12 +114,12 @@ pub enum FreeBusyState<'a> {
 }
 
 impl Session {
-    /// The window asked for while days `d0..d1` are shown: from the Monday a week before them
-    /// (whole weeks: moving a week on needs nothing new), a week past them, cut to what
+    /// The window asked for while days `d0..d1` are shown: from the week's start a week before
+    /// them (whole weeks: moving a week on needs nothing new), a week past them, cut to what
     /// Exchange gives.
     fn free_busy_window(&self, (d0, d1): (i64, i64)) -> (i64, i64) {
         let first = d0 - AROUND;
-        let first = first - i64::from(weekday_index(first));
+        let first = self.clock.week_of(first);
         let from = self.clock.midnight(first);
         (from, self.clock.midnight(d1 + AROUND).min(from.saturating_add(WINDOW_MAX)))
     }
@@ -294,7 +294,9 @@ impl Session {
     /// The free/busy times of the calendars shown that have only those, overlapping
     /// `[from, to)`, as agenda items (their subject when shared; [`AgendaItem::busy_only`]).
     pub(crate) fn free_busy_items(&self, from: i64, to: i64, out: &mut Vec<AgendaItem>) {
-        for (account, p) in &self.pim {
+        // An AI agent's command sees none of an account kept from agents (found in the eighth
+        // review: their subjects and places went into its calendar's PDF).
+        for (account, p) in self.pim.iter().filter(|(a, _)| self.reaches(a)) {
             let Some(acc) = self.account(account) else { continue };
             for cal in p.calendars.iter().filter(|c| c.free_busy && self.calendar_shown(account, &c.id)) {
                 let Some(email) = shared_calendar_owner(&cal.id) else { continue };

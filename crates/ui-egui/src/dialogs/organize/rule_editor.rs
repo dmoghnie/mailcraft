@@ -132,7 +132,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
         });
         g.end_row();
         match f.action {
-            RuleDo::MoveTo => {
+            RuleDo::MoveTo | RuleDo::CopyTo => {
                 let l = g.cell(|ui| ui.label(tl!("Folder")));
                 let shown = f
                     .account
@@ -140,7 +140,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                     .and_then(|a| s.folder(a, &f.target))
                     .map(|x| format!("{} ({})", crate::i18n::folder(x), s.account(&x.account).map(|a| a.mailbox_name()).unwrap_or_default()))
                     .unwrap_or_else(|| tl!("Choose…").into());
-                // A rule on a server moves mail to that mailbox's folders alone.
+                // A rule on a server moves (or copies) mail to that mailbox's folders alone.
                 let server = f.server.as_ref().map(|x| x.account.clone());
                 let accounts: Vec<_> = s.accounts.iter().filter(|a| server.as_ref().is_none_or(|x| *x == a.config.id)).collect();
                 g.cell(|ui| {
@@ -214,9 +214,9 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
     if ok {
         // An Exchange rule's exception and forwards, as the editor says them (gap 26).
         let extras = f.extras.as_ref().filter(|_| exchange_target(f, s)).map(ExtrasForm::to_extras).transpose();
-        match (f.to_rule().and_then(|r| extras.map(|x| (r, x))), &f.server) {
+        match (f.to_rule().and_then(|r| extras.map(|x| (r, x))).and_then(|(r, x)| Ok((r, x, f.place_in(&s.rules)?))), &f.server) {
             // A rule on the server: saved there (it's shown as the server has it).
-            (Ok((rule, extras)), Some(x)) => {
+            (Ok((rule, extras, _)), Some(x)) => {
                 if rule.actions.is_empty() && extras.as_ref().is_none_or(|e| e.sends_to().is_empty() && e.kept.is_empty()) {
                     f.error = Some(tl!("Choose an action, or where to send mail on").to_string());
                 } else {
@@ -225,9 +225,9 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                     acts.push(Action::Submit("rules.serverSave", p));
                 }
             }
-            (Ok((rule, _)), None) => {
+            (Ok((rule, _, place)), None) => {
                 let mut rules = s.rules.clone();
-                let at = match f.index.filter(|i| *i < rules.len()) {
+                let at = match place {
                     Some(i) => {
                         let enabled = rules.get(i).is_none_or(|r| r.enabled);
                         if let Some(slot) = rules.get_mut(i) {
@@ -280,10 +280,12 @@ pub enum RuleTest {
     LowImportance,
     Larger,
     Smaller,
+    /// Any message: a rule without a condition to fill in (issue #494).
+    Every,
 }
 
 impl RuleTest {
-    pub(crate) const ALL: [RuleTest; 15] = [
+    pub(crate) const ALL: [RuleTest; 16] = [
         RuleTest::From,
         RuleTest::To,
         RuleTest::Subject,
@@ -299,6 +301,7 @@ impl RuleTest {
         RuleTest::HeaderContains,
         RuleTest::HeaderIs,
         RuleTest::HeaderExists,
+        RuleTest::Every,
     ];
     pub(crate) fn label(self) -> &'static str {
         tl!(match self {
@@ -317,10 +320,14 @@ impl RuleTest {
             RuleTest::LowImportance => "Is of low importance",
             RuleTest::Larger => "Larger than (KB)",
             RuleTest::Smaller => "Smaller than (KB)",
+            RuleTest::Every => "Every message",
         })
     }
     pub(crate) fn needs_text(self) -> bool {
-        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::HeaderExists | RuleTest::HighImportance | RuleTest::LowImportance)
+        !matches!(
+            self,
+            RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::HeaderExists | RuleTest::HighImportance | RuleTest::LowImportance | RuleTest::Every
+        )
     }
     /// Whether it's offered for Exchange's rules on the server alone (gap 26): MailCraft's own
     /// rules see only the start of a message's text.
@@ -348,6 +355,7 @@ impl RuleTest {
             RuleTest::LowImportance => Condition::Importance { value: mailcraft_engine::model::organize::Importance::Low },
             RuleTest::Larger => Condition::Larger { kb: kb()? },
             RuleTest::Smaller => Condition::Smaller { kb: kb()? },
+            RuleTest::Every => Condition::Every,
         })
     }
     /// Whether it names a header (`RuleForm::header`).
@@ -357,7 +365,7 @@ impl RuleTest {
     /// Whether a rule on an Exchange server can look at it (issue #139): not a header by its
     /// name, nor a list's.
     pub(crate) fn on_server(self) -> bool {
-        !matches!(self, RuleTest::AnyText | RuleTest::Bulk | RuleTest::ListId) && !self.needs_header()
+        !matches!(self, RuleTest::AnyText | RuleTest::Bulk | RuleTest::ListId | RuleTest::Every) && !self.needs_header()
     }
     /// Whether it says anything of mail the user sends (issue #202).
     pub(crate) fn for_sent(self) -> bool {
@@ -368,6 +376,7 @@ impl RuleTest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuleDo {
     MoveTo,
+    CopyTo,
     Archive,
     Delete,
     Categorize,
@@ -381,17 +390,27 @@ pub enum RuleDo {
 impl RuleDo {
     /// Whether a rule on an Exchange server can do it (issue #139).
     pub(crate) fn on_server(self) -> bool {
-        !matches!(self, RuleDo::Flag | RuleDo::Pin)
+        !matches!(self, RuleDo::CopyTo | RuleDo::Flag | RuleDo::Pin)
     }
     /// Whether it's offered for Exchange's rules on the server alone (gap 26).
     pub(crate) fn exchange_only(self) -> bool {
         self == RuleDo::Nothing
     }
-    pub(crate) const ALL: [RuleDo; 8] =
-        [RuleDo::MoveTo, RuleDo::Archive, RuleDo::Delete, RuleDo::Categorize, RuleDo::MarkRead, RuleDo::Flag, RuleDo::Pin, RuleDo::Nothing];
+    pub(crate) const ALL: [RuleDo; 9] = [
+        RuleDo::MoveTo,
+        RuleDo::CopyTo,
+        RuleDo::Archive,
+        RuleDo::Delete,
+        RuleDo::Categorize,
+        RuleDo::MarkRead,
+        RuleDo::Flag,
+        RuleDo::Pin,
+        RuleDo::Nothing,
+    ];
     pub(crate) fn label(self) -> &'static str {
         tl!(match self {
             RuleDo::MoveTo => "Move to folder",
+            RuleDo::CopyTo => "Copy to folder",
             RuleDo::Archive => "Archive",
             RuleDo::Delete => "Delete",
             RuleDo::Categorize => "Categorize",
@@ -413,9 +432,9 @@ pub struct RuleForm {
     /// The header's name, for a test of one (`RuleTest::needs_header`).
     pub header: String,
     pub action: RuleDo,
-    /// A folder path (`MoveTo`) or a category name (`Categorize`).
+    /// A folder path (`MoveTo`, `CopyTo`) or a category name (`Categorize`).
     pub target: String,
-    /// The account `target`'s folder is in (`MoveTo`).
+    /// The account `target`'s folder is in (`MoveTo`, `CopyTo`).
     pub account: Option<String>,
     /// The account whose mail the rule is for (`None`: every account's). Apart from the move's
     /// folder's: a rule moves mail into another account's folder too, as Outlook's can (it
@@ -481,6 +500,7 @@ fn shown(r: &Rule) -> (conditions::Shown, RuleDo, String) {
     };
     let (action, target) = match r.actions.first() {
         Some(RuleAction::MoveTo(f)) | Some(RuleAction::MoveToAccount { folder: f, .. }) => (RuleDo::MoveTo, f.clone()),
+        Some(RuleAction::CopyTo { folder, .. }) => (RuleDo::CopyTo, folder.clone()),
         Some(RuleAction::MoveToRole(FolderRole::Trash)) | Some(RuleAction::Delete) => (RuleDo::Delete, String::new()),
         Some(RuleAction::MoveToRole(_)) => (RuleDo::Archive, String::new()),
         Some(RuleAction::Categorize(c)) => (RuleDo::Categorize, c.clone()),
@@ -492,10 +512,10 @@ fn shown(r: &Rule) -> (conditions::Shown, RuleDo, String) {
     (test, action, target)
 }
 
-/// The account the folder of `r`'s move is in: the one it names, else the rule's own.
+/// The account the folder of `r`'s move or copy is in: the one it names, else the rule's own.
 fn folder_account(r: &Rule) -> Option<String> {
     match r.actions.first() {
-        Some(RuleAction::MoveToAccount { account, .. }) => Some(account.clone()),
+        Some(RuleAction::MoveToAccount { account, .. } | RuleAction::CopyTo { account: Some(account), .. }) => Some(account.clone()),
         _ => r.account.clone(),
     }
 }
@@ -541,8 +561,12 @@ impl RuleForm {
         let make = |t: &str| self.test.condition(t, &header);
         let condition = || make(&self.text);
         let action = match self.action {
-            RuleDo::MoveTo if self.target.is_empty() => return Err(tl!("Pick a folder").to_string()),
+            RuleDo::MoveTo | RuleDo::CopyTo if self.target.is_empty() => return Err(tl!("Pick a folder").to_string()),
             RuleDo::MoveTo => move_action(self.scope.as_deref(), self.account.as_deref(), &self.target),
+            // Named by its account when that isn't the rule's own, as a move.
+            RuleDo::CopyTo => {
+                RuleAction::CopyTo { account: self.account.clone().filter(|a| self.scope.as_ref() != Some(a)), folder: self.target.clone() }
+            }
             RuleDo::Archive => RuleAction::MoveToRole(FolderRole::Archive),
             RuleDo::Delete => RuleAction::Delete,
             RuleDo::Categorize if self.target.is_empty() => return Err(tl!("Pick a category").to_string()),
@@ -581,7 +605,8 @@ impl RuleForm {
         }
         // A move named again when its folder, or whose mail the rule is for, changed (a folder of
         // the rule's own account is named without it).
-        let moved_elsewhere = self.action == RuleDo::MoveTo && (self.account != folder_account(original) || self.scope != original.account);
+        let moved_elsewhere =
+            matches!(self.action, RuleDo::MoveTo | RuleDo::CopyTo) && (self.account != folder_account(original) || self.scope != original.account);
         if self.action != act || self.target != target || moved_elsewhere {
             put_first(&mut rule.actions, action);
         }
@@ -595,6 +620,26 @@ impl RuleForm {
         let mut rule = RuleForm { action: RuleDo::MarkRead, ..self.clone() }.to_rule()?;
         rule.actions = rule.actions.into_iter().skip(1).collect();
         Ok(rule)
+    }
+
+    /// Where the rule being edited is in `rules` now: at its place, or wherever it went to (on
+    /// or off by now). Never another put in its place meanwhile, which Save wrote over (found
+    /// in GHSA-j6hp-9m89-5m2c's twenty-eighth review). `None`: a new one.
+    /// One on the server has none here: it's told by its id there (found in the twenty-ninth
+    /// review: looked for here too, no change to one could be saved).
+    fn place_in(&self, rules: &[Rule]) -> Result<Option<usize>, String> {
+        if self.server.is_some() {
+            return Ok(None);
+        }
+        let (Some(at), Some(was)) = (self.index, &self.original) else { return Ok(None) };
+        let same = |r: &Rule| Rule { enabled: was.enabled, ..r.clone() } == *was;
+        if rules.get(at).is_some_and(same) {
+            return Ok(Some(at));
+        }
+        match rules.iter().position(same) {
+            Some(at) => Ok(Some(at)),
+            None => Err(tl!("This rule changed after you opened it: open it again").to_string()),
+        }
     }
 
     pub(crate) fn from_rule(index: usize, r: &Rule) -> RuleForm {

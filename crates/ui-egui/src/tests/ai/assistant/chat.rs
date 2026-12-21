@@ -256,8 +256,8 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.tasks("Review the agenda").len(), 1, "allowed: made");
     assert!(!has(&texts(&ctx, &mut a), "Waiting for you"), "nothing waits: no banner");
-    // An agent asks: in the rail of the expanded assistant (no Always allow: Undo can't put
-    // switching to the calendar back, so no rule for outside agents can name it).
+    // An agent asks: in the rail of the expanded assistant (switching to the calendar changes no
+    // data, so Always allow puts it on the agents' list, the owner's rule as upstream merged).
     a.run("options.agents", json!({"on": true}));
     a.run("options.agentsRun", json!({"on": true}));
     let AgentAnswer::Asking(_) = a.agent_request("engine.execute", &json!({"command": "view.calendar"})) else { panic!("asked") };
@@ -277,7 +277,7 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
         frame(&ctx, &mut a, vec![]);
     }
     assert_eq!(painted(&ctx, &mut a, "Waiting for you"), Some(a.ui.tokens.text), "dark: the heading in the text's colour");
-    assert!(!nodes(&ctx, &mut a).iter().any(|n| n.name() == Some("Always allow")), "nothing to always allow");
+    assert!(nodes(&ctx, &mut a).iter().any(|n| n.name() == Some("Always allow")), "a view changes no data: always allowed if asked");
     click_top(&ctx, &mut a, "Allow");
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.module, mailcraft_engine::Module::Calendar, "allowed: run");

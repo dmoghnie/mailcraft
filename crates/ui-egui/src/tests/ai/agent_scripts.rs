@@ -50,6 +50,10 @@ fn a_proposed_agent_script_is_kept_with_both_names_once_the_person_allows_it() {
     assert!(kept(&a, "waiting_long").is_none(), "nothing is kept before the person answers");
     assert!(a.take_agent_script_settles().is_empty());
 
+    // Allow waits a moment as a question comes to the front (a frame is a 60th of a second).
+    for _ in 0..70 {
+        frame(&ctx, &mut a, vec![]);
+    }
     click_named(&ctx, &mut a, "Allow");
     frame(&ctx, &mut a, vec![]);
     let decided = a.agent_decisions();
@@ -93,13 +97,15 @@ fn a_proposed_agent_script_the_person_denies_changes_nothing() {
 fn a_draft_from_mail_is_shown_before_it_runs_even_when_scripts_run_unasked() {
     let (mut a, _) = app("agent-script-run");
     agents_ask(&mut a);
-    a.run("options.agentsAlways", json!({"allow": "script.run"}));
     let run = |a: &mut MailApp, from_mail| {
         a.agent_request("agents.scriptRun", &json!({"session": 4, "credential": TOKEN, "draft": proposed("sum", from_mail), "params": {}}))
     };
-    // One that didn't come from mail runs as script.run does: here unasked, and it only reads.
-    let AgentAnswer::Now(Ok(ran)) = run(&mut a, false) else { panic!("ran at once") };
-    assert_eq!(ran["value"], 42);
+    // script.run can't be always allowed (it isn't marked safe, GHSA-j6hp-9m89-5m2c): one that
+    // didn't come from mail is asked about as script.run is, and runs once allowed.
+    assert!(a.session.run("options.agentsAlways", &json!({"allow": "script.run"})).is_err());
+    let AgentAnswer::Asking(first) = run(&mut a, false) else { panic!("asked") };
+    a.agent_decide(first, true, false);
+    assert!(matches!(a.agent_decisions().as_slice(), [(_, Ok(v))] if v["value"] == 42));
     let AgentAnswer::Asking(ticket) = run(&mut a, true) else { panic!("shown first") };
     let ask = a.ui.agents.asks.iter().find(|ask| ask.ticket == ticket).unwrap();
     assert!(ask.open && ask.shown.contains("n + 1") && ask.command == "script.run");

@@ -34,6 +34,7 @@ const HIDDEN: &[&str] = &[
     "contactGroup.remove",
     "contactGroup.rename",
     "dataFile.idle",
+    "list.messages",
     "list.rowAction",
     "mail.noAnswer",
     "meetings.list",

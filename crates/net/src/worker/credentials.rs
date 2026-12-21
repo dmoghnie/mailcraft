@@ -131,6 +131,7 @@ impl super::Worker {
     pub(super) fn settle_password(&mut self) -> bool {
         let Some(given) = self.keychain.take() else { return true };
         let Some(creds) = self.creds.clone() else { return true };
+        self.sink.emptied();
         let password = match given {
             Some(p) => {
                 match creds.get(&self.acc) {
@@ -167,7 +168,7 @@ impl super::Worker {
         };
         super::Auth::held(&self.auth).secret = password;
         if let Some(start) = self.quick_start.take() {
-            start();
+            start(true);
         }
         true
     }
@@ -180,8 +181,9 @@ impl super::Worker {
         }
     }
 
+    /// Kept in the keychain, unless the account was removed or moved meanwhile ([`super::Sink::while_on`]).
     fn keep_password(&self, creds: &std::sync::Arc<dyn Credentials>, password: &str) {
-        if let Err(e) = creds.set(&self.acc, password) {
+        if let Some(Err(e)) = self.sink.while_on(|| creds.set(&self.acc, password)) {
             self.sink.not_kept(&self.acc.id, "the password", &e);
         }
     }

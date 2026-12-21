@@ -80,16 +80,16 @@ pub use ai::{run_script_against, script_answer_against};
 use changing::Batch;
 pub(crate) use changing::NoticeAct;
 pub use changing::SentFollowUp;
-pub use changing::Undo;
 pub(crate) use changing::Watched;
 use changing::follow_up_in;
 use changing::keys_by_account;
 #[cfg(test)]
 pub(crate) use changing::{DraftFollowUp, MOVED_IN_MAX, MovedIn, ReplyWatch, sound_drafts, sound_watches};
+pub use changing::{Favorite, Undo};
 pub use mailboxes::{SendReceive, TransferRow};
 #[cfg(test)]
 pub(crate) use opening::source_lines;
-pub use opening::{BodyWork, PreparedBody, SOURCE_SHOWN, SourceView, Toward};
+pub use opening::{AlreadyThere, BodyWork, PreparedBody, SOURCE_SHOWN, SourceView, Toward, brings_events, event_numbers};
 pub use photos::card_photo;
 pub(crate) use searching::{FoundAside, GrepHit, Grepped, length_norm, rarity, saturated};
 pub use searching::{
@@ -102,11 +102,11 @@ pub use security::{
 };
 pub use updates::{UpdateCheck, newer_release};
 pub use writing::{
-    AutoSave, CHANGE_PLACES_MAX, Compose, ContactGroupMember, Drafted, Leaving, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck,
-    TEMPLATE_TITLE_MAX, Template, UNDO_SEND_MAX, UndoHold, leaving_way, signature_parts,
+    AutoSave, CHANGE_PLACES_MAX, Compose, ContactGroupMember, Drafted, Leaving, OutboxGoing, Quote, Reactions, SAVE_DRAFTS_MAX, SendBlock, SendCheck,
+    TEMPLATE_TITLE_MAX, Template, UNDO_SEND_MAX, UndoHold, WrittenAs, leaving_way, signature_parts,
 };
 #[cfg(test)]
-pub(crate) use writing::{TEMPLATE_TEXT_MAX, TEMPLATES_MAX};
+pub(crate) use writing::{ROWS_READ, TEMPLATE_TEXT_MAX, TEMPLATES_MAX};
 // The message list's arrangement and rows, named here as before.
 pub use mailboxes::{ARRANGE_HEADINGS, Arrange, ListFilter, PINNED_HEADING, ROW_ACTIONS_MAX, Row, RowAction};
 #[cfg(test)]
@@ -115,9 +115,9 @@ pub(crate) use mailboxes::{ListKeys, arrange_list};
 pub use opening::SenderMarks;
 pub use organize::{attached, cleanup, junk, quick_steps, search_folders, server_rules, sweep, vips};
 pub use prefs::{
-    ACCENTS, AGENTS_ALWAYS_MAX, COLUMN_WIDTH, CtrlEnter, DICTIONARY_MAX, FolderDensity, HOME_BUTTONS, InboxGroup, ListColumn, ListColumns,
-    NORMAL_TEXT, NotesOrder, OpenGroups, Prefs, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ReadInPane, ReadingPane, SenderAddresses, StartIn,
-    SwipeAction, TEXT_SIZE_RANGE, TEXT_SIZES, accent_code, accent_rgb, dictionary_word, text_size_step,
+    ACCENTS, AGENTS_ALWAYS_MAX, AgreedWork, COLUMN_WIDTH, CtrlEnter, DICTIONARY_MAX, DayHours, FolderDensity, HOME_BUTTONS, InboxGroup, ListColumn,
+    ListColumns, NORMAL_TEXT, NotesOrder, OpenGroups, Prefs, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ReadInPane, ReadingPane, SenderAddresses,
+    StartIn, SwipeAction, TEXT_SIZE_RANGE, TEXT_SIZES, accent_code, accent_rgb, dictionary_word, offline_count, offline_mb, text_size_step,
 };
 pub mod pim;
 pub use pim::invite;
@@ -206,10 +206,12 @@ pub const OUTBOX: &str = "\u{0}outbox";
 /// account's, so nothing done to it reaches a mailbox.
 pub const OPENED_FILE: &str = "\u{0}file";
 
-/// A mailbox in the folder pane: an account, or a shared mailbox one opens ([`Session::pane_sections`]).
+/// A mailbox in the folder pane: an account, a shared mailbox one opens, or its online archive
+/// ([`Session::pane_sections`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PaneSection {
-    /// The account's id, or `<account>|<address>` for a shared mailbox.
+    /// The account's id, or `<account>|<address>` for a shared mailbox (the account's own address
+    /// for its online archive).
     pub key: String,
     pub account: String,
     /// A shared mailbox: its top folder's path.
@@ -238,6 +240,11 @@ pub(crate) const STILL_COMING: &str = "its attachments are still downloading: a 
 
 /// The most messages open in their own windows at once.
 pub const MAX_WINDOWS: usize = 8;
+
+/// Messages whose key changed together: each as it was, and as it is (`None`: it's gone). One
+/// the server replaced by a copy (a subject changed, issue #392), or the Outbox's, which count
+/// its rows.
+pub type Rekeyed = Vec<(MessageKey, Option<MessageKey>)>;
 
 /// The message open in the reading pane (or in a window of its own).
 #[derive(Clone, Debug, PartialEq)]
@@ -305,6 +312,10 @@ pub struct Session {
     recent_in_memory: Vec<String>,
     /// A folder whose older mail is being fetched (Show more), until its list changes.
     pub showing_more: Option<(String, String)>,
+    /// The accounts removed while MailCraft runs, by id: none is given to another account until it
+    /// opens again, so what was asked for one and answered after it went (its own key being
+    /// imported, its mail) is never taken for another's (GHSA-h8qq-2hj9-h9vg, found in review).
+    pub(crate) gone_ids: HashSet<String>,
     /// Accounts whose password to ask for now (issue #4: a portable copy keeps none, so each
     /// start asks), once each while MailCraft runs; the window asks when nothing else is open.
     pub ask_password: Vec<String>,
@@ -344,6 +355,10 @@ pub struct Session {
     /// Where a range of selected messages starts (Shift+click, Shift+Down): it stays put while
     /// `focus`, the other end, moves (issue #26).
     pub anchor: Option<MessageKey>,
+    /// What the user has chosen, put aside while a command acts on other messages.
+    chosen: Vec<opening::Chosen>,
+    /// The messages whose own windows are acted on ([`Session::stand_in`]), the last one now.
+    stood_in: Vec<opening::StoodIn>,
     /// The heading of the list the arrows stopped on, while no message has the focus, and which of
     /// those that say the same ([`Session::on_heading`]).
     pub(crate) heading: Option<(Row, usize)>,
@@ -367,6 +382,20 @@ pub struct Session {
     /// held here, out of sight, until the server or this computer has kept the draft
     /// ([`Event::DraftSaved`]), and given back to be written if neither could.
     pub saving: Vec<Compose>,
+    /// Messages handed out to be kept as drafts, each with whether it was as MailCraft closes:
+    /// those to be encrypted filed encrypted, not kept as they are on this computer (found in
+    /// review: they were, in plain text, at every quit), and the rest kept on this computer
+    /// first. One whose draft is refused, or not kept, is kept here as it is when it's to be
+    /// encrypted, and otherwise comes back open ([`Session::draft_saved`]; found in review: a POP
+    /// account's, and one held for its save, were lost). One sent since is `sending`.
+    pub(crate) sealing: Vec<(Compose, bool)>,
+    /// One of those couldn't be kept here either: the window doesn't close
+    /// ([`Session::take_unkept_on_close`]).
+    pub(crate) unkept_on_close: bool,
+    /// Accounts whose certificate or OpenPGP key is on its way (imported, or a key found on a
+    /// card taken): a draft to be encrypted meanwhile is said to wait for it, not that there's
+    /// none ([`mailcraft_model::DRAFT_KEY_NOT_READY`], found in review).
+    pub(crate) keys_coming: HashSet<String>,
     /// The accounts whose last draft save to end was one made on its own (issue #327): where
     /// that draft went ([`Event::DraftNotice`]) isn't said, as the message says it was saved.
     pub(crate) quiet_saves: HashSet<String>,
@@ -398,7 +427,8 @@ pub struct Session {
     pub pim_revision: u64,
     /// Messages waiting in the Outbox, per account (oldest first).
     pub outbox: Vec<(String, OutboxItem)>,
-    /// Held-back Outbox messages already asked to be sent when their time came.
+    /// Outbox messages already asked to be sent, as their time came or with Send now: not asked
+    /// for again as it comes, nor taken back with Undo Send.
     flushed: BTreeSet<u64>,
     /// Each account's Sent folder by Message-ID, for its replies in conversations.
     pub(crate) sent_indexes: HashMap<String, mailboxes::SentIndex>,
@@ -486,8 +516,20 @@ pub struct Session {
     pub(crate) templates_shown: Arc<Vec<Template>>,
     /// When mail was last moved (Unix seconds): its Undo waits for a server to have moved it.
     pub(crate) moved_at: i64,
+    /// When each account's mailbox was last asked for its work time (Unix seconds).
+    pub(crate) work_read: HashMap<String, i64>,
+    /// Each account's latest ask of its mailbox's work time: its request, and for a write, the
+    /// work time (hours and zone) it was asked with. An answer to another (older, or the
+    /// account's before it was removed) is let go.
+    pub(crate) work_asked: HashMap<String, (u64, Option<crate::session::AgreedWork>)>,
+    /// The last work time request made.
+    pub(crate) work_requests: u64,
     /// Mail moved or copied into a folder on this computer, waiting for its source (issue #82).
     pub(crate) transfers: Vec<mailboxes::Transfer>,
+    /// Messages rules are copying, each moved once its copies are there when a rule moves it too
+    /// (issue #494); and those as last saved.
+    pub(crate) rule_copies: Vec<organize::RuleCopy>,
+    pub(crate) rule_copies_saved: Vec<organize::RuleCopy>,
     /// Old mail being archived to a data file (issue #179), one at a time.
     pub(crate) archiving: Option<accounts::Archiving>,
     /// An account's mail being written to an Outlook data file, and how far it has come.
@@ -496,9 +538,9 @@ pub struct Session {
     pub(crate) auto_archiving: accounts::AutoArchiving,
     /// Mail that arrived and may hold an invitation, waiting for its body (issue #20).
     pub(crate) arrived_invites: Vec<MessageKey>,
-    /// Messages the server replaced by a copy (a subject changed, issue #392), each as it was
-    /// and as it is, until the window has followed them ([`Session::take_replaced`]).
-    pub(crate) replaced: Vec<(MessageKey, MessageKey)>,
+    /// Messages whose key changed, until the window has followed them
+    /// ([`Session::take_replaced`]).
+    pub(crate) replaced: Vec<Rekeyed>,
     /// Answered invitations to put out of the way once the server has the answer (issue #101).
     pub(crate) tidy_waiting: Vec<invite::WaitingTidy>,
     /// New mail to announce (desktop notifications), oldest first.
@@ -556,6 +598,22 @@ pub struct Session {
     pub(crate) last_handed: u64,
     /// Pages to show in the browser (OAuth sign-in), oldest first.
     pub open_urls: Vec<String>,
+    /// The account the command running names (its `account`): whose copy of an event it acts
+    /// on, when two of the user's accounts each have one (issue #429; `find_event`).
+    pub(crate) event_account: Option<String>,
+    /// The command running is an AI agent's ([`Session::run_for_agent`]), or what it would do is
+    /// being looked at ([`Session::as_agent`]): what it finds and acts on by itself, naming no
+    /// account, leaves out accounts kept from agents. A cell, so the look needs no `&mut`.
+    pub(crate) for_agent: std::cell::Cell<bool>,
+    /// The messages being written that an AI agent began, each as an agent last left it
+    /// ([`Session::agents_own`]).
+    pub(crate) agents_wrote: Vec<(u64, writing::AsMade)>,
+    /// An AI agent was given text of an encrypted message since MailCraft opened
+    /// ([`Session::agents_see_window`]).
+    pub(crate) agents_had_decrypted: bool,
+    /// The message AI agents' commands on the one being written act on, apart from the user's
+    /// ([`Session::agents_turn`]).
+    pub(crate) agents_at: Option<u64>,
     /// Each account's calendars and address books.
     pub pim: HashMap<String, mailcraft_model::pim::Pim>,
     /// The accounts whose calendars and contacts couldn't be read: never saved over.
@@ -592,6 +650,9 @@ pub struct Session {
     importing: Imports,
     /// Send / Receive: each POP or IMAP account's sending and receiving, as it last went.
     pub send_receive: SendReceive,
+    /// The message in the reading pane to be scrolled (issue #414), for the window to do: which,
+    /// and how many steps of a few lines and how many pages down (up, when less than 0).
+    pub reading_scroll: Option<(MessageKey, i32, i32)>,
     /// The search indexes kept up in the background.
     indexing: searching::Indexing,
     /// Data files made smaller: how each is doing, and the compactions running.
@@ -660,14 +721,28 @@ impl Session {
         self.registry.clone()
     }
 
+    /// Commands of a test's own, in place of MailCraft's.
+    #[cfg(test)]
+    pub(crate) fn use_registry(&mut self, registry: Registry) {
+        self.registry = Arc::new(registry);
+    }
+
     /// Run a command by id. Disabled commands fail with [`CmdError::Disabled`]. A panic inside a
     /// command is caught and reported as an error rather than taking the app down.
     pub fn run(&mut self, id: &str, params: &Value) -> CmdResult {
+        // An event's copy in that account, for what it does (a command it runs keeps it, unless
+        // it names its own).
+        let named = params.get("account").and_then(Value::as_str).map(str::to_string).or_else(|| self.event_account.clone());
+        let was = std::mem::replace(&mut self.event_account, named);
         let result = self.run_command(id, params);
+        self.event_account = was;
         // A file handed over for it that it didn't take (refused before it looked for it).
         self.drop_handed(params);
         // What the organisation locked stays as it locked it (issue #245), whatever ran.
         self.hold_org_locks();
+        // A message no longer to be encrypted, or no longer from a server account, isn't kept
+        // on this computer as one (found in review: kept, it opened at every start).
+        self.unsent_follows();
         result
     }
 
@@ -676,27 +751,72 @@ impl Session {
         let spec = reg.get(id).ok_or_else(|| CmdError::Unknown(id.to_string()))?;
         // What the command acts on is the message as shown: its body, still being got ready on
         // another thread, is got ready here first (moving about the list doesn't wait for it).
-        if !spec.leaves_body && std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.finish_pending_body())).is_err() {
-            log::error!("the open message couldn't be shown");
-            PANICS_CAUGHT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if !spec.leaves_body {
+            self.pending_body_ready();
         }
         // The messages it acts on named (issue #255): selected first, as clicks would, from the
         // list shown, as a click can.
+        // Given as no list of them (found in the seventh review: taken for none, it acted on
+        // whatever was selected), refused.
         if spec.on_selection
-            && let Some(keys) = params.get("keys").and_then(Value::as_array)
+            && let Some(given) = params.get("keys").filter(|k| !k.is_null())
         {
-            let keys: Vec<MessageKey> = keys.iter().filter_map(Value::as_str).filter_map(MessageKey::from_id).collect();
-            if keys.is_empty() || keys.iter().any(|k| self.index_of(k).is_none()) {
+            let listed = given.as_array().map(Vec::as_slice).unwrap_or_default();
+            let keys: Vec<MessageKey> = listed.iter().filter_map(Value::as_str).filter_map(MessageKey::from_id).collect();
+            if keys.is_empty() || keys.len() != listed.len() || keys.iter().any(|k| self.index_of(k).is_none()) {
                 return Err(CmdError::Params("`keys`: messages in the list shown (its folder opened first: folder.open)".into()));
+            }
+            // An AI agent's acts on those, and what the user selected stays selected (found in
+            // the twenty-eighth review: the agent's messages were left selected, and what the
+            // user did next was done to them).
+            if self.for_agent.get() {
+                let users = self.choose_instead(keys);
+                let result = self.run_spec(spec, id, params);
+                let users = self.chosen_before(users);
+                self.give_back_selection(users);
+                return result;
             }
             self.selection = keys;
         }
+        self.run_spec(spec, id, params)
+    }
+
+    /// The open message's body got ready here, where it's still being so on another thread.
+    fn pending_body_ready(&mut self) {
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.finish_pending_body())).is_err() {
+            log::error!("the open message couldn't be shown");
+            PANICS_CAUGHT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// What was selected before an agent's command selected others to act on, but what's no
+    /// longer listed. All of it gone, what the command went on to stays.
+    fn give_back_selection(&mut self, users: opening::Chosen) {
+        let kept: Vec<MessageKey> = users.selection.into_iter().filter(|k| self.listed(k)).collect();
+        if users.had && kept.is_empty() {
+            return;
+        }
+        self.selection = kept;
+        self.focus = users.focus.filter(|k| self.listed(k));
+        self.anchor = users.anchor.filter(|k| self.listed(k));
+    }
+
+    /// Which of `keys` are still in the list shown, as commands take them (`keys`): what a
+    /// dialog opened on them is still about.
+    pub fn still_listed(&self, keys: &[MessageKey]) -> Vec<MessageKey> {
+        keys.iter().filter(|k| self.listed(k)).cloned().collect()
+    }
+
+    fn run_spec(&mut self, spec: &crate::CommandSpec, id: &str, params: &Value) -> CmdResult {
         if let Some(why) = (spec.enabled)(self) {
             return Err(CmdError::Disabled(why.to_string()));
         }
         if let Some(why) = self.compaction_blocks(id, params) {
             return Err(CmdError::Disabled(why));
         }
+        // Here for every command on the message open, not in each (found in the thirty-first
+        // review: Reply and Forward had no such check, and answered whichever was open).
+        crate::cmd::on_the_message_named(self, spec, params)?;
         let locked = self.org_locked_run(id)?;
         let run = spec.run;
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(self, params)));

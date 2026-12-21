@@ -27,6 +27,32 @@ pub(super) fn read_rule(el: &El, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<
         return None;
     }
     let name: String = el.text_of("DisplayName").unwrap_or("").chars().take(256).collect();
+    let (rule, extras) = said(el, &name, flag("IsEnabled"), folder_path);
+    // What isn't changed in an edit is read again from `raw` and written back. Damaged XML that
+    // comes back otherwise each time it's written, or reads as another rule there, would send a
+    // rule that isn't the one shown: such a rule is left out too.
+    let again = parse(&raw);
+    let steady = again.kids.iter().map(|p| p.write("t")).collect::<String>() == raw;
+    if !steady || said(&again, &name, flag("IsEnabled"), folder_path) != (rule.clone(), extras.clone()) {
+        log::info!("an Inbox rule on the server doesn't read back as it came: left out");
+        return None;
+    }
+    Some(ServerRule {
+        id,
+        name,
+        priority: el.text_of("Priority").and_then(|p| p.trim().parse().ok()).unwrap_or(u32::MAX),
+        enabled: flag("IsEnabled"),
+        in_error: flag("IsInError"),
+        not_supported: flag("IsNotSupported"),
+        rule: Some(rule),
+        raw,
+        extras,
+    })
+}
+
+/// A rule's conditions, exceptions and actions (`el`'s parts) as MailCraft's rule named `name`,
+/// and the forwards and kept parts beside it.
+fn said(el: &El, name: &str, enabled: bool, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<String>) -> (Rule, ServerExtras) {
     let (conditions, kept_conditions) = predicates(el.child("Conditions"), false);
     let (exceptions, kept_exceptions) = predicates(el.child("Exceptions"), true);
     let (acts, kept_actions) = actions(el.child("Actions"), folder_path);
@@ -39,15 +65,8 @@ pub(super) fn read_rule(el: &El, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<
     }
     let conditions: Vec<Pred> = conditions.into_iter().map(|(p, _)| p).collect();
     let exceptions: Vec<Pred> = exceptions.into_iter().map(|(p, _)| p).collect();
-    let rule = Rule {
-        name: name.clone(),
-        enabled: flag("IsEnabled"),
-        account: None,
-        filter: filter_of(&conditions),
-        actions: acts.actions,
-        stop: acts.stop,
-        sent: false,
-    };
+    let rule =
+        Rule { name: name.to_string(), enabled, account: None, filter: filter_of(&conditions), actions: acts.actions, stop: acts.stop, sent: false };
     let extras = ServerExtras {
         except: except_of(&exceptions),
         forward_to: acts.forward,
@@ -56,17 +75,7 @@ pub(super) fn read_rule(el: &El, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<
         kept,
         kept_conditions: !kept_conditions.is_empty(),
     };
-    Some(ServerRule {
-        id,
-        name,
-        priority: el.text_of("Priority").and_then(|p| p.trim().parse().ok()).unwrap_or(u32::MAX),
-        enabled: flag("IsEnabled"),
-        in_error: flag("IsInError"),
-        not_supported: flag("IsNotSupported"),
-        rule: Some(rule),
-        raw,
-        extras,
-    })
+    (rule, extras)
 }
 
 /// A kept part's name as MailCraft says what it is: a reply with a saved message by

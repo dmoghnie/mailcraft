@@ -104,6 +104,8 @@ pub enum Condition {
     Asks {
         question: String,
     },
+    /// Any message (Outlook's rule without a condition, issue #494).
+    Every,
 }
 
 /// How a text test compares, ignoring case.
@@ -240,6 +242,7 @@ impl Condition {
             Condition::Larger { kb } => u64::from(m.size) > u64::from(*kb) * 1024,
             Condition::Smaller { kb } => u64::from(m.size) < u64::from(*kb) * 1024,
             Condition::Asks { .. } => answer,
+            Condition::Every => true,
         };
         Some(found)
     }
@@ -381,6 +384,8 @@ mod tests {
         assert!(Condition::Importance { value: Importance::High }.matches(&m) && !Condition::Importance { value: Importance::Low }.matches(&m));
         assert!(Condition::Larger { kb: 2 }.matches(&m) && !Condition::Larger { kb: 3 }.matches(&m) && Condition::Smaller { kb: 3 }.matches(&m));
         assert!(!Condition::all(Vec::new()).matches(&m) && !Condition::Any { of: Vec::new() }.matches(&m), "all and any of nothing never match");
+        // A rule without a condition (issue #494): every message, and a test of its own.
+        assert!(Condition::Every.matches(&m) && Condition::all(vec![Condition::Every]).matches(&m) && Condition::Every.refused().is_none());
         assert_eq!(receipt.tests().len(), 4);
         assert_eq!(receipt.depth(), 3);
         assert!(receipt.simple().is_none() && Condition::all(vec![Condition::Bulk, Condition::HasAttachment]).simple().is_some_and(|t| t.len() == 2));
@@ -435,6 +440,7 @@ mod tests {
             any::<u32>().prop_map(|kb| Condition::Larger { kb }),
             any::<u32>().prop_map(|kb| Condition::Smaller { kb }),
             text().prop_map(|question| Condition::Asks { question }),
+            Just(Condition::Every),
         ]
     }
 

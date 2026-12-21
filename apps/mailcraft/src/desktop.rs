@@ -328,6 +328,9 @@ impl Services for Desktop {
     fn rtl_font(&mut self) -> Option<mailcraft_ui_egui::theme::RtlFont> {
         ui_font::rtl_font()
     }
+    fn emoji_font(&mut self) -> Option<egui::FontData> {
+        fonts::colour_emoji()
+    }
     fn keeps_running(&self) -> Option<mailcraft_ui_egui::KeptOnClose> {
         tray::offered()
     }
@@ -370,6 +373,12 @@ impl Services for Desktop {
             log::warn!("background work: MailCraft's window couldn't be started ({e})");
         }
         true
+    }
+    fn is_mail_app(&self) -> Option<bool> {
+        crate::platform::mail_app::offered(self.portable).then(crate::platform::mail_app::on)
+    }
+    fn set_mail_app(&mut self, on: bool) -> Result<(), String> {
+        crate::platform::mail_app::set(on)
     }
     fn can_drag_out(&self) -> bool {
         // Elsewhere, from a window on X11 only (a Wayland window isn't an X window). That's the

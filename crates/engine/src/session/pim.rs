@@ -26,7 +26,7 @@ mod groups;
 pub use free_busy::{FreeBusyKept, FreeBusyState, GuestTimes};
 pub mod invite;
 mod local;
-pub use local::LocalEvents;
+pub use local::{CalendarWay, LocalEvents, LocalMove};
 mod moving;
 pub use moving::Edge;
 mod reminders;
@@ -175,18 +175,45 @@ impl Session {
         }
     }
 
-    /// The event (master, not an instance) with a uid, and its account.
+    /// The event (master, not an instance) with a uid, and its account: the copy of the account
+    /// the command running names (its `account`), when two of the user's accounts each have one.
     pub fn find_event(&self, uid: &str) -> Option<(&str, &StoredEvent)> {
-        self.find_event_in(None, uid)
+        self.find_event_in(self.event_account.as_deref(), uid)
     }
 
-    /// As [`Session::find_event`], in `account` when one is named: a meeting invited at two of
-    /// the person's addresses has one uid in both.
-    pub(crate) fn find_event_in(&self, account: Option<&str>, uid: &str) -> Option<(&str, &StoredEvent)> {
-        self.pim
-            .iter()
-            .filter(|(a, _)| account.is_none_or(|x| x == a.as_str()))
-            .find_map(|(a, p)| p.events.iter().find(|e| e.event.uid == uid && e.event.recurrence_id.is_none()).map(|e| (a.as_str(), e)))
+    /// The event with a uid in `account` when it has it, else the first account's that has it,
+    /// in the accounts' order: a meeting one of the user's accounts organizes and another is
+    /// invited to is in both, each copy its own (issue #429).
+    pub fn find_event_in(&self, account: Option<&str>, uid: &str) -> Option<(&str, &StoredEvent)> {
+        self.pim_in_order(account)
+            .into_iter()
+            .find_map(|(a, p)| p.events.iter().find(|e| e.event.uid == uid && e.event.recurrence_id.is_none()).map(|e| (a, e)))
+    }
+
+    /// Each account's calendars and address books, `first`'s first, then in the accounts' order
+    /// (the map's own order changes from run to run), then any left, by name.
+    pub(crate) fn pim_in_order(&self, first: Option<&str>) -> Vec<(&str, &Pim)> {
+        // For an AI agent's command, one named that isn't an account's: none, never every other
+        // account's in its place (found in the twelfth review: `" B"` named, account A's copy of
+        // an event was deleted). The user's own goes on to the first that has it, as before.
+        if self.for_agent.get() && first.is_some_and(|f| self.account(f).is_none() && !self.pim.contains_key(f)) {
+            return Vec::new();
+        }
+        let mut out: Vec<(&str, &Pim)> = Vec::with_capacity(self.pim.len());
+        let ids = first.into_iter().chain(self.accounts.iter().map(|a| a.config.id.as_str()));
+        for id in ids {
+            if let Some((a, p)) = self.pim.get_key_value(id)
+                && self.reaches(a)
+                && !out.iter().any(|(x, _)| *x == a.as_str())
+            {
+                out.push((a.as_str(), p));
+            }
+        }
+        let mut rest: Vec<(&str, &Pim)> =
+            self.pim.iter().map(|(a, p)| (a.as_str(), p)).filter(|(a, _)| self.reaches(a) && !out.iter().any(|(x, _)| x == a)).collect();
+        rest.sort_by(|x, y| x.0.cmp(y.0));
+        out.extend(rest);
+        out
     }
 
     pub(crate) fn new_uid(&mut self) -> String {
@@ -217,59 +244,94 @@ impl Session {
         Ok(serde_json::json!({"uid": uid, "account": account}))
     }
 
-    /// Change an event (all of its occurrences), in `account` when one is named, else the first
-    /// that has it.
+    /// Change an event (all of its occurrences): `account`'s copy when one is named (a meeting
+    /// invited at two of the person's addresses has one uid in both), else the one
+    /// [`Session::find_event`] finds.
     pub fn update_event(&mut self, account: Option<&str>, uid: &str, change: impl FnOnce(&mut CalEvent)) -> CmdResult {
-        let account = self.find_event_in(account, uid).map(|(a, _)| a.to_string()).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
-        let p = self.pim_mut(&account);
-        let Some(stored) = p.events.iter_mut().find(|e| e.event.uid == uid && e.event.recurrence_id.is_none()) else {
-            return Err(CmdError::Params(format!("no event `{uid}`")));
+        let (account, stored) = self.event_copy(account, uid)?;
+        self.change_event(&account, &stored.calendar, &stored.event, change)
+    }
+
+    /// The copy of event `uid` a change or delete is for: `account`'s alone when one is named,
+    /// never another account's in its place; else the one [`Session::find_event`] finds.
+    fn event_copy(&self, account: Option<&str>, uid: &str) -> Result<(String, StoredEvent), CmdError> {
+        let found = match account {
+            Some(named) => self.find_event_in(Some(named), uid).filter(|(a, _)| *a == named),
+            None => self.find_event(uid),
         };
-        if p.calendars.iter().any(|c| c.id == stored.calendar && c.read_only) {
+        found.map(|(a, e)| (a.to_string(), e.clone())).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))
+    }
+
+    /// [`Session::update_event`], of the event `old` as it was found in `account`'s `calendar`
+    /// (which may have another copy of it).
+    fn change_event(&mut self, account: &str, calendar: &str, old: &CalEvent, change: impl FnOnce(&mut CalEvent)) -> CmdResult {
+        let uid = old.uid.as_str();
+        let guest = self.guest_in(account, old);
+        let mine = self.addresses_in(account);
+        let p = self.pim_mut(account);
+        if p.calendars.iter().any(|c| c.id == calendar && c.read_only) {
             return Err(CmdError::Params("this calendar can't be changed".into()));
         }
         // Only its time came (SOGo's copy for a colleague who may see no more): saving it would
         // write that copy over the owner's event, which may be in a calendar the user can change.
-        if mailcraft_model::ical::details_hidden(&stored.event) {
+        if mailcraft_model::ical::details_hidden(old) {
             return Err(CmdError::Params("only this event's time can be seen: it can't be changed".into()));
         }
-        let old = stored.event.clone();
         let mut e = old.clone();
         change(&mut e);
         check_event(&e)?;
         // Saved unchanged: nothing to write, and no new version for the guests (issue #102).
-        if e == old {
+        if e == *old {
             return Ok(serde_json::json!({"uid": uid}));
         }
         // Only what's the user's own changed (its reminder, how it shows their time): the same
-        // version, so the guests aren't asked again.
-        if !ical::same_for_guests(&old, &e) {
+        // version, so the guests aren't asked again. A guest's copy keeps its organizer's version
+        // whatever its guest changed (issue #429): a higher one would have the organizer's next
+        // update refused as older.
+        if !ical::same_for_guests(old, &e) && !guest {
             e.sequence = e.sequence.saturating_add(1);
         }
-        let calendar = stored.calendar.clone();
+        // Moved, the organizer's meeting asks its guests to answer again (issue #470).
+        let own = |a: &str| invite::is_mine(a, &mine);
+        if !guest && ical::moved_for_guests(old, &e) {
+            ical::ask_guests_again(&mut e, own);
+        }
         let remote = calendar != LOCAL;
-        let occurrences = series::carry_occurrences(p, &calendar, uid, &old, &mut e);
-        if let Some(stored) = p.events.iter_mut().find(|x| x.event.uid == uid && x.calendar == calendar && x.event.recurrence_id.is_none()) {
+        let occurrences = series::carry_occurrences(p, calendar, uid, old, &mut e, (!guest).then_some(&own));
+        if let Some(stored) = p.events.iter_mut().find(|x| x.calendar == calendar && x.event == *old) {
             stored.event = e;
             stored.dirty |= remote;
         }
-        self.after_pim_change(&account, remote || occurrences);
+        self.after_pim_change(account, remote || occurrences);
         Ok(serde_json::json!({"uid": uid}))
     }
 
-    /// Delete an event, or one occurrence of a recurring one (`occurrence`: its start), in
-    /// `account` when one is named, else the first that has it.
+    /// Refused when `account`'s event `uid` has no occurrence at `at` (when the series starts
+    /// it; one that doesn't repeat has itself). One taken out already counts: it's gone.
+    pub(crate) fn has_occurrence(&self, account: Option<&str>, uid: &str, at: i64) -> Result<(), CmdError> {
+        let gone = self.find_event_in(account, uid).is_some_and(|(_, e)| e.event.exdates.contains(&at));
+        if gone || self.occurrence_event_in(account, uid, at).is_some() {
+            return Ok(());
+        }
+        Err(CmdError::Params(format!("no occurrence of `{uid}` at {at}")))
+    }
+
+    /// Delete an event, or one occurrence of a recurring one (`occurrence`: its start):
+    /// `account`'s copy when one is named, else the one [`Session::find_event`] finds.
     pub fn delete_event(&mut self, account: Option<&str>, uid: &str, occurrence: Option<i64>) -> CmdResult {
-        let (account, calendar) = self
-            .find_event_in(account, uid)
-            .map(|(a, e)| (a.to_string(), e.calendar.clone()))
-            .ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
+        let (account, stored) = self.event_copy(account, uid)?;
+        let calendar = stored.calendar.clone();
+        // One it hasn't is none of its occurrences: never the whole event in its place (found in
+        // GHSA-j6hp-9m89-5m2c's twenty-ninth review: a series of dates alone went whole).
+        if let Some(at) = occurrence {
+            self.has_occurrence(Some(account.as_str()), uid, at)?;
+        }
+        let series = stored.event.repeats();
         let p = self.pim_mut(&account);
         // As changing it: not in a calendar that's read-only (someone else's, one subscribed to).
         if p.calendars.iter().any(|c| c.id == calendar && c.read_only) {
             return Err(CmdError::Params("this calendar can't be changed".into()));
         }
-        let series = p.events.iter().any(|e| e.event.uid == uid && e.event.rrule.is_some());
         // A series that keeps as many occurrences taken out as it can: this one would stay, so
         // it isn't said to be deleted (nor its guests told it's off).
         if let Some(at) = occurrence
@@ -314,9 +376,12 @@ impl Session {
     /// Everyone in the address books matching a search, by name.
     pub fn people(&self, query: &str) -> Vec<Person<'_>> {
         let q = mailcraft_model::vcard::CardSearch::new(query);
+        // An agent's: the accounts it sees alone (found in review: a contact list exported to its
+        // path had a hidden account's people).
         let mut out: Vec<Person<'_>> = self
             .pim
             .iter()
+            .filter(|(a, _)| self.reaches(a))
             .flat_map(|(a, p)| {
                 p.cards.iter().enumerate().filter(|(_, c)| c.card.matches_search(&q)).map(|(at, c)| Person {
                     account: a,
@@ -362,9 +427,10 @@ impl Session {
     }
 
     /// As [`Session::find_person`], in `account` when one is named: someone two accounts'
-    /// contacts both hold has one uid in each.
+    /// contacts both hold has one uid in each. An AI agent's command finds none in an account
+    /// kept from agents.
     pub fn find_person_in(&self, account: Option<&str>, uid: &str) -> Option<Person<'_>> {
-        self.pim.iter().filter(|(a, _)| account.is_none_or(|x| x == a.as_str())).find_map(|(a, p)| {
+        self.pim.iter().filter(|(a, _)| self.reaches(a) && account.is_none_or(|x| x == a.as_str())).find_map(|(a, p)| {
             p.cards.iter().enumerate().find(|(_, c)| c.card.uid == uid).map(|(at, c)| Person { account: a, book: &c.book, card: &c.card, at })
         })
     }
@@ -416,10 +482,16 @@ impl Session {
             return Err(CmdError::Disabled("this contact is in a shared address book that can't be changed here".into()));
         }
         let p = self.pim_mut(&account);
+        let exchange = p.carddav_home.as_deref() == Some("ews");
         let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) else { return Err(CmdError::Params(format!("no contact `{uid}`"))) };
         let mut card = c.card.clone();
         change(&mut card);
         check_card(&card)?;
+        // An Exchange contact's picture taken away: said, or the one on the server is kept.
+        let pictured = |c: &Card| mailcraft_mime::vcard_photo(&c.extra).is_some() || c.extra.iter().any(|l| mailcraft_model::pim::is_picture_note(l));
+        if exchange && c.book != LOCAL && pictured(&c.card) && !pictured(&card) {
+            card.extra.push(mailcraft_model::pim::PICTURE_REMOVED.into());
+        }
         c.card = card;
         let remote = c.book != LOCAL;
         c.dirty |= remote;
@@ -485,11 +557,17 @@ impl Session {
         Ok(serde_json::json!({"account": account, "calendar": mailcraft_model::pim::shared_calendar_id(&email)}))
     }
 
-    /// Close someone else's calendar: it and its events go from this computer.
+    /// Close someone else's calendar: it and its events go from this computer. An AI agent's: one
+    /// open in an account it sees (found in the twenty-sixth review).
     pub fn close_shared_calendar(&mut self, email: &str) -> CmdResult {
         let email = email.trim().to_ascii_lowercase();
         let id = mailcraft_model::pim::shared_calendar_id(&email);
-        let account = self.pim.iter().find(|(_, p)| p.shared.contains(&email) || p.calendars.iter().any(|c| c.id == id)).map(|(a, _)| a.clone());
+        let account = self
+            .pim
+            .iter()
+            .filter(|(a, _)| self.reaches(a))
+            .find(|(_, p)| p.shared.contains(&email) || p.calendars.iter().any(|c| c.id == id))
+            .map(|(a, _)| a.clone());
         let Some(account) = account else { return Err(CmdError::Params(format!("no calendar of {email} is open"))) };
         let p = self.pim_mut(&account);
         p.shared.retain(|e| *e != email);
@@ -500,6 +578,7 @@ impl Session {
         p.groups.retain(|g| !g.members.is_empty());
         p.calendars.retain(|c| c.id != id);
         p.events.retain(|e| e.calendar != id);
+        self.forget_gone_group_folds(&account);
         self.after_pim_change(&account, false);
         Ok(serde_json::json!({"closed": email}))
     }
@@ -532,8 +611,11 @@ impl Session {
 
     /// The account with the note `uid`: `account` when one is named, else the first that has it.
     fn note_account(&self, account: Option<&str>, uid: &str) -> Result<String, CmdError> {
+        // An AI agent's command finds none of an account kept from agents, as people (found in
+        // the eighth review: it changed, deleted and saved their notes by their uid).
         self.pim
             .iter()
+            .filter(|(a, _)| self.reaches(a))
             .find(|(a, p)| account.is_none_or(|x| x == a.as_str()) && p.notes.iter().any(|n| n.note.uid == uid))
             .map(|(a, _)| a.clone())
             .ok_or_else(|| CmdError::Params(format!("no note `{uid}`")))
@@ -592,8 +674,13 @@ impl Session {
     ///
     /// [`Note::kept_files`]: mailcraft_model::pim::Note::kept_files
     pub fn note_file(&self, uid: &str, index: usize) -> Result<(String, Vec<u8>), CmdError> {
-        let note =
-            self.pim.values().flat_map(|p| &p.notes).find(|n| n.note.uid == uid).ok_or_else(|| CmdError::Params(format!("no note `{uid}`")))?;
+        let note = self
+            .pim
+            .iter()
+            .filter(|(a, _)| self.reaches(a))
+            .flat_map(|(_, p)| &p.notes)
+            .find(|n| n.note.uid == uid)
+            .ok_or_else(|| CmdError::Params(format!("no note `{uid}`")))?;
         let files = note.note.kept_files();
         let f = files.get(index).ok_or_else(|| CmdError::Params(format!("the note has no file {index}")))?;
         let data = mailcraft_mime::decode_base64(f.base64).ok_or_else(|| CmdError::Failed(format!("{} couldn't be read", f.file_name())))?;

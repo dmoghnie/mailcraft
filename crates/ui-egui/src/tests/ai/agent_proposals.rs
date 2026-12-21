@@ -63,6 +63,10 @@ fn a_proposal_answers_at_once_and_is_read_when_decided() {
     for want in ["An AI agent asks", "Allow", "Always allow", "Later", "Deny", "Its app says it is Claude Code"] {
         assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
     }
+    // Allow waits a moment as a question comes to the front (a frame is a 60th of a second).
+    for _ in 0..70 {
+        frame(&ctx, &mut a, vec![]);
+    }
     click_named(&ctx, &mut a, "Allow");
     frame(&ctx, &mut a, vec![]);
     // The window's control channel has no request waiting on it: its answer is the proposal's.

@@ -189,6 +189,7 @@ fn appointment(it: &El, original: Option<i64>) -> Option<CalEvent> {
                         "OptionalAttendees" => p.role = mailcraft_model::ical::OPTIONAL.into(),
                         _ => {}
                     }
+                    p.optional = list == "OptionalAttendees";
                     // The organizer among the guests (Outlook lists them) attends their own
                     // meeting, whatever answer the server gives that place (issue #144).
                     let organizes = organizer.as_ref().is_some_and(|o| o.email.eq_ignore_ascii_case(&p.email));
@@ -665,7 +666,7 @@ fn item_may_change(it: &El) -> bool {
 
 mod answering;
 mod pass;
-mod pictures;
+mod photo;
 #[cfg(test)]
 pub use pass::sync;
 pub use pass::{Pass, read_people};

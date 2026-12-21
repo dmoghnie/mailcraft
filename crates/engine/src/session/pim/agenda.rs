@@ -61,8 +61,8 @@ impl Session {
     }
 
     /// The local days on screen: a day (the Schedule view's too), the work week (from its first
-    /// worked day to its last, issue #185: `cal_day_list` has those alone), the week or the weeks
-    /// of the month (each from the first day of the week set, [`Session::first_day`]).
+    /// worked day to its last, issue #185: `cal_day_list` has those alone), the week (from its
+    /// first day, [`Session::first_day`], issue #444) or the weeks of the month (each from it).
     pub fn cal_days(&self) -> (i64, i64) {
         let d = self.cal_day();
         let first_day = self.first_day();
@@ -127,7 +127,14 @@ impl Session {
 
     /// Whether a calendar is shown (ticked) in the calendar.
     pub fn calendar_shown(&self, account: &str, calendar: &str) -> bool {
-        !self.prefs.hidden_calendars.contains(&Session::calendar_key(account, calendar))
+        let key = Session::calendar_key(account, calendar);
+        !self.prefs.hidden_calendars.contains(&key) && self.calendar_listed(account, calendar)
+    }
+
+    /// Whether a calendar is in the side pane's list, ticked or not (issue #496).
+    pub fn calendar_listed(&self, account: &str, calendar: &str) -> bool {
+        let is_default = || self.pim.get(account).and_then(|p| p.default_calendar()).is_some_and(|c| c.id == calendar);
+        !self.prefs.unlisted_calendars.contains(&Session::calendar_key(account, calendar)) || is_default()
     }
 
     /// The calendars shown, in the order the side pane lists them: (account, id, name, colour).
@@ -226,7 +233,8 @@ impl Session {
         let mine = self.my_addresses();
         let mut out = Vec::new();
         for (account, p) in &self.pim {
-            let Some(acc) = self.account(account) else { continue };
+            // An agent's: the accounts it sees alone (found in review).
+            let Some(acc) = self.account(account).filter(|_| self.reaches(account)) else { continue };
             for cal in p.calendars.iter().filter(|c| keep(account, c)) {
                 // Borrowed, not copied: this runs each frame the calendar is drawn, and an
                 // imported event can carry files.

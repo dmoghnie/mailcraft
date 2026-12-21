@@ -130,6 +130,10 @@ impl Exchange for Server {
             assert_eq!(d.oof.state, "Scheduled");
         }
     }
+    fn work_time(&self) -> Option<mailcraft_model::pim::work_hours::WorkHours> {
+        let data = self.data.lock().unwrap().work_hours.clone()?;
+        crate::exchange::work_time::from_xml(&String::from_utf8(mailcraft_mime::decode_base64(&data)?).ok()?)
+    }
     fn after_first_sync(&self) {
         assert!(self.data.lock().unwrap().handshakes <= 2, "NTLM signs in the connection once, not every request");
     }
@@ -659,6 +663,19 @@ fn one_unreadable_message_holds_up_nothing() {
         let mut st = crate::jmap::State::default();
         crate::ews::list_folders(&c, &mut st, "a1").unwrap();
         crate::ews::sync_folder(&c, &mut st, store, "a1", "INBOX", &crate::sync::SyncOptions::default()).unwrap();
+    });
+}
+
+/// Downloading ahead stopped by three failures in a row keeps what came down before, over EWS
+/// (one message at a time, so the order is the newest first).
+#[test]
+fn downloads_before_a_stop_are_kept() {
+    let server = serve(Data::default());
+    crate::fakes::exchange_e2e::downloads_before_a_stop_are_kept("ews-stopped-ahead", &server, |store| {
+        let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
+        let mut st = crate::jmap::State::default();
+        crate::ews::list_folders(&c, &mut st, "a1").unwrap();
+        assert!(crate::ews::sync_folder(&c, &mut st, store, "a1", "INBOX", &crate::sync::SyncOptions::default()).is_err());
     });
 }
 

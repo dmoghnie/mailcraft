@@ -17,6 +17,7 @@ use crate::*;
 mod channels;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod tables;
+mod turn;
 
 /// What agents asked lately, kept for File › Info.
 const LOG_KEPT: usize = 50;
@@ -24,6 +25,9 @@ const LOG_KEPT: usize = 50;
 const ASKS_MAX: usize = 8;
 /// The most characters of a command's params the asking window shows; past that, it says so.
 const PARAMS_SHOWN: usize = 20_000;
+
+/// The messages a question names one by one; how many more is said after them.
+const SHOWN: usize = 5;
 
 /// How the window answers a request.
 #[derive(Debug, PartialEq)]
@@ -56,6 +60,14 @@ pub struct AgentAsk {
     /// Options › AI agents.
     pub(crate) later: bool,
     claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
+    /// What it acts on that could change while it waits, as the user was asked
+    /// ([`MailApp::agent_binding`]). Changed by Allow, or `about` worded otherwise by then, it
+    /// isn't run but asked about again.
+    pub binds: String,
+    /// Asked again: what it acts on changed after the user was asked.
+    pub changed: bool,
+    /// When it was first shown asked again, at the window's time: Allow waits [`ALLOW_HOLD`].
+    pub held_from: Option<f64>,
 }
 
 /// An agent session as the window names it: the name it gave itself, or its number.
@@ -148,6 +160,11 @@ pub struct Agents {
     next: u64,
     /// The ask last brought to the user's attention.
     announced: u64,
+    /// The ask in front last frame, and since when, at the window's time: Allow waits
+    /// [`ALLOW_HOLD`] after another comes to the front (found in review: a double-click on one
+    /// allowed the next).
+    front: u64,
+    front_since: f64,
     /// Commands run whose answer is the server's, awaited ([`SETTLES`]).
     settling: Vec<Settling>,
     /// Proposals agents made, waiting or decided ([`proposals`]).
@@ -158,6 +175,9 @@ pub struct Agents {
     /// answered (`None`), for the agents' store to record.
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     script_settles: Vec<(i64, Option<bool>)>,
+    /// While an agent's command is asked about or run, the message the user had at hand
+    /// ([`MailApp::in_agents_turn`]).
+    users_message: Option<u64>,
 }
 
 /// A command that asks a server, answering `pending` (issue #255: an agent was given only that):
@@ -165,6 +185,10 @@ pub struct Agents {
 const SETTLES: [&str; 2] = ["rules.server", "account.vacation"];
 /// How long a server's answer is awaited, in seconds.
 const SETTLE_WAIT: f64 = 60.0;
+
+/// How long Allow waits, in seconds, when a question comes back changed: a second click of the
+/// first Allow isn't taken for an answer to it (found in review).
+const ALLOW_HOLD: f64 = 1.0;
 
 /// A command run whose answer is awaited from the server.
 #[derive(Clone, Debug)]
@@ -208,6 +232,8 @@ pub(crate) use asking_window::{Origin, asked_how};
 mod deals;
 mod gate;
 pub(crate) mod proposals;
+mod question;
+use question::{shown, unsaid};
 mod script_calls;
 mod sessions;
 mod tasks;
@@ -243,6 +269,7 @@ impl MailApp {
             "engine.commands" => AgentAnswer::Now(Ok(self.agent_commands(&text("search")))),
             "ui.inspect" => {
                 // What the window shows can be a message's subject and who it's from: noted.
+                self.session.agents_see_window();
                 self.agent_log("inspect".into(), AgentOutcome::Read);
                 AgentAnswer::Now(Ok(self.agent_inspect()))
             }
@@ -394,6 +421,7 @@ impl MailApp {
         {
             return Err("the local agent session directory is visible".into());
         }
+        self.session.agents_see_window();
         self.agent_log("screenshot".into(), AgentOutcome::Read);
         Ok(())
     }
@@ -416,15 +444,41 @@ impl MailApp {
         params: Value,
         origin: Origin,
     ) -> AgentAnswer {
+        self.in_agents_turn(command, |app| app.agent_asks_or_runs(claim, command, params, origin))
+    }
+
+    /// [`Self::agent_execute_as`] on the agent's own message, where it's one on the message
+    /// being written.
+    fn agent_asks_or_runs(
+        &mut self,
+        claim: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
+        command: &str,
+        params: Value,
+        origin: Origin,
+    ) -> AgentAnswer {
         if !params.is_object() {
             return AgentAnswer::Now(Err("a command's params are an object".into()));
         }
+        // In one form before anything looks at them: what it's asked about is what runs.
+        let params = match mailcraft_engine::agents_params(command, &params) {
+            Ok(p) => p.into_owned(),
+            Err(e) => return AgentAnswer::Now(Err(e)),
+        };
         let label = match self.agent_gate(command, &params) {
             Ok(label) => label,
             Err(e) => return AgentAnswer::Now(Err(e)),
         };
+        // As the agent gave them: a rule of Always allow covers the messages it names, never the
+        // window's selection bound below (`always.rs`).
+        let given = params.clone();
+        // Bound to what's selected, open and shown now, run unasked as asked (found in the
+        // sixth review): one with nothing open, or no folder shown, is refused saying so.
+        let params = match self.agent_bound(command, params) {
+            Ok(p) => p,
+            Err(e) => return AgentAnswer::Now(Err(e)),
+        };
         let listed = !origin.from_mail && self.agent_runs_unasked(command, Some(&params));
-        let ruled = if listed || store_action(command).is_some() { None } else { self.agent_always_covers(command, &params, origin.from_mail) };
+        let ruled = if listed || store_action(command).is_some() { None } else { self.agent_always_covers(command, &given, origin.from_mail) };
         if store_action(command).is_none() && (listed || ruled.is_some()) {
             if !claim() {
                 return AgentAnswer::Now(Err("the request expired or was cancelled".into()));
@@ -442,14 +496,24 @@ impl MailApp {
             return AgentAnswer::Now(ran);
         }
         let shown = shown_params(&params);
-        let about = self.described(&params);
-        let offer = if store_action(command).is_none() { self.session.outside_offer(command, &params, origin.from_mail) } else { None };
+        let (about, binds) = self.agent_question(command, &params);
+        // Nothing being written: nothing to ask about (found in review: one written before Allow
+        // was sent, never asked about).
+        if command == "compose.send" && self.session.compose.is_none() {
+            return AgentAnswer::Now(Err("nothing to send: no message is being written".into()));
+        }
+        let offer = if store_action(command).is_none() { self.session.outside_offer(command, &given, origin.from_mail) } else { None };
         let asked = self.agent_ask(claim, command, label, params, Shown { text: shown, about, open: false });
         if let AgentAnswer::Asking(ticket) = &asked
             && let Some(ask) = self.ui.agents.asks.iter_mut().find(|a| a.ticket == *ticket)
         {
             ask.origin = origin;
             ask.offer = offer;
+            // Tied to what it acts on, to be asked again if that changes: not the agents' store's
+            // (a kept script's call says which script it is in its words, `script_calls.rs`).
+            if store_action(command).is_none() {
+                ask.binds = binds;
+            }
         }
         asked
     }
@@ -481,6 +545,9 @@ impl MailApp {
             offer: None,
             later: false,
             claim,
+            binds: String::new(),
+            changed: false,
+            held_from: None,
         });
         AgentAnswer::Asking(ticket)
     }
@@ -488,7 +555,7 @@ impl MailApp {
     /// Run an agent's command, and note it. With an account kept from agents, what the command
     /// returns isn't given them ([`Self::agent_answer`]).
     fn agent_run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
-        let ran = self.session.run(command, params).map_err(|e| e.to_string());
+        let ran = self.session.run_for_agent(command, params).map_err(|e| e.to_string());
         self.agent_log(command.to_string(), ran.as_ref().map_or_else(|e| AgentOutcome::Failed(e.clone()), |_| AgentOutcome::Ran));
         self.agent_answer(ran)
     }
@@ -510,7 +577,7 @@ impl MailApp {
     pub(crate) fn agents_recheck(&mut self) {
         let asks = std::mem::take(&mut self.ui.agents.asks);
         for ask in asks {
-            match self.agent_gate(&ask.command, &ask.params) {
+            match self.in_agents_turn(&ask.command, |app| app.agent_gate(&ask.command, &ask.params)) {
                 Ok(_) => self.ui.agents.asks.push(ask),
                 Err(e) => {
                     self.agent_log(ask.command.clone(), AgentOutcome::Failed(e.clone()));
@@ -543,7 +610,7 @@ impl MailApp {
             if let Some(o) = asked.as_object_mut() {
                 o.insert("refresh".into(), json!(false));
             }
-            let read = self.session.run(&w.command, &asked).map_err(|e| e.to_string());
+            let read = self.session.run_for_agent(&w.command, &asked).map_err(|e| e.to_string());
             let waiting = read.as_ref().is_ok_and(|v| v.get("pending").and_then(Value::as_bool) == Some(true));
             if waiting && now - since < SETTLE_WAIT {
                 self.ui.agents.settling.push(w);
@@ -568,6 +635,25 @@ impl MailApp {
     pub fn agent_decide(&mut self, ticket: u64, allow: bool, always: bool) {
         let Some(i) = self.ui.agents.asks.iter().position(|a| a.ticket == ticket) else { return };
         let ask = self.ui.agents.asks.remove(i);
+        let command = ask.command.clone();
+        self.in_agents_turn(&command, |app| app.agent_decided(ask, allow, always));
+    }
+
+    fn agent_decided(&mut self, ask: AgentAsk, allow: bool, always: bool) {
+        let ticket = ask.ticket;
+        // What was asked about isn't what it would act on now, or would do (an agent, or the
+        // user, changed the message, the Quick Step or the note meanwhile): not run, asked about
+        // again as it is (GHSA-j6hp-9m89-5m2c). Only a command asked about in the usual words
+        // (`binds` made): a script's, or the agents' store's, is asked about in words of its own.
+        // Before its request is claimed, which is once.
+        if allow && !ask.binds.is_empty() {
+            let (about, binds) = self.agent_question(&ask.command, &ask.params);
+            if ask.about != about || ask.binds != binds {
+                let again = AgentAsk { about, binds, changed: true, held_from: None, ..ask };
+                self.ui.agents.asks.insert(0, again);
+                return;
+            }
+        }
         if allow && !(ask.claim)() {
             self.ui.agents.decided.push((ticket, Err("the request expired or was cancelled before approval".into())));
             self.agent_script_ended(&ask.command, &ask.params);
@@ -754,42 +840,6 @@ impl MailApp {
             "accounts": s.accounts.iter().map(|a| a.config.id.clone()).filter(|a| s.agent_sees(a)).collect::<Vec<_>>(),
             "waitingForUser": self.ui.agents.asks.iter().map(|a| a.command.clone()).collect::<Vec<_>>(),
         })
-    }
-}
-
-impl MailApp {
-    /// What a command's params name, in words (issue #255: only the JSON was shown, a meeting
-    /// as a uid and its occurrence in Unix seconds): the event or task, the occurrence, the
-    /// messages, whom to, the account. Only what's found here: the JSON says the rest.
-    fn described(&self, params: &Value) -> Vec<String> {
-        let s = &self.session;
-        let text = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
-        let when = |t: i64| crate::i18n::date(&mailcraft_engine::model::dates::full_time(t, &s.clock));
-        let mut out = Vec::new();
-        if let Some(uid) = text("uid") {
-            if let Some((_, e)) = s.find_event(uid) {
-                out.push(tf!("Event: “{name}”, {when}", name = e.event.summary, when = when(e.event.start)));
-            } else if let Some(t) = s.find_task(uid) {
-                out.push(tf!("Task: “{name}”", name = t.task.title));
-            }
-        }
-        if let Some(at) = params.get("occurrence").and_then(Value::as_i64) {
-            out.push(tf!("This occurrence: {when}", when = when(at)));
-        }
-        let keys = params.get("keys").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
-        for k in text("key").into_iter().chain(keys).take(5) {
-            if let Some(m) = mailcraft_engine::model::MessageKey::from_id(k).and_then(|k| s.summary(&k)) {
-                let from = if m.from.name.is_empty() { m.from.email.as_str() } else { m.from.name.as_str() };
-                out.push(tf!("Message: “{subject}”, from {from}", subject = m.subject, from = from));
-            }
-        }
-        if let Some(to) = text("to") {
-            out.push(tf!("To: {who}", who = to));
-        }
-        if let Some(a) = text("account").and_then(|a| s.account(a)) {
-            out.push(tf!("Account: {email}", email = a.config.email));
-        }
-        out
     }
 }
 

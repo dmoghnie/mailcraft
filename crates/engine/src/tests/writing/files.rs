@@ -100,7 +100,15 @@ fn attachments_preview_and_save_all() {
     assert!(s.run("attachment.saveAll", &json!({"dir": "/no/such/folder"})).is_err());
     assert_eq!(mailcraft_mime::craft_app_for("application/pdf", "a.pdf"), Some(("pdfcraft", "PdfCraft")));
     assert_eq!(mailcraft_mime::craft_app_for("application/octet-stream", "q.XLSX").map(|a| a.0), Some("gridcraft"));
-    assert_eq!(mailcraft_mime::text_preview_kind("message/rfc822", "fwd.eml"), Some("message"));
+    for (mime, name, kind) in [
+        ("message/rfc822", "fwd.eml", Some("message")),
+        ("text/x-log", "today", Some("text")),
+        ("application/json", "data", Some("text")),
+        ("application/octet-stream", "notes.TXT", Some("text")),
+        ("application/pdf", "a.pdf", None),
+    ] {
+        assert_eq!(mailcraft_mime::text_preview_kind(mime, name), kind, "{mime} {name}");
+    }
 }
 
 /// Save all attachments numbers a name that's taken up to (999); with all of those taken too,
@@ -260,8 +268,8 @@ fn messages_are_attached_whole() {
     assert_eq!(answer["count"], 2);
     let c = s.compose.clone().unwrap();
     for (a, (key, subject)) in c.attachments.iter().zip(keys.iter().zip(&subjects)) {
-        // Its name one any system can save (`Re: …` is `Re_ …`).
-        assert_eq!((a.name.clone(), a.mime.as_str()), (mailcraft_mime::sanitize_filename(&format!("{subject}.eml")), "message/rfc822"));
+        // Its name one any system can save (`Re: …` is `Re_ …`, `2026/27` is `2026_27`).
+        assert_eq!((a.name.clone(), a.mime.as_str()), (mailcraft_mime::title_filename(&format!("{subject}.eml")), "message/rfc822"));
         assert_eq!(Some(a.data.clone()), s.store.as_ref().unwrap().read_body(key), "the message whole, as it came");
     }
     // Named by their keys.
@@ -306,7 +314,7 @@ fn in_german(date: &str) -> String {
 /// A tracking picture isn't counted: it's never loaded.
 #[test]
 fn a_printed_message_says_its_header_in_the_windows_language() {
-    let mut s = sample_session("print-words");
+    let mut s = sample_session("print-words-attached");
     let store = s.store.clone().unwrap();
     let mut inbox = store.load_folder("sample", "INBOX").unwrap();
     let key = mailcraft_model::MessageKey { account: "sample".into(), folder: "INBOX".into(), validity: inbox.validity, uid: 9981 };

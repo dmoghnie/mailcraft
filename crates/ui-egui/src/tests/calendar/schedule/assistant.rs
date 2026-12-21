@@ -462,7 +462,7 @@ fn a_guest_is_made_optional_in_the_scheduling_assistant() {
     let uid = made["uid"].as_str().unwrap().to_string();
     let saved = a.session.find_event(&uid).unwrap().1.event.clone();
     assert_eq!(saved.attendees.iter().map(|g| (g.email.as_str(), g.is_optional())).collect::<Vec<_>>(), [(ANA, true)]);
-    let opened = crate::pim_dialogs::EventForm::open(&a.session, &uid, saved.start).expect("opens");
+    let opened = crate::pim_dialogs::EventForm::open(&a.session, None, &uid, saved.start).expect("opens");
     assert_eq!(opened.optional, [ANA]);
     windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
 }

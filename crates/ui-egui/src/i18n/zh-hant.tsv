@@ -767,6 +767,7 @@ letter	Sun	日
 	Cut	剪下
 	Copy	複製
 	Paste	貼上
+	Paste as plain text	貼上為純文字
 	Select all	全選
 	Link…	連結…
 	Open link	開啟連結
@@ -941,6 +942,7 @@ letter	Sun	日
 	On this computer	此電腦上
 	Open…	開啟…
 	Remove account	移除帳戶
+	Account added: {address}	已新增帳戶：{address}
 	Save your rules in a file, to keep them or to use them on another computer.	將規則儲存到檔案中，以便保留或在另一台電腦上使用。
 	Rules saved in {file}: {n}	已將 {n} 條規則儲存到 {file}
 	Save {n} Selected…	儲存所選的 {n} 個…
@@ -986,6 +988,7 @@ month	May	5月
 	Remove shared mailbox	移除共用信箱
 	Opened by the server for your access to it	因您有存取權，由伺服器開啟
 	Shared mailbox {address}, opened by {email}	共用信箱 {address}，由 {email} 開啟
+	Online archive of {email}	{email} 的線上封存
 	The outgoing server has its own user name and password	外寄伺服器有自己的使用者名稱和密碼
 	Sign in with	登入方式
 	NTLM (Secure Password Authentication)	NTLM（安全密碼驗證）
@@ -1010,7 +1013,7 @@ month	May	5月
 	Close anyway	仍要關閉
 	Edit notes	編輯備註
 	Getting them from the server…	正在從伺服器取得…
-	Messages download when you open them and are held in memory only: nothing is written to this computer. Changes made while offline, mail still waiting to be sent, and calendars, contacts and notes kept only in MailCraft are lost when it closes (you're asked first).	郵件在開啟時下載，只保存在記憶體中：不會寫入這台電腦。離線時所做的變更、尚待傳送的郵件，以及只保存在 MailCraft 中的行事曆、連絡人和筆記，會在它關閉時遺失（會先詢問你）。
+	Messages download when you open them and are held in memory only: nothing is written to this computer. Changes made while offline, mail still waiting to be sent, and calendars, contacts, notes and tasks kept only in MailCraft are lost when it closes (you're asked first).	郵件在開啟時下載，只保存在記憶體中：不會寫入這台電腦。離線時所做的變更、尚待傳送的郵件，以及只保存在 MailCraft 中的行事曆、連絡人、筆記和工作，會在它關閉時遺失（會先詢問你）。
 	Mail older than what's kept here is only on the server.	比此處保留的更早的郵件僅在伺服器上。
 	Search the server	搜尋伺服器
 	Searching the server…	正在搜尋伺服器…
@@ -1123,6 +1126,7 @@ month	May	5月
 	Clear	清除
 	No results. Try fewer words.	沒有結果。請減少關鍵字。
 	This update wasn't sent by the meeting's organizer, so it can't change your calendar.	此更新並非會議召集人寄出，因此無法變更你的行事曆。
+	You don't organize this meeting, so this message can't change your calendar.	你不是此會議的召集人，因此此郵件無法變更你的行事曆。
 	This answer wasn't sent by the guest it's from, so it can't be recorded.	此回覆並非由對應的來賓寄出，因此無法記錄。
 	This invitation is out of date: your calendar has a newer version.	此邀請已過時：你的行事曆中有較新的版本。
 	Left out because they couldn't be read: {n}	因無法讀取而略過：{n}
@@ -1803,6 +1807,11 @@ count	occurrences	次
 	Downloading: {n} of {total} ({done} of {all})	正在下載：{n}/{total}（{done}/{all}）
 	Downloading: {n} of {total}	正在下載：{n}/{total}
 	Updating {folder} ({n} of {total})	正在更新 {folder}（{n}/{total}）
+	Updating {folder}: {listed} of {total} listed, {done} of {all} downloaded	正在更新 {folder}：已列出 {listed}/{total}，已下載 {done}/{all}
+	Updating {folder}: {listed} of {total} listed	正在更新 {folder}：已列出 {listed}/{total}
+	Updating {folder}: {done} of {all} downloaded	正在更新 {folder}：已下載 {done}/{all}
+	Waiting: {folders}	等待中：{folders}
+	Waiting: {folders} and {n} more	等待中：{folders} 等另外 {n} 個
 	Checking for new mail…	正在檢查新郵件…
 	{account}: sending	{account}：傳送
 	{account}: receiving	{account}：接收
@@ -2005,7 +2014,6 @@ count	occurrences	次
 	{name} proposes a new time: {when}	{name} 提議了新時間：{when}
 	{name} proposes a new time for the occurrence on {day}: {when}	{name} 為 {day} 的這一次提議了新時間：{when}
 	Forward meeting	轉寄會議
-	Forward meeting…	轉寄會議…
 	Invitations in the Inbox	收件匣中的邀請
 	Invitations in the Inbox…	收件匣中的邀請…
 	Meetings waiting for your answer that your calendar doesn't have yet. Those you tick go in unanswered.	等待你回覆、行事曆中還沒有的會議。勾選的會以未回覆狀態加入。
@@ -2082,7 +2090,7 @@ count	occurrences	次
 	Files with {text} in their name	名稱中含有 {text} 的檔案
 	From: {name}	寄件者: {name}
 	Subject: {subject}	主旨: {subject}
-	Attachment: {name}	附件: {name}
+	Attachment: {name}	附件：{name}
 	Remove {name} from the search	從搜尋中移除 {name}
 	This month	本月
 	This year	今年
@@ -2332,7 +2340,7 @@ count	occurrences	次
 	Thinking	思考
 	Not every model takes these: Test shows whether it does.	並非每個模型都接受這些設定：按「測試」即可知道。
 	Tokens a month, at most	每月最多權杖數
-	No limit	不限
+	No limit	無限制
 	As its server counts them. Past them, the model it falls back to is asked instead.	依其伺服器的計數。超出後，改為詢問備用模型。
 	It has used its {budget} tokens this month: questions go to the model it falls back to	本月已用完 {budget} 個權杖：問題會轉給備用模型
 	{used} of {budget} tokens used this month	本月已用 {used} / {budget} 個權杖
@@ -2356,7 +2364,7 @@ count	occurrences	次
 	Looking for dates and tasks…	正在尋找日期和工作…
 	Nothing could be found: {error}	無法尋找：{error}
 	Nothing to act on was found.	沒有找到需要處理的內容。
-	Add to calendar	新增至行事曆
+	Add to calendar	新增到行事曆
 	Add to tasks	新增至工作
 	Due {date}	到期 {date}
 	Amounts	金額
@@ -2505,9 +2513,6 @@ count	occurrences	次
 	You didn't allow it	你未允許
 	Didn't run: {why}	未執行：{why}
 	Let AI agents ask to run commands	允許 AI 代理程式要求執行命令
-	Sending, moving, answering an invitation… each asked about here first, unless you always allow it. Off, agents only read.	傳送、移動、回覆邀請……每個命令都會先在這裡詢問，除非你一律允許它。關閉時，代理程式只能讀取。
-	Always allow every command	一律允許所有命令
-	Still asked about first: sending to other people, accounts and security, the web, saving files, and deleting for good.	仍會先詢問：向他人傳送、帳戶與安全性、網路、儲存檔案以及永久刪除。
 	Accounts AI agents read	AI 代理程式讀取的帳戶
 	One turned off is left out of all they read, and they can't take pictures of the window	關閉的帳戶不在它們讀取的任何內容中，它們也無法擷取視窗的圖片
 	… and {n} more characters	……還有 {n} 個字元
@@ -2628,7 +2633,7 @@ count	occurrences	次
 	Add an automation	新增自動化
 	What to do	要做什麼
 	In your words, as you'd ask MailCraft's AI. It works with its tools, and a change it calls for waits for your approval	用你自己的話，像你會向 MailCraft 的 AI 提出的那樣。它用自己的工具來做，它要求的變更會等待你的核准
-	When	何時
+	When	時間
 	Each day at	每天的
 	As mail arrives in the Inbox	收件匣收到郵件時
 	Matching	符合
@@ -2856,6 +2861,8 @@ count	occurrences	次
 	{n} seconds after it's shown	顯示 {n} 秒後
 	Messages kept from each folder	每個資料夾保留的郵件
 	Messages downloaded in full to read offline	完整下載以供離線閱讀的郵件
+	Size limit for messages downloaded ahead	預先下載郵件的大小上限
+	Larger messages are downloaded when opened.	更大的郵件會在開啟時下載。
 	Keep messages light in the dark theme	在深色主題中保持郵件為淺色
 	Top bar in the panes' colours	頂端列使用窗格的色彩
 	Use a certificate on this computer	使用此電腦上的憑證
@@ -2983,6 +2990,7 @@ count	occurrences	次
 	Ctrl+A	Ctrl+A
 	Ctrl+Shift+{n}	Ctrl+Shift+{n}
 	Ctrl+Space	Ctrl+空白鍵
+	Ctrl+Shift+V	Ctrl+Shift+V
 	Services	服務
 	Hide MailCraft	隱藏 MailCraft
 	Hide others	隱藏其他
@@ -3989,6 +3997,615 @@ which	{n} messages	{n} 封郵件
 	Press a key in a Chrome tab	在 Chrome 分頁中按鍵
 	Wait in a Chrome tab	在 Chrome 分頁中等待
 	Let MailCraft's AI use {sites} in Chrome	允許 MailCraft 的 AI 在 Chrome 中使用 {sites}
+	Send files from Word, Excel and other programs with MailCraft	使用 MailCraft 傳送來自 Word、Excel 和其他程式的檔案
+	Sending a file by email from them opens a new message here, with the file attached	從這些程式以電子郵件傳送檔案時，會在此處開啟附有該檔案的新郵件
+	Sending from other programs couldn't be changed: {error}	無法變更從其他程式傳送的設定：{error}
+	Keyboard shortcuts	鍵盤快速鍵
+	Every key and what it does	每個按鍵及其作用
+	Yours, from {file}	你的（來自 {file}）
+	MailCraft's	MailCraft 內建的
+	Flag / Unflag	加上/清除標幟
+	First message	第一封郵件
+	Last message	最後一封郵件
+	A page down	向下一頁
+	A page up	向上一頁
+	Select the next message too	同時選取下一封郵件
+	Select the previous message too	同時選取上一封郵件
+	Select to the first message	選取到第一封郵件
+	Select to the last message	選取到最後一封郵件
+	Select a page down	向下選取一頁
+	Select a page up	向上選取一頁
+	Larger text	放大文字
+	Smaller text	縮小文字
+	Text at its own size	文字恢復原大小
+	“{name}” removed from Favorites	已將「{name}」從我的最愛移除
+	Show week numbers	顯示週數
+	The calendar of {email} isn't synced	{email} 的行事曆未同步
+	Show it here…	在此顯示…
+	With an app password, Google lets mail apps read mail only, not the calendar. Its secret address shows it here, read-only: in Google Calendar's settings on the web, pick your calendar, then Integrate calendar, and copy the secret address in iCal format. Anyone who has that address can read the calendar.	使用應用程式密碼時，Google 只允許郵件應用程式讀取郵件，不能讀取行事曆。可以用行事曆的私人網址在此以唯讀方式顯示：在網頁版 Google 日曆的設定中選擇您的日曆，再選擇「整合日曆」，然後複製 iCal 格式的私人網址。任何擁有該網址的人都能讀取此行事曆。
+	Open Google Calendar's settings	開啟 Google 日曆設定
+	Meeting request	會議邀請
+	Meeting cancelled	會議已取消
+	Meeting response	會議回覆
+	You accepted	你已接受
+	You accepted tentatively	你已暫定接受
+	You declined	你已拒絕
+	You delegated it	你已委派他人
+	You haven't answered	你尚未回覆
+	Change response	變更回覆
+	View series	檢視系列
+	Room	會議室
+	Equipment	設備
+	Read receipts	讀取回條
+	New messages, replies and forwards from these accounts ask for a read receipt. You can turn it off for one message as you write it.	這些帳戶的新郵件、回覆和轉寄會要求讀取回條。撰寫時可針對單封郵件關閉。
+	Weeks start on it in the calendar and the lists	行事曆和清單中的每週從這一天開始
+	Work time taken from your mailbox	已從你的信箱取得工作時間
+	Work time taken from your calendar server	已從你的行事曆伺服器取得工作時間
+	Time zone	時區
+	Your server's: the hours run past midnight in this computer's	你的伺服器的時區：在這台電腦的時區中，這些時間會跨過午夜
+	Use this computer's time zone	使用這台電腦的時區
+	Exchange gets the earliest start and the latest end; a calendar server, each day's hours	Exchange 會得到最早的開始和最晚的結束；行事曆伺服器會得到每天各自的時間
+	1 item	1 個項目
+	{n} items	{n} 個項目
+	{n} unread	{n} 封未讀
+	{n} selected	已選取 {n} 項
+# A command's name, as the AI agents' window and Options › AI agents show it.
+	A message's own button in the list	清單中郵件本身的按鈕
+	Add a meeting host	新增會議伺服器
+	Add account	新增帳戶
+	Add message files to a folder	將郵件檔案新增到資料夾
+	Add or change an address	新增或變更位址
+	Add sender to contacts	將寄件者新增到連絡人
+	Address book to open with	開啟時使用的通訊錄
+	All inboxes	所有收件匣
+	Allow searching the directory	允許搜尋目錄
+	Answer an invitation	回覆邀請
+	Answer the invitation	回覆此邀請
+	Arrange notes	排列便箋
+	Arrange tasks	排列任務
+	Can it be encrypted?	能否加密
+	Categories not in the list	不在清單中的類別
+	Change view	變更檢視
+	Check account settings	檢查帳戶設定
+	Check for new mail every	檢查新郵件的間隔
+	Choose default signature	選擇預設簽名
+	Close shared calendar	關閉共用行事曆
+	Close the message source	關閉郵件原始檔
+	Close the message window	關閉郵件視窗
+	Collapse or expand in the folder pane	在資料夾窗格中摺疊或展開
+	Collapse or expand the folder open	摺疊或展開開啟的資料夾
+	Commands agents run without asking	代理不需詢問即可執行的命令
+	Connect through Microsoft Graph	透過 Microsoft Graph 連線
+	Copy to	複製到
+	Customize Search Folder	自訂搜尋資料夾
+	Data file health	資料檔狀態
+	Dates and times	日期和時間
+	Day, week or month	日、週或月
+	Delete Quick Step	刪除快速步驟
+	Delete a rule on the server	刪除伺服器上的規則
+	Delete category	刪除類別
+	Delete contact	刪除連絡人
+	Delete event	刪除活動
+	Delete note	刪除便箋
+	Delete rule	刪除規則
+	Delete signature	刪除簽名
+	Delete task	刪除任務
+	Desktop notifications	桌面通知
+	Do a Quick Step	執行快速步驟
+	Don't show pictures from this sender	不顯示此寄件者的圖片
+	Edit a junk list	編輯垃圾郵件清單
+	Edit draft	編輯草稿
+	Edit event	編輯活動
+	Edit message	編輯郵件
+	Edit note	編輯便箋
+	Edit queued message	編輯待傳送的郵件
+	Edit task	編輯任務
+	Empty folder	清空資料夾
+	Events	活動
+	Everything with this person	與此人的所有內容
+	Export categories	匯出類別
+	Find addresses on the server	在伺服器上尋找位址
+	Find server settings	尋找伺服器設定
+	Focused / Other	焦點 / 其他
+	Folder's AutoArchive settings	資料夾的自動封存設定
+	Forget someone's key	忘記別人的金鑰
+	Go to a date	前往日期
+	Hide completed tasks	隱藏已完成的任務
+	Ignore conversation	忽略交談
+	Import again	重新匯入
+	Import key	匯入金鑰
+	Import someone's key	匯入別人的金鑰
+	Import status	匯入狀態
+	Insert picture	插入圖片
+	Insert template	插入範本
+	Invitations into the calendar as tentative	以暫訂形式將邀請加入行事曆
+	Junk Email options	垃圾郵件選項
+	Keep events on this computer	將活動保留在這台電腦上
+	Keep the messages being written	保留正在撰寫的郵件
+	List messages	列出郵件
+	Look at a data file	檢視資料檔
+	Mail, Calendar, People, Tasks or Notes	郵件、行事曆、連絡人、任務或附註
+	MailCraft is idle	MailCraft 處於閒置狀態
+	Make a room the default	將會議室設為預設
+	Mark as read when opened	開啟郵件時標示為已讀
+	Messages being written	正在撰寫的郵件
+	Messages on a light background	在淺色背景上顯示郵件
+	Months in the side pane	側邊窗格中的月份數
+	Move a rule on the server	移動伺服器上的規則
+	Move account	移動帳戶
+	Move event	移動活動
+	Move events to the server's calendar	將活動移到伺服器的行事曆
+	Move folder	移動資料夾
+	Move mailbox	移動信箱
+	Move to Focused	移至「焦點」
+	Move to Other	移至「其他」
+	New messages in their own window	在個別視窗中開啟新郵件
+	Next folder	下一個資料夾
+	Next free time for everyone	所有人的下一個空閒時間
+	Next unread message	下一封未讀郵件
+	Online only	僅限線上
+	Open Search Folder	開啟搜尋資料夾
+	Open attached message	開啟附加的郵件
+	Open message	開啟郵件
+	Open progress on Send / Receive	開始傳送/接收時開啟進度
+	Open shared calendar	開啟共用行事曆
+	OpenPGP keys	OpenPGP 金鑰
+	OpenPGP options	OpenPGP 選項
+	People's OpenPGP keys	別人的 OpenPGP 金鑰
+	Pick a name	選取名稱
+	Picture size	圖片大小
+	Pin / Unpin	釘選 / 取消釘選
+	Plain text / Formatted	純文字 / 有格式
+	Plain top bar	簡潔的頂端列
+	Play a sound with new mail notifications	新郵件通知時播放音效
+	Preview attachment	預覽附件
+	Previous folder	上一個資料夾
+	Previous unread message	上一封未讀郵件
+	Put folder in place	放置資料夾
+	Put in the calendar	放入行事曆
+	Quick Step 1	快速步驟 1
+	Quick Step 2	快速步驟 2
+	Quick Step 3	快速步驟 3
+	Quick Step 4	快速步驟 4
+	Quick Step 5	快速步驟 5
+	Quick Step 6	快速步驟 6
+	Quick Step 7	快速步驟 7
+	Quick Step 8	快速步驟 8
+	Quick Step 9	快速步驟 9
+	Quick Steps	快速步驟
+	Read / Unread	已讀 / 未讀
+	Read message	閱讀郵件
+	Reading pane options	讀取窗格選項
+	Record guests' answers as they arrive	收到時記錄來賓的回覆
+	Refresh address books	重新整理通訊錄
+	Refresh subscribed calendars	重新整理訂閱的行事曆
+	Remember a search	記住搜尋
+	Remove OpenPGP key	移除 OpenPGP 金鑰
+	Remove a meeting host	移除會議伺服器
+	Remove a meeting room	移除會議室
+	Remove a shared mailbox	移除共用信箱
+	Remove a subscribed calendar	移除訂閱的行事曆
+	Remove an address	移除位址
+	Remove attachment	移除附件
+	Remove certificate	移除憑證
+	Replace rules	取代規則
+	Replies and forwards in their own window	在個別視窗中開啟回覆和轉寄
+	Rooms	會議室
+	Rules on the server	伺服器上的規則
+	Run AutoArchive now	立即執行自動封存
+	Run my rules on the server again	重新執行我在伺服器上的規則
+	Run rules now	立即執行規則
+	Save a rule on the server	將規則儲存到伺服器
+	Save all attachments	儲存所有附件
+	Save as PDF	另存為 PDF
+	Save attachment	儲存附件
+	Save calendar as PDF	將行事曆另存為 PDF
+	Save contact as PDF	將連絡人另存為 PDF
+	Save event as PDF	將活動另存為 PDF
+	Save note's file	儲存便箋的檔案
+	Save people as PDF	將連絡人清單另存為 PDF
+	Save picture	儲存圖片
+	Save task as PDF	將任務另存為 PDF
+	Save tasks as PDF	將任務清單另存為 PDF
+	Save template	儲存範本
+	Scroll the message down	向下捲動郵件
+	Scroll the message up	向上捲動郵件
+	Search the calendar	搜尋行事曆
+	Search the directory	搜尋目錄
+	Select	選取
+	Select to here	選取到此處
+	Show All Inboxes in Favorites	在我的最愛中顯示所有收件匣
+	Show All Sent in Favorites	在我的最愛中顯示所有寄件備份
+	Show Favorites	顯示我的最愛
+	Show HTML formatted	以格式顯示 HTML
+	Show a task list	顯示任務清單
+	Show as conversations	以交談顯示
+	Show more from the server	從伺服器顯示更多
+	Show or hide a calendar	顯示或隱藏行事曆
+	Show or hide a calendar group	顯示或隱藏行事曆群組
+	Show pictures from a sender	顯示寄件者的圖片
+	Show sender addresses in the message list	在郵件清單中顯示寄件者地址
+	Show the signature's pictures	顯示簽名中的圖片
+	Sign and encrypt	簽署和加密
+	Sign in with the browser	使用瀏覽器登入
+	Sign or encrypt new messages	簽署或加密新郵件
+	Start MailCraft with its window put away	啟動 MailCraft 時隱藏視窗
+	Stop importing	停止匯入
+	Stop trusting this certificate	不再信任此憑證
+	Suggest recipients	建議收件者
+	Switch to a message being written	切換到正在撰寫的郵件
+	Tag mail from outside the organisation	標記來自組織外部的郵件
+	The unread count on the notification area's icon	通知區域圖示上的未讀數
+	Turn a rule on the server on or off	開啟或關閉伺服器上的規則
+	Turn automatic replies on or off	開啟或關閉自動回覆
+	Unsnooze	取消延後提醒
+	Update the calendar	更新行事曆
+	Use the mail service's servers	使用郵件服務的伺服器
+	Use this certificate	使用此憑證
+	Wait before sending, to undo Send	傳送前等待，以便復原傳送
+	What Ctrl+Enter does in a message	Ctrl+Enter 在郵件中的作用
+	Work time	工作時間
+	Write to a mailto: link	寫信給 mailto: 連結
+	Your details for your organisation's signature	用於組織簽名的你的資料
+	It's kept on this computer if you save it, and in Drafts only encrypted.	儲存後會保留在這台電腦上，而在「草稿」中只以加密形式保留。
+	{n} messages are being written. They're kept in Drafts if you save them; those to be encrypted on this computer, and in Drafts only encrypted.	正在撰寫 {n} 封郵件。儲存後會保留在「草稿」中；需要加密的保留在這台電腦上，而在「草稿」中只以加密形式保留。
+	The message is kept in Drafts, encrypted, if you save it.	儲存後，郵件會以加密形式留在草稿中。
+	The draft couldn't be encrypted, so it isn't saved on the server: it's kept on this computer, and the message stays open until its certificate or key can be used. A copy saved there before, or on its way, stays as it was.	無法加密草稿，因此不會儲存到伺服器：它保留在這台電腦上，郵件會一直開啟，直到可以使用其憑證或金鑰。之前儲存在那裡或正在傳送的副本保持原樣。
+	This account has no certificate or OpenPGP key to encrypt the draft with, so it isn't saved on the server: it's kept on this computer. Set one up in File › Info › Security, or turn encryption off for this message. A copy saved there before, or on its way, stays as it was.	此帳戶沒有可用來加密草稿的憑證或 OpenPGP 金鑰，因此不會儲存到伺服器：它保留在這台電腦上。請在 檔案 › 資訊 › 安全性 中設定一個，或為此郵件關閉加密。之前儲存在那裡或正在傳送的副本保持原樣。
+	With no certificate or key to encrypt it with, it isn't saved in Drafts: it's kept on this computer if you save it.	沒有可用於加密的憑證或金鑰，因此不會儲存到草稿：如果你儲存，它會保留在這台電腦上。
+	The draft couldn't be encrypted, so it isn't saved on the server, and this computer couldn't keep it either. The message stays open: don't close it until it's saved or sent, or encryption is turned off for it.	草稿無法加密，因此不會儲存到伺服器上，這台電腦也無法保留它。郵件保持開啟：在儲存或傳送它，或為它關閉加密之前，請不要關閉。
+	Drafts an earlier version kept unencrypted, still held on this computer and not saved on the server: {n}. MailCraft opens as many as there's room for each time it starts, once those already open are saved, sent or thrown away. One that can't be read stays held.	舊版本未加密保留、仍擱置在這台電腦上且未儲存到伺服器的草稿：{n} 封。在已開啟的草稿儲存、傳送或捨棄後，MailCraft 每次啟動時會開啟容納得下的數量。無法讀取的草稿會繼續擱置。
+	This account's certificate or OpenPGP key is still being set up, so the draft isn't saved on the server yet: it's kept on this computer. Save it again once it's ready. A copy saved there before, or on its way, stays as it was.	此帳戶的憑證或 OpenPGP 金鑰仍在設定中，因此草稿尚未儲存到伺服器：它保留在這台電腦上。準備好後請再次儲存。先前儲存在那裡或正在傳送的副本保持原樣。
+	From: {who}	寄件者: {who}
+	Bcc: {names}	密件副本: {names}
+	Subject: “{subject}”	主旨: 「{subject}」
+	Files: {names}	附件: {names}
+	{server}, not encrypted	{server}，未加密
+	Incoming server: {server}	內送伺服器: {server}
+	Outgoing server: {server}	外寄伺服器: {server}
+	Signs in as: {user}	登入身分: {user}
+	Replies go to: {who}	回覆傳送至：{who}
+	Sent no sooner than {when}	不早於 {when} 傳送
+	The message changed after you were asked. This is what Send sends now:	在詢問你之後郵件已變更。「傳送」現在會傳送以下內容：
+	Forwards each message to: {who}	將每封郵件轉寄給：{who}
+	Trusts certificate {fingerprint}	信任憑證 {fingerprint}
+	Outgoing server signs in as: {user}	寄件伺服器的登入名稱：{user}
+	Sign-in: {method}	登入：{method}
+	Outgoing server's sign-in: {method}	寄件伺服器登入：{method}
+	Account's address: {email}	帳戶地址：{email}
+	What it acts on changed after you were asked. This is what it does now:	在詢問你之後，它所作用的對象已變更。它現在執行的是：
+	Encrypted and signed	已加密並簽署
+	Encrypted, not signed	已加密，未簽署
+	Not encrypted, signed	未加密，已簽署
+	Not encrypted or signed	未加密也未簽署
+	every account	所有帳戶
+	Rule “{name}”, for {whose}: {what}	規則「{name}」，適用於 {whose}：{what}
+	{rule} (turned off)	{rule}（已關閉）
+	In place of every rule here:	取代此處的所有規則：
+	Rules from {path}	來自 {path} 的規則
+	On the mail in the Inbox, and in Sent for rules for mail you send	作用於收件匣中的郵件；對寄出郵件的規則，作用於寄件備份
+	On the messages in the list	作用於清單中的郵件
+	Rule “{name}”	規則「{name}」
+	Turned on	已開啟
+	Turned off	已關閉
+	Moved up	已上移
+	Moved down	已下移
+	Deleted	已刪除
+	Encryption no longer follows who can receive it	加密不再取決於誰能接收
+	Changed: {rule}	已變更：{rule}
+	New: {rule}	新增：{rule}
+	Removed: {rule}	已移除：{rule}
+	Rules as they are: {n}	未變更的規則：{n}
+	Invitation: “{name}”, {when}, from {organizer}	邀請：「{name}」，{when}，來自 {organizer}
+	Every attachment	所有附件
+	File: {path}	檔案：{path}
+	Folder on this computer: {dir}	此電腦上的資料夾：{dir}
+	Folder: {folder}	資料夾：{folder}
+	For good, not to Deleted Items	永久刪除，不移到「刪除的郵件」
+	Was: {rule}	原為：{rule}
+	Outlook's own copy of these rules is removed, with its rules that are turned off or run only on its computer	Outlook 自己的這些規則副本將被移除，連同其已關閉或僅在其電腦上執行的規則
+	The order of the rules changes	規則的順序會改變
+	OpenPGP key for {addresses}	{addresses} 的 OpenPGP 金鑰
+	And {count} more	以及另外 {count} 個
+	Whole conversations, every message in each	整個對話，每個對話中的每封郵件
+	Actions: {actions}	動作：{actions}
+	Name: {name}	名稱: {name}
+	Calendar server: {url}	行事曆伺服器: {url}
+	Contacts server: {url}	連絡人伺服器: {url}
+	The account's mail password goes to them	帳戶的郵件密碼會傳送給它們
+	Address: {address}	地址: {address}
+	Signature: {name}	簽名: {name}
+	Text: {text}	文字: {text}
+	HTML: {code}	HTML: {code}
+	{name}: {value}	{name}：{value}
+	Mail is deleted from the POP server once it's downloaded	郵件下載後即從 POP 伺服器刪除
+	Mail is deleted from the POP server {days} days after it's downloaded	郵件在下載 {days} 天後從 POP 伺服器刪除
+	A copy of mail stays on the POP server	郵件副本保留在 POP 伺服器上
+	Mail deleted here for good is deleted from the POP server	在此永久刪除的郵件也會從 POP 伺服器刪除
+	Root folder: {folder}	根資料夾：{folder}
+	Keeps none of its mail on this computer	不在這台電腦上保留任何郵件
+	Keeps its mail on this computer	在這台電腦上保留郵件
+	The password it has goes to {server}	儲存的密碼會傳送到 {server}
+	The outgoing server's password it has goes to {server}	儲存的寄件伺服器密碼會傳送到 {server}
+	New mail is written from it	新郵件將從此地址撰寫
+	Automatic replies turned on	開啟自動回覆
+	Automatic replies turned off	關閉自動回覆
+	Reply: {text}	回覆：{text}
+	Reply to people outside the organization: {text}	對組織外部人員的回覆：{text}
+	Everyone outside the organization gets one	組織外部的所有人都會收到
+	Only your contacts outside the organization get one	僅組織外部的連絡人會收到
+	No one outside the organization gets one	組織外部的人都不會收到
+	Action: {action}	動作：{action}
+	{rule}; then stop processing more rules	{rule}；然後停止處理更多規則
+	Added to each forward's subject: {words}	新增到每封轉寄郵件的主旨：{words}
+	Makes {sender} a safe sender: web pictures in their mail load, and their mail stays out of Junk	將 {sender} 設為安全寄件者：其郵件中的網路圖片會載入，其郵件不會進入垃圾郵件
+	Meeting room link: {link}	會議室連結：{link}
+	Default meeting room link: {link}	預設會議室連結：{link}
+	Every new meeting with guests gets the default room's link: {link}	每個有來賓的新會議都會加入預設會議室的連結：{link}
+	Online meeting in the invitations: {link}	邀請中的線上會議：{link}
+	Online meeting in the invitations: {room}, {link}	邀請中的線上會議：{room}，{link}
+	New messages, replies and forwards from {account} ask for a read receipt	來自 {account} 的新郵件、回覆和轉寄都會要求讀取回條
+	Photos you attach are sent with where they were taken	附加的相片會連同拍攝地點一起傳送
+	Links you open reach their tracking first	你開啟的連結會先經過其追蹤
+	Loads a picture from the web: {link}	從網路載入圖片：{link}
+	Signature on new messages: {name}	新郵件的簽名：{name}
+	Signature on replies and forwards: {name}	回覆和轉寄的簽名：{name}
+	Saves {email} on the contact “{name}”: it's then treated as someone you write to	將 {email} 儲存到連絡人「{name}」：之後會被視為你通信的人
+	Asks {domain} and the web for its mail server settings, sending {email}	向 {domain} 和網路查詢郵件伺服器設定，並傳送 {email}
+	Replaces the template “{title}”	取代範本「{title}」
+	Before: {text}	之前：{text}
+	After: {text}	之後：{text}
+	Contact: “{name}”	連絡人：「{name}」
+	Contact: “{name}”, {emails}	連絡人：「{name}」，{emails}
+	Note: “{text}”	便箋：「{text}」
+	Template: “{title}”	範本：「{title}」
+	Deleted for good: it can't be undone	將永久刪除：無法復原
+	Tracking pictures, links that report clicks and hidden text are no longer pointed out	不再指出追蹤圖片、回報點按的連結和隱藏文字
+	Sender addresses are never shown in the message list, not even a stranger's	郵件清單中永不顯示寄件者地址，陌生人的也不顯示
+	Mail from outside the organisation is no longer tagged	不再標記來自組織外部的郵件
+	Mail from {domains} is no longer tagged as from outside the organisation	來自 {domains} 的郵件不再標記為組織外部郵件
+	Messages you're writing are no longer saved in Drafts as you write	你正在撰寫的郵件不再於撰寫時儲存到草稿
+	Thrown away with what you wrote in it: it can't be undone	連同你寫的內容一起捨棄：無法復原
+	Replaces what you wrote: {text}	取代你寫的內容：{text}
+	With: {text}	取代為：{text}
+	Nothing goes in its place	不會放入任何內容取代
+	File taken out: {name}	移除的檔案：{name}
+	Not sent: it comes back to be written	不會傳送：回到撰寫中
+	Links to {host} in invitations are shown as ways to join the meeting	邀請中指向 {host} 的連結會顯示為加入會議的方式
+	Notes, tasks, events and contacts kept only in MailCraft, held in memory as their accounts are online only: {n}. They're lost if MailCraft closes now: turn off Online only in the account's settings to keep them.	僅儲存在 MailCraft 中、因帳戶為僅線上而只存於記憶體的便箋、工作、事件和連絡人：{n}。如果現在關閉 MailCraft，它們將遺失：要保留它們，請在帳戶設定中關閉「僅線上」。
+	The whole series, every occurrence	整個系列，每一次
+	Quick Step: “{name}”	快速步驟：「{name}」
+	Search Folder: “{name}”	搜尋資料夾：「{name}」
+	Category: “{name}”	類別：「{name}」
+	Meeting host: {host}	會議主機：{host}
+	Shared mailbox: {address}	共用信箱：{address}
+	Certificate trusted: {fingerprint}	信任的憑證：{fingerprint}
+	Messages being written from it go from {address} instead	正以此地址撰寫的郵件將改為從 {address} 寄出
+	Was: {text}	原為：{text}
+	Now: {text}	改為：{text}
+	Sent at once	立即傳送
+	A read receipt is asked for	要求讀取回條
+	No read receipt is asked for	不要求讀取回條
+	Mail is deleted for good with nothing asked first	郵件會被永久刪除，事先不詢問
+	Microsoft's sign-in is asked for permission to read and send other people's mail	Microsoft 登入將要求讀取和傳送他人郵件的權限
+	Goes into your message: {text}	放入您的郵件：{text}
+	Messages attached: {names}	附加的郵件：{names}
+	Blocks {sender}: mail from it goes to Junk in every account	封鎖 {sender}：來自其的郵件在每個帳戶中都進入垃圾郵件
+	Events moved to the server's calendar “{name}”: {n}	移動到伺服器行事曆「{name}」的事件：{n}
+	The server may mail its guests an invitation: {who}	伺服器可能會向來賓傳送邀請：{who}
+	Everything in this account now is deleted: its mail, contacts, calendar, notes and tasks, with what was changed since they came in	此帳戶中現有的一切都會被刪除：郵件、連絡人、行事曆、記事和工作，以及匯入後所做的變更
+	Read again from: {path}	重新讀取自：{path}
+	Link: {link}	連結：{link}
+	Calendar group: “{name}”, {who}	行事曆群組：「{name}」，{who}
+	Run safe commands without asking	不詢問即執行安全的命令
+	Each command is asked about here first, but the safe ones you let run without asking. Off, agents only read.	除了您允許不詢問就執行的安全命令，每個命令都會先在此處詢問。關閉後，代理程式只能讀取。
+	Reading, searching, moving around, how the window looks, and writing in messages they began. Everything else is always asked about first.	讀取、搜尋、切換位置、視窗外觀，以及在它們自己新建的郵件中撰寫。其他一切一律先詢問。
+	Closed, and kept in Drafts	關閉並保留在草稿中
+	On or off, the other way from how it is now	開或關，與現在相反
+	Reminder: {name}	提醒：{name}
+	Messages moved back to where they were: {count}	移回原處的郵件：{count}
+	Flags, categories and read marks put back as they were	旗標、類別和已讀狀態恢復原狀
+	Folder put back: {folder}	放回原處的資料夾：{folder}
+	Put back in Favorites: {name}	放回我的最愛：{name}
+	The message changed after you were asked. Look it over, then try again.	詢問之後郵件已變更。請檢查後再試一次。
+	An AI agent wrote it, and you haven't changed it.	這封郵件由 AI 代理程式撰寫，您尚未變更。
+	Asks the directory of {emails} for the names typed	向 {emails} 的目錄查詢輸入的姓名
+	Its guests are told by mail: {who}	將透過郵件通知來賓：{who}
+	The organizer is told by mail: {who}	將透過郵件通知召集人：{who}
+	The messages you chose aren't in the list any more.	你選擇的郵件已不在清單中。
+	This rule changed after you opened it: open it again	此規則在你開啟後已變更：請重新開啟
+	This occurrence: “{name}”, {when}	這一次: 「{name}」，{when}
+	It was to wait until {when}	原定等到 {when}
+	Not encrypted any more: there's no certificate or OpenPGP key for {names}	不再加密：沒有 {names} 的憑證或 OpenPGP 金鑰
+	Not encrypted any more	不再加密
+	An AI agent has seen an encrypted message, and this one isn't encrypted	AI 代理程式看過一封加密郵件，而這封沒有加密
+	This message is about more than one meeting, so it can't be answered or change your calendar.	此郵件涉及多個會議，因此無法回覆，也不能變更你的行事曆。
+	its key came with mail and isn't confirmed	其金鑰隨郵件而來，尚未確認
+	Its key's fingerprint is {fingerprint}: confirm it once you've compared it with the one its owner gives you.	其金鑰的指紋是 {fingerprint}：與金鑰擁有者提供給你的指紋核對後再確認。
+	Confirm key	確認金鑰
+	Their mail brought another key than the one you confirmed, {fingerprint}: it's used only once you confirm it.	其郵件帶來了與你確認的不同的另一個金鑰 {fingerprint}：只有在你確認後才會使用。
+	Confirm this as {address}'s key	確認為 {address} 的金鑰
+	Their mail brought another key than the one you imported, {fingerprint}: it's used only once you confirm it.	其郵件帶來了與你匯入的不同的另一個金鑰 {fingerprint}：只有在你確認後才會使用。
+	Checking OpenPGP keys	正在檢查 OpenPGP 金鑰
+	Importing your OpenPGP key	正在匯入你的 OpenPGP 金鑰
+	Saved. Make or change another, or close.	已儲存。可以新增或修改其他簽名，或關閉。
+	Every message: {action}	每封郵件: {action}
+	Every message you send: {action}	你寄出的每封郵件: {action}
+	copy to {folder}	複製到 {folder}
+	In this calendar already, changed to what the file says: {n}	已在此行事曆中，將依檔案變更: {n}
+	In another calendar of this account, moved to this one: {n}	在此帳戶的另一個行事曆中，將移到此行事曆: {n}
+	Also in {calendar}, where they stay: {n}	也在 {calendar} 中，並保留在那裡: {n}
+	Tasks in it, added to the account's: {n}	其中的工作，將新增到帳戶的工作: {n}
+	Changed where they were, as they couldn't be moved: {n}	無法移動，已在原處變更: {n}
+	Choose calendars	選擇行事曆
+	Choose calendars…	選擇行事曆…
+	Calendars shown	顯示的行事曆
+	The calendars ticked are listed in Calendar. The others stay as they are on the server, and aren't shown.	勾選的行事曆會列在行事曆中。其他行事曆在伺服器上保持不變，且不顯示。
+	Left as they are, as the calendar has a later version: {n}	行事曆中已有較新的版本，保持不變: {n}
+	Ask where an opened calendar file goes	開啟行事曆檔案時詢問要新增到哪裡
+	Off, its events go to the default calendar of the account you're in.	關閉時，其活動會新增到目前帳戶的預設行事曆。
+	As many months as fit	盡可能多的月份
+	Add or change a model MailCraft's AI may ask	新增或變更 MailCraft 的 AI 可詢問的模型
+	Add or change an MCP server	新增或變更 MCP 伺服器
+	Add the rule written from my words	新增根據我的話寫出的規則
+	Add to contact group	新增至聯絡人群組
+	Allow approved scripts to use public HTTPS	允許已核准的指令碼使用公開 HTTPS
+	Always allow a change by MailCraft's AI	一律允許 MailCraft 的 AI 進行某項變更
+	Answer a form an MCP server asks you to fill in	填寫 MCP 伺服器請你填寫的表單
+	Apply suggestions	套用建議
+	Approve an open loop MailCraft's AI proposed	核准 MailCraft 的 AI 提議的跟進
+	Approve and send a loop's message	核准並傳送跟進的郵件
+	Approve or decline what MailCraft's AI proposed	核准或拒絕 MailCraft 的 AI 的提議
+	Approve or turn off a plugin revision	核准或關閉外掛程式的修訂版本
+	Archive old read mail	封存已讀的舊郵件
+	Ask MailCraft's AI about an account's mail	就某個帳戶的郵件詢問 MailCraft 的 AI
+	Ask MailCraft's AI again in a chat, as it is	依對話現狀再次詢問 MailCraft 的 AI
+	Ask MailCraft's AI for its last answer again	請 MailCraft 的 AI 重新給出上一個回答
+	Backup schedule	備份排程
+	Backup status	備份狀態
+	Cancel a loop's held message	取消跟進中暫緩的郵件
+	Cancel the restore	取消還原
+	Change my writing style	變更我的寫作風格
+	Change table	變更表格
+	Change the standing instructions for MailCraft's AI	變更 MailCraft 的 AI 的常駐指示
+	Change what you said to MailCraft's AI and send it again	變更你對 MailCraft 的 AI 說的話並重新傳送
+	Chase a commitment	催促承諾
+	Check whether each local browser is ready	檢查每個本機瀏覽器是否就緒
+	Choose a configured browser for this chat	為此對話選擇已設定的瀏覽器
+	Choose domains to block for approved scripts	選擇已核准的指令碼禁止存取的網域
+	Choose how MailCraft's AI searches the web	選擇 MailCraft 的 AI 搜尋網路的方式
+	Choose how far an account's mail may go to a model	選擇帳戶的郵件可以傳送給哪些模型
+	Choose how long chats with MailCraft's AI are kept	選擇與 MailCraft 的 AI 的對話保留多久
+	Choose the model a chat asks	選擇對話所詢問的模型
+	Choose the model for a kind of work	為某類工作選擇模型
+	Choose when the digest is made	選擇何時產生摘要
+	Configure a local browser for approved scripts	為已核准的指令碼設定本機瀏覽器
+	Confirm a commitment	確認承諾
+	Contact group members	聯絡人群組成員
+	Days before sent mail nobody answered comes back	無人回覆的寄件重新顯示前的天數
+	Decline a loop's message	拒絕跟進的郵件
+	Delete a chat with MailCraft's AI	刪除與 MailCraft 的 AI 的對話
+	Delete a folder set aside	刪除移到旁邊保留的資料夾
+	Delete a kept script	刪除已保留的指令碼
+	Delete a loop	刪除跟進
+	Delete a memory	刪除記憶
+	Delete a skill	刪除技能
+	Delete an automation	刪除自動化
+	Delete contact group	刪除聯絡人群組
+	Delete every chat with MailCraft's AI	刪除與 MailCraft 的 AI 的所有對話
+	Delete task list	刪除任務清單
+	Dismiss a commitment	略過承諾
+	Dismiss suggestions	關閉建議
+	Draft replies to mail that needs me	為需要我處理的郵件草擬回覆
+	Export a plugin revision	匯出外掛程式的修訂版本
+	Export a plugin to a file or folder	將外掛程式匯出到檔案或資料夾
+	Find commitments in an account's mail	在帳戶的郵件中尋找承諾
+	Hold the AI's messages before they go	在 AI 的郵件送出前暫緩
+	How MailCraft's AI's replies went	MailCraft 的 AI 的回答效果
+	Import a plugin for review	匯入外掛程式以供審查
+	Import a plugin from a file or folder	從檔案或資料夾匯入外掛程式
+	Install the pinned script reviewer	安裝固定版本的指令碼審查工具
+	Keep a script for MailCraft's AI	為 MailCraft 的 AI 保留指令碼
+	Keep a skill for MailCraft's AI	為 MailCraft 的 AI 保留技能
+	Keep an automation for MailCraft's AI	為 MailCraft 的 AI 保留自動化
+	Keep or delete a memory to review	保留或刪除待審閱的記憶
+	Learn my writing style from my sent mail	從我的寄件備份中學習我的寫作風格
+	Let MailCraft's AI hand parts of its work to helpers	允許 MailCraft 的 AI 將部分工作交給協助者
+	Let MailCraft's AI read web pages by their links	允許 MailCraft 的 AI 透過連結閱讀網頁
+	Let the rule written from my words go	放棄根據我的話寫出的規則
+	List an MCP server's tools again	重新列出 MCP 伺服器的工具
+	List commitments	列出承諾
+	List files	列出檔案
+	List open loops	列出進行中的跟進
+	List sent mail nobody answered	列出無人回覆的寄件
+	List the MCP servers MailCraft's AI may use, and their tools	列出 MailCraft 的 AI 可使用的 MCP 伺服器及其工具
+	List the automations of MailCraft's AI	列出 MailCraft 的 AI 的自動化
+	List the chats with MailCraft's AI	列出與 MailCraft 的 AI 的對話
+	List the plugin library	列出外掛程式庫
+	List the scripts MailCraft's AI keeps	列出 MailCraft 的 AI 保留的指令碼
+	List the skills of MailCraft's AI	列出 MailCraft 的 AI 的技能
+	Mail, Calendar, People, Tasks, Notes or Files	郵件、行事曆、連絡人、任務、附註或檔案
+	Mark a commitment done	將承諾標示為已完成
+	Mark a loop done	將跟進標示為已完成
+	Mark read, archive or delete what a notification told of	將通知所提到的內容標示為已讀、封存或刪除
+	Move what looks like spam to Junk, or say it isn't	將看起來是垃圾郵件的郵件移到垃圾郵件，或表明它不是
+	Open a commitment again	重新開啟承諾
+	Open what a deal links to	開啟商機所連結的內容
+	Open what a notification told of, to answer it	開啟通知所提到的內容以便回覆
+	Open what an answer of MailCraft's AI links to	開啟 MailCraft 的 AI 的回答所連結的內容
+	Pause a loop	暫停跟進
+	Pause or go on with the spam check	暫停或繼續垃圾郵件檢查
+	Pause sending by MailCraft's AI	暫停 MailCraft 的 AI 傳送郵件
+	Pin or unpin a kept script	釘選或取消釘選已保留的指令碼
+	Preview file	預覽檔案
+	Put the rewrite in the message	將改寫內容放入郵件
+	Record whether a saved script solved its task	記錄已儲存的指令碼是否完成了任務
+	Remove a model and forget its key	移除模型並刪除其金鑰
+	Remove an MCP server and forget its key	移除 MCP 伺服器並刪除其金鑰
+	Remove from contact group	從聯絡人群組中移除
+	Reopen a loop	重新開啟跟進
+	Restore a backup	還原備份
+	Restore a plugin revision	還原外掛程式的修訂版本
+	Resume a loop	繼續跟進
+	Retire a saved script	停用已儲存的指令碼
+	Rewrite the message with MailCraft's AI	用 MailCraft 的 AI 改寫郵件
+	Run a script MailCraft's AI keeps, or one of your own, to read	以唯讀方式執行 MailCraft 的 AI 保留的指令碼或你自己的指令碼
+	Run an automation now	立即執行自動化
+	Save a deal	儲存商機
+	Save a file MailCraft's AI made	儲存 MailCraft 的 AI 產生的檔案
+	Save file	儲存檔案
+	Say now what waits to be said to MailCraft's AI	立即對 MailCraft 的 AI 說出排隊等候的內容
+	Say something to MailCraft's AI	對 MailCraft 的 AI 說些什麼
+	Show MailCraft's AI settings	顯示 MailCraft 的 AI 設定
+	Show a chat with MailCraft's AI	顯示與 MailCraft 的 AI 的對話
+	Show a loop	顯示跟進
+	Show a loop's report in the Inbox	在收件匣中顯示跟進的報告
+	Show a message's translation by MailCraft's AI	顯示 MailCraft 的 AI 對郵件的翻譯
+	Show another version of a chat with MailCraft's AI	顯示與 MailCraft 的 AI 的對話的另一個版本
+	Show files	顯示檔案
+	Show my writing style	顯示我的寫作風格
+	Show the digest	顯示摘要
+	Show the latest changes to memory	顯示記憶的最新變更
+	Show the rewrite of the message being written	顯示正在撰寫的郵件的改寫
+	Show the rule written from my words	顯示根據我的話寫出的規則
+	Show the spam check	顯示垃圾郵件檢查
+	Show the standing instructions for MailCraft's AI	顯示 MailCraft 的 AI 的常駐指示
+	Show the summary of a conversation by MailCraft's AI	顯示 MailCraft 的 AI 對交談的摘要
+	Show what MailCraft's AI may do without asking	顯示 MailCraft 的 AI 不需詢問即可執行的操作
+	Show what MailCraft's AI remembers	顯示 MailCraft 的 AI 記住的內容
+	Show what MailCraft's AI sent where	顯示 MailCraft 的 AI 將什麼傳送到了哪裡
+	Show what MailCraft's AI used and cost	顯示 MailCraft 的 AI 的用量與花費
+	Show what was found in a message	顯示在郵件中找到的內容
+	Show what's written about a file	顯示關於檔案所寫的內容
+	Sign in to an MCP server on the web, in the browser	在瀏覽器中登入網路上的 MCP 伺服器
+	Sign-in checked	已檢查登入
+	Stop MailCraft's AI in a chat	在對話中停止 MailCraft 的 AI
+	Stop the backup	停止備份
+	Stop the spam check	停止垃圾郵件檢查
+	Suggest searches	建議搜尋
+	Summarize a file with AI	用 AI 摘要檔案
+	Summarize the conversation with MailCraft's AI	用 MailCraft 的 AI 摘要交談
+	Take back a loop's approval to send	撤回跟進的傳送核准
+	Take back what waits to be said to MailCraft's AI	撤回排隊等候對 MailCraft 的 AI 說的內容
+	Take the answer to a question asked	接收所提問題的答案
+	Test a model	測試模型
+	Translate the message with MailCraft's AI	用 MailCraft 的 AI 翻譯郵件
+	Turn a kept script on or off	開啟或關閉已保留的指令碼
+	Turn a skill on or off	開啟或關閉技能
+	Turn an MCP server on or off	開啟或關閉 MCP 伺服器
+	Turn an automation on or off	開啟或關閉自動化
+	Undo a change MailCraft's AI made	復原 MailCraft 的 AI 所做的變更
+	Undo a change to memory	復原對記憶的變更
+	Undo all a reply of MailCraft's AI made	復原 MailCraft 的 AI 的一次回答所做的全部變更
+	Undo the rewrite put in the message	復原放入郵件的改寫
+	Undo what MailCraft's AI wrote to memory	復原 MailCraft 的 AI 寫入記憶的內容
+	Use Chrome in this chat instead of the chat holding it	在此對話中使用 Chrome，而不是在佔用它的對話中
+	Use the browser pane for this chat	在此對話中使用瀏覽器窗格
+	VIPs	VIP
+	What MailCraft's AI proposed that waits for you	MailCraft 的 AI 提議的、等待你處理的內容
+	Whether a message needs me	郵件是否需要我處理
+	Write a rule from my words	根據我的話寫出規則
+	Write the message from a few words with MailCraft's AI	用 MailCraft 的 AI 根據幾句話寫出郵件
 	Chrome wants to connect. Use it in this chat?	Chrome 想要連線。要在此聊天中使用嗎？
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	若要在此使用 Chrome，請在 Chrome 的 MailCraft 擴充功能中選擇「連線」。
 	Chrome wants to connect: choose Chrome to allow it in this chat.	Chrome 想要連線：選擇 Chrome 以在此聊天中允許。
@@ -4016,3 +4633,6 @@ which	{n} messages	{n} 封郵件
 	Submit a form on {site} in Chrome	在 Chrome 中提交 {site} 上的表單
 	Chrome download	Chrome 下載
 	Chrome upload	Chrome 上傳
+	Choose whether MailCraft's AI downloads files in Chrome	選擇 MailCraft 的 AI 是否在 Chrome 中下載檔案
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	選擇 MailCraft 的 AI 是否在 Chrome 中上傳交談的檔案
+	Forget a site approved for Chrome in a chat	忘記在交談中為 Chrome 核准的網站

@@ -6,7 +6,7 @@ use super::*;
 impl Span {
     /// Whether `other` is formatted as this is: everything but the text the same (each field
     /// named, so that one added is compared too).
-    fn same_format(&self, other: &Span) -> bool {
+    pub(super) fn same_format(&self, other: &Span) -> bool {
         let Span { text: _, bold, italic, underline, strike, code, link, image, heading, color, background, image_size, size, font, rise } = self;
         *bold == other.bold
             && *italic == other.italic
@@ -40,7 +40,7 @@ pub(super) fn line_spans(line: &html2text::render::TaggedLine<Vec<html2text::ren
                 A::Code | A::Preformat(_) => sp.code = true,
                 A::Link(l) => sp.link = Some(l.clone()),
                 A::Image(src) => sp.image = Some(src.clone()),
-                A::Colour(c) => sp.color = Some([c.r, c.g, c.b]),
+                A::Colour(c) => sp.color = Some([c.r, c.g, c.b]).filter(|c| *c != link_color::MARK),
                 A::BgColour(c) => sp.background = Some([c.r, c.g, c.b]),
                 _ => {}
             }

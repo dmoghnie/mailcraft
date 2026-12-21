@@ -135,20 +135,7 @@ fn every_drop_down_says_what_it_is_for() {
     a.act(crate::Action::Backstage(crate::backstage::Page::Options));
     check(&mut a, "File › Options", egui::vec2(1280.0, 2400.0));
     assert!(nameless.is_empty(), "{} drop-downs a screen reader can't name:\n{}", nameless.len(), nameless.join("\n"));
-    for want in [
-        "Font size",
-        "Condition",
-        "Action",
-        "Folder",
-        "Category",
-        "Repeat",
-        "Reminder",
-        "Show as",
-        "Dates",
-        "Language",
-        "Mail server",
-        "Sign in with",
-    ] {
+    for want in ["Font size", "Condition", "Action", "Folder", "Category", "Repeat", "Dates", "Language", "Mail server", "Sign in with"] {
         assert!(names.contains(want), "no drop-down named {want}: {names:?}");
     }
 }
@@ -161,10 +148,10 @@ fn a_question_is_read_as_an_alert_by_its_title() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     for (d, role, title) in [
-        (Dialog::ConfirmDelete { count: 2, one: None }, Role::AlertDialog, "Delete permanently?"),
+        (Dialog::ConfirmDelete { count: 2, keys: Vec::new(), one: None, window: false }, Role::AlertDialog, "Delete permanently?"),
         (Dialog::SaveOnClose(1), Role::AlertDialog, "Save the message you're writing?"),
-        (Dialog::MoveTo { filter: String::new(), copy: false, chosen: None }, Role::Dialog, "Move to folder"),
-        (Dialog::MoveTo { filter: String::new(), copy: true, chosen: None }, Role::Dialog, "Copy to folder"),
+        (Dialog::move_to(), Role::Dialog, "Move to folder"),
+        (Dialog::copy_to(), Role::Dialog, "Copy to folder"),
     ] {
         a.ui.dialog = Some(d);
         for _ in 0..3 {

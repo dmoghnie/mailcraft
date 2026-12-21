@@ -4,8 +4,8 @@
 use super::pattern::form_day;
 use super::*;
 
-/// The first day a month's grid shows (`month`: months since year 0): the first day of the week
-/// (`first_day`, 0 Monday … 6 Sunday) on or before its first.
+/// The first day a month's grid shows (`month`: months since year 0): the week's first day
+/// (`first_day`, 0 Monday … 6 Sunday, issue #444) on or before its first.
 fn grid_start(month: i64, first_day: u32) -> i64 {
     let first = dates::days_from_civil(month.div_euclid(12), u32::try_from(month.rem_euclid(12) + 1).unwrap_or(1), 1);
     dates::week_start(first, first_day)
@@ -13,12 +13,17 @@ fn grid_start(month: i64, first_day: u32) -> i64 {
 
 /// Where today is kept for the date boxes' months ([`set_today`]).
 const TODAY: &str = "date-pick-today";
-/// Where the day weeks start on is kept for them.
+/// Where the weekday weeks start on is kept for them ([`set_today`]).
 const FIRST_DAY: &str = "date-pick-first-day";
 
+/// The weekday weeks start on (0 Monday … 6 Sunday), as the window last said ([`set_today`]).
+pub(super) fn first_day(ctx: &egui::Context) -> u32 {
+    ctx.data(|d| d.get_temp(egui::Id::unique(FIRST_DAY))).unwrap_or(dates::week::MONDAY)
+}
+
 /// Today (a local day), for a month opened on a box with no date in it to show its own, and the
-/// day the weeks start on (0 Monday … 6 Sunday), as the calendar's: the window says them each
-/// frame, as the forms holding the boxes don't all know them.
+/// weekday weeks start on (issue #444): the window says them each frame, as the forms holding
+/// the boxes don't all know them.
 pub(crate) fn set_today(ctx: &egui::Context, day: i64, first_day: u32) {
     ctx.data_mut(|d| {
         d.insert_temp(egui::Id::unique(TODAY), day);
@@ -83,8 +88,7 @@ pub(crate) fn date_field(ui: &mut Ui, t: &Tokens, id: &str, text: &mut String, o
             }
         });
         ui.ctx().data_mut(|d| d.insert_temp(shown_id, month));
-        let first_day: u32 = ui.ctx().data(|d| d.get_temp(egui::Id::unique(FIRST_DAY))).unwrap_or(dates::week::MONDAY);
-        let start = grid_start(month, first_day);
+        let start = grid_start(month, first_day(ui.ctx()));
         let (heads, _) = ui.allocate_exact_size(vec2(w * 7.0, row_h.max(18.0)), Sense::hover());
         let mr = crate::bidi::Mirror::new(heads);
         for i in 0..7 {

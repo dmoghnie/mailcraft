@@ -39,6 +39,10 @@ craft-font-catalog = { workspace = true }
 # `desktop/fonts.rs` fails when the two differ.
 skrifa = { version = "0.44", default-features = false, features = ["std"] }
 serde = { workspace = true }
+# The computer's colour emoji font (issue #423): the one the system names for emoji, mapped rather
+# than read (Apple Color Emoji is about 180 MB). Newer than the egui fork's own (0.11): the second
+# copy and `windows`' below are 68 KB of the app.
+fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
 serde_json = { workspace = true }
 log = { workspace = true }
 # The user's cache folder, where this computer's id is kept apart from every data folder: a copied
@@ -83,11 +87,10 @@ signal-hook = { version = "0.3", default-features = false, features = ["iterator
 # Notifications under MailCraft's name: its app id's name and icon, per user (`platform/toast.rs`).
 # The version ipconfig (the network crate's DNS settings) uses, so it's built once.
 windows-registry = "0.101"
-# Whether Animation effects are on (`desktop/motion.rs`): the version egui's screen reader
-# support brings, so it's built once. Windows' toasts, made here (`platform/toast.rs`): one carries
-# a `mailcraft:` link, so a click in the notification centre comes back to MailCraft (issue #273),
-# which notify-rust's can't; the features notify-rust's toasts used, so nothing more is built.
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "System", "UI_Notifications", "UI_ViewManagement"] }
+# Whether Animation effects are on (`desktop/motion.rs`). Windows' toasts, made here
+# (`platform/toast.rs`): one carries a `mailcraft:` link, so a click in the notification centre
+# comes back to MailCraft (issue #273), which notify-rust's can't.
+windows = { version = "0.101", features = ["Data_Xml_Dom", "Foundation", "System", "UI_Notifications", "UI_ViewManagement"] }
 # The Windows session the single-instance socket is named by (the process token's session id):
 # safe wrappers over Win32, only the `advapi` feature (as PdfCraft has it). `shell`: the app id it
 # runs under, so a click on its notification comes back to it (`platform/toast.rs`, issue #273).

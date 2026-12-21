@@ -171,9 +171,20 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             }
             !cancel
         }
-        Dialog::SubscribeCalendar { url, name, error } => {
+        Dialog::SubscribeCalendar { url, name, google, account, error } => {
             ui.set_width(crate::sizes::DIALOG_M);
             title(ui, t, "Subscribe to a calendar");
+            if google.is_some() {
+                let how = tl!(
+                    "With an app password, Google lets mail apps read mail only, not the calendar. Its secret address shows it here, read-only: in Google Calendar's settings on the web, pick your calendar, then Integrate calendar, and copy the secret address in iCal format. Anyone who has that address can read the calendar."
+                );
+                ui.add(egui::Label::new(RichText::new(how).color(t.text)).wrap());
+                ui.add_space(4.0);
+                if ui.link(tl!("Open Google Calendar's settings")).clicked() {
+                    acts.push(Action::OpenUrl("https://calendar.google.com/calendar/r/settings".into()));
+                }
+                ui.add_space(8.0);
+            }
             ui.add(
                 egui::Label::new(
                     RichText::new(tl!(
@@ -200,7 +211,11 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             let ready = mailcraft_engine::model::pim::calendar_link(url).is_some();
             let (ok, cancel) = buttons(ui, t, "Subscribe", ready);
             if (ok || enter) && ready {
-                acts.push(Action::Submit("calendar.subscribe", json!({"url": url.trim(), "name": name.trim()})));
+                let mut v = json!({"url": url.trim(), "name": name.trim()});
+                if let (Some(account), Some(v)) = (google.as_ref().or(account.as_ref()), v.as_object_mut()) {
+                    v.insert("account".into(), json!(account));
+                }
+                acts.push(Action::Submit("calendar.subscribe", v));
             }
             !cancel
         }
@@ -258,7 +273,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
         Dialog::Event(f) => crate::pim_dialogs::event(ui, f, s, t, acts),
         Dialog::Task(f) => crate::pim_dialogs::task(ui, f, t, acts),
         Dialog::Deal(f) => crate::pim_dialogs::deal(ui, f, s, t, acts),
-        Dialog::TaskListName { rename, name, error } => {
+        Dialog::TaskListName { rename, name, account, error } => {
             ui.set_width(crate::sizes::DIALOG_S);
             title(ui, t, if rename.is_some() { "Rename task list" } else { "New task list" });
             label_over(ui, t, "Task list name");
@@ -277,7 +292,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                 *error = None;
                 acts.push(match rename {
                     Some(list) => Action::Submit("task.renameList", json!({"list": list, "name": name.trim()})),
-                    None => Action::Submit("task.newList", json!({"name": name.trim()})),
+                    None => Action::Submit("task.newList", json!({"name": name.trim(), "account": account})),
                 });
             }
             !cancel
@@ -327,7 +342,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
         Dialog::Propose(f) => crate::pim_dialogs::propose(ui, f, t, acts),
         Dialog::WaitingInvites(f) => crate::pim_dialogs::waiting(ui, f, s, t, acts),
         // An occurrence of a repeating event (issue #241): it alone, or the series.
-        Dialog::OpenRecurring { uid, occurrence, summary } => {
+        Dialog::OpenRecurring { account, uid, occurrence, summary } => {
+            let account = Some(account.as_str()).filter(|a| !a.is_empty());
             // As wide as its buttons need in the language shown: in Russian "Открыть всю серию"
             // was cut off, Cancel drawn over it (issue #376).
             use widgets::ButtonKind::{Primary, Secondary};
@@ -347,13 +363,13 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                     keep = false;
                 }
                 if widgets::secondary(ui, "Open the series").clicked() {
-                    if let Some(d) = Dialog::open_event(s, uid, *occurrence) {
+                    if let Some(d) = Dialog::open_event_in(s, account, uid, *occurrence) {
                         acts.push(Action::Dialog(d));
                     }
                     keep = false;
                 }
                 if widgets::primary_button(ui, "Open this occurrence", t, true).clicked() {
-                    if let Some(d) = Dialog::open_occurrence(s, uid, *occurrence) {
+                    if let Some(d) = Dialog::open_occurrence(s, account, uid, *occurrence) {
                         acts.push(Action::Dialog(d));
                     }
                     keep = false;

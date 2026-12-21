@@ -74,9 +74,9 @@ fn view_row(ui: &mut Ui, t: &Tokens, label: &str, on: bool) -> egui::Response {
     resp
 }
 
-/// The CalDAV servers' task lists (issue #201), as Outlook lists its task folders: every task,
-/// or one list's alone; and a new one made (issue #294: a server with none kept MailCraft's
-/// tasks on this computer). Nothing when no account's calendars are on a CalDAV server.
+/// The servers' task lists (CalDAV, issue #201, and Microsoft To Do), as Outlook lists its task
+/// folders: every task, or one list's alone; and a new one made (issue #294: a server with none
+/// kept MailCraft's tasks on this computer).
 fn task_lists(s: &Session, ui: &mut Ui, acts: &mut Vec<Action>) {
     let lists = s.task_lists();
     let can_make = !s.task_list_accounts().is_empty();
@@ -101,7 +101,7 @@ fn task_lists(s: &Session, ui: &mut Ui, acts: &mut Vec<Action>) {
     if can_make {
         ui.add_space(4.0);
         if ui.button(tl!("New task list…")).clicked() {
-            acts.push(Action::Dialog(Dialog::TaskListName { rename: None, name: String::new(), error: None }));
+            acts.push(Action::Dialog(Dialog::TaskListName { rename: None, name: String::new(), account: None, error: None }));
         }
     }
 }
@@ -115,7 +115,7 @@ fn list_menu(r: &egui::Response, l: &mailcraft_engine::model::pim::TaskList, act
     }
     crate::menus::right_click(r, |ui| {
         if ui.button(tl!("Rename…")).clicked() {
-            acts.push(Action::Dialog(Dialog::TaskListName { rename: Some(l.id.clone()), name: l.name.clone(), error: None }));
+            acts.push(Action::Dialog(Dialog::TaskListName { rename: Some(l.id.clone()), name: l.name.clone(), account: None, error: None }));
             ui.close();
         }
         if l.tasks_only && ui.button(tl!("Delete task list…")).clicked() {

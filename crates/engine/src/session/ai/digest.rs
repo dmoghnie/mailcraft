@@ -235,7 +235,7 @@ impl Session {
             return;
         }
         let at = |minutes: u16| self.clock.utc(day.saturating_mul(86_400).saturating_add(i64::from(minutes) * 60));
-        let (start, end) = self.work_hours_on(weekday);
+        let (start, end) = self.day_hours(weekday);
         let (start, end) = (at(start), at(end));
         let times: Vec<(i64, i64)> = match when {
             DigestWhen::Off => Vec::new(),

@@ -275,3 +275,34 @@ fn a_domains_profile_names_its_own_agents_domains_and_a_portable_copy_none() {
     let portable = Organisation::from_sources(vec![("portable".into(), json!({"agents": {"domains": ["city.example"]}}), false)]);
     assert!(portable.top.agents.is_none() && portable.agents_reach("a@home.example"));
 }
+
+/// Issue #457: the account the site serving the web app signs people in to: by its JMAP
+/// address, the site's own sign-in (cookies) unless a token's address is named; https only (but
+/// on this computer), and only in the profile for everyone.
+#[test]
+fn the_sites_account_is_read_for_everyone() {
+    let o = org(json!({"accounts": {"site": {"jmap": "https://mail.example.org/.well-known/jmap", "user": "https://mail.example.org/sso/whoami"}}}));
+    let site = o.top.site.clone().unwrap();
+    assert_eq!(site.jmap, "https://mail.example.org/.well-known/jmap");
+    assert_eq!(site.user.as_deref(), Some("https://mail.example.org/sso/whoami"));
+    assert_eq!(site.auth, SiteAuth::Session);
+    assert!(o.ignored.is_empty(), "{:?}", o.ignored);
+    let bearer =
+        org(json!({"accounts": {"site": {"jmap": "http://localhost:8080/jmap", "auth": "Bearer", "token": "https://sso.example.org/token"}}}));
+    assert_eq!(bearer.top.site.unwrap().auth, SiteAuth::Bearer("https://sso.example.org/token".into()));
+    for (v, why) in [
+        (json!({"jmap": "http://mail.example.org/jmap"}), "an https address"),
+        (json!({"user": "https://mail.example.org/whoami"}), "`jmap`"),
+        (json!({"jmap": "https://mail.example.org/jmap", "auth": "bearer"}), "`token`"),
+        (json!({"jmap": "https://mail.example.org/jmap", "auth": "password"}), "`session` or `bearer`"),
+    ] {
+        let o = org(json!({"accounts": {"site": v}}));
+        assert_eq!(o.top.site, None, "{why}");
+        assert!(o.ignored.iter().any(|i| i.contains(why)), "{why}: {:?}", o.ignored);
+    }
+    let extra = org(json!({"accounts": {"site": {"jmap": "https://mail.example.org/jmap", "password": "x"}}}));
+    assert!(extra.top.site.is_some() && extra.ignored.iter().any(|i| i.contains("site.password")), "{:?}", extra.ignored);
+    let domain = org(json!({"profiles": [{"domains": ["contoso.example"], "accounts": {"site": {"jmap": "https://mail.contoso.example/jmap"}}}]}));
+    assert!(domain.profiles.iter().all(|p| p.site.is_none()));
+    assert!(domain.ignored.iter().any(|i| i.contains("for everyone only")), "{:?}", domain.ignored);
+}

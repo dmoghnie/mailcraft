@@ -769,6 +769,7 @@ month	May	مايو
 	Cut	قص
 	Copy	نسخ
 	Paste	لصق
+	Paste as plain text	لصق كنص عادي
 	Select all	تحديد الكل
 	Link…	ارتباط…
 	Open link	فتح الارتباط
@@ -943,6 +944,7 @@ month	May	مايو
 	On this computer	على هذا الكمبيوتر
 	Open…	فتح…
 	Remove account	إزالة الحساب
+	Account added: {address}	تمت إضافة الحساب: {address}
 	Save your rules in a file, to keep them or to use them on another computer.	يحفظ قواعدك في ملف للاحتفاظ بها أو لاستخدامها على كمبيوتر آخر.
 	Rules saved in {file}: {n}	تم حفظ القواعد في {file}: {n}
 	Save {n} Selected…	حفظ العناصر المحددة ({n})…
@@ -982,6 +984,7 @@ month	May	مايو
 	Remove shared mailbox	إزالة صندوق البريد المشترك
 	Opened by the server for your access to it	يفتحه الخادم لأن لديك حق الوصول إليه
 	Shared mailbox {address}, opened by {email}	صندوق البريد المشترك {address}، يفتحه {email}
+	Online archive of {email}	الأرشيف عبر الإنترنت لـ {email}
 	The outgoing server has its own user name and password	لخادم البريد الصادر اسم مستخدم وكلمة مرور خاصان به
 	Sign in with	تسجيل الدخول باستخدام
 	NTLM (Secure Password Authentication)	NTLM (مصادقة كلمة المرور الآمنة)
@@ -1006,7 +1009,7 @@ month	May	مايو
 	Close anyway	إغلاق على أي حال
 	Edit notes	تحرير الملاحظات
 	Getting them from the server…	جارٍ جلبها من الخادم…
-	Messages download when you open them and are held in memory only: nothing is written to this computer. Changes made while offline, mail still waiting to be sent, and calendars, contacts and notes kept only in MailCraft are lost when it closes (you're asked first).	تُنزَّل الرسائل عند فتحها وتُحفظ في الذاكرة فقط: لا يُكتب شيء على هذا الكمبيوتر. التغييرات التي تُجرى دون اتصال، والبريد الذي ينتظر الإرسال، والتقويمات وجهات الاتصال والملاحظات المحفوظة في MailCraft وحده تضيع عند إغلاقه (يُسأل عن ذلك أولًا).
+	Messages download when you open them and are held in memory only: nothing is written to this computer. Changes made while offline, mail still waiting to be sent, and calendars, contacts, notes and tasks kept only in MailCraft are lost when it closes (you're asked first).	تُنزَّل الرسائل عند فتحها وتُحفظ في الذاكرة فقط: لا يُكتب شيء على هذا الكمبيوتر. التغييرات التي تُجرى دون اتصال، والبريد الذي ينتظر الإرسال، والتقويمات وجهات الاتصال والملاحظات والمهام المحفوظة في MailCraft وحده تضيع عند إغلاقه (يُسأل عن ذلك أولًا).
 	Mail older than what's kept here is only on the server.	البريد الأقدم مما يُحتفظ به هنا موجود على الخادم فقط.
 	Search the server	البحث في الخادم
 	Searching the server…	جارٍ البحث في الخادم…
@@ -1119,6 +1122,7 @@ month	May	مايو
 	Clear	مسح
 	No results. Try fewer words.	لا نتائج. جرّب كلمات أقل.
 	This update wasn't sent by the meeting's organizer, so it can't change your calendar.	لم يُرسل هذا التحديث منظّم الاجتماع، لذا لا يمكنه تغيير تقويمك.
+	You don't organize this meeting, so this message can't change your calendar.	لست منظّم هذا الاجتماع، لذا لا يمكن لهذه الرسالة تغيير تقويمك.
 	This answer wasn't sent by the guest it's from, so it can't be recorded.	لم يُرسل هذا الرد الضيف الذي يُنسب إليه، لذا لا يمكن تسجيله.
 	This invitation is out of date: your calendar has a newer version.	هذه الدعوة قديمة: في تقويمك نسخة أحدث.
 	Left out because they couldn't be read: {n}	تم تخطيها لتعذّر قراءتها: {n}
@@ -1799,6 +1803,11 @@ count	occurrences	مرات
 	Downloading: {n} of {total} ({done} of {all})	جارٍ التنزيل: {n} من {total} ({done} من {all})
 	Downloading: {n} of {total}	جارٍ التنزيل: {n} من {total}
 	Updating {folder} ({n} of {total})	جارٍ تحديث {folder} ({n} من {total})
+	Updating {folder}: {listed} of {total} listed, {done} of {all} downloaded	جارٍ تحديث {folder}: أُدرج {listed} من {total}، وتم تنزيل {done} من {all}
+	Updating {folder}: {listed} of {total} listed	جارٍ تحديث {folder}: أُدرج {listed} من {total}
+	Updating {folder}: {done} of {all} downloaded	جارٍ تحديث {folder}: تم تنزيل {done} من {all}
+	Waiting: {folders}	في الانتظار: {folders}
+	Waiting: {folders} and {n} more	في الانتظار: {folders} و{n} أخرى
 	Checking for new mail…	جارٍ البحث عن بريد جديد…
 	{account}: sending	{account}: الإرسال
 	{account}: receiving	{account}: التلقي
@@ -2001,7 +2010,6 @@ count	occurrences	مرات
 	{name} proposes a new time: {when}	يقترح {name} وقتًا جديدًا: {when}
 	{name} proposes a new time for the occurrence on {day}: {when}	يقترح {name} وقتًا جديدًا للتكرار في {day}: {when}
 	Forward meeting	إعادة توجيه الاجتماع
-	Forward meeting…	إعادة توجيه الاجتماع…
 	Invitations in the Inbox	الدعوات في البريد الوارد
 	Invitations in the Inbox…	الدعوات في البريد الوارد…
 	Meetings waiting for your answer that your calendar doesn't have yet. Those you tick go in unanswered.	اجتماعات تنتظر إجابتك وليست في تقويمك بعد. ما تحدّده يُضاف دون إجابة.
@@ -2353,7 +2361,7 @@ count	occurrences	مرات
 	Looking for dates and tasks…	جارٍ البحث عن التواريخ والمهام…
 	Nothing could be found: {error}	تعذّر العثور على شيء: {error}
 	Nothing to act on was found.	لم يُعثر على شيء يتطلب إجراءً.
-	Add to calendar	إضافة إلى التقويم
+	Add to calendar	الإضافة إلى التقويم
 	Add to tasks	إضافة إلى المهام
 	Due {date}	الاستحقاق {date}
 	Amounts	المبالغ
@@ -2502,9 +2510,6 @@ count	occurrences	مرات
 	You didn't allow it	لم تسمح به
 	Didn't run: {why}	لم يُنفَّذ: {why}
 	Let AI agents ask to run commands	السماح لوكلاء الذكاء الاصطناعي بطلب تشغيل الأوامر
-	Sending, moving, answering an invitation… each asked about here first, unless you always allow it. Off, agents only read.	الإرسال والنقل والرد على دعوة… يُسأل عن كل منها هنا أولًا، ما لم تسمح به دائمًا. عند الإيقاف، يقرأ الوكلاء فقط.
-	Always allow every command	السماح دائمًا بكل الأوامر
-	Still asked about first: sending to other people, accounts and security, the web, saving files, and deleting for good.	يُسأل عنه أولًا دائمًا: الإرسال إلى أشخاص آخرين، والحسابات والأمان، والويب، وحفظ الملفات، والحذف النهائي.
 	Accounts AI agents read	الحسابات التي يقرؤها وكلاء الذكاء الاصطناعي
 	One turned off is left out of all they read, and they can't take pictures of the window	الحساب الموقوف يُستبعد من كل ما يقرؤونه، ولا يمكنهم التقاط صور للنافذة
 	… and {n} more characters	… و{n} حرفًا آخر
@@ -2625,7 +2630,7 @@ count	occurrences	مرات
 	Add an automation	إضافة أتمتة
 	What to do	ما يجب فعله
 	In your words, as you'd ask MailCraft's AI. It works with its tools, and a change it calls for waits for your approval	بكلماتك، كما تطلبه من ذكاء MailCraft الاصطناعي. يعمل بأدواته، وأي تغيير يطلبه ينتظر موافقتك
-	When	متى
+	When	الموعد
 	Each day at	كل يوم في
 	As mail arrives in the Inbox	عند وصول بريد إلى علبة الوارد
 	Matching	مطابق لـ
@@ -2853,6 +2858,8 @@ count	occurrences	مرات
 	{n} seconds after it's shown	بعد {n} ثانية من عرضها
 	Messages kept from each folder	الرسائل المحفوظة من كل مجلد
 	Messages downloaded in full to read offline	الرسائل التي تُنزّل كاملة للقراءة دون اتصال
+	Size limit for messages downloaded ahead	حد الحجم للرسائل المُنزَّلة مسبقًا
+	Larger messages are downloaded when opened.	تُنزَّل الرسائل الأكبر عند فتحها.
 	Keep messages light in the dark theme	إبقاء الرسائل فاتحة في المظهر الداكن
 	Top bar in the panes' colours	الشريط العلوي بألوان الأجزاء
 	Use a certificate on this computer	استخدام شهادة على هذا الكمبيوتر
@@ -2979,6 +2986,7 @@ count	occurrences	مرات
 	Ctrl+A	Ctrl+A
 	Ctrl+Shift+{n}	Ctrl+Shift+{n}
 	Ctrl+Space	Ctrl+Space
+	Ctrl+Shift+V	Ctrl+Shift+V
 	Services	الخدمات
 	Hide MailCraft	إخفاء MailCraft
 	Hide others	إخفاء الآخرين
@@ -3985,6 +3993,615 @@ which	{n} messages	{n} رسائل
 	Press a key in a Chrome tab	الضغط على مفتاح في علامة تبويب في Chrome
 	Wait in a Chrome tab	الانتظار في علامة تبويب في Chrome
 	Let MailCraft's AI use {sites} in Chrome	السماح للذكاء الاصطناعي لـ MailCraft باستخدام {sites} في Chrome
+	Send files from Word, Excel and other programs with MailCraft	إرسال الملفات من Word وExcel والبرامج الأخرى باستخدام MailCraft
+	Sending a file by email from them opens a new message here, with the file attached	إرسال ملف بالبريد الإلكتروني منها يفتح رسالة جديدة هنا مع إرفاق الملف
+	Sending from other programs couldn't be changed: {error}	تعذّر تغيير الإرسال من البرامج الأخرى: {error}
+	Keyboard shortcuts	اختصارات لوحة المفاتيح
+	Every key and what it does	كل مفتاح وما يفعله
+	Yours, from {file}	اختصاراتك، من {file}
+	MailCraft's	اختصارات MailCraft
+	Flag / Unflag	وضع علامة / إزالتها
+	First message	الرسالة الأولى
+	Last message	الرسالة الأخيرة
+	A page down	صفحة إلى الأسفل
+	A page up	صفحة إلى الأعلى
+	Select the next message too	تحديد الرسالة التالية أيضًا
+	Select the previous message too	تحديد الرسالة السابقة أيضًا
+	Select to the first message	التحديد حتى الرسالة الأولى
+	Select to the last message	التحديد حتى الرسالة الأخيرة
+	Select a page down	تحديد صفحة إلى الأسفل
+	Select a page up	تحديد صفحة إلى الأعلى
+	Larger text	نص أكبر
+	Smaller text	نص أصغر
+	Text at its own size	النص بحجمه الأصلي
+	“{name}” removed from Favorites	تمت إزالة "{name}" من المفضلة
+	Show week numbers	عرض أرقام الأسابيع
+	The calendar of {email} isn't synced	تقويم {email} غير متزامن
+	Show it here…	إظهاره هنا…
+	With an app password, Google lets mail apps read mail only, not the calendar. Its secret address shows it here, read-only: in Google Calendar's settings on the web, pick your calendar, then Integrate calendar, and copy the secret address in iCal format. Anyone who has that address can read the calendar.	باستخدام كلمة مرور التطبيقات، تسمح Google لتطبيقات البريد بقراءة البريد فقط، لا التقويم. عنوانه السري يعرضه هنا للقراءة فقط: في إعدادات تقويم Google على الويب، اختر تقويمك، ثم «دمج التقويم»، وانسخ العنوان السري بتنسيق iCal. كل من لديه هذا العنوان يمكنه قراءة التقويم.
+	Open Google Calendar's settings	فتح إعدادات تقويم Google
+	Meeting request	دعوة إلى اجتماع
+	Meeting cancelled	أُلغي الاجتماع
+	Meeting response	رد على اجتماع
+	You accepted	قبلت
+	You accepted tentatively	قبلت مبدئياً
+	You declined	رفضت
+	You delegated it	فوّضته لغيرك
+	You haven't answered	لم تردّ بعد
+	Change response	تغيير الرد
+	View series	عرض السلسلة
+	Room	قاعة
+	Equipment	معدات
+	Read receipts	إيصالات القراءة
+	New messages, replies and forwards from these accounts ask for a read receipt. You can turn it off for one message as you write it.	تطلب الرسائل الجديدة والردود وإعادة التوجيه من هذه الحسابات إيصال قراءة. يمكنك إيقافه لرسالة واحدة أثناء كتابتها.
+	Weeks start on it in the calendar and the lists	تبدأ به الأسابيع في التقويم والقوائم
+	Work time taken from your mailbox	أُخذ وقت العمل من صندوق بريدك
+	Work time taken from your calendar server	أُخذ وقت العمل من خادم التقويم
+	Time zone	المنطقة الزمنية
+	Your server's: the hours run past midnight in this computer's	منطقة خادمك: تتجاوز الساعات منتصف الليل في منطقة هذا الكمبيوتر
+	Use this computer's time zone	استخدام المنطقة الزمنية لهذا الكمبيوتر
+	Exchange gets the earliest start and the latest end; a calendar server, each day's hours	يحصل Exchange على أبكر بداية وآخر نهاية، وخادم التقويم على ساعات كل يوم
+	1 item	عنصر واحد
+	{n} items	العناصر: {n}
+	{n} unread	غير المقروءة: {n}
+	{n} selected	المحدد: {n}
+# A command's name, as the AI agents' window and Options › AI agents show it.
+	A message's own button in the list	زر الرسالة الخاص في القائمة
+	Add a meeting host	إضافة خادم اجتماعات
+	Add account	إضافة حساب
+	Add message files to a folder	إضافة ملفات رسائل إلى مجلد
+	Add or change an address	إضافة عنوان أو تغييره
+	Add sender to contacts	إضافة المرسل إلى جهات الاتصال
+	Address book to open with	دفتر العناوين الذي يُفتح أولًا
+	All inboxes	كل علب الوارد
+	Allow searching the directory	السماح بالبحث في الدليل
+	Answer an invitation	الرد على دعوة
+	Answer the invitation	الرد على الدعوة
+	Arrange notes	ترتيب الملاحظات
+	Arrange tasks	ترتيب المهام
+	Can it be encrypted?	هل يمكن تشفيرها؟
+	Categories not in the list	فئات ليست في القائمة
+	Change view	تغيير العرض
+	Check account settings	التحقق من إعدادات الحساب
+	Check for new mail every	التحقق من وجود بريد جديد كل
+	Choose default signature	اختيار التوقيع الافتراضي
+	Close shared calendar	إغلاق التقويم المشترك
+	Close the message source	إغلاق مصدر الرسالة
+	Close the message window	إغلاق نافذة الرسالة
+	Collapse or expand in the folder pane	طي أو توسيع في جزء المجلدات
+	Collapse or expand the folder open	طي المجلد المفتوح أو توسيعه
+	Commands agents run without asking	أوامر يشغّلها الوكلاء دون سؤال
+	Connect through Microsoft Graph	الاتصال عبر Microsoft Graph
+	Copy to	نسخ إلى
+	Customize Search Folder	تخصيص مجلد البحث
+	Data file health	سلامة ملف البيانات
+	Dates and times	التواريخ والأوقات
+	Day, week or month	يوم أو أسبوع أو شهر
+	Delete Quick Step	حذف الخطوة السريعة
+	Delete a rule on the server	حذف قاعدة على الخادم
+	Delete category	حذف الفئة
+	Delete contact	حذف جهة الاتصال
+	Delete event	حذف الحدث
+	Delete note	حذف الملاحظة
+	Delete rule	حذف القاعدة
+	Delete signature	حذف التوقيع
+	Delete task	حذف المهمة
+	Desktop notifications	إشعارات سطح المكتب
+	Do a Quick Step	تنفيذ خطوة سريعة
+	Don't show pictures from this sender	عدم عرض الصور من هذا المرسل
+	Edit a junk list	تحرير قائمة البريد العشوائي
+	Edit draft	تحرير المسودة
+	Edit event	تحرير الحدث
+	Edit message	تحرير الرسالة
+	Edit note	تحرير الملاحظة
+	Edit queued message	تحرير رسالة في علبة الصادر
+	Edit task	تحرير المهمة
+	Empty folder	إفراغ المجلد
+	Events	الأحداث
+	Everything with this person	كل ما يخص هذا الشخص
+	Export categories	تصدير الفئات
+	Find addresses on the server	البحث عن العناوين على الخادم
+	Find server settings	البحث عن إعدادات الخادم
+	Focused / Other	المهم / أخرى
+	Folder's AutoArchive settings	إعدادات الأرشفة التلقائية للمجلد
+	Forget someone's key	نسيان مفتاح شخص ما
+	Go to a date	الانتقال إلى تاريخ
+	Hide completed tasks	إخفاء المهام المكتملة
+	Ignore conversation	تجاهل المحادثة
+	Import again	الاستيراد مجددًا
+	Import key	استيراد مفتاح
+	Import someone's key	استيراد مفتاح شخص ما
+	Import status	حالة الاستيراد
+	Insert picture	إدراج صورة
+	Insert template	إدراج قالب
+	Invitations into the calendar as tentative	الدعوات إلى التقويم كمبدئية
+	Junk Email options	خيارات البريد العشوائي
+	Keep events on this computer	الاحتفاظ بالأحداث على هذا الكمبيوتر
+	Keep the messages being written	الاحتفاظ بالرسائل قيد الكتابة
+	List messages	سرد الرسائل
+	Look at a data file	استعراض ملف بيانات
+	Mail, Calendar, People, Tasks or Notes	البريد أو التقويم أو الأشخاص أو المهام أو الملاحظات
+	MailCraft is idle	وضع الخمول في MailCraft
+	Make a room the default	تعيين الغرفة الافتراضية
+	Mark as read when opened	تعليم كمقروءة عند الفتح
+	Messages being written	الرسائل قيد الكتابة
+	Messages on a light background	الرسائل على خلفية فاتحة
+	Months in the side pane	الأشهر في الجزء الجانبي
+	Move a rule on the server	نقل قاعدة على الخادم
+	Move account	نقل الحساب
+	Move event	نقل الحدث
+	Move events to the server's calendar	نقل الأحداث إلى تقويم الخادم
+	Move folder	نقل المجلد
+	Move mailbox	نقل صندوق البريد
+	Move to Focused	النقل إلى البريد الأهم
+	Move to Other	النقل إلى أخرى
+	New messages in their own window	الرسائل الجديدة في نافذة مستقلة
+	Next folder	المجلد التالي
+	Next free time for everyone	وقت الفراغ التالي للجميع
+	Next unread message	الرسالة غير المقروءة التالية
+	Online only	عبر الإنترنت فقط
+	Open Search Folder	فتح مجلد البحث
+	Open attached message	فتح الرسالة المرفقة
+	Open message	فتح الرسالة
+	Open progress on Send / Receive	فتح التقدّم عند الإرسال / الاستلام
+	Open shared calendar	فتح تقويم مشترك
+	OpenPGP keys	مفاتيح OpenPGP
+	OpenPGP options	خيارات OpenPGP
+	People's OpenPGP keys	مفاتيح OpenPGP للأشخاص
+	Pick a name	اختيار اسم
+	Picture size	حجم الصورة
+	Pin / Unpin	تثبيت / إلغاء التثبيت
+	Plain text / Formatted	نص عادي / منسّق
+	Plain top bar	شريط علوي بسيط
+	Play a sound with new mail notifications	تشغيل صوت مع إشعارات البريد الجديد
+	Preview attachment	معاينة المرفق
+	Previous folder	المجلد السابق
+	Previous unread message	الرسالة غير المقروءة السابقة
+	Put folder in place	وضع المجلد في مكانه
+	Put in the calendar	الإضافة إلى التقويم
+	Quick Step 1	خطوة سريعة 1
+	Quick Step 2	خطوة سريعة 2
+	Quick Step 3	خطوة سريعة 3
+	Quick Step 4	خطوة سريعة 4
+	Quick Step 5	خطوة سريعة 5
+	Quick Step 6	خطوة سريعة 6
+	Quick Step 7	خطوة سريعة 7
+	Quick Step 8	خطوة سريعة 8
+	Quick Step 9	خطوة سريعة 9
+	Quick Steps	الخطوات السريعة
+	Read / Unread	مقروء / غير مقروء
+	Read message	قراءة الرسالة
+	Reading pane options	خيارات جزء القراءة
+	Record guests' answers as they arrive	تسجيل ردود الضيوف عند وصولها
+	Refresh address books	تحديث دفاتر العناوين
+	Refresh subscribed calendars	تحديث التقويمات المشترَك فيها
+	Remember a search	تذكّر البحث
+	Remove OpenPGP key	إزالة مفتاح OpenPGP
+	Remove a meeting host	إزالة خادم اجتماعات
+	Remove a meeting room	إزالة غرفة اجتماع
+	Remove a shared mailbox	إزالة صندوق بريد مشترك
+	Remove a subscribed calendar	إزالة تقويم مشترَك فيه
+	Remove an address	إزالة عنوان
+	Remove attachment	إزالة المرفق
+	Remove certificate	إزالة الشهادة
+	Replace rules	استبدال القواعد
+	Replies and forwards in their own window	الردود وإعادة التوجيه في نافذة خاصة بها
+	Rooms	الغرف
+	Rules on the server	القواعد على الخادم
+	Run AutoArchive now	تشغيل الأرشفة التلقائية الآن
+	Run my rules on the server again	تشغيل قواعدي على الخادم مجددًا
+	Run rules now	تشغيل القواعد الآن
+	Save a rule on the server	حفظ قاعدة على الخادم
+	Save all attachments	حفظ كل المرفقات
+	Save as PDF	حفظ كملف PDF
+	Save attachment	حفظ المرفق
+	Save calendar as PDF	حفظ التقويم كملف PDF
+	Save contact as PDF	حفظ جهة الاتصال كملف PDF
+	Save event as PDF	حفظ الحدث كملف PDF
+	Save note's file	حفظ ملف الملاحظة
+	Save people as PDF	حفظ الأشخاص كملف PDF
+	Save picture	حفظ الصورة
+	Save task as PDF	حفظ المهمة كملف PDF
+	Save tasks as PDF	حفظ المهام كملف PDF
+	Save template	حفظ القالب
+	Scroll the message down	تمرير الرسالة لأسفل
+	Scroll the message up	تمرير الرسالة لأعلى
+	Search the calendar	البحث في التقويم
+	Search the directory	البحث في الدليل
+	Select	تحديد
+	Select to here	التحديد حتى هنا
+	Show All Inboxes in Favorites	عرض كل علب الوارد في المفضلة
+	Show All Sent in Favorites	عرض كل المُرسل في المفضلة
+	Show Favorites	إظهار المفضلة
+	Show HTML formatted	عرض HTML منسّقًا
+	Show a task list	عرض قائمة مهام
+	Show as conversations	العرض كمحادثات
+	Show more from the server	عرض المزيد من الخادم
+	Show or hide a calendar	إظهار تقويم أو إخفاؤه
+	Show or hide a calendar group	إظهار مجموعة تقويم أو إخفاؤها
+	Show pictures from a sender	عرض الصور من مرسل
+	Show sender addresses in the message list	عرض عناوين المرسلين في قائمة الرسائل
+	Show the signature's pictures	عرض صور التوقيع
+	Sign and encrypt	التوقيع والتشفير
+	Sign in with the browser	تسجيل الدخول باستخدام المتصفح
+	Sign or encrypt new messages	توقيع الرسائل الجديدة أو تشفيرها
+	Start MailCraft with its window put away	تشغيل MailCraft مع إخفاء نافذته
+	Stop importing	إيقاف الاستيراد
+	Stop trusting this certificate	إيقاف الوثوق بهذه الشهادة
+	Suggest recipients	اقتراح المستلمين
+	Switch to a message being written	التبديل إلى رسالة قيد الكتابة
+	Tag mail from outside the organisation	وسم البريد الوارد من خارج المؤسسة
+	The unread count on the notification area's icon	عدد غير المقروء على أيقونة منطقة الإعلامات
+	Turn a rule on the server on or off	تشغيل قاعدة على الخادم أو إيقافها
+	Turn automatic replies on or off	تشغيل الردود التلقائية أو إيقافها
+	Unsnooze	إلغاء التأجيل
+	Update the calendar	تحديث التقويم
+	Use the mail service's servers	استخدام خوادم خدمة البريد
+	Use this certificate	استخدام هذه الشهادة
+	Wait before sending, to undo Send	الانتظار قبل الإرسال للتراجع عن الإرسال
+	What Ctrl+Enter does in a message	ما يفعله Ctrl+Enter في الرسالة
+	Work time	وقت العمل
+	Write to a mailto: link	الكتابة إلى ارتباط mailto:
+	Your details for your organisation's signature	بياناتك لتوقيع مؤسستك
+	It's kept on this computer if you save it, and in Drafts only encrypted.	تُحفظ على هذا الكمبيوتر إذا حفظتها، وفي المسودات مشفرة فقط.
+	{n} messages are being written. They're kept in Drafts if you save them; those to be encrypted on this computer, and in Drafts only encrypted.	تتم كتابة {n} رسائل. تُحفظ في المسودات إذا حفظتها؛ والمطلوب تشفيرها على هذا الكمبيوتر، وفي المسودات مشفرة فقط.
+	The message is kept in Drafts, encrypted, if you save it.	تبقى الرسالة في المسودات مشفرة إذا حفظتها.
+	The draft couldn't be encrypted, so it isn't saved on the server: it's kept on this computer, and the message stays open until its certificate or key can be used. A copy saved there before, or on its way, stays as it was.	تعذر تشفير المسودة، لذا لم تُحفظ على الخادم: إنها محفوظة على هذا الكمبيوتر، وتبقى الرسالة مفتوحة إلى أن يمكن استخدام شهادتها أو مفتاحها. أي نسخة حُفظت هناك من قبل، أو في طريقها إليه، تبقى كما هي.
+	This account has no certificate or OpenPGP key to encrypt the draft with, so it isn't saved on the server: it's kept on this computer. Set one up in File › Info › Security, or turn encryption off for this message. A copy saved there before, or on its way, stays as it was.	لا توجد لهذا الحساب شهادة أو مفتاح OpenPGP لتشفير المسودة به، لذا لم تُحفظ على الخادم: إنها محفوظة على هذا الكمبيوتر. أعدّ واحدًا من ملف › معلومات › الأمان، أو أوقف التشفير لهذه الرسالة. أي نسخة حُفظت هناك من قبل، أو في طريقها إليه، تبقى كما هي.
+	With no certificate or key to encrypt it with, it isn't saved in Drafts: it's kept on this computer if you save it.	لعدم وجود شهادة أو مفتاح لتشفيرها، لا تُحفظ في المسودات: تُحفظ على هذا الكمبيوتر إذا حفظتها.
+	The draft couldn't be encrypted, so it isn't saved on the server, and this computer couldn't keep it either. The message stays open: don't close it until it's saved or sent, or encryption is turned off for it.	تعذّر تشفير المسودة، لذا لا تُحفظ على الخادم، وتعذّر على هذا الكمبيوتر الاحتفاظ بها أيضًا. تبقى الرسالة مفتوحة: لا تغلقها حتى تُحفظ أو تُرسل، أو يُوقف تشفيرها.
+	Drafts an earlier version kept unencrypted, still held on this computer and not saved on the server: {n}. MailCraft opens as many as there's room for each time it starts, once those already open are saved, sent or thrown away. One that can't be read stays held.	مسودات احتفظت بها نسخة سابقة دون تشفير، ولا تزال محجوزة على هذا الكمبيوتر وغير محفوظة على الخادم: {n}. يفتح MailCraft في كل مرة يبدأ فيها ما يتسع له المكان منها، بعد حفظ المفتوحة حاليًا أو إرسالها أو التخلص منها. وما تتعذر قراءته يبقى محجوزًا.
+	This account's certificate or OpenPGP key is still being set up, so the draft isn't saved on the server yet: it's kept on this computer. Save it again once it's ready. A copy saved there before, or on its way, stays as it was.	لا تزال شهادة هذا الحساب أو مفتاح OpenPGP قيد الإعداد، لذلك لم تُحفظ المسودة على الخادم بعد: إنها محفوظة على هذا الكمبيوتر. احفظها مرة أخرى عندما يصبح جاهزًا. النسخة المحفوظة هناك من قبل، أو التي في الطريق، تبقى كما كانت.
+	From: {who}	من: {who}
+	Bcc: {names}	نسخة مخفية: {names}
+	Subject: “{subject}”	الموضوع: «{subject}»
+	Files: {names}	المرفقات: {names}
+	{server}, not encrypted	{server}، بلا تشفير
+	Incoming server: {server}	خادم البريد الوارد: {server}
+	Outgoing server: {server}	خادم البريد الصادر: {server}
+	Signs in as: {user}	يسجّل الدخول باسم: {user}
+	Replies go to: {who}	تذهب الردود إلى: {who}
+	Sent no sooner than {when}	لا تُرسل قبل {when}
+	The message changed after you were asked. This is what Send sends now:	تغيّرت الرسالة بعد سؤالك. هذا ما يرسله «إرسال» الآن:
+	Forwards each message to: {who}	تُعاد توجيه كل رسالة إلى: {who}
+	Trusts certificate {fingerprint}	يثق بالشهادة {fingerprint}
+	Outgoing server signs in as: {user}	يسجّل خادم البريد الصادر الدخول باسم: {user}
+	Sign-in: {method}	تسجيل الدخول: {method}
+	Outgoing server's sign-in: {method}	تسجيل دخول خادم البريد الصادر: {method}
+	Account's address: {email}	عنوان الحساب: {email}
+	What it acts on changed after you were asked. This is what it does now:	تغيّر ما يعمل عليه بعد أن سُئلت. هذا ما يفعله الآن:
+	Encrypted and signed	مشفّرة وموقّعة
+	Encrypted, not signed	مشفّرة، غير موقّعة
+	Not encrypted, signed	غير مشفّرة، موقّعة
+	Not encrypted or signed	غير مشفّرة ولا موقّعة
+	every account	كل الحسابات
+	Rule “{name}”, for {whose}: {what}	القاعدة “{name}”، لـ {whose}: {what}
+	{rule} (turned off)	{rule} (معطّلة)
+	In place of every rule here:	بدلًا من كل القواعد هنا:
+	Rules from {path}	قواعد من {path}
+	On the mail in the Inbox, and in Sent for rules for mail you send	على البريد في علبة الوارد، وفي العناصر المرسلة لقواعد البريد الذي ترسله
+	On the messages in the list	على الرسائل في القائمة
+	Rule “{name}”	القاعدة “{name}”
+	Turned on	مشغّلة
+	Turned off	معطّلة
+	Moved up	نُقلت للأعلى
+	Moved down	نُقلت للأسفل
+	Deleted	محذوفة
+	Encryption no longer follows who can receive it	لم يعد التشفير يتبع من يمكنه استلامه
+	Changed: {rule}	تغيّر: {rule}
+	New: {rule}	جديد: {rule}
+	Removed: {rule}	أُزيل: {rule}
+	Rules as they are: {n}	قواعد بلا تغيير: {n}
+	Invitation: “{name}”, {when}, from {organizer}	دعوة: “{name}”، {when}، من {organizer}
+	Every attachment	كل المرفقات
+	File: {path}	ملف: {path}
+	Folder on this computer: {dir}	مجلد على هذا الكمبيوتر: {dir}
+	Folder: {folder}	مجلد: {folder}
+	For good, not to Deleted Items	نهائيًا، وليس إلى العناصر المحذوفة
+	Was: {rule}	كانت: {rule}
+	Outlook's own copy of these rules is removed, with its rules that are turned off or run only on its computer	تُزال نسخة Outlook الخاصة من هذه القواعد، ومعها قواعده المعطلة أو التي تعمل على جهازه فقط
+	The order of the rules changes	يتغير ترتيب القواعد
+	OpenPGP key for {addresses}	مفتاح OpenPGP لـ {addresses}
+	And {count} more	و{count} أخرى
+	Whole conversations, every message in each	محادثات كاملة، كل رسالة في كل منها
+	Actions: {actions}	الإجراءات: {actions}
+	Name: {name}	الاسم: {name}
+	Calendar server: {url}	خادم التقويم: {url}
+	Contacts server: {url}	خادم جهات الاتصال: {url}
+	The account's mail password goes to them	تذهب إليها كلمة مرور بريد الحساب
+	Address: {address}	العنوان: {address}
+	Signature: {name}	التوقيع: {name}
+	Text: {text}	النص: {text}
+	HTML: {code}	HTML: {code}
+	{name}: {value}	{name}: {value}
+	Mail is deleted from the POP server once it's downloaded	يُحذف البريد من خادم POP بعد تنزيله
+	Mail is deleted from the POP server {days} days after it's downloaded	يُحذف البريد من خادم POP بعد {days} يومًا من تنزيله
+	A copy of mail stays on the POP server	تبقى نسخة من البريد على خادم POP
+	Mail deleted here for good is deleted from the POP server	البريد المحذوف نهائيًا هنا يُحذف من خادم POP
+	Root folder: {folder}	المجلد الجذر: {folder}
+	Keeps none of its mail on this computer	لا يحتفظ بأي من بريده على هذا الكمبيوتر
+	Keeps its mail on this computer	يحتفظ ببريده على هذا الكمبيوتر
+	The password it has goes to {server}	تذهب كلمة المرور المحفوظة له إلى {server}
+	The outgoing server's password it has goes to {server}	تذهب كلمة مرور خادم البريد الصادر المحفوظة له إلى {server}
+	New mail is written from it	تُكتب الرسائل الجديدة من هذا العنوان
+	Automatic replies turned on	تشغيل الردود التلقائية
+	Automatic replies turned off	إيقاف الردود التلقائية
+	Reply: {text}	الرد: {text}
+	Reply to people outside the organization: {text}	الرد على الأشخاص خارج المؤسسة: {text}
+	Everyone outside the organization gets one	يحصل عليه كل من هم خارج المؤسسة
+	Only your contacts outside the organization get one	يحصل عليه جهات اتصالك خارج المؤسسة فقط
+	No one outside the organization gets one	لا يحصل عليه أحد خارج المؤسسة
+	Action: {action}	الإجراء: {action}
+	{rule}; then stop processing more rules	{rule}؛ ثم إيقاف معالجة المزيد من القواعد
+	Added to each forward's subject: {words}	يُضاف إلى موضوع كل رسالة مُعاد توجيهها: {words}
+	Makes {sender} a safe sender: web pictures in their mail load, and their mail stays out of Junk	يجعل {sender} مرسِلًا آمنًا: تُحمَّل صور الويب في بريده، ويبقى بريده خارج البريد العشوائي
+	Meeting room link: {link}	رابط غرفة الاجتماع: {link}
+	Default meeting room link: {link}	رابط غرفة الاجتماع الافتراضية: {link}
+	Every new meeting with guests gets the default room's link: {link}	يحصل كل اجتماع جديد به ضيوف على رابط الغرفة الافتراضية: {link}
+	Online meeting in the invitations: {link}	اجتماع عبر الإنترنت في الدعوات: {link}
+	Online meeting in the invitations: {room}, {link}	اجتماع عبر الإنترنت في الدعوات: {room}، {link}
+	New messages, replies and forwards from {account} ask for a read receipt	تطلب الرسائل الجديدة والردود وإعادات التوجيه من {account} إيصال قراءة
+	Photos you attach are sent with where they were taken	تُرسَل الصور التي ترفقها مع مكان التقاطها
+	Links you open reach their tracking first	تمرّ الروابط التي تفتحها بالتتبع الخاص بها أولًا
+	Loads a picture from the web: {link}	يحمّل صورة من الويب: {link}
+	Signature on new messages: {name}	التوقيع في الرسائل الجديدة: {name}
+	Signature on replies and forwards: {name}	التوقيع في الردود وإعادات التوجيه: {name}
+	Saves {email} on the contact “{name}”: it's then treated as someone you write to	يحفظ {email} في جهة الاتصال “{name}”: ويُعامَل بعدها كشخص تراسله
+	Asks {domain} and the web for its mail server settings, sending {email}	يسأل {domain} والويب عن إعدادات خادم البريد، مرسلًا {email}
+	Replaces the template “{title}”	يستبدل القالب “{title}”
+	Before: {text}	قبل: {text}
+	After: {text}	بعد: {text}
+	Contact: “{name}”	جهة الاتصال: “{name}”
+	Contact: “{name}”, {emails}	جهة الاتصال: “{name}”، {emails}
+	Note: “{text}”	ملاحظة: “{text}”
+	Template: “{title}”	القالب: “{title}”
+	Deleted for good: it can't be undone	يُحذف نهائيًا: لا يمكن التراجع عن ذلك
+	Tracking pictures, links that report clicks and hidden text are no longer pointed out	لم تعد صور التتبع والروابط التي تُبلغ عن النقرات والنص المخفي تُذكر
+	Sender addresses are never shown in the message list, not even a stranger's	لا تظهر عناوين المرسلين أبدًا في قائمة الرسائل، ولا حتى عنوان الغرباء
+	Mail from outside the organisation is no longer tagged	لم يعد البريد الوارد من خارج المؤسسة يُوسَم
+	Mail from {domains} is no longer tagged as from outside the organisation	لم يعد البريد من {domains} يُوسَم بأنه من خارج المؤسسة
+	Messages you're writing are no longer saved in Drafts as you write	لم تعد الرسائل التي تكتبها تُحفظ في المسودات أثناء الكتابة
+	Thrown away with what you wrote in it: it can't be undone	تُحذف مع ما كتبته فيها: لا يمكن التراجع عن ذلك
+	Replaces what you wrote: {text}	يستبدل ما كتبته: {text}
+	With: {text}	بـ: {text}
+	Nothing goes in its place	لا يحل شيء محله
+	File taken out: {name}	ملف أُزيل: {name}
+	Not sent: it comes back to be written	لا تُرسل: تعود لتُكتب
+	Links to {host} in invitations are shown as ways to join the meeting	تظهر الروابط إلى {host} في الدعوات كطرق للانضمام إلى الاجتماع
+	Notes, tasks, events and contacts kept only in MailCraft, held in memory as their accounts are online only: {n}. They're lost if MailCraft closes now: turn off Online only in the account's settings to keep them.	ملاحظات ومهام وأحداث وجهات اتصال محفوظة في MailCraft فقط، ومحتفظ بها في الذاكرة لأن حساباتها متصلة فقط: {n}. ستُفقد إذا أُغلق MailCraft الآن: أوقف «متصل فقط» في إعدادات الحساب للاحتفاظ بها.
+	The whole series, every occurrence	السلسلة كلها، كل تكرار
+	Quick Step: “{name}”	خطوة سريعة: «{name}»
+	Search Folder: “{name}”	مجلد بحث: «{name}»
+	Category: “{name}”	فئة: «{name}»
+	Meeting host: {host}	مضيف اجتماعات: {host}
+	Shared mailbox: {address}	صندوق بريد مشترك: {address}
+	Certificate trusted: {fingerprint}	شهادة موثوق بها: {fingerprint}
+	Messages being written from it go from {address} instead	الرسائل التي تُكتب منه تُرسل من {address} بدلًا منه
+	Was: {text}	كان: {text}
+	Now: {text}	الآن: {text}
+	Sent at once	تُرسل فورًا
+	A read receipt is asked for	يُطلب إيصال قراءة
+	No read receipt is asked for	لا يُطلب إيصال قراءة
+	Mail is deleted for good with nothing asked first	يُحذف البريد نهائيًا دون أن يُسأل عن ذلك أولًا
+	Microsoft's sign-in is asked for permission to read and send other people's mail	يُطلب من تسجيل دخول Microsoft إذن لقراءة بريد الآخرين وإرساله
+	Goes into your message: {text}	يدخل في رسالتك: {text}
+	Messages attached: {names}	الرسائل المرفقة: {names}
+	Blocks {sender}: mail from it goes to Junk in every account	يحظر {sender}: يذهب بريده إلى البريد غير الهام في كل حساب
+	Events moved to the server's calendar “{name}”: {n}	أحداث تُنقل إلى تقويم الخادم “{name}”: {n}
+	The server may mail its guests an invitation: {who}	قد يرسل الخادم دعوة بالبريد إلى المدعوين: {who}
+	Everything in this account now is deleted: its mail, contacts, calendar, notes and tasks, with what was changed since they came in	يُحذف كل ما في هذا الحساب الآن: بريده وجهات اتصاله وتقويمه وملاحظاته ومهامه، مع ما تغيّر منذ وصولها
+	Read again from: {path}	يُقرأ من جديد من: {path}
+	Link: {link}	الرابط: {link}
+	Calendar group: “{name}”, {who}	مجموعة التقاويم: “{name}”، {who}
+	Run safe commands without asking	تشغيل الأوامر الآمنة دون سؤال
+	Each command is asked about here first, but the safe ones you let run without asking. Off, agents only read.	يُسأل هنا أولاً عن كل أمر، ما عدا الأوامر الآمنة التي تسمح بتشغيلها دون سؤال. عند الإيقاف، يقرأ الوكلاء فقط.
+	Reading, searching, moving around, how the window looks, and writing in messages they began. Everything else is always asked about first.	القراءة والبحث والتنقل ومظهر النافذة والكتابة في الرسائل التي بدأها الوكلاء. وكل ما عدا ذلك يُسأل عنه أولاً دائمًا.
+	Closed, and kept in Drafts	تُغلق وتبقى في المسودات
+	On or off, the other way from how it is now	تشغيل أو إيقاف، بعكس ما هو عليه الآن
+	Reminder: {name}	تذكير: {name}
+	Messages moved back to where they were: {count}	رسائل تُعاد إلى مكانها: {count}
+	Flags, categories and read marks put back as they were	تُعاد العلامات والفئات وحالة القراءة كما كانت
+	Folder put back: {folder}	مجلد يُعاد إلى مكانه: {folder}
+	Put back in Favorites: {name}	يُعاد إلى المفضلة: {name}
+	The message changed after you were asked. Look it over, then try again.	تغيّرت الرسالة بعد أن سُئلت. راجعها، ثم حاول مرة أخرى.
+	An AI agent wrote it, and you haven't changed it.	كتبها وكيل ذكاء اصطناعي، ولم تغيّر فيها شيئًا.
+	Asks the directory of {emails} for the names typed	يبحث عن الأسماء المكتوبة في دليل {emails}
+	Its guests are told by mail: {who}	يُبلَّغ المدعوون بالبريد: {who}
+	The organizer is told by mail: {who}	يُبلَّغ المنظِّم بالبريد: {who}
+	The messages you chose aren't in the list any more.	لم تعد الرسائل التي اخترتها في القائمة.
+	This rule changed after you opened it: open it again	تغيّرت هذه القاعدة بعد أن فتحتها: افتحها مرة أخرى
+	This occurrence: “{name}”, {when}	هذا التكرار: «{name}»، {when}
+	It was to wait until {when}	كان من المقرر أن تنتظر حتى {when}
+	Not encrypted any more: there's no certificate or OpenPGP key for {names}	لن تُشفَّر بعد الآن: لا توجد شهادة ولا مفتاح OpenPGP لـ {names}
+	Not encrypted any more	لن تُشفَّر بعد الآن
+	An AI agent has seen an encrypted message, and this one isn't encrypted	اطّلع وكيل ذكاء اصطناعي على رسالة مشفّرة، وهذه الرسالة غير مشفّرة
+	This message is about more than one meeting, so it can't be answered or change your calendar.	هذه الرسالة عن أكثر من اجتماع، لذا لا يمكن الرد عليها ولا يمكنها تغيير تقويمك.
+	its key came with mail and isn't confirmed	مفتاحه جاء مع البريد ولم يُؤكَّد
+	Its key's fingerprint is {fingerprint}: confirm it once you've compared it with the one its owner gives you.	بصمة مفتاحه هي {fingerprint}: أكّدها بعد مقارنتها بالبصمة التي يعطيك إياها صاحبه.
+	Confirm key	تأكيد المفتاح
+	Their mail brought another key than the one you confirmed, {fingerprint}: it's used only once you confirm it.	جلب بريده مفتاحًا آخر غير الذي أكّدته، {fingerprint}: لا يُستخدم إلا بعد أن تؤكده.
+	Confirm this as {address}'s key	تأكيده كمفتاح {address}
+	Their mail brought another key than the one you imported, {fingerprint}: it's used only once you confirm it.	جلب بريده مفتاحًا آخر غير الذي استوردته، {fingerprint}: لا يُستخدم إلا بعد أن تؤكده.
+	Checking OpenPGP keys	جارٍ فحص مفاتيح OpenPGP
+	Importing your OpenPGP key	جارٍ استيراد مفتاح OpenPGP الخاص بك
+	Saved. Make or change another, or close.	تم الحفظ. أنشئ توقيعًا آخر أو غيّره، أو أغلق النافذة.
+	Every message: {action}	كل رسالة: {action}
+	Every message you send: {action}	كل رسالة ترسلها: {action}
+	copy to {folder}	انسخه إلى {folder}
+	In this calendar already, changed to what the file says: {n}	موجودة في هذا التقويم وستُغيَّر إلى ما في الملف: {n}
+	In another calendar of this account, moved to this one: {n}	في تقويم آخر لهذا الحساب وستُنقل إلى هذا: {n}
+	Also in {calendar}, where they stay: {n}	موجودة أيضًا في {calendar} وتبقى هناك: {n}
+	Tasks in it, added to the account's: {n}	المهام فيه، تُضاف إلى مهام الحساب: {n}
+	Changed where they were, as they couldn't be moved: {n}	غُيّرت في مكانها لتعذّر نقلها: {n}
+	Choose calendars	اختيار التقاويم
+	Choose calendars…	اختيار التقاويم…
+	Calendars shown	التقاويم المعروضة
+	The calendars ticked are listed in Calendar. The others stay as they are on the server, and aren't shown.	تُدرج التقاويم المحددة في التقويم. تبقى الأخرى كما هي على الخادم ولا تُعرض.
+	Left as they are, as the calendar has a later version: {n}	تُركت كما هي لأن التقويم يحتوي على نسخة أحدث: {n}
+	Ask where an opened calendar file goes	السؤال عن وجهة ملف التقويم المفتوح
+	Off, its events go to the default calendar of the account you're in.	عند الإيقاف، تذهب أحداثه إلى التقويم الافتراضي للحساب الذي أنت فيه.
+	As many months as fit	أكبر عدد يتسع من الأشهر
+	Add or change a model MailCraft's AI may ask	إضافة نموذج يمكن لذكاء MailCraft الاصطناعي سؤاله أو تغييره
+	Add or change an MCP server	إضافة خادم MCP أو تغييره
+	Add the rule written from my words	إضافة القاعدة المكتوبة من كلماتي
+	Add to contact group	إضافة إلى مجموعة جهات الاتصال
+	Allow approved scripts to use public HTTPS	السماح للنصوص البرمجية المعتمدة باستخدام HTTPS العام
+	Always allow a change by MailCraft's AI	السماح دائمًا بتغيير يجريه ذكاء MailCraft الاصطناعي
+	Answer a form an MCP server asks you to fill in	الإجابة عن نموذج يطلب منك خادم MCP تعبئته
+	Apply suggestions	تطبيق الاقتراحات
+	Approve an open loop MailCraft's AI proposed	الموافقة على حلقة مفتوحة اقترحها ذكاء MailCraft الاصطناعي
+	Approve and send a loop's message	الموافقة على رسالة حلقة وإرسالها
+	Approve or decline what MailCraft's AI proposed	الموافقة على ما اقترحه ذكاء MailCraft الاصطناعي أو رفضه
+	Approve or turn off a plugin revision	الموافقة على مراجعة مكوّن إضافي أو إيقافها
+	Archive old read mail	أرشفة البريد المقروء القديم
+	Ask MailCraft's AI about an account's mail	سؤال ذكاء MailCraft الاصطناعي عن بريد حساب
+	Ask MailCraft's AI again in a chat, as it is	سؤال ذكاء MailCraft الاصطناعي مجددًا في محادثة، كما هي
+	Ask MailCraft's AI for its last answer again	طلب آخر إجابة من ذكاء MailCraft الاصطناعي مجددًا
+	Backup schedule	جدول النسخ الاحتياطي
+	Backup status	حالة النسخ الاحتياطي
+	Cancel a loop's held message	إلغاء رسالة حلقة محتجزة
+	Cancel the restore	إلغاء الاستعادة
+	Change my writing style	تغيير أسلوبي في الكتابة
+	Change table	تغيير الجدول
+	Change the standing instructions for MailCraft's AI	تغيير التعليمات الدائمة لذكاء MailCraft الاصطناعي
+	Change what you said to MailCraft's AI and send it again	تغيير ما قلته لذكاء MailCraft الاصطناعي وإرساله مجددًا
+	Chase a commitment	التذكير بالتزام
+	Check whether each local browser is ready	التحقق من جاهزية كل متصفح محلي
+	Choose a configured browser for this chat	اختيار متصفح مُعدّ لهذه المحادثة
+	Choose domains to block for approved scripts	اختيار النطاقات المحظورة على النصوص البرمجية المعتمدة
+	Choose how MailCraft's AI searches the web	اختيار طريقة بحث ذكاء MailCraft الاصطناعي في الويب
+	Choose how far an account's mail may go to a model	اختيار إلى أي حد يمكن إرسال بريد حساب إلى نموذج
+	Choose how long chats with MailCraft's AI are kept	اختيار مدة الاحتفاظ بالمحادثات مع ذكاء MailCraft الاصطناعي
+	Choose the model a chat asks	اختيار النموذج الذي تسأله المحادثة
+	Choose the model for a kind of work	اختيار النموذج لنوع من العمل
+	Choose when the digest is made	اختيار موعد إعداد الملخص اليومي
+	Configure a local browser for approved scripts	إعداد متصفح محلي للنصوص البرمجية المعتمدة
+	Confirm a commitment	تأكيد التزام
+	Contact group members	أعضاء مجموعة جهات الاتصال
+	Days before sent mail nobody answered comes back	عدد الأيام قبل عودة البريد المرسل الذي لم يرد عليه أحد
+	Decline a loop's message	رفض رسالة حلقة
+	Delete a chat with MailCraft's AI	حذف محادثة مع ذكاء MailCraft الاصطناعي
+	Delete a folder set aside	حذف مجلد مُنحّى جانبًا
+	Delete a kept script	حذف نص برمجي محفوظ
+	Delete a loop	حذف حلقة
+	Delete a memory	حذف ذكرى
+	Delete a skill	حذف مهارة
+	Delete an automation	حذف أتمتة
+	Delete contact group	حذف مجموعة جهات الاتصال
+	Delete every chat with MailCraft's AI	حذف كل المحادثات مع ذكاء MailCraft الاصطناعي
+	Delete task list	حذف قائمة المهام
+	Dismiss a commitment	تجاهل التزام
+	Dismiss suggestions	تجاهل الاقتراحات
+	Draft replies to mail that needs me	صياغة ردود على البريد الذي يحتاج إليّ
+	Export a plugin revision	تصدير مراجعة مكوّن إضافي
+	Export a plugin to a file or folder	تصدير مكوّن إضافي إلى ملف أو مجلد
+	Find commitments in an account's mail	البحث عن الالتزامات في بريد حساب
+	Hold the AI's messages before they go	احتجاز رسائل الذكاء الاصطناعي قبل إرسالها
+	How MailCraft's AI's replies went	كيف جرت ردود ذكاء MailCraft الاصطناعي
+	Import a plugin for review	استيراد مكوّن إضافي للمراجعة
+	Import a plugin from a file or folder	استيراد مكوّن إضافي من ملف أو مجلد
+	Install the pinned script reviewer	تثبيت مراجع النصوص البرمجية بالإصدار المحدد
+	Keep a script for MailCraft's AI	الاحتفاظ بنص برمجي لذكاء MailCraft الاصطناعي
+	Keep a skill for MailCraft's AI	الاحتفاظ بمهارة لذكاء MailCraft الاصطناعي
+	Keep an automation for MailCraft's AI	الاحتفاظ بأتمتة لذكاء MailCraft الاصطناعي
+	Keep or delete a memory to review	الاحتفاظ بذكرى تنتظر المراجعة أو حذفها
+	Learn my writing style from my sent mail	تعلّم أسلوبي في الكتابة من بريدي المرسل
+	Let MailCraft's AI hand parts of its work to helpers	السماح لذكاء MailCraft الاصطناعي بتسليم أجزاء من عمله إلى معاونين
+	Let MailCraft's AI read web pages by their links	السماح لذكاء MailCraft الاصطناعي بقراءة صفحات الويب من روابطها
+	Let the rule written from my words go	التخلي عن القاعدة المكتوبة من كلماتي
+	List an MCP server's tools again	سرد أدوات خادم MCP مجددًا
+	List commitments	سرد الالتزامات
+	List files	سرد الملفات
+	List open loops	سرد الحلقات المفتوحة
+	List sent mail nobody answered	سرد البريد المرسل الذي لم يرد عليه أحد
+	List the MCP servers MailCraft's AI may use, and their tools	سرد خوادم MCP التي يمكن لذكاء MailCraft الاصطناعي استخدامها، وأدواتها
+	List the automations of MailCraft's AI	سرد عمليات الأتمتة لذكاء MailCraft الاصطناعي
+	List the chats with MailCraft's AI	سرد المحادثات مع ذكاء MailCraft الاصطناعي
+	List the plugin library	سرد مكتبة المكوّنات الإضافية
+	List the scripts MailCraft's AI keeps	سرد النصوص البرمجية التي يحتفظ بها ذكاء MailCraft الاصطناعي
+	List the skills of MailCraft's AI	سرد مهارات ذكاء MailCraft الاصطناعي
+	Mail, Calendar, People, Tasks, Notes or Files	البريد أو التقويم أو الأشخاص أو المهام أو الملاحظات أو الملفات
+	Mark a commitment done	تعليم التزام كمنجز
+	Mark a loop done	تعليم حلقة كمنجزة
+	Mark read, archive or delete what a notification told of	تعليم ما أخبر عنه إشعار كمقروء أو أرشفته أو حذفه
+	Move what looks like spam to Junk, or say it isn't	نقل ما يبدو عشوائيًا إلى البريد العشوائي، أو القول إنه ليس كذلك
+	Open a commitment again	إعادة فتح التزام
+	Open what a deal links to	فتح ما ترتبط به صفقة
+	Open what a notification told of, to answer it	فتح ما أخبر عنه إشعار للرد عليه
+	Open what an answer of MailCraft's AI links to	فتح ما ترتبط به إجابة من ذكاء MailCraft الاصطناعي
+	Pause a loop	إيقاف حلقة مؤقتًا
+	Pause or go on with the spam check	إيقاف فحص البريد العشوائي مؤقتًا أو متابعته
+	Pause sending by MailCraft's AI	إيقاف الإرسال من ذكاء MailCraft الاصطناعي مؤقتًا
+	Pin or unpin a kept script	تثبيت نص برمجي محفوظ أو إلغاء تثبيته
+	Preview file	معاينة الملف
+	Put the rewrite in the message	وضع إعادة الكتابة في الرسالة
+	Record whether a saved script solved its task	تسجيل ما إذا كان نص برمجي محفوظ قد أنجز مهمته
+	Remove a model and forget its key	إزالة نموذج ونسيان مفتاحه
+	Remove an MCP server and forget its key	إزالة خادم MCP ونسيان مفتاحه
+	Remove from contact group	إزالة من مجموعة جهات الاتصال
+	Reopen a loop	إعادة فتح حلقة
+	Restore a backup	استعادة نسخة احتياطية
+	Restore a plugin revision	استعادة مراجعة مكوّن إضافي
+	Resume a loop	استئناف حلقة
+	Retire a saved script	إيقاف نص برمجي محفوظ
+	Rewrite the message with MailCraft's AI	إعادة كتابة الرسالة بذكاء MailCraft الاصطناعي
+	Run a script MailCraft's AI keeps, or one of your own, to read	تشغيل نص برمجي يحتفظ به ذكاء MailCraft الاصطناعي، أو أحد نصوصك، للقراءة
+	Run an automation now	تشغيل أتمتة الآن
+	Save a deal	حفظ صفقة
+	Save a file MailCraft's AI made	حفظ ملف أنشأه ذكاء MailCraft الاصطناعي
+	Save file	حفظ الملف
+	Say now what waits to be said to MailCraft's AI	قول ما ينتظر أن يُقال لذكاء MailCraft الاصطناعي الآن
+	Say something to MailCraft's AI	قول شيء لذكاء MailCraft الاصطناعي
+	Show MailCraft's AI settings	إظهار إعدادات ذكاء MailCraft الاصطناعي
+	Show a chat with MailCraft's AI	إظهار محادثة مع ذكاء MailCraft الاصطناعي
+	Show a loop	إظهار حلقة
+	Show a loop's report in the Inbox	إظهار تقرير حلقة في علبة الوارد
+	Show a message's translation by MailCraft's AI	إظهار ترجمة ذكاء MailCraft الاصطناعي لرسالة
+	Show another version of a chat with MailCraft's AI	إظهار نسخة أخرى من محادثة مع ذكاء MailCraft الاصطناعي
+	Show files	إظهار الملفات
+	Show my writing style	إظهار أسلوبي في الكتابة
+	Show the digest	إظهار الملخص اليومي
+	Show the latest changes to memory	إظهار أحدث التغييرات على الذاكرة
+	Show the rewrite of the message being written	إظهار إعادة كتابة الرسالة الجاري تحريرها
+	Show the rule written from my words	إظهار القاعدة المكتوبة من كلماتي
+	Show the spam check	إظهار فحص البريد العشوائي
+	Show the standing instructions for MailCraft's AI	إظهار التعليمات الدائمة لذكاء MailCraft الاصطناعي
+	Show the summary of a conversation by MailCraft's AI	إظهار ملخص ذكاء MailCraft الاصطناعي لمحادثة
+	Show what MailCraft's AI may do without asking	إظهار ما يمكن لذكاء MailCraft الاصطناعي فعله دون سؤال
+	Show what MailCraft's AI remembers	إظهار ما يتذكره ذكاء MailCraft الاصطناعي
+	Show what MailCraft's AI sent where	إظهار ما أرسله ذكاء MailCraft الاصطناعي وإلى أين
+	Show what MailCraft's AI used and cost	إظهار ما استهلكه ذكاء MailCraft الاصطناعي وتكلفته
+	Show what was found in a message	إظهار ما عُثر عليه في رسالة
+	Show what's written about a file	إظهار ما كُتب عن ملف
+	Sign in to an MCP server on the web, in the browser	تسجيل الدخول إلى خادم MCP على الويب، في المتصفح
+	Sign-in checked	تم التحقق من تسجيل الدخول
+	Stop MailCraft's AI in a chat	إيقاف ذكاء MailCraft الاصطناعي في محادثة
+	Stop the backup	إيقاف النسخ الاحتياطي
+	Stop the spam check	إيقاف فحص البريد العشوائي
+	Suggest searches	اقتراح عمليات بحث
+	Summarize a file with AI	تلخيص ملف بالذكاء الاصطناعي
+	Summarize the conversation with MailCraft's AI	تلخيص المحادثة بذكاء MailCraft الاصطناعي
+	Take back a loop's approval to send	سحب موافقة حلقة على الإرسال
+	Take back what waits to be said to MailCraft's AI	سحب ما ينتظر أن يُقال لذكاء MailCraft الاصطناعي
+	Take the answer to a question asked	تلقي الإجابة عن سؤال مطروح
+	Test a model	اختبار نموذج
+	Translate the message with MailCraft's AI	ترجمة الرسالة بذكاء MailCraft الاصطناعي
+	Turn a kept script on or off	تشغيل نص برمجي محفوظ أو إيقافه
+	Turn a skill on or off	تشغيل مهارة أو إيقافها
+	Turn an MCP server on or off	تشغيل خادم MCP أو إيقافه
+	Turn an automation on or off	تشغيل أتمتة أو إيقافها
+	Undo a change MailCraft's AI made	التراجع عن تغيير أجراه ذكاء MailCraft الاصطناعي
+	Undo a change to memory	التراجع عن تغيير في الذاكرة
+	Undo all a reply of MailCraft's AI made	التراجع عن كل ما أجراه رد من ذكاء MailCraft الاصطناعي
+	Undo the rewrite put in the message	التراجع عن إعادة الكتابة الموضوعة في الرسالة
+	Undo what MailCraft's AI wrote to memory	التراجع عما كتبه ذكاء MailCraft الاصطناعي في الذاكرة
+	Use Chrome in this chat instead of the chat holding it	استخدام Chrome في هذه المحادثة بدلًا من المحادثة التي تستخدمه
+	Use the browser pane for this chat	استخدام جزء المتصفح لهذه المحادثة
+	VIPs	قائمة VIP
+	What MailCraft's AI proposed that waits for you	ما اقترحه ذكاء MailCraft الاصطناعي وينتظرك
+	Whether a message needs me	ما إذا كانت رسالة تحتاج إليّ
+	Write a rule from my words	كتابة قاعدة من كلماتي
+	Write the message from a few words with MailCraft's AI	كتابة الرسالة من بضع كلمات بذكاء MailCraft الاصطناعي
 	Chrome wants to connect. Use it in this chat?	يريد Chrome الاتصال. هل تريد استخدامه في هذه المحادثة؟
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	لاستخدام Chrome هنا، اختر «اتصال» في إضافة MailCraft في Chrome.
 	Chrome wants to connect: choose Chrome to allow it in this chat.	يريد Chrome الاتصال: اختر Chrome للسماح به في هذه المحادثة.
@@ -4012,3 +4629,6 @@ which	{n} messages	{n} رسائل
 	Submit a form on {site} in Chrome	إرسال نموذج على {site} في Chrome
 	Chrome download	تنزيل في Chrome
 	Chrome upload	رفع في Chrome
+	Choose whether MailCraft's AI downloads files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي ينزّل الملفات في Chrome
+	Choose whether MailCraft's AI uploads the chat's files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرفع ملفات المحادثة في Chrome
+	Forget a site approved for Chrome in a chat	نسيان موقع تمت الموافقة عليه لـ Chrome في محادثة

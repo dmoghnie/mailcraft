@@ -417,6 +417,59 @@ fn mailcraft_can_start_as_you_sign_in() {
     assert!(said.contains("access is denied"), "{said:?}");
 }
 
+/// Services where the mail app other programs send with can be chosen: on or not, and why
+/// choosing fails.
+struct Chosen(crate::tests::Shared<(bool, Option<String>)>);
+
+impl crate::Services for Chosen {
+    stub_services!();
+    fn is_mail_app(&self) -> Option<bool> {
+        Some(self.0.borrow().0)
+    }
+    fn set_mail_app(&mut self, on: bool) -> Result<(), String> {
+        let mut s = self.0.borrow_mut();
+        match s.1.clone() {
+            Some(e) => Err(e),
+            None => {
+                s.0 = on;
+                Ok(())
+            }
+        }
+    }
+}
+
+/// Issue #409: File › Options › General has MailCraft send Word's and Excel's files where the
+/// system lets it be chosen (the MailCraft installed on Windows). The switch says what the
+/// system has; a change it refuses is said.
+#[test]
+fn other_programs_can_send_with_mailcraft() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let tall = egui::vec2(1280.0, 2400.0);
+    let _tall = super::windows::layout::Dressed::new(tall, "");
+    let label = "Send files from Word, Excel and other programs with MailCraft";
+    let switch = |a: &mut MailApp| {
+        let nodes = (0..3).map(|_| named(&ctx, a, tall)).last().unwrap_or_default();
+        nodes.iter().find(|n| n.label.as_deref() == Some(label) && n.role == egui::accesskit::Role::CheckBox).and_then(Named::centre)
+    };
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(NullServices(NOW)));
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    assert_eq!(switch(&mut a), None, "not where it can't be chosen");
+
+    let system = crate::tests::Shared::new((false, None));
+    let mut a = MailApp::new(Session::open(None, Clock::new(NOW, 0)), Box::new(NullBackend), Box::new(Chosen(system.clone())));
+    a.act(Action::Backstage(crate::backstage::Page::Options));
+    let at = switch(&mut a).expect("the switch");
+    click(&ctx, &mut a, at);
+    assert!(system.borrow().0, "chosen");
+    assert_eq!(a.ui.mail_app, Some(true));
+    system.borrow_mut().1 = Some("access is denied".into());
+    a.act(Action::MailApp(false));
+    assert_eq!(a.ui.mail_app, Some(true), "as the system has it");
+    let said = a.session.notices.last().filter(|n| n.error).map(|n| n.text.clone()).unwrap_or_default();
+    assert!(said.contains("access is denied"), "{said:?}");
+}
+
 /// Gap 19: MailCraft's entry turned off in a Mac's Login Items reads as off, and says that only
 /// the person can allow it there, with a button that opens them; turned on again here, it
 /// still says so rather than claiming it's on. The window coming back to Options (from Login
@@ -789,4 +842,60 @@ fn download_in_about_updates_in_place() {
     asked.borrow_mut().in_place = false;
     click_named(&ctx, &mut a, "Download");
     assert_eq!(asked.borrow().opened, ["https://example.com/mailcraft-0.46.0.zip"]);
+}
+
+/// A message held for its encrypted save that this computer can't keep (`unsent.json` full),
+/// its account's certificate gone: the close it stops is the window's.
+fn held_unkept(a: &mut MailApp) {
+    let id = a.session.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    a.session.take_jobs();
+    let held = mailcraft_engine::Compose { id: 900, account: id, subject: "Plans".into(), encrypt: true, ..Default::default() };
+    a.session.saving.push(held);
+    let others: Vec<mailcraft_engine::Compose> =
+        (0..20).map(|i| mailcraft_engine::Compose { id: 1000 + i, subject: format!("Other {i}"), ..Default::default() }).collect();
+    a.session.store.as_ref().unwrap().save_doc("unsent.json", &others).unwrap();
+}
+
+/// Found in review of GHSA-8cfv-w723-3rmf: Restart now restarted into the update before the
+/// messages held for their saves were kept, so a keep that failed called off a close already
+/// restarting. Kept first: failed, nothing restarts.
+#[test]
+fn a_close_that_couldnt_keep_a_held_message_doesnt_restart() {
+    let (mut a, _) = app("update-restart-unkept");
+    let asked = updating(&mut a);
+    let ctx = egui::Context::default();
+    asked.borrow_mut().state = ready(false);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    held_unkept(&mut a);
+    a.act(Action::RestartToUpdate);
+    assert!(a.ui.restart_wanted && a.ui.close_now, "restarting");
+    frame(&ctx, &mut a, vec![]);
+    let commands = close(&ctx, &mut a).viewport_output.remove(&egui::ViewportId::ROOT).map(|v| v.commands).unwrap_or_default();
+    assert!(commands.contains(&egui::ViewportCommand::CancelClose), "{commands:?}");
+    assert!(!asked.borrow().restart, "not restarted");
+    assert_eq!(a.session.saving.len(), 1, "still held");
+}
+
+/// Found in review of GHSA-8cfv-w723-3rmf: Exit from the notification area's icon, its close
+/// called off as a held message couldn't be kept, left the window hidden: what it said went
+/// unseen. Shown, as a question about closing is.
+#[test]
+fn an_exit_that_couldnt_keep_a_held_message_shows_the_window() {
+    let (mut a, _) = app("tray-exit-unkept");
+    let asked = updating(&mut a);
+    asked.borrow_mut().tray = Some(crate::KeptOnClose::Hidden);
+    a.run("view.closeToTray", json!({"on": true}));
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let closed = |a: &mut MailApp| close(&ctx, a).viewport_output.remove(&egui::ViewportId::ROOT).map(|v| v.commands).unwrap_or_default();
+    closed(&mut a);
+    assert!(a.ui.in_tray, "hidden");
+    held_unkept(&mut a);
+    let before = a.session.notices.len();
+    a.exit(&ctx);
+    let commands = closed(&mut a);
+    assert!(commands.contains(&egui::ViewportCommand::CancelClose), "{commands:?}");
+    assert!(commands.contains(&egui::ViewportCommand::Visible(true)) && !a.ui.in_tray, "shown: {commands:?}");
+    assert!(a.session.notices.len() > before, "said why");
 }

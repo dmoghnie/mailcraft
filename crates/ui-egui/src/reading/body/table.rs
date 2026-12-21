@@ -13,7 +13,7 @@ pub(crate) use measure::{Fit, Held, PictureWidth, fonts_stamp, measured_with};
 pub(crate) struct Rows<'a> {
     /// The widths the table's columns ask for (a width set in one row is the whole column's, as
     /// HTML sizes columns).
-    pub(super) columns: &'a [Option<mime::layout::Width>],
+    pub(super) columns: &'a [Option<ColumnAsks>],
     /// What the columns hold ([`measure`]).
     pub(super) content: &'a [Option<Fit>],
     /// The room across inside the table.
@@ -51,38 +51,55 @@ impl Body<'_> {
             let tall = if stack { asked.get(i).copied().unwrap_or(0.0) } else { row_h };
             let down = offsets.get(i).copied().unwrap_or(0.0);
             let mut content = 0.0;
-            ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(Align::Min), |ui| {
-                ui.set_width(w);
-                // Its colour (and picture) drawn under its content once its size is known, with its
-                // corners as round as it says.
-                let framed = egui::Frame::new().inner_margin(room_margin(pad)).show(ui, |ui| {
-                    let slot = ui.painter().add(egui::Shape::Noop);
-                    let inner = (w - pad[1] - pad[3]).max(1.0);
-                    ui.set_width(inner);
-                    ui.set_min_height((tall - pad[0] - pad[2]).max(0.0));
-                    ui.add_space(down);
-                    let top = ui.cursor().top();
-                    this.blocks(st, ui, &c.blocks, inner, bg.unwrap_or(page), c.align, depth + 1);
-                    content = (ui.cursor().top() - top).max(0.0);
-                    slot
+            let mut draw = |ui: &mut Ui, w: f32| {
+                ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(Align::Min), |ui| {
+                    ui.set_width(w);
+                    // Its colour (and picture) drawn under its content once its size is known, with its
+                    // corners as round as it says.
+                    let framed = egui::Frame::new().inner_margin(room_margin(pad)).show(ui, |ui| {
+                        let slot = ui.painter().add(egui::Shape::Noop);
+                        let inner = (w - pad[1] - pad[3]).max(1.0);
+                        ui.set_width(inner);
+                        ui.set_min_height((tall - pad[0] - pad[2]).max(0.0));
+                        ui.add_space(down);
+                        let top = ui.cursor().top();
+                        this.blocks(st, ui, &c.blocks, inner, bg.unwrap_or(page), c.align, depth + 1);
+                        content = (ui.cursor().top() - top).max(0.0);
+                        slot
+                    });
+                    let rect = framed.response.rect;
+                    ui.painter().set(framed.inner, backdrop(rect, c.radius, fill, behind.as_ref()));
+                    side_lines(ui, rect, &c.borders, page, &st.tokens);
+                    if !ui.is_sizing_pass()
+                        && let Some(cells) = this.cells.as_deref_mut()
+                    {
+                        cells.cell(ui, c, rect);
+                    }
+                    // Boxes placed over it; the cell grows to hold any that reach past its end.
+                    let mut bottom = rect.bottom();
+                    for o in &c.overlays {
+                        bottom = bottom.max(this.overlay(st, ui, o, rect, bg.unwrap_or(page), depth));
+                    }
+                    if bottom > rect.bottom() {
+                        ui.add_space(bottom - rect.bottom());
+                    }
                 });
-                let rect = framed.response.rect;
-                ui.painter().set(framed.inner, backdrop(rect, c.radius, fill, behind.as_ref()));
-                side_lines(ui, rect, &c.borders, page, &st.tokens);
-                if !ui.is_sizing_pass()
-                    && let Some(cells) = this.cells.as_deref_mut()
-                {
-                    cells.cell(ui, c, rect);
-                }
-                // Boxes placed over it; the cell grows to hold any that reach past its end.
-                let mut bottom = rect.bottom();
-                for o in &c.overlays {
-                    bottom = bottom.max(this.overlay(st, ui, o, rect, bg.unwrap_or(page), depth));
-                }
-                if bottom > rect.bottom() {
-                    ui.add_space(bottom - rect.bottom());
-                }
-            });
+            };
+            // The room it keeps beside it, outside its line and colour (#445).
+            let [right, left] = c.beside.map(f32::from);
+            if right + left > 0.0 {
+                let left = left.min((w - 1.0).max(0.0));
+                let right = right.min((w - 1.0 - left).max(0.0));
+                ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::left_to_right(Align::Min), |ui| {
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    ui.set_width(w);
+                    ui.add_space(left);
+                    draw(ui, w - left - right);
+                    ui.add_space(right);
+                });
+            } else {
+                draw(ui, w);
+            }
             content
         };
         let mut took = vec![0.0; row.len()];
@@ -127,7 +144,7 @@ impl Body<'_> {
 
 /// A line's colour on `page`: its own where it can be told from the page, else one that can.
 pub(super) fn line_color(line: mime::layout::Line, page: [u8; 3], t: &theme::Tokens) -> Color32 {
-    theme::box_color(Some(line.color), page, t).map_or(t.faint, |c| Color32::from_rgb(c[0], c[1], c[2]))
+    theme::highlight_color(Some(line.color), page, t).map_or(t.faint, |c| Color32::from_rgb(c[0], c[1], c[2]))
 }
 
 /// The lines along the sides of `rect`: top, right, bottom, left, inside it.
@@ -171,6 +188,23 @@ pub(super) fn table_place(own: mime::layout::Align, content: mime::layout::Align
     if own == mime::layout::Align::Left { content } else { own }
 }
 
+/// How wide a table is drawn in `width`: as it asks, or as wide as what it holds (`whole`,
+/// measured) when it sets no width and is as wide as that (a `<table>`, a button); the rest of
+/// `width` when it says nothing.
+pub(crate) fn table_width(table: &mime::layout::Table, whole: Option<Fit>, width: f32) -> f32 {
+    use mime::layout::Width;
+    match table.width {
+        // At least what its cells can't do without, as CSS takes a table's width: Excel's tables
+        // ask for the width they had, less than their headings need here, and their rows went
+        // one cell to a line (#389).
+        Some(Width::Px(px)) => (px as f32).max(whole.map_or(0.0, |f| f.min)).min(width),
+        Some(Width::Percent(pc)) => width * f32::from(pc) / 100.0,
+        None if table.fit => whole.map_or(width, |f| f.max.min(width)),
+        None => width,
+    }
+    .max(1.0)
+}
+
 /// How wide a table too wide for `width` is drawn, scrolled sideways: a grid (rows of two cells
 /// or more, one under another) whose columns, each as narrow as its widest word (`whole`,
 /// measured), don't fit. As a browser shows it, not one cell to a line, its columns lost (#152).
@@ -188,12 +222,18 @@ pub(crate) fn sideways(table: &mime::layout::Table, whole: Option<Fit>, width: f
 }
 
 /// Whether every cell of `table` holds words alone (or nothing): no picture, no box of its own.
+/// Words centred are words too, though the layout holds them in a cell of their own (#389: Word's
+/// table of a help desk's notice, its headings centred, went one cell to a line in the notice's
+/// column).
 fn of_values(table: &mime::layout::Table) -> bool {
     use mime::layout::Block;
     table.rows.iter().flatten().all(|c| {
         c.background_image.is_none()
             && c.overlays.is_empty()
-            && c.blocks.iter().all(|b| matches!(b, Block::Text(lines) if lines.iter().flatten().all(|s| s.image.is_none())))
+            && c.blocks.iter().all(|b| match b {
+                Block::Text(lines) => lines.iter().flatten().all(|s| s.image.is_none()),
+                Block::Table(t) => t.rows.len() == 1 && t.rows.iter().all(|r| r.len() == 1) && of_values(t),
+            })
     })
 }
 
@@ -204,8 +244,8 @@ const PARAGRAPH: f32 = 2.0 * MIN_COLUMN;
 
 /// Each cell's width in a row `width` wide, `spacing` between the cells, `columns` the widths the
 /// table's columns ask for and `content` what they hold ([`measure`]); and whether the cells
-/// stack instead, one too narrow to read beside the others. What cells ask for (pixels, or a
-/// share of the row as a browser takes it); the rest shared out by those that ask for nothing as
+/// stack instead, one too narrow to read beside the others. What cells ask for (pixels, no fewer
+/// than their content can't do without, or a share of the row as a browser takes it); the rest shared out by those that ask for nothing as
 /// CSS 2.1's automatic table layout shares it (§17.5.2.2), when what they hold is measured: each
 /// as wide as its content unwrapped if they all fit, the room left over in proportion to that,
 /// else each as wide as its widest word or picture and what's left in proportion to how much
@@ -213,7 +253,7 @@ const PARAGRAPH: f32 = 2.0 * MIN_COLUMN;
 /// it in proportion when they ask for more than there is.
 pub(crate) fn cell_widths(
     row: &[mime::layout::Cell],
-    columns: &[Option<mime::layout::Width>],
+    columns: &[Option<ColumnAsks>],
     content: &[Option<Fit>],
     width: f32,
     spacing: f32,
@@ -236,12 +276,17 @@ pub(crate) fn cell_widths(
             let span = usize::from(c.span.max(1));
             let from_columns = || {
                 let parts = columns.get(col..col + span)?;
-                (parts.len() == span && parts.iter().all(Option::is_some)).then(|| parts.iter().flatten().map(|w| px(*w)).sum::<f32>())
+                (parts.len() == span && parts.iter().all(Option::is_some))
+                    .then(|| parts.iter().flatten().map(|a| px(a.width) + a.beside).sum::<f32>())
             };
-            let w = c.width.map(px).or_else(from_columns);
+            // A width it sets is its own, without the room it keeps beside it (#445).
+            let beside = f32::from(c.beside[0]) + f32::from(c.beside[1]);
+            let w = c.width.map(|w| px(w) + beside).or_else(from_columns);
             let share = match c.width {
                 Some(w) => matches!(w, Width::Percent(_)),
-                None => columns.get(col..col + span).is_some_and(|parts| parts.iter().any(|p| matches!(p, Some(Width::Percent(_))))),
+                None => columns
+                    .get(col..col + span)
+                    .is_some_and(|parts| parts.iter().any(|p| matches!(p, Some(ColumnAsks { width: Width::Percent(_), .. })))),
             };
             shares.push(share);
             let gaps = spacing * span.saturating_sub(1) as f32;
@@ -249,6 +294,11 @@ pub(crate) fn cell_widths(
                 parts.iter().try_fold(Fit { min: gaps, max: gaps }, |a, p| p.map(|p| Fit { min: a.min + p.min, max: a.max + p.max }))
             });
             col = col.saturating_add(span);
+            // A width asked (but a share of the row) is at least what the cell can't do without,
+            // as CSS takes it: Excel's cells ask for the width they had, a column of a heading
+            // over an amount less than its words, and a row of them went one cell to a line in
+            // any pane (#389).
+            let w = if share { w } else { w.map(|w| fit.map_or(w, |f| w.max(f.min))) };
             (w, fit)
         })
         .unzip();
@@ -394,11 +444,19 @@ pub(super) fn room_margin(p: [f32; 4]) -> Margin {
     Margin { top: m(p[0]), right: m(p[1]), bottom: m(p[2]), left: m(p[3]) }
 }
 
+/// What a column of a table asks for: a width, and past it the room the cell that sets it keeps
+/// beside it, in pixels (#445), which the column's cells in the other rows leave too.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ColumnAsks {
+    width: mime::layout::Width,
+    beside: f32,
+}
+
 /// The width each column of a table asks for: the first cell of one column that sets one, in any
 /// row (HTML sizes a whole column so; only the first row set it in a report whose other rows then
 /// lined up elsewhere).
-pub(crate) fn column_widths(rows: &[Vec<mime::layout::Cell>]) -> Vec<Option<mime::layout::Width>> {
-    let mut out: Vec<Option<mime::layout::Width>> = Vec::new();
+pub(crate) fn column_widths(rows: &[Vec<mime::layout::Cell>]) -> Vec<Option<ColumnAsks>> {
+    let mut out: Vec<Option<ColumnAsks>> = Vec::new();
     for row in rows {
         let mut col = 0usize;
         for c in row {
@@ -410,7 +468,7 @@ pub(crate) fn column_widths(rows: &[Vec<mime::layout::Cell>]) -> Vec<Option<mime
                 if let (Some(slot), Some(w)) = (out.get_mut(col), c.width)
                     && slot.is_none()
                 {
-                    *slot = Some(w);
+                    *slot = Some(ColumnAsks { width: w, beside: f32::from(c.beside[0]) + f32::from(c.beside[1]) });
                 }
             }
             col = col.saturating_add(span);

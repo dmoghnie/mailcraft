@@ -3,6 +3,7 @@
 
 use super::*;
 
+mod contact_photos;
 mod contacts;
 
 #[test]
