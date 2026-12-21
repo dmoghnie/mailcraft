@@ -171,7 +171,9 @@ fn a_rule_is_deleted_only_once_approved_and_undo_puts_it_back() {
         "Delete rule “Receipts” for account sample: if it is from “shop.example”: move to Projects. Undo puts it back"
     );
     assert_eq!(s.rules, before, "nothing deleted before it's approved");
-    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    // A delete is decided on its own, by its call.
+    let call = s.review_waiting().into_iter().find(|i| i.chat == c).map(|i| i.call).expect("the delete waits");
+    s.run("assistant.decide", &json!({"chat": c, "call": call, "approve": true})).unwrap();
     assert_eq!(s.rules, before[1..], "the other stays");
     let (_, asked) = question(&mut s);
     let done = &asked.turns.last().unwrap().results[0];
@@ -344,7 +346,8 @@ fn a_plugin_script_deletes_a_rule_only_of_an_account_it_is_granted() {
         calls(&mut s, q, "", &[("drop_receipts", json!({}))]);
         assert_eq!(chat(&mut s, &c)["waitsOnYou"], made, "{tag}");
         if made {
-            s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+            let call = s.review_waiting().into_iter().find(|i| i.chat == c).map(|i| i.call).expect("the delete waits");
+            s.run("assistant.decide", &json!({"chat": c, "call": call, "approve": true})).unwrap();
         }
         assert_eq!(s.rules.len(), usize::from(!made), "{tag}");
     }

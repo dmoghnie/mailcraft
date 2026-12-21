@@ -65,7 +65,14 @@ impl Session {
 
     /// How many open loops need the person now (none before their file is read).
     pub fn loops_need_you(&self) -> usize {
-        self.loops.items.iter().filter(|l| !l.state.closed() && l.state.needs_person()).count()
+        self.loops_needing_you().count()
+    }
+
+    /// The open loops that need the person now (none before their file is read), for the one
+    /// count of what waits for them: a loop whose message waits is the same decision as its
+    /// chat's proposal ([`LoopState::AwaitingApproval`] names it), counted once.
+    pub fn loops_needing_you(&self) -> impl Iterator<Item = &LoopItem> {
+        self.loops.items.iter().filter(|l| !l.state.closed() && l.state.needs_person())
     }
 
     /// The loop whose message, proposed as call `call` of chat `chat`, waits for the person's

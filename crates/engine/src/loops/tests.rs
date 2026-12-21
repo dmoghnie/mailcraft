@@ -14,6 +14,7 @@ mod held;
 mod keeping;
 mod reports;
 mod sending;
+mod together;
 mod tools;
 mod triggers;
 mod viewing;

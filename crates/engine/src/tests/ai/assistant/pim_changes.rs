@@ -24,10 +24,14 @@ fn proposed(s: &mut Session, c: &str) -> String {
     run["what"].as_str().unwrap().to_string()
 }
 
-/// The person approves what waits: nothing's sent; what the model is told of it, and the
-/// question that tells it.
+/// The person approves what waits, each on its card (a delete is never approved with others):
+/// nothing's sent; what the model is told of it, and the question that tells it.
 fn approve(s: &mut Session, c: &str) -> (u64, String) {
-    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    let waiting: Vec<String> = s.review_waiting().into_iter().filter(|i| i.chat == c).map(|i| i.call).collect();
+    assert!(!waiting.is_empty(), "something waits");
+    for call in waiting {
+        s.run("assistant.decide", &json!({"chat": c, "call": call, "approve": true})).unwrap();
+    }
     let jobs = s.take_jobs();
     assert!(!jobs.iter().any(|j| matches!(j, Job::Send { .. })), "nothing sent");
     let (q, asked) = jobs

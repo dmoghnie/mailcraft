@@ -322,16 +322,20 @@ fn a_readdressed_message_that_didnt_go_shows_whom_it_goes_to() {
 }
 
 /// Approving all a chat proposed at once leaves a loop's message waiting for its own card: it
-/// never goes without the person seeing it and choosing what more may follow it.
+/// never goes without the person seeing it and choosing what more may follow it. Declining all
+/// leaves it too (fork issue 184: Decline all reached a loop that Approve all's count left
+/// out): it's declined on its card.
 #[test]
-fn approving_all_at_once_leaves_a_loops_message_to_its_card() {
+fn deciding_all_at_once_leaves_a_loops_message_to_its_card() {
     let (mut s, account, l) = proposed("loops-approve-all");
-    let _ = s.run("assistant.decide", &json!({"chat": "c1", "approve": true}));
-    assert_eq!(card(&mut s), json!("proposed"));
-    assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }));
+    for approve in [true, false] {
+        let all = s.run("assistant.decide", &json!({"chat": "c1", "approve": approve}));
+        assert!(all.is_err_and(|e| e.to_string().contains("one at a time")), "approve={approve}");
+        assert_eq!(card(&mut s), json!("proposed"), "approve={approve}");
+        assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }), "approve={approve}");
+    }
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
-    // Declined with the rest, it is.
-    s.run("assistant.decide", &json!({"chat": "c1", "approve": false})).unwrap();
+    s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": false})).unwrap();
     assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
 }
 
@@ -358,6 +362,15 @@ fn a_notification_approves_only_a_reply_inside_the_approval() {
     proposed_in(&mut s, &account, json!({"loop": spent.id, "body": "Any news?"}));
     let reply = s.notice_proposals("c1");
     assert!(matches!(&reply[..], [p] if p.here && p.what.contains(DANA)), "a reply inside it, to Dana: {reply:?}");
+    // Beside another proposal, the notification's one Approve would take both together, and a
+    // loop's message never goes with others (fork issue 184): Open only.
+    let mut kept = s.ai.assistant.chat("c1").cloned().unwrap();
+    let second = AiToolCall { id: "k2".into(), ..kept.turns[1].turn.calls[0].clone() };
+    kept.turns[1].turn.calls.push(second);
+    kept.runs.push(ToolRun { call: "k2".into(), ..kept.runs[0].clone() });
+    s.chat_put_for_tests(kept);
+    let several = s.notice_proposals("c1");
+    assert!(matches!(&several[..], [a, b] if !a.here && !b.here), "two proposed: {several:?}");
     proposed_in(&mut s, &account, json!({"loop": spent.id, "body": "Any news?", "cc": ["lee@client.example"]}));
     let new = s.notice_proposals("c1");
     assert!(matches!(&new[..], [p] if !p.here && p.what.contains("lee@client.example")), "someone new: {new:?}");

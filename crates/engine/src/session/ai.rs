@@ -40,6 +40,7 @@ pub use assistant::{
     chrome_step,
 };
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
+pub use assistant::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use assistant::{run_script_against, script_answer_against};

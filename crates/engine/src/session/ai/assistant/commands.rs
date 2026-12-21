@@ -128,7 +128,7 @@ fn chats() -> Vec<CommandSpec> {
             let decided = s.assistant_decide(&chat, p::str(v, "call"), approve, always)?;
             Ok(json!({"decided": decided}))
         })
-        .params(r#"{"chat": string, "call"?: string (none: everything it proposed that waits), "approve": bool, "always"?: bool (with approve and a call: that kind of change, in those accounts, from there, is made without asking from now on; only what Undo puts back; the person's alone)}"#),
+        .params(r#"{"chat": string, "call"?: string (none: everything it proposed that may be decided with others, as `review.list` says: what's decided on its own, a message sent, a delete, new standing permission, needs its call), "approve": bool, "always"?: bool (with approve and a call: that kind of change, in those accounts, from there, is made without asking from now on; only what Undo puts back; the person's alone)}"#),
         CommandSpec::new("assistant.undoMade", "Undo a change MailCraft's AI made", WHERE, |s, v| {
             let chat = p::req_str(v, "chat")?.to_string();
             s.assistant_undo_made(&chat, Some(p::req_str(v, "call")?), None)

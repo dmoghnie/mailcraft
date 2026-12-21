@@ -47,9 +47,14 @@ impl Session {
     pub(super) fn proposals_noticed(&mut self, chat: &Chat) -> Vec<ReportProposal> {
         let open = chat.proposals();
         let few = open.len() <= NOTICE_APPROVE_MOST;
+        // Several are approved together by its one button: only what may be (`together.rs`),
+        // and stricter than that, as each alone is.
+        let several = open.len() > 1;
+        let planned = self.folders_proposed(chat);
         open.iter()
             .map(|call| {
                 let (here, said) = self.notice_approves(chat, call);
+                let here = here && (!several || self.review_item(chat, call, &planned, chat.updated).alone.is_none());
                 let run = chat.run(&call.id);
                 let (what, line) = match said {
                     Some(p) => (p.text(), p.worded()),
