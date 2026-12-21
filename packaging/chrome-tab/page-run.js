@@ -91,13 +91,17 @@ P.settle = function () {
 };
 
 // The one element `target` names, for an action: the map taken before it, to say after what
-// it changed.
+// it changed. A stale ref found again by its role and name is said (`refound`: from which ref
+// to which), so what's read next uses the ref valid now.
 function acting(target, act) {
     const found = P.resolve(target);
     if (!found.el) return {ok:false, why:found.why, matches:found.matches, count:found.count};
     P.takeBaseline();
     const done = act(found.el);
-    if (done.ok) done.result.ref = P.refOf(found.el);
+    if (done.ok) {
+        done.result.ref = P.refOf(found.el);
+        if (found.refound) done.result.refound = found.refound;
+    }
     return done;
 }
 

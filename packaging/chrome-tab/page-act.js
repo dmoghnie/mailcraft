@@ -63,14 +63,52 @@ function centre(el) {
     const box = el.getBoundingClientRect();
     return {x:box.left + box.width / 2, y:box.top + box.height / 2};
 }
-// What a person's pointer at the element's centre would land on: it or something inside it;
-// none when something else covers it (an overlay, a dialog).
+// What a person's pointer at the element's centre would land on (`on`): it or something inside
+// it; none when something else covers it (an overlay, a dialog), which is `top`.
 function landing(el, at) {
     const doc = el.ownerDocument;
-    if (typeof doc.elementFromPoint !== "function") return el;
+    if (typeof doc.elementFromPoint !== "function") return {on:el};
     const top = doc.elementFromPoint(at.x, at.y);
-    if (!top) return el;
-    return top === el || el.contains(top) ? top : null;
+    if (!top) return {on:el};
+    return top === el || el.contains(top) ? {on:top} : {on:null, top};
+}
+
+const COVER_NAME_MOST = 120;
+const DIALOGS = "dialog,[role=dialog],[role=alertdialog],[aria-modal=true]";
+// A close button, by what it says or how the page marks it: never one that agrees to something
+// (Accept, OK), which is more than closing.
+const CLOSES = /^(close|dismiss)\b|^[×✕✖⨯x]$/i;
+const CLOSE_MARKS = ["data-dismiss", "data-bs-dismiss", "data-close"];
+function closes(item) {
+    const el = item.el;
+    return !disabled(el) && (CLOSES.test(item.name) || CLOSE_MARKS.some((mark) => el.hasAttribute(mark)) ||
+        /(^|[\s_-])close($|[\s_-])/i.test(el.getAttribute("class") || ""));
+}
+// What covers `el`, where the pointer would land on `top` instead, for the next step to close
+// it or wait: the dialog `top` is in (or the one in the overlay around it), else the outermost
+// thing around `top` that `el` isn't in. Its role, its name (its label, its heading, else its
+// text), its own ref (a map `within` it shows what it offers) and its close button's ref when
+// it has one. Null when `top` holds `el` itself: nothing apart from it to name.
+function covering(el, top) {
+    let over = top;
+    for (let up = P.parentOf(over); up && up.nodeType === 1 && !up.contains(el); up = P.parentOf(up)) over = up;
+    if (over.contains(el)) return null;
+    const around = top.closest?.(DIALOGS);
+    const dialog = around && !around.contains(el) ? around : Array.from(over.querySelectorAll?.(DIALOGS) || []).find(P.visible);
+    const named = dialog || over;
+    const said = P.clean(named.getAttribute("role")).split(" ")[0].toLowerCase().replace(/[^a-z]/g, "");
+    const role = said && said !== "presentation" && said !== "none" ? said : named.matches?.(DIALOGS) ? "dialog" : "overlay";
+    const heading = Array.from(named.querySelectorAll?.("h1,h2,h3,h4,h5,h6,[role=heading]") || []).find(P.visible);
+    const text = P.labelOf(named) || P.clean(heading?.innerText) || P.clean(named.innerText);
+    const name = text.length > COVER_NAME_MOST ? text.slice(0, COVER_NAME_MOST - 1) + "…" : text;
+    const by = {role, name, ref:P.refOf(named)};
+    P.given(by.ref, {el:named, role, name});
+    const close = P.collect(over, "interactive").items.find(closes);
+    if (close) {
+        by.close = P.refOf(close.el);
+        P.given(by.close, close);
+    }
+    return by;
 }
 function focusable(el) {
     return el.closest("a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]") || el;
@@ -99,8 +137,11 @@ P.click = function (el, forms) {
     if (disabled(el)) return {ok:false, why:"disabled"};
     if (leftToPerson(el)) return {ok:false, why:"element"};
     const at = centre(el);
-    const on = landing(el, at);
-    if (!on) return {ok:false, why:"covered"};
+    const {on, top} = landing(el, at);
+    if (!on) {
+        const by = covering(el, top);
+        return by ? {ok:false, why:"covered", by} : {ok:false, why:"covered"};
+    }
     if (on !== el && leftToPerson(on)) return {ok:false, why:"element"};
     const button = submitButton(on) || submitButton(el);
     const refused = button && submitting(button.form, button, forms);

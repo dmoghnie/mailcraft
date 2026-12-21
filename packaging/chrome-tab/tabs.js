@@ -121,9 +121,10 @@ async function tabFor(op, message) {
 }
 
 // An operation in a tab's page. One that acts says what it changed; one that reads gives what
-// it read. A refusal comes back as `{ok:false, reason}`; an element several match, or an option
-// that isn't one, comes back as a result naming them (`refused`), for MailCraft to show fenced;
-// a form's submission to ask about, as one naming its button and the site it sends to.
+// it read. A refusal comes back as `{ok:false, reason}`; an element several match, an option
+// that isn't one, or what covers the element, comes back as a result naming it (`refused`), for
+// MailCraft to show fenced; a form's submission to ask about, as one naming its button and the
+// site it sends to.
 async function inTab(l, op, message) {
     const tab = await tabFor(op, message);
     const acts = ["click", "type", "select", "key", "navigate"].includes(op.op);
@@ -152,6 +153,7 @@ async function inTab(l, op, message) {
             return {refused:page.why, matches:page.matches, count:page.count, options:page.options};
         }
         if (page.why === "form") return formAsked(page);
+        if (page.why === "covered" && page.by) return covered(page.by);
         throw new Error(page.why || "element");
     }
     l.driven.add(tab.id);
@@ -164,6 +166,14 @@ async function inTab(l, op, message) {
 // the site it sends to.
 function formAsked(page) {
     return {refused:"form", site:typeof page.site === "string" ? page.site : "", button:typeof page.button === "string" ? page.button : "", ask:page.ask === true};
+}
+
+// A click something covers, not made: what covers the element, for MailCraft to show fenced
+// (its name is the page's words): its role and name, its ref, and its close button's ref if any.
+function covered(by) {
+    const ref = (r) => (typeof r === "string" && /^e[1-9][0-9]{0,6}$/.test(r) ? r : undefined);
+    const text = (s, most) => (typeof s === "string" ? s.slice(0, most) : "");
+    return {refused:"covered", by:{role:text(by.role, 24), name:text(by.name, TITLE_SAID), ref:ref(by.ref), close:ref(by.close)}};
 }
 
 // A wait: for the address or the page's loading, watched here; for text or an element, in the
