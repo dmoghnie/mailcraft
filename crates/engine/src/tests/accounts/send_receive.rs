@@ -255,7 +255,7 @@ fn a_missing_source_and_an_active_delivery_stop_graph_conversion() {
     assert!(s.run("account.useGraph", &json!({"account":id})).is_err());
     // Refused, the account and its queue are as they were, under the same id, nothing staged.
     assert!(store.load_accounts().unwrap()[0].graph.is_none());
-    assert_eq!(store.outbox(&id), [item.clone()]);
+    assert_eq!(store.outbox(&id), std::slice::from_ref(&item));
     assert!(!store.has_account_files("a1+to-graph"));
     let damaged = mailcraft_store::Store::memory_from(store.snapshot(|p| !p.ends_with("/5.eml")));
     let mut reopened = Session::open(Some(damaged.clone()), mailcraft_model::dates::Clock::new(NOW, 0));

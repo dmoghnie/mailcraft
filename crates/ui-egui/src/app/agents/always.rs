@@ -34,10 +34,10 @@ impl MailApp {
             if let Err(e) = self.session.run("assistant.allow", &rule) {
                 self.session.notice(e.to_string(), true);
             }
-        } else if self.agent_always_safe(ask) {
-            if let Err(e) = self.session.run("options.agentsAlways", &json!({"allow": ask.command})) {
-                self.session.notice(e.to_string(), true);
-            }
+        } else if self.agent_always_safe(ask)
+            && let Err(e) = self.session.run("options.agentsAlways", &json!({"allow": ask.command}))
+        {
+            self.session.notice(e.to_string(), true);
         }
     }
 
