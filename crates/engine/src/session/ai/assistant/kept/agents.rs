@@ -21,8 +21,7 @@
 //! - An older MailCraft kept an automation without its agent's id: it's given back the agent
 //!   made for its name.
 
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde::Serialize;
 
 use super::super::automations::Automation;
 use crate::blueprints::{self, AGENTS_DOC, ASSISTANT_ID, Agent, Trigger, adopt};
@@ -32,8 +31,8 @@ mod commands;
 mod reading;
 mod resolving;
 
-pub use reading::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(in crate::session::ai::assistant) use commands::agent_commands;
+pub use reading::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 
 /// What the person is told when the agents' file was lost and they were made again.
 const RESET_SAID: &str = "Agents' settings couldn't be read: their grants were reset";
@@ -52,14 +51,6 @@ pub(in crate::session::ai::assistant) struct Agents {
     unread: bool,
     /// How many were made again with nothing granted, their record lost: said on the board.
     narrowed: usize,
-}
-
-/// The file as read: each agent on its own, so one that isn't one leaves the rest.
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Read {
-    agents: Vec<Value>,
-    next: u32,
 }
 
 /// The file as written.
@@ -81,16 +72,16 @@ impl Session {
         let store = self.store.clone();
         let there = |store: &Option<mailcraft_store::Store>| store.as_ref().is_some_and(|s| matches!(s.doc_start(AGENTS_DOC, 1), Ok(Some(_))));
         let existed = there(&store);
-        let read = match self.sealed_doc::<Read>(AGENTS_DOC) {
+        let read = match self.sealed_doc::<blueprints::Kept>(AGENTS_DOC) {
             Ok(Some(read)) => read,
             Ok(None) => {
                 self.ai.assistant.agents.locked = true;
-                Read::default()
+                blueprints::Kept::default()
             }
             Err(e) => {
                 log::warn!("the agents kept couldn't be read: {e}");
                 self.ai.assistant.agents.unread = true;
-                Read::default()
+                blueprints::Kept::default()
             }
         };
         let writable = !self.ai.assistant.agents.locked && !self.ai.assistant.agents.unread;
@@ -146,7 +137,9 @@ impl Session {
         }
         // Written now, the agents this run couldn't read would be lost.
         if a.unread {
-            return Err(CmdError::Failed("the agents kept couldn't be read, so they aren't saved over: try again once MailCraft starts again".into()));
+            return Err(CmdError::Failed(
+                "the agents kept couldn't be read, so they aren't saved over: try again once MailCraft starts again".into(),
+            ));
         }
         let (list, next) = (a.list.clone(), a.next);
         self.keep_sealed_doc(AGENTS_DOC, &Written { agents: &list, next }).map_err(|e| CmdError::Failed(format!("the agents couldn't be kept: {e}")))
@@ -183,11 +176,12 @@ impl Session {
             return list;
         }
         let linked = |a: &Automation| adopted.links.iter().find(|(name, _)| *name == a.name).map(|(_, id)| id.clone());
-        list.into_iter().map(|a| {
-            let agent = linked(&a);
-            a.of_agent(agent)
-        })
-        .collect()
+        list.into_iter()
+            .map(|a| {
+                let agent = linked(&a);
+                a.of_agent(agent)
+            })
+            .collect()
     }
 
     /// The automation named `was` is called `name` now: the agent made for it is too, where
@@ -264,7 +258,8 @@ impl Session {
             return Err(CmdError::Disabled("the Assistant is built in: it keeps its name".into()));
         }
         let before = self.ai.assistant.agents.list.clone();
-        let old = before.iter().find(|a| a.id == id).ok_or_else(|| CmdError::Params(format!("no agent {}", id.chars().take(40).collect::<String>())))?;
+        let old =
+            before.iter().find(|a| a.id == id).ok_or_else(|| CmdError::Params(format!("no agent {}", id.chars().take(40).collect::<String>())))?;
         let (name, about) = blueprints::checked(name.unwrap_or(&old.name), about.unwrap_or(&old.about)).map_err(CmdError::Params)?;
         if blueprints::name_taken(&before, &name, Some(id)) {
             return Err(CmdError::Params(format!("an agent named {name} is kept already")));

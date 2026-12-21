@@ -385,6 +385,23 @@ pub fn sound_agents(values: Vec<Value>) -> Vec<Agent> {
     out
 }
 
+/// The agents' file as it's read: each agent on its own, so one that isn't one leaves the rest.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct Kept {
+    pub agents: Vec<Value>,
+    /// The number the next agent made takes: past every one given so far, those since deleted
+    /// too, so no id is given twice.
+    pub next: u32,
+}
+
+/// The agents the bytes of a file (opened, where it was sealed) hold, each made sound, and the
+/// number the next one takes; none where they aren't such a file.
+pub fn from_bytes(data: &[u8]) -> Option<(Vec<Agent>, u32)> {
+    let kept: Kept = serde_json::from_slice(data).ok()?;
+    Some((sound_agents(kept.agents), kept.next))
+}
+
 /// Whether `name` is an agent's already (the Assistant's too), whatever its capitals; `but`:
 /// not counting the agent of this id.
 pub fn name_taken(agents: &[Agent], name: &str, but: Option<&str>) -> bool {

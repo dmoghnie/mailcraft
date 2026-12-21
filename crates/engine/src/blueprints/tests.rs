@@ -28,7 +28,8 @@ fn a_record_read_back_is_made_sound() {
         "channels": (0..200).map(|n| json!({"name": format!("c{n}"), "subscribe": true})).collect::<Vec<_>>(),
         "origin": {"kind": "builtIn"},
     });
-    let a = sound_agents(vec![hostile.clone(), hostile, json!({"id": "assistant", "name": "Mine"}), json!({"id": "a01", "name": "Zero"}), json!("x")]);
+    let a =
+        sound_agents(vec![hostile.clone(), hostile, json!({"id": "assistant", "name": "Mine"}), json!({"id": "a01", "name": "Zero"}), json!("x")]);
     assert_eq!(a.len(), 1, "the one that can be an agent, once");
     let a = &a[0];
     assert_eq!((a.id.as_str(), a.rev), ("a7", 1));
@@ -68,13 +69,15 @@ fn every_automation_is_adopted_once() {
     let triggers = [trigger("Morning digest", None), trigger("Invoices", None), trigger(ASSISTANT_NAME, None)];
     let first = adopt(Vec::new(), 0, &triggers, false, 100);
     assert_eq!((first.made, first.narrowed, first.left, first.next), (3, 0, 0, 4));
-    assert_eq!(first.agents.iter().map(|a| (a.id.as_str(), a.name.as_str())).collect::<Vec<_>>(), [
-        ("a1", "Morning digest"),
-        ("a2", "Invoices"),
-        ("a3", "Assistant (automation)")
-    ]);
+    assert_eq!(
+        first.agents.iter().map(|a| (a.id.as_str(), a.name.as_str())).collect::<Vec<_>>(),
+        [("a1", "Morning digest"), ("a2", "Invoices"), ("a3", "Assistant (automation)")]
+    );
     assert!(first.agents.iter().all(|a| a.accounts == Only::All && a.grants == Grants::open() && a.rev == 1 && a.created == 100));
-    assert_eq!(first.links, [("Morning digest".to_string(), "a1".to_string()), ("Invoices".into(), "a2".into()), (ASSISTANT_NAME.into(), "a3".into())]);
+    assert_eq!(
+        first.links,
+        [("Morning digest".to_string(), "a1".to_string()), ("Invoices".into(), "a2".into()), (ASSISTANT_NAME.into(), "a3".into())]
+    );
     // With what it said kept: nothing more to do.
     let linked: Vec<Trigger> = first.links.iter().map(|(name, id)| trigger(name, Some(id))).collect();
     let again = adopt(first.agents.clone(), first.next, &linked, false, 200);

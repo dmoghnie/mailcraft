@@ -237,17 +237,18 @@ impl Session {
             });
         }
         let agents = std::iter::once(Agent::assistant()).chain(s.ai.assistant.agents.list.iter().cloned());
-        let mut boxes: Vec<AgentBox> =
-            agents.map(|agent| s.agent_box(by_agent.remove(&agent.id).unwrap_or_default(), cost_of.get(&agent.id).copied(), &handoffs, agent)).collect();
+        let mut boxes: Vec<AgentBox> = agents
+            .map(|agent| s.agent_box(by_agent.remove(&agent.id).unwrap_or_default(), cost_of.get(&agent.id).copied(), &handoffs, agent))
+            .collect();
         // The Assistant stays first, whatever it's doing.
         if let Some(rest) = boxes.get_mut(1..) {
-            rest.sort_by(|a, b| a.state.cmp(&b.state).then(b.updated.cmp(&a.updated)));
+            rest.sort_by_key(|b| (b.state, std::cmp::Reverse(b.updated)));
         }
         boxes
     }
 
     fn agent_box(&self, mut instances: Vec<AgentInstance>, cost_today: Option<u64>, handoffs: &HashSet<&str>, agent: Agent) -> AgentBox {
-        instances.sort_by(|a, b| b.updated.cmp(&a.updated));
+        instances.sort_by_key(|i| std::cmp::Reverse(i.updated));
         let automations = self.ai.assistant.automations.list();
         let triggers: Vec<AgentTrigger> =
             automations.iter().filter(|a| a.agent.as_deref() == Some(agent.id.as_str())).map(|a| self.agent_trigger(a, handoffs)).collect();

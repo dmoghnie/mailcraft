@@ -150,6 +150,10 @@ fn fifty_chats_and_three_automations_become_the_assistant_and_three_agents() {
     assert_eq!(kept["when"], json!({"kind": "daily", "at": 480, "days": 127}));
     assert_eq!((kept["after"].clone(), kept["last"]["chat"].clone(), kept["last"]["told"].clone()), (json!(NOW - 86_400), json!("c51"), json!(true)));
     assert_eq!(automation(&mut s, "Weekly tidy")["off"], true);
+    // Which agent an automation is a trigger of isn't what it does: naming one made no new
+    // revision of the library they're kept in (nor would it of a plugin's).
+    let library = store.plugin_state(mailcraft_store::plugins::Resources::Automations.id()).unwrap().expect("the automations' library");
+    assert_eq!(library.revision, 1, "as the automations were first kept");
     // Started again, with the settings the app kept: the same agents, the same ids.
     let prefs = s.prefs.clone();
     store.flush_docs();
@@ -182,7 +186,10 @@ fn a_migrated_automation_runs_as_it_always_did() {
     let chat = run["chat"].as_str().expect("its chat").to_string();
     assert_eq!(run["rev"], 1, "the definition it ran under");
     let v = chat_shown(&mut s, &chat);
-    assert_eq!((v["chat"]["automation"].clone(), v["chat"]["agent"].clone(), v["chat"]["agentRev"].clone()), (json!("Morning digest"), json!("a1"), json!(1)));
+    assert_eq!(
+        (v["chat"]["automation"].clone(), v["chat"]["agent"].clone(), v["chat"]["agentRev"].clone()),
+        (json!("Morning digest"), json!("a1"), json!(1))
+    );
     assert_eq!(s.agent_of_chat(&chat), "a1");
     // The one turned off doesn't run, as before.
     assert!(automation(&mut s, "Weekly tidy")["last"].is_null());
@@ -261,7 +268,8 @@ fn automations_that_cant_be_read_put_the_migration_off() {
 fn a_locked_chat_is_the_assistants_and_is_never_written() {
     let store = old_data("agents-locked-chat", 2);
     let name = "assistant-c9.json";
-    let sealed = chat_seal::seal_fresh(br#"{"title": "Sealed elsewhere", "automation": "Invoices"}"#, name, &chat_seal::ChatKey::random().unwrap()).unwrap();
+    let sealed =
+        chat_seal::seal_fresh(br#"{"title": "Sealed elsewhere", "automation": "Invoices"}"#, name, &chat_seal::ChatKey::random().unwrap()).unwrap();
     std::fs::write(store.root().join(name), &sealed).unwrap();
     let mut s = started(&store, NOW, None);
     let all = boxes(&mut s);
@@ -560,7 +568,8 @@ fn agent_list_answers_each_agents_box() {
     let mut s = started(&store, NOW, None);
     let mut private = named(&mut s, "Invoices");
     private.instructions = "Look for invoices from the print shop".into();
-    private.grants.send = vec![crate::blueprints::SendGrant { id: "g1".into(), recipients: ["dana@studio.example".to_string()].into(), ..Default::default() }];
+    private.grants.send =
+        vec![crate::blueprints::SendGrant { id: "g1".into(), recipients: ["dana@studio.example".to_string()].into(), ..Default::default() }];
     s.agent_keep_for_tests(private).unwrap();
     let v = s.run("agent.list", &json!({})).unwrap();
     let agents = v["agents"].as_array().unwrap();
@@ -568,7 +577,10 @@ fn agent_list_answers_each_agents_box() {
     assert_eq!(agents.iter().map(|a| a["name"].as_str().unwrap()).collect::<Vec<_>>(), ["Assistant", "Invoices", "Morning digest", "Weekly tidy"]);
     assert_eq!((agents[0]["id"].clone(), agents[0]["done"].clone(), agents[0]["state"].clone()), (json!("assistant"), json!(3), json!("idle")));
     let digest = &agents[2];
-    assert_eq!((digest["state"].clone(), digest["done"].clone(), digest["last"]["said"]["kind"].clone()), (json!("idle"), json!(1), json!("answered")));
+    assert_eq!(
+        (digest["state"].clone(), digest["done"].clone(), digest["last"]["said"]["kind"].clone()),
+        (json!("idle"), json!(1), json!("answered"))
+    );
     assert_eq!(digest["nextRun"], json!(EIGHT + 86_400), "tomorrow's: today's has passed");
     assert_eq!(digest["grants"]["accounts"], Value::Null, "whatever the settings allow");
     assert_eq!(agents[1]["grants"]["send"], 1);

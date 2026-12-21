@@ -145,7 +145,8 @@ const FORM_PERSON_ONLY_SAID: &str = "Only the person using MailCraft fills in a 
 /// to give, and the hosts it may go to theirs to say (issue #225).
 /// Why an agent can't make, change, grant or delete one of MailCraft's own agents: what one is
 /// told and may use is the person's to say (issue #236).
-const AGENT_PERSON_ONLY_SAID: &str = "Only the person using MailCraft makes or changes one of its agents, grants it something or deletes it (the Agents board)";
+const AGENT_PERSON_ONLY_SAID: &str =
+    "Only the person using MailCraft makes or changes one of its agents, grants it something or deletes it (the Agents board)";
 const SECRET_PERSON_ONLY_SAID: &str = "Only the person using MailCraft keeps a secret for its AI, and says where it may go (AI settings › Assistant › Secrets): a key or password is theirs to give";
 
 pub mod always;

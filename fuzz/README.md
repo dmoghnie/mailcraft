@@ -79,6 +79,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `ai_web_answer` | What the web gives MailCraft's AI: Brave Search's or Tavily's answer to a search, or a page fetched (HTML, text or PDF, by its `Content-Type` or first bytes): read without a crash, its results, text and links capped |
 | `ai_chat_file` | A chat with MailCraft's AI as it's kept, sealed or plain: read with its key, another or none, without a crash; a sealed one opens only with its key, and anything sealed reads back the same |
 | `ai_memory_file` | What MailCraft's AI remembers, as it's kept: read without a crash, entry by entry within its caps, and written and read back the same |
+| `ai_agents_file` | MailCraft's agents, as they're kept: read without a crash, each within its caps and none of an id twice, written and read back the same; the automations given their agents from it without two of one id |
 | `ai_memory_vectors` | The vectors MailCraft's AI recalls memory by, as they're kept: read without a crash, entry by entry within its caps, each one a model could have made, and written and read back the same |
 | `backup` | A backup file of what the browser keeps: read, written and read back |
 | `backup_locked` | A file of a backup locked with a password: read in chunks without a panic, sealed and read back the same, and refused cut short, changed, made longer or read as another file |

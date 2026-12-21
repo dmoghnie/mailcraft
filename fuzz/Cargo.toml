@@ -21,6 +21,7 @@ bin = [
     { name = "ai_chat_file", bench = false, test = false, doc = false, path = "fuzz_targets/ai/chat_file.rs" }, # a chat with MailCraft's AI as it's kept, sealed or plain
     { name = "ai_memory_file", bench = false, test = false, doc = false, path = "fuzz_targets/ai/memory_file.rs" }, # what MailCraft's AI remembers, as it's kept
     { name = "ai_memory_vectors", bench = false, test = false, doc = false, path = "fuzz_targets/ai/memory_vectors.rs" }, # the vectors MailCraft's AI recalls memory by, as they're kept
+    { name = "ai_agents_file", bench = false, test = false, doc = false, path = "fuzz_targets/ai/agents_file.rs" }, # MailCraft's agents as they're kept, and the agents automations are given from them
     { name = "agent_backup", bench = false, test = false, doc = false, path = "fuzz_targets/store/agent_backup.rs" }, # the agent database logical backup envelope
     { name = "agent_open_marker", bench = false, test = false, doc = false, path = "fuzz_targets/store/agent_open_marker.rs" }, # the agent store's open marker and this computer's id file
     { name = "agent_sql_wire", bench = false, test = false, doc = false, path = "fuzz_targets/store/agent_sql_wire.rs" }, # what the agents' SQL client reads from the store's server
