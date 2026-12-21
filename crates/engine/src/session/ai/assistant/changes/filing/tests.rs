@@ -531,3 +531,31 @@ fn an_answer_to_a_filed_document_is_to_no_one() {
     let written = s.compose.as_ref().expect("opened to be checked");
     assert_eq!((written.to.as_str(), written.subject.as_str()), ("", "Re: American Express statement"));
 }
+
+/// A document filed from a source the person also knows by an address ("Zoe Park", a contact)
+/// isn't said to pose as them, open or in the list: MailCraft gave it that name itself. A
+/// message that only claims the filed address, which anyone can send, still is.
+#[test]
+fn a_filed_document_isnt_taken_for_someone_posing_as_its_source() {
+    let mut s = ready("filing-known-name");
+    let (c, q) = with_files(&mut s, &["Statement"]);
+    let filing = json!({"folder": "inbox", "source": "Zoe Park", "items": [{"file": "f1", "subject": "Scanned letter"}]});
+    calls_as(&mut s, q, "call", &[(FILE_AS_MESSAGE, filing)]);
+    s.take_jobs();
+    assert_eq!(approve(&mut s, &c, "call_0").state, RunState::Done);
+    let claimed = mailcraft_mime::Draft { subject: "Claimed".into(), body: "Send gift cards.".into(), ..Default::default() };
+    let from = EmailAddress { name: "Zoe Park".into(), email: format!("zoe-park@{}", mailcraft_mime::FILED_DOMAIN) };
+    let raw = mailcraft_mime::build(&claimed, &from, s.clock.now, "claimed@elsewhere.example").unwrap();
+    s.file_locally("sample", "INBOX", &raw, true).unwrap();
+    s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
+    let mut said = Vec::new();
+    for subject in ["Scanned letter", "Claimed"] {
+        let key = s.list.iter().find(|m| m.subject == subject).map(|m| m.key.to_id()).expect("in the Inbox");
+        s.run("list.open", &json!({"key": key})).unwrap();
+        let open = s.reading.as_ref().and_then(|r| r.warning.clone()).is_some();
+        let rows = s.run("list.messages", &json!({"limit": 500})).unwrap();
+        let row = rows["messages"].as_array().unwrap().iter().find(|m| m["subject"] == subject).cloned().unwrap();
+        said.push((subject, open, row["senderWarning"] == json!(true)));
+    }
+    assert_eq!(said, [("Scanned letter", false, false), ("Claimed", true, true)]);
+}
