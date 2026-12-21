@@ -129,7 +129,7 @@ cp "$ROOT/assets/app-icon/mailcraft.icns" "$APP/Contents/Resources/MailCraft.icn
 copy_docs "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/Helpers" "$APP/Contents/Resources/chrome-tab"
 cp "$WORK/bin/mailcraft-chrome-host" "$APP/Contents/Helpers/mailcraft-chrome-host"
-for asset in manifest.json popup.html popup.js worker.js; do
+for asset in manifest.json api.js worker.js tabs.js files.js page-map.js page-act.js page-run.js popup.html popup.js; do
   cp "$ROOT/packaging/chrome-tab/$asset" "$APP/Contents/Resources/chrome-tab/"
 done
 cp "$ROOT/packaging/chrome-tab-install.md" "$APP/Contents/Resources/"

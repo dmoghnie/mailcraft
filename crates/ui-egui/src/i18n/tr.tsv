@@ -3975,6 +3975,11 @@ which	{n} messages	{n} ileti
 	Read a Chrome tab	Bir Chrome sekmesini oku
 	Click in a Chrome tab	Bir Chrome sekmesinde tıkla
 	Go to a page in a Chrome tab	Bir Chrome sekmesinde bir sayfaya git
+	Look at a Chrome tab	Bir Chrome sekmesine bak
+	Type in a Chrome tab	Bir Chrome sekmesinde yaz
+	Choose an option in a Chrome tab	Bir Chrome sekmesinde bir seçenek seç
+	Press a key in a Chrome tab	Bir Chrome sekmesinde bir tuşa bas
+	Wait in a Chrome tab	Bir Chrome sekmesinde bekle
 	Let MailCraft's AI use {sites} in Chrome	MailCraft'ın yapay zekâsının Chrome'da {sites} kullanmasına izin ver
 	Chrome wants to connect. Use it in this chat?	Chrome bağlanmak istiyor. Bu sohbette kullanılsın mı?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Chrome'u burada kullanmak için Chrome'daki MailCraft uzantısında Bağlan'ı seçin.

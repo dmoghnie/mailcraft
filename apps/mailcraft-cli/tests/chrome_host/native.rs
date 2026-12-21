@@ -337,3 +337,55 @@ fn an_upload_reaches_chrome_in_parts_and_a_download_is_read_then_deleted_in_chro
     chrome.exited();
     fs::remove_dir_all(data).unwrap();
 }
+
+/// The page map's operations go to Chrome as MailCraft sent them, only within their bounds; what
+/// Chrome says of an element that's stale, absent, hidden or covered reaches MailCraft in its own
+/// words, never the page's; several matches come back named, as a result.
+#[test]
+fn the_page_maps_operations_and_their_refusals_cross_the_host() {
+    let (data, _listener, mut chrome, mut host) = allowed("ch-map");
+    let action = |id: u64, op: Value| json!({"type":"action","id":id,"op":op,"allowed":null,"blocked":[]});
+    for (id, op) in [
+        (1, json!({"op":"snapshot","tab":17,"host":SITE,"mode":"text","within":{"ref":"e4"},"most":50})),
+        (2, json!({"op":"click","tab":17,"host":SITE,"target":{"text":"Archive","role":"button"}})),
+        (3, json!({"op":"type","tab":17,"host":SITE,"target":{"ref":"e2"},"text":"invoice"})),
+        (4, json!({"op":"select","tab":17,"host":SITE,"target":{"selector":"select"},"option":"Archive"})),
+        (5, json!({"op":"key","tab":17,"host":SITE,"key":"Escape"})),
+        (6, json!({"op":"wait","tab":17,"host":SITE,"until":{"for":"gone","text":"PLEASE WAIT"},"timeout_ms":30000})),
+    ] {
+        host.say(action(id, op.clone()));
+        let sent = chrome.next();
+        assert_eq!(sent["op"], op, "carried as it was");
+        chrome.send(json!({"type":"reply","id":sent["id"],"ok":true,"result":{"done":"x"}}));
+        assert_eq!(host.heard()["ok"], true);
+    }
+    for op in [
+        json!({"op":"click","tab":17,"host":SITE,"selector":"a"}),
+        json!({"op":"click","tab":17,"host":SITE,"target":{"ref":"e1","selector":"a"}}),
+        json!({"op":"key","tab":17,"host":SITE,"key":"Delete"}),
+        json!({"op":"wait","tab":17,"host":SITE,"until":{"for":"load"},"timeout_ms":30001}),
+        json!({"op":"type","tab":17,"host":SITE,"target":{"ref":"e2"},"text":"a".repeat(16 * 1024 + 1)}),
+        json!({"op":"snapshot","tab":17,"host":SITE,"most":501}),
+    ] {
+        host.say(action(9, op));
+        let refused = host.heard();
+        assert_eq!((refused["id"].clone(), refused["ok"].clone()), (json!(9), json!(false)), "{refused}");
+    }
+    for (reason, says) in [("stale", "chrome_snapshot"), ("absent", "No element matched"), ("hidden", "isn't visible"), ("covered", "covers")] {
+        host.say(action(10, json!({"op":"click","tab":17,"host":SITE,"target":{"ref":"e3"}})));
+        let sent = chrome.next();
+        chrome.send(json!({"type":"reply","id":sent["id"],"ok":false,"reason":reason,"error":"sensitive page text"}));
+        let refused = host.heard();
+        let error = refused["error"].as_str().unwrap();
+        assert!(error.contains(says) && !refused.to_string().contains("sensitive"), "{refused}");
+    }
+    host.say(action(11, json!({"op":"click","tab":17,"host":SITE,"target":{"text":"Zoe"}})));
+    let sent = chrome.next();
+    let several = json!({"refused":"several","count":2,"matches":[{"ref":"e4","role":"row","name":"Zoe: invoice"},{"ref":"e6","role":"row","name":"Zoe: notes"}]});
+    chrome.send(json!({"type":"reply","id":sent["id"],"ok":true,"result":several}));
+    assert_eq!(host.heard()["result"], several);
+    host.say(json!({"type":"ended","reason":"disconnected"}));
+    assert_eq!(chrome.next()["type"], "disconnected");
+    chrome.exited();
+    fs::remove_dir_all(data).unwrap();
+}

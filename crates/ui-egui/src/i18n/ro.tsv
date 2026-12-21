@@ -3977,6 +3977,11 @@ which	{n} messages	mesajele ({n})
 	Read a Chrome tab	Citește o filă Chrome
 	Click in a Chrome tab	Dă clic într-o filă Chrome
 	Go to a page in a Chrome tab	Mergi la o pagină într-o filă Chrome
+	Look at a Chrome tab	Privește o filă Chrome
+	Type in a Chrome tab	Tastează într-o filă Chrome
+	Choose an option in a Chrome tab	Alege o opțiune într-o filă Chrome
+	Press a key in a Chrome tab	Apasă o tastă într-o filă Chrome
+	Wait in a Chrome tab	Așteaptă într-o filă Chrome
 	Let MailCraft's AI use {sites} in Chrome	Permite IA MailCraft să folosească {sites} în Chrome
 	Chrome wants to connect. Use it in this chat?	Chrome vrea să se conecteze. Îl folosiți în această conversație?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Pentru a folosi Chrome aici, alegeți Conectare în extensia MailCraft din Chrome.

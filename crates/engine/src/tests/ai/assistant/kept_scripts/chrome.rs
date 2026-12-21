@@ -146,7 +146,11 @@ fn a_site_is_asked_once_then_used_unasked_until_chrome_moves_to_another_chat() {
     );
     calls(&mut s, q, "", &[("chrome_click", json!({"selector": "button.checkout"}))]);
     let (_, op) = sent(&mut s).pop().expect("an approved site is used unasked");
-    assert_eq!(op, ChromeOp::Click { tab: 12, host: "shop.example".into(), selector: "button.checkout".into() }, "the tab used last");
+    assert_eq!(
+        op,
+        ChromeOp::Click { tab: 12, host: "shop.example".into(), target: mailcraft_model::job::ChromeTarget::selector("button.checkout") },
+        "the tab used last"
+    );
     // Moved: the other chat holds it, with no site approved, and this one no longer.
     let other = send(&mut s, None, "Use Chrome here");
     s.run("assistant.moveChrome", &json!({"chat": other, "from": chat})).unwrap();

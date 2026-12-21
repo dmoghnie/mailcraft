@@ -3980,6 +3980,11 @@ which	{n} messages	{n} 封邮件
 	Read a Chrome tab	读取 Chrome 标签页
 	Click in a Chrome tab	在 Chrome 标签页中点击
 	Go to a page in a Chrome tab	在 Chrome 标签页中转到页面
+	Look at a Chrome tab	查看 Chrome 标签页
+	Type in a Chrome tab	在 Chrome 标签页中输入
+	Choose an option in a Chrome tab	在 Chrome 标签页中选择选项
+	Press a key in a Chrome tab	在 Chrome 标签页中按键
+	Wait in a Chrome tab	在 Chrome 标签页中等待
 	Let MailCraft's AI use {sites} in Chrome	允许 MailCraft 的 AI 在 Chrome 中使用 {sites}
 	Chrome wants to connect. Use it in this chat?	Chrome 想要连接。在此聊天中使用吗？
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	要在此使用 Chrome，请在 Chrome 的 MailCraft 扩展中选择“连接”。

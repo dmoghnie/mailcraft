@@ -8,6 +8,8 @@ use std::os::unix::net::UnixStream;
 use std::sync::Weak;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// Said of a page's answer past the most MailCraft takes of one.
+const TOO_LARGE: &str = "Chrome's answer was larger than MailCraft takes from a page: narrow it (a page map `within` one part).";
 /// How long the host has to say hello.
 const HELLO_WITHIN: Duration = Duration::from_secs(5);
 /// How often a quiet connection looks at whether it's still wanted.
@@ -17,8 +19,8 @@ const PROFILE_MOST: usize = 60;
 
 pub(in crate::worker::ai) struct Conn {
     writer: Mutex<UnixStream>,
-    /// The action waiting for Chrome's reply, and where it goes.
-    waiting: Mutex<Option<(u64, mpsc::SyncSender<Result<Value, String>>)>>,
+    /// The action waiting for Chrome's reply, where it goes, and the most its result may take.
+    waiting: Mutex<Option<(u64, mpsc::SyncSender<Result<Value, String>>, usize)>>,
     actions: AtomicU64,
 }
 
@@ -46,22 +48,23 @@ impl Conn {
         lock(&self.waiting).take();
     }
 
-    /// A new action's id, and where its reply comes: none while another waits.
-    pub(super) fn expect(&self) -> Option<(u64, mpsc::Receiver<Result<Value, String>>)> {
+    /// A new action's id, and where its reply comes, its result at most `most` bytes as JSON:
+    /// none while another waits.
+    pub(super) fn expect(&self, most: usize) -> Option<(u64, mpsc::Receiver<Result<Value, String>>)> {
         let mut waiting = lock(&self.waiting);
         if waiting.is_some() {
             return None;
         }
         let id = self.actions.fetch_add(1, Ordering::AcqRel).checked_add(1)?;
         let (tx, rx) = mpsc::sync_channel(1);
-        *waiting = Some((id, tx));
+        *waiting = Some((id, tx, most));
         Some((id, rx))
     }
 
     /// Action `id` no longer waits.
     pub(super) fn forget(&self, id: u64) {
         let mut waiting = lock(&self.waiting);
-        if waiting.as_ref().is_some_and(|(w, _)| *w == id) {
+        if waiting.as_ref().is_some_and(|(w, _, _)| *w == id) {
             *waiting = None;
         }
     }
@@ -79,8 +82,12 @@ impl Conn {
     fn answer(&self, value: &Value) {
         let mut waiting = lock(&self.waiting);
         match waiting.take() {
-            Some((id, tx)) if value["id"].as_u64() == Some(id) => {
-                let _ = tx.try_send(reply_of(value));
+            Some((id, tx, most)) if value["id"].as_u64() == Some(id) => {
+                let reply = reply_of(value).and_then(|result| {
+                    // A page's answer is small (the extension cuts it); a file's comes whole.
+                    if most < wire::LINE_MOST && result.to_string().len() > most { Err(TOO_LARGE.to_string()) } else { Ok(result) }
+                });
+                let _ = tx.try_send(reply);
             }
             other => *waiting = other,
         }

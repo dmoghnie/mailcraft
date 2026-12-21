@@ -228,3 +228,11 @@ test("a map is cut at its most, saying how many more; within one part lists that
     assert.deepEqual(part.result.items.map((i) => i.name), ["Archive", "Delete", "Inbox"]);
     assert.equal((await m.run({op:"snapshot", within:{selector:"div.nothing"}})).why, "absent");
 });
+
+test("what goes from a page that never had a ref is counted, not named", async () => {
+    const m = mailbox();
+    await m.run({op:"click", target:{text:"Archive"}});
+    m.doc.querySelector("div.list").remove();
+    const delta = (await m.run({op:"effects"})).result;
+    assert.deepEqual(delta, {more:4}, "the rows were never given refs");
+});

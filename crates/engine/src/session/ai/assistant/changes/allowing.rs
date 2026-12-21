@@ -16,7 +16,7 @@ use crate::session::MoveTarget;
 /// Tools whose proposals are never made unasked, whatever they'd change: they're approved on
 /// paths of their own. A site approved for Chrome (`tools/chrome.rs`) holds for its connection
 /// alone, never as an Always allow rule.
-pub(in crate::session::ai::assistant) const NEVER: [&str; 11] = [
+pub(in crate::session::ai::assistant) const NEVER: [&str; 16] = [
     script::MCP,
     script::CALL_MCP_TOOL,
     skills::USE_SKILL,
@@ -28,6 +28,11 @@ pub(in crate::session::ai::assistant) const NEVER: [&str; 11] = [
     tools::CHROME_TOOLS[4],
     tools::CHROME_TOOLS[5],
     tools::CHROME_TOOLS[6],
+    tools::CHROME_TOOLS[7],
+    tools::CHROME_TOOLS[8],
+    tools::CHROME_TOOLS[9],
+    tools::CHROME_TOOLS[10],
+    tools::CHROME_TOOLS[11],
 ];
 
 impl Session {

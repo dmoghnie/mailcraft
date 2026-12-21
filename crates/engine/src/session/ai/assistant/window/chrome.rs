@@ -38,6 +38,14 @@ impl ChromeLink {
         self.last_tab = Some(tab);
     }
 
+    /// Tab `tab`, opened by an action, is on `site` (none: not one MailCraft can use); the tab
+    /// used last stays the one acted in.
+    pub(in crate::session::ai::assistant) fn noted(&mut self, tab: u32, site: Option<String>) {
+        let last = self.last_tab;
+        self.seen(tab, site);
+        self.last_tab = last;
+    }
+
     pub(in crate::session::ai::assistant) fn approved(&self, site: &str) -> bool {
         self.sites.iter().any(|s| s == site)
     }

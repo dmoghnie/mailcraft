@@ -380,13 +380,19 @@ P.delta = function () {
         else if (was !== sayingOf(item)) changed.push(item);
     }
     const removed = [];
+    // What never had a ref was never named: its going is counted, not named.
+    let unnamed = 0;
     for (const el of before.keys()) {
         if (seen.has(el)) continue;
+        if (!s.numbers.has(el)) {
+            unnamed++;
+            continue;
+        }
         const ref = "e" + s.numbers.get(el);
         if (s.listed.get(ref) === el) s.listed.delete(ref);
         removed.push(ref);
     }
-    if (!added.length && !changed.length && !removed.length) return {same:true};
+    if (!added.length && !changed.length && !removed.length && !unnamed) return {same:true};
     const out = {};
     const give = (list) => list.slice(0, DELTA_MOST).map((item) => {
         const shownItem = shown(item);
@@ -396,7 +402,7 @@ P.delta = function () {
     if (added.length) out.added = give(added);
     if (changed.length) out.changed = give(changed);
     if (removed.length) out.removed = removed.slice(0, DELTA_MOST * 2);
-    const more = Math.max(0, added.length - DELTA_MOST) + Math.max(0, changed.length - DELTA_MOST) + Math.max(0, removed.length - DELTA_MOST * 2);
+    const more = unnamed + Math.max(0, added.length - DELTA_MOST) + Math.max(0, changed.length - DELTA_MOST) + Math.max(0, removed.length - DELTA_MOST * 2);
     if (more) out.more = more;
     return out;
 };

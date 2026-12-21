@@ -3974,6 +3974,11 @@ which	{n} messages	메시지 {n}개
 	Read a Chrome tab	Chrome 탭 읽기
 	Click in a Chrome tab	Chrome 탭에서 클릭
 	Go to a page in a Chrome tab	Chrome 탭에서 페이지로 이동
+	Look at a Chrome tab	Chrome 탭 보기
+	Type in a Chrome tab	Chrome 탭에서 입력
+	Choose an option in a Chrome tab	Chrome 탭에서 옵션 선택
+	Press a key in a Chrome tab	Chrome 탭에서 키 누르기
+	Wait in a Chrome tab	Chrome 탭에서 기다리기
 	Let MailCraft's AI use {sites} in Chrome	MailCraft AI가 Chrome에서 {sites}을(를) 사용하도록 허용
 	Chrome wants to connect. Use it in this chat?	Chrome이 연결하려고 합니다. 이 채팅에서 사용할까요?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	여기서 Chrome을 사용하려면 Chrome의 MailCraft 확장 프로그램에서 연결을 선택하세요.

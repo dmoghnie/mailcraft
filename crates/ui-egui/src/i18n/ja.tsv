@@ -3971,6 +3971,11 @@ which	{n} messages	{n} 件のメッセージ
 	Read a Chrome tab	Chrome のタブを読む
 	Click in a Chrome tab	Chrome のタブでクリック
 	Go to a page in a Chrome tab	Chrome のタブでページに移動
+	Look at a Chrome tab	Chrome のタブを見る
+	Type in a Chrome tab	Chrome のタブで入力
+	Choose an option in a Chrome tab	Chrome のタブで選択肢を選ぶ
+	Press a key in a Chrome tab	Chrome のタブでキーを押す
+	Wait in a Chrome tab	Chrome のタブで待つ
 	Let MailCraft's AI use {sites} in Chrome	MailCraft の AI に Chrome で {sites} を使わせる
 	Chrome wants to connect. Use it in this chat?	Chrome が接続を求めています。このチャットで使いますか？
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	ここで Chrome を使うには、Chrome の MailCraft 拡張機能で［接続］を選んでください。
