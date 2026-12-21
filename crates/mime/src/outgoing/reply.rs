@@ -159,6 +159,8 @@ fn reply_doc_with(
             let primary = if p.reply_to.is_empty() { vec![p.from.clone()] } else { p.reply_to.clone() };
             // Replying to your own sent message goes back to its recipients.
             d.to = if primary.iter().all(&mine) && !p.to.is_empty() { p.to.clone() } else { primary };
+            // A document MailCraft's AI filed has no sender to answer (`filed.rs`).
+            d.to.retain(|a| !super::is_filed_address(&a.email));
             if mode == ReplyMode::ReplyAll {
                 let mut cc: Vec<EmailAddress> = Vec::new();
                 for a in p.to.iter().chain(&p.cc) {
