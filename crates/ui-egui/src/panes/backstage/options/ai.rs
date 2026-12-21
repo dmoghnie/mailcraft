@@ -5,6 +5,7 @@
 mod allowed;
 mod browser;
 mod chrome;
+mod folders;
 mod helpers;
 mod instructions;
 mod library;
@@ -15,6 +16,7 @@ mod web;
 
 pub(super) use allowed::{allowed, of_automation as allowed_of_automation, rules as allowed_rules};
 pub(super) use chrome::chrome;
+pub(super) use folders::folders;
 pub(super) use instructions::instructions;
 pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;

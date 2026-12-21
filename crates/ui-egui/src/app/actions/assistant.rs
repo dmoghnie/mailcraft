@@ -37,4 +37,13 @@ impl MailApp {
             f.take_tried(ran);
         }
     }
+
+    /// A folder MailCraft's AI may save files into: the window asks with the system's folder
+    /// picker (a command never opens a dialog), then the command grants the folder chosen.
+    pub(crate) fn add_ai_folder(&mut self) {
+        let Some(folder) = self.services.pick_ai_folder() else { return };
+        if let Err(e) = self.ran("ai.saveFolderAdd", &json!({"path": folder.to_string_lossy()})) {
+            self.session.notice(e.to_string(), true);
+        }
+    }
 }

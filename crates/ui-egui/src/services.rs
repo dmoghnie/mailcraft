@@ -366,6 +366,11 @@ pub trait Services: Sendable {
     fn pick_folder(&mut self) -> Option<PathBuf> {
         None
     }
+    /// A folder MailCraft's AI may save files into (`None` when cancelled, or where there's no
+    /// folder picker: the browser).
+    fn pick_ai_folder(&mut self) -> Option<PathBuf> {
+        None
+    }
     /// The folder dated backups of the data folder go in (`None` when cancelled, or where
     /// there's no data folder to back up: the browser).
     fn pick_backup_folder(&mut self) -> Option<PathBuf> {

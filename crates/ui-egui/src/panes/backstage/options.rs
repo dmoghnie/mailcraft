@@ -82,6 +82,7 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
             |s, st, ui, acts| ai::allowed(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::allowed_rules(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::chrome(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::folders(s, &st.tokens, ui, acts),
         ],
         AiSection::Library => &[|s, st, ui, acts| ai::library(s, &st.tokens, ui, acts)],
         AiSection::Record => &[|s, st, ui, _| ai::record(s, &st.tokens, ui), |s, st, ui, acts| ai::replies(s, &st.tokens, ui, acts)],
