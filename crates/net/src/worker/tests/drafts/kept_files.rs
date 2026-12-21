@@ -63,7 +63,8 @@ fn stopped_after_the_move_the_drafts_are_not_doubled() {
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     eventually("every draft filed", || on_the_server(&st).len() == 3 && kept_texts(&store).is_empty());
-    std::thread::sleep(Duration::from_millis(300));
+    // A draft filed twice would be by the time the account's thread waits.
+    crate::waiting::until_idle(&pool, "a1");
     assert_eq!(on_the_server(&st), texts, "each filed once");
     pool.submit(Job::Remove { account: "a1".into() });
     drop(pool);
@@ -150,7 +151,9 @@ fn a_held_draft_is_never_filed() {
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     eventually("the other filed", || on_the_server(&st).len() == 1);
-    std::thread::sleep(Duration::from_millis(300));
+    // Done once the account's thread waits: the other is out of the list, and the held one was
+    // passed over. A fixed 300 ms after the other reached the server wasn't always enough.
+    crate::waiting::until_idle(&pool, "a1");
     assert_eq!(on_the_server(&st), texts[1..], "the held one isn't");
     assert_eq!(kept_texts(&store), texts[..1], "it stays kept");
     assert_eq!(store.kept_draft_ids("a1").len(), 1, "with its source");
