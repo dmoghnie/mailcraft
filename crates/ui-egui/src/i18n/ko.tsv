@@ -4631,3 +4631,5 @@ which	{n} messages	메시지 {n}개
 	Steer	방향 바꾸기
 	{used} of {capacity}	{used} / {capacity}
 	{n} of {most} steps	{n}/{most}단계
+	Waiting for Chrome…	Chrome을 기다리는 중…
+	Jump to latest	최신으로 이동

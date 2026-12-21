@@ -1,7 +1,7 @@
 //! A reply under way, as the chat pane says it: one status over the box (what it's doing, its
 //! steps against its chat's limit, how long, what's queued) with Stop, never a second one in
 //! the chat; Steer and Queue in Send's place while it answers; the context line compact, its
-//! figures in its details.
+//! figures in its details; and a proposal's buttons in one order, red where it deletes.
 
 use super::*;
 use egui::accesskit::Role;
@@ -125,4 +125,76 @@ fn token_counts_are_short() {
     let german = short(1_250_000);
     crate::i18n::set_current(crate::i18n::Lang::EN);
     assert_eq!(german, "1,3M");
+}
+
+/// A proposal's card has Approve then Decline, each as tall as the pane's other controls;
+/// Approve is red where the change deletes, the accent otherwise.
+#[test]
+fn a_proposals_buttons_are_in_one_order_and_red_where_it_deletes() {
+    let (mut a, ctx) = ready("assistant-card-buttons");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Tidy up"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat");
+    let m = a.session.list.first().cloned().unwrap();
+    let red = egui::Color32::from_rgb(0xC4, 0x2B, 0x1C);
+    for (tool, input, danger) in
+        [("move_messages", json!({"ids": [m.key.to_id()], "folder": "archive"}), false), ("delete_messages", json!({"ids": [m.key.to_id()]}), true)]
+    {
+        answers(&mut a, &chat, "", &[(tool, input)]);
+        settle(&ctx, &mut a);
+        let size = windows::layout::SIZE.with(std::cell::Cell::get);
+        let nodes = named(&ctx, &mut a, size);
+        let rect = |name: &str| nodes.iter().find(|n| n.name() == Some(name)).and_then(|n| n.rect).unwrap_or_else(|| panic!("{name}"));
+        let (approve, decline) = (rect("Approve"), rect("Decline"));
+        assert!(approve.right() <= decline.left() && (approve.center().y - decline.center().y).abs() < 1.0, "{tool}: Approve first");
+        assert!((approve.height() - crate::sizes::PANE_CONTROL_H).abs() < 0.5, "{tool}: a pane's control: {approve:?}");
+        let out = sized_frame(&ctx, &mut a, size, vec![]);
+        let filled_red = out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.fill == red && r.rect.contains(approve.center())));
+        assert_eq!(filled_red, danger, "{tool}");
+        click_named(&ctx, &mut a, "Decline");
+        settle(&ctx, &mut a);
+    }
+}
+
+/// Scrolled back to read while the answer comes, the chat stays where it is (what's read keeps
+/// its place) and Jump to latest shows over its foot; pressed, the chat is at its end again and
+/// the button goes.
+#[test]
+fn scrolled_back_the_chat_stays_put_and_jump_to_latest_returns() {
+    let (mut a, ctx) = ready("assistant-scroll-anchor");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Question 0"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat");
+    let long = "A line of the answer that goes on for a while. ".repeat(12);
+    for n in 1..8 {
+        answers(&mut a, &chat, &format!("Answer {n}. {long}"), &[]);
+        a.run("assistant.send", json!({"chat": chat, "text": format!("Question {n}")}));
+    }
+    let t = settle(&ctx, &mut a);
+    assert!(has(&t, "Question 7") && !has(&t, "Jump to latest"), "at its end: {t:?}");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let stop = named(&ctx, &mut a, size).into_iter().find(|n| n.name() == Some("Stop")).and_then(|n| n.rect).expect("Stop");
+    let over = egui::pos2(stop.center().x - 100.0, stop.top() - 200.0);
+    for _ in 0..3 {
+        let wheel = Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, 400.0),
+            modifiers: Modifiers::NONE,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+        };
+        frame(&ctx, &mut a, vec![Event::PointerMoved(over), wheel]);
+    }
+    let t = settle(&ctx, &mut a);
+    assert!(has(&t, "Jump to latest"), "scrolled back: {t:?}");
+    let place =
+        |ctx: &egui::Context, a: &mut MailApp| drawn_text(ctx, a, size).into_iter().find(|d| d.text.starts_with("Question 3")).map(|d| d.rect.top());
+    let read = place(&ctx, &mut a).expect("an earlier question in view");
+    let id = a.session.ai.assistant.asking(&chat).expect("asked");
+    a.session.apply(MailEvent::Ai { done: AiDone::Part { id, text: format!("Answer 8. {long}{long}"), thinking: String::new() } });
+    settle(&ctx, &mut a);
+    assert_eq!(place(&ctx, &mut a), Some(read), "what's read keeps its place as the answer comes");
+    click_named(&ctx, &mut a, "Jump to latest");
+    let t = settle(&ctx, &mut a);
+    assert!(!has(&t, "Jump to latest") && has(&t, "Answer 8."), "at its end again: {t:?}");
 }

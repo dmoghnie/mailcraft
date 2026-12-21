@@ -72,6 +72,8 @@ pub(crate) struct AssistantUi {
     /// The Agents view is shown in place of the chat (fork issue 143), and what it holds.
     pub(crate) agents_open: bool,
     pub(crate) agents: agents::AgentsView,
+    /// Jump to latest was pressed: the chat scrolls to its end (this offset) next frame.
+    jump_to_latest: Option<f32>,
     /// The replies' trails seen working (by chat and first turn): each folds as it ends.
     trails_live: std::collections::HashSet<(String, usize)>,
     /// The expanded assistant has its rail of what waits for the person this frame, so the

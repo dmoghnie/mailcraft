@@ -4628,3 +4628,5 @@ which	{n} messages	{n} 件のメッセージ
 	Steer	方向を変える
 	{used} of {capacity}	{used} / {capacity}
 	{n} of {most} steps	{n} / {most} ステップ
+	Waiting for Chrome…	Chrome を待っています…
+	Jump to latest	最新へ移動

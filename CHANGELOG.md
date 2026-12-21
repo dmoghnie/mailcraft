@@ -237,9 +237,12 @@ on GitHub.
 - While MailCraft's AI answers, one line over the box says what it's doing (thinking, answering, or the step it's on, as "Look at a Chrome tab: …"), its steps against the chat's limit (24, or 60 in a browser), how long it has worked and what it has cost so far where its model's prices are known, with **Stop**; the chat no longer says **Answering…** under it too, and its spinner is a small ring in the line's middle.
 - While MailCraft's AI answers, **Send** gives way to **Steer** (what's typed goes in before its next step, as Alt+Enter does) and **Queue** (said once it has answered, as Enter does), each saying its key on hover; the greyed-out **Steer now** is gone, and what's queued is counted in the status line.
 - What a chat takes of its model's window is a short line beside **Send** ("30k of 115k · openrouter.ai"), whole however narrow the pane; the exact figures, the model and its address are on hover and in a panel it opens.
+- In the assistant's chat, what you said sits at the pane's end on a quiet grey, with **Edit** under it; a change's **Approve**, **Decline** and **Approve all** are as tall as the pane's other buttons, **Approve** red where the change deletes; and a draft's card has **Decline** after **Open draft**, as every proposal's card does.
+- Scrolled back in a chat while the answer comes, the chat stays where you are, and **Jump to latest** takes you back to its end.
 
 ### Fixed
 
+- A Chrome step in the assistant's chat was titled by the tool's own name (`chrome_snapshot`) and, while it waited, said it was downloading a message: it's titled **Chrome**, its line saying what it did there, and it says it's waiting for Chrome.
 - **AI settings › Record** names every account a question's mail came from by its address, also when a chat held several (it showed their ids, "a1, a5"), and a page read in a Chrome tab by its site alone, with no stray "·" before it.
 - In German, **AI settings › Memory** calls the memory *Gedächtnis* throughout: **Delete all memory** said *Speicher* (storage).
 - A commitment in **Open loops** keeps its words whole in a narrow pane (beside the assistant, or in German): its buttons go on a line under them instead of cutting them to a letter or two.
