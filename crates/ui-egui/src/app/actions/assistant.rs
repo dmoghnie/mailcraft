@@ -30,6 +30,18 @@ impl MailApp {
         self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
     }
 
+    /// The assistant's Agents tab shown (`--cmd ui.agents`, to look at it): the assistant
+    /// expanded, its board where there's room, or docked (`expanded` false), its list.
+    pub fn open_agents(&mut self, expanded: bool) {
+        self.ui.backstage = None;
+        if !self.session.prefs.assistant_pane.shown {
+            self.run("assistant.pane", json!({"on": true}));
+        }
+        self.ui.assistant.dismiss_history();
+        self.ui.assistant.expanded = expanded;
+        self.ui.assistant.agents_open = true;
+    }
+
     /// The script being written, run as it is now, and what it gave shown in its dialog.
     pub(super) fn try_script(&mut self, p: &Value) {
         let ran = self.session.run("script.run", p).map_err(|e| e.to_string().trim_start_matches("bad parameters: ").to_string());

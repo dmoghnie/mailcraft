@@ -13,6 +13,7 @@ use crate::{Action, UiState, theme, widgets};
 
 pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts: &mut Vec<Action>) {
     let t = st.tokens;
+    let chat = matches!(r.key, Key::Chat(_)) && !r.locked;
     let collapse = ui
         .horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = GAP_S;
@@ -20,8 +21,11 @@ pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, r: &Row, acts
             if std::mem::take(&mut st.assistant.agents.board.focus_collapse) {
                 back.request_focus();
             }
-            ui.add(egui::Label::new(RichText::new(&r.name).font(theme::semibold(BODY)).color(t.text)).truncate());
-            ui.label(RichText::new(format!("{} · {}", r.kind.one(), r.state.label())).font(theme::regular(CAPTION)).color(t.dim));
+            // A chat's view has no title of its own; the details have theirs.
+            if chat {
+                ui.add(egui::Label::new(RichText::new(&r.name).font(theme::semibold(BODY)).color(t.text)).truncate());
+                ui.label(RichText::new(format!("{} · {}", r.kind.one(), r.state.label())).font(theme::regular(CAPTION)).color(t.dim));
+            }
             back.clicked()
         })
         .inner;

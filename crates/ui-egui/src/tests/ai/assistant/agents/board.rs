@@ -363,3 +363,18 @@ fn the_board_reads_in_both_themes_and_in_german() {
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
+
+/// `--cmd ui.agents` opens the Agents tab to look at it: expanded, the board; docked, the list.
+#[test]
+fn the_agents_tab_opens_from_the_command_line() {
+    let (mut a, ctx) = ready_agents("agents-board-opened");
+    a.open_agents(true);
+    settle(&ctx, &mut a);
+    assert!(a.ui.assistant.agents_open && a.ui.assistant.expanded);
+    box_named(&ctx, &mut a, "Morning digest, Automation, Idle, ");
+    a.open_agents(false);
+    settle(&ctx, &mut a);
+    assert!(a.ui.assistant.agents_open && !a.ui.assistant.expanded);
+    assert!(boxes(&ctx, &mut a).is_empty(), "the list");
+    assert_eq!(starting(&ctx, &mut a, "Morning digest, Automation, Idle, ").len(), 1);
+}

@@ -129,6 +129,8 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             "ui.activity" => app.open_activity(),
             // What MailCraft's AI proposed that waits for the person: the review inbox.
             "ui.review" => app.open_review(),
+            // The assistant's Agents tab: expanded, its board; `{"docked": true}`, its list.
+            "ui.agents" => app.open_agents(!p.get("docked").and_then(serde_json::Value::as_bool).unwrap_or(false)),
             "ui.nameKeyword" => {
                 let k = p.get("keyword").and_then(|v| v.as_str()).unwrap_or_default();
                 app.ui.dialog = Some(mailcraft_ui_egui::Dialog::name_keyword(k));
