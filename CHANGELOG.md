@@ -234,6 +234,7 @@ on GitHub.
 
 ### Fixed
 
+- **AI settings › Record** names every account a question's mail came from by its address, also when a chat held several (it showed their ids, "a1, a5"), and a page read in a Chrome tab by its site alone, with no stray "·" before it.
 - In German, **AI settings › Memory** calls the memory *Gedächtnis* throughout: **Delete all memory** said *Speicher* (storage).
 - A commitment in **Open loops** keeps its words whole in a narrow pane (beside the assistant, or in German): its buttons go on a line under them instead of cutting them to a letter or two.
 - Token counts in **AI settings › Record**, **How the replies went** and a chat's latest input line are grouped as the language writes numbers (32,768; 32.768 in German), as **Spending** writes them.
