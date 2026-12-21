@@ -20,9 +20,19 @@ pub const MAIL_PROPOSALS_MOST: usize = 10;
 const SENDERS_MOST: usize = 10;
 const PEOPLE_MOST: usize = 100;
 /// The tools a run started by arriving mail isn't given: no helpers (owner decision 13), so one
-/// message can't start several runs, no web (owner decision 11), and not the person's Chrome.
-const WITHHELD: [&str; 8] =
-    [RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", super::DELEGATE, tools::WEB_SEARCH, tools::FETCH_PAGE];
+/// message can't start several runs, no web (owner decision 11), not the person's Chrome, and
+/// nothing saved on the person's computer (fork issue 212).
+const WITHHELD: [&str; 9] = [
+    RUN_COMMAND,
+    LIST_COMMANDS,
+    script::KEEP_SCRIPT,
+    "retire-script",
+    "inspect-script",
+    super::DELEGATE,
+    tools::WEB_SEARCH,
+    tools::FETCH_PAGE,
+    tools::SAVE_TO_FOLDER,
+];
 
 /// Whether a run started by arriving mail is given `tool`.
 pub(in crate::session::ai::assistant) fn offered(tool: &str) -> bool {

@@ -5,16 +5,19 @@
 mod allowed;
 mod browser;
 mod chrome;
+mod folders;
 mod helpers;
 mod instructions;
 mod library;
 mod memory;
 mod replies;
+mod sent;
 mod spending;
 mod web;
 
 pub(super) use allowed::{allowed, of_automation as allowed_of_automation, rules as allowed_rules};
 pub(super) use chrome::chrome;
+pub(super) use folders::folders;
 pub(super) use instructions::instructions;
 pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;
@@ -713,12 +716,9 @@ pub(super) fn record(s: &Session, t: &Tokens, ui: &mut Ui) {
         history::show(s, ui, false, |ui, i, e| {
             let when = crate::i18n::date(&dates::list_time(e.at, &s.clock));
             let purpose = history::purpose(&e.purpose);
-            let mut lines = vec![format!("{} · {}", e.profile, tf!("{model} at {server}", model = e.model, server = e.server))];
-            if let Some(account) = &e.account {
-                let who = s
-                    .account(account)
-                    .map_or(account.as_str(), |a| if a.config.email.is_empty() { a.config.name.as_str() } else { a.config.email.as_str() });
-                lines.push(tf!("Mail of {account}", account = who));
+            let mut lines = vec![sent::went_to(e)];
+            if let Some(accounts) = &e.account {
+                lines.push(tf!("Mail of {account}", account = sent::whose(s, accounts)));
             }
             lines.push(tf!(
                 "{sent} sent, {received} back",

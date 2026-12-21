@@ -167,6 +167,7 @@ function nameOf(el, role) {
     }
     return clean(el.getAttribute("title"));
 }
+P.nameOf = nameOf;
 
 // What it holds and its state: a field's value (never a password's), checked, selected,
 // disabled, expanded, pressed, focused.

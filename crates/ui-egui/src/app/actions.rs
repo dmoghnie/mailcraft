@@ -295,6 +295,9 @@ pub enum Action {
     OpenFolder(PathBuf),
     /// Choose a folder to move MailCraft's data into (at the next start).
     MoveDataFolder,
+    /// A folder MailCraft's AI may save files into, picked with the system's folder picker and
+    /// granted (AI settings › Always allowed › Folders for files).
+    AddAiFolder,
     /// Dated backups of the data folder: made, stopped, scheduled (`app/files/folder_backups.rs`).
     FolderBackup(super::folder_backups::BackupAction),
     /// Show one message formatted (true) or as plain text, whatever the setting for all mail
@@ -621,6 +624,7 @@ impl MailApp {
             Action::ExportDataFile(account) => self.export_data_file(&account),
             Action::OpenFolder(path) => self.open_folder(&path),
             Action::MoveDataFolder => self.move_data_folder(),
+            Action::AddAiFolder => self.add_ai_folder(),
             Action::FolderBackup(what) => self.backup_action(what),
             Action::LockBackups { password } => self.lock_backups(&password),
             Action::RestoreLocked { folder, password } => self.restore_locked(&folder, &password),

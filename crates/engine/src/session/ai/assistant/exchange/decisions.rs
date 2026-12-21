@@ -39,6 +39,9 @@ impl Session {
             } else if approve && tools::is_chrome_tool(&c.name) {
                 let (state, result) = self.chrome_approve(&chat, c);
                 (state, result, Vec::new())
+            } else if approve && c.name == tools::SAVE_TO_FOLDER {
+                let (state, result) = self.save_approved(&chat, c);
+                (state, result, Vec::new())
             } else if approve && c.name == skills::USE_SKILL {
                 let (state, result) = self.skill_switch_approved(&mut chat, c);
                 (state, result, Vec::new())

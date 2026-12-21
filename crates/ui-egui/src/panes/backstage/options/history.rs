@@ -37,6 +37,7 @@ pub(super) fn outcome(code: &str) -> &str {
         "waiting" => tl!("Waiting"),
         "answered" => tl!("Answered"),
         "failed" => tl!("Failed"),
+        "saved" => tl!("Saved"),
         other => other,
     }
 }
@@ -76,6 +77,7 @@ pub(super) fn purpose(p: &str) -> String {
         "chrome tab" => tl!("Chrome tab"),
         "chrome download" => tl!("Chrome download"),
         "chrome upload" => tl!("Chrome upload"),
+        "save to folder" => tl!("Saved to a folder"),
         "script HTTP" => tl!("Script web request"),
         "test" => tl!("A test"),
         "question" => tl!("A question"),

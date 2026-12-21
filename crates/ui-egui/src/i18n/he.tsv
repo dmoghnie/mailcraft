@@ -4600,7 +4600,9 @@ which	{n} messages	{n} הודעות
 	Downloads in Chrome	הורדות ב-Chrome
 	Uploads in Chrome	העלאות ב-Chrome
 	A file from a site into the chat, kept there as the chat's files are	קובץ מאתר אל השיחה, שנשמר בה כמו קובצי השיחה
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	קובץ שבשיחה, שמוכנס לשדה קובץ או לאזור שחרור באתר. שליחת הטופס נשארת בידיכם
+	A file the chat holds, put into a site's file field or drop area	קובץ שבשיחה, שמוכנס לשדה קובץ או לאזור שחרור באתר
+	Submitting forms	שליחת טפסים
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	כפתור השליחה של טופס, או Enter בטופס, באתר שהשיחה אישרה. סיסמאות נשארות בידיכם
 	Allowed on approved sites	מותר באתרים שאושרו
 	Ask each time	לשאול בכל פעם
 	Site approval	אישור אתרים
@@ -4614,12 +4616,34 @@ which	{n} messages	{n} הודעות
 	Upload a file in a Chrome tab	העלאת קובץ בכרטיסיית Chrome
 	Download a file from {site} in Chrome	הורדת קובץ מ-{site} ב-Chrome
 	Upload {name} to {site} in Chrome	העלאת {name} אל {site} ב-Chrome
+	Submit “{button}” on {site} in Chrome	שליחת “{button}” באתר {site} ב-Chrome
+	Submit a form on {site} in Chrome	שליחת טופס באתר {site} ב-Chrome
 	Chrome download	הורדה ב-Chrome
 	Chrome upload	העלאה ב-Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מורידה קבצים ב-Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מעלה את קבצי השיחה ב-Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	בחירה אם הבינה המלאכותית של MailCraft שולחת טפסים ב-Chrome
 	Forget a site approved for Chrome in a chat	שכחת אתר שאושר ל-Chrome בשיחה
 	Helper	עוזר
 	Next run {when}	ההרצה הבאה {when}
 	Cost today: {cost}	עלות היום: {cost}
 	Channels: {names}	ערוצים: {names}
+	Folders for files	תיקיות לקבצים
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	היכן הבינה המלאכותית של MailCraft רשאית לשמור את הקבצים שצ'אט יוצר או מוריד, בתיקיות משנה שהיא נותנת להן שם. שום דבר לא נדרס ולא נפתח, ולעולם לא בהרצות שדואר נכנס התחיל
+	None yet: MailCraft's AI saves nothing on your computer	אין עדיין: הבינה המלאכותית של MailCraft לא שומרת דבר במחשב שלך
+	Another folder it may save into	תיקייה נוספת שהיא רשאית לשמור בה
+	Add a folder	הוספת תיקייה
+	Allowed	מותר
+	Saved into at once	נשמר בה מיד
+	A card for each save, naming the file, the folder and the path	כרטיס לכל שמירה, עם הקובץ, התיקייה והנתיב
+	Saved to a folder	נשמר בתיקייה
+	Saved	נשמר
+	Folder MailCraft's AI may save into	תיקייה שהבינה המלאכותית של MailCraft רשאית לשמור בה
+	Let MailCraft's AI save files into a folder	לאפשר לבינה המלאכותית של MailCraft לשמור קבצים בתיקייה
+	Choose whether MailCraft's AI asks before saving into a folder	לבחור אם הבינה המלאכותית של MailCraft שואלת לפני שמירה בתיקייה
+	Stop MailCraft's AI saving files into a folder	להפסיק את שמירת הקבצים של הבינה המלאכותית של MailCraft בתיקייה
+	Save files in a folder	שמירת קבצים בתיקייה
+	Save {file} in the folder {folder} as {path}	שמירת {file} בתיקייה {folder} בשם {path}
+	Save {count} files in the folder {folder}: {files}	שמירת {count} קבצים בתיקייה {folder}: {files}
+	Saved {path} in the folder {folder}	{path} נשמר בתיקייה {folder}
+	Saved {count} files in the folder {folder}	{count} קבצים נשמרו בתיקייה {folder}

@@ -65,8 +65,10 @@ pub const USERS_ONLY: [&str; 6] = ["pgp.confirmKnown", "pgp.import", "pgp.import
 /// person does. What MailCraft's own AI may do without asking (Always allow) is the person's
 /// to say alone, too (and so are files moved in Chrome unasked): an agent, a script or the
 /// assistant granting it would ask no one; and so is
-/// deciding from the review inbox, many proposals at once.
-pub const PERSON_ONLY: [&str; 25] = [
+/// deciding from the review inbox, many proposals at once. So is which folders it may save files
+/// into, and whether it asks first (fork issue 212); removing one only narrows that, so an agent may
+/// ask to.
+pub const PERSON_ONLY: [&str; 28] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -82,6 +84,9 @@ pub const PERSON_ONLY: [&str; 25] = [
     "assistant.allowPause",
     "ai.chromeDownloads",
     "ai.chromeUploads",
+    "ai.saveFolderAdd",
+    "ai.saveFolderMode",
+    "ai.chromeForms",
     "loop.approve",
     "loop.approveStart",
     "loop.decline",
@@ -101,6 +106,9 @@ const BACKUP_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft backs up its data folder (File › Options › Data files): a backup copies every account's mail into a folder";
 const ALWAYS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft says what its AI may do without asking (AI settings): nothing else may grant it";
+/// Why an agent can't grant a folder MailCraft's AI saves files into, or let it save there
+/// without asking: it would write on the person's computer with no one asked.
+const FOLDERS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft chooses the folders its AI may save files into, and whether it asks first (AI settings): nothing else may grant one";
 /// Why an agent can't turn on reading an account's mail for commitments: it sends that mail to
 /// a model, which only the person allows.
 const COMMITMENTS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft says whose mail its AI reads for commitments (AI settings)";
@@ -239,7 +247,8 @@ impl Session {
             let said = match id {
                 "dataFile.idle" => IDLE_PERSON_ONLY_SAID,
                 "options.commitments" => COMMITMENTS_PERSON_ONLY_SAID,
-                "assistant.allow" | "assistant.allowPause" | "ai.chromeDownloads" | "ai.chromeUploads" => ALWAYS_PERSON_ONLY_SAID,
+                "assistant.allow" | "assistant.allowPause" | "ai.chromeDownloads" | "ai.chromeUploads" | "ai.chromeForms" => ALWAYS_PERSON_ONLY_SAID,
+                "ai.saveFolderAdd" | "ai.saveFolderMode" => FOLDERS_PERSON_ONLY_SAID,
                 "review.decide" => REVIEW_PERSON_ONLY_SAID,
                 "assistant.mcpAnswer" => FORM_PERSON_ONLY_SAID,
                 "loop.approve"

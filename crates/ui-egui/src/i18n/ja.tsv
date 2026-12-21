@@ -4601,7 +4601,9 @@ which	{n} messages	{n} 件のメッセージ
 	Downloads in Chrome	Chrome でのダウンロード
 	Uploads in Chrome	Chrome でのアップロード
 	A file from a site into the chat, kept there as the chat's files are	サイトからチャットへのファイル。チャットのファイルと同じように保存されます
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	チャットのファイルをサイトのファイル欄やドロップ領域に入れます。フォームの送信はご自身で行います
+	A file the chat holds, put into a site's file field or drop area	チャットのファイルをサイトのファイル欄やドロップ領域に入れます
+	Submitting forms	フォームの送信
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	チャットで承認したサイトでの、フォームの送信ボタンやフォーム内での Enter。パスワードはご自身で入力します
 	Allowed on approved sites	承認済みのサイトで許可
 	Ask each time	毎回確認する
 	Site approval	サイトの承認
@@ -4615,12 +4617,34 @@ which	{n} messages	{n} 件のメッセージ
 	Upload a file in a Chrome tab	Chrome のタブでファイルをアップロード
 	Download a file from {site} in Chrome	Chrome で {site} からファイルをダウンロード
 	Upload {name} to {site} in Chrome	Chrome で {name} を {site} にアップロード
+	Submit “{button}” on {site} in Chrome	Chrome で {site} の「{button}」を送信
+	Submit a form on {site} in Chrome	Chrome で {site} のフォームを送信
 	Chrome download	Chrome のダウンロード
 	Chrome upload	Chrome のアップロード
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft の AI が Chrome でファイルをダウンロードするかを選択
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft の AI が Chrome でチャットのファイルをアップロードするかを選択
+	Choose whether MailCraft's AI submits forms in Chrome	MailCraft の AI が Chrome でフォームを送信するかを選択
 	Forget a site approved for Chrome in a chat	チャットで Chrome 用に承認したサイトを削除
 	Helper	ヘルパー
 	Next run {when}	次回の実行 {when}
 	Cost today: {cost}	今日の費用: {cost}
 	Channels: {names}	チャンネル: {names}
+	Folders for files	ファイルの保存先フォルダー
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	MailCraft の AI が、チャットで作成またはダウンロードしたファイルを保存できる場所です。サブフォルダーの名前は AI が付けます。上書きや開くことはせず、受信メールで始まった実行では保存しません
+	None yet: MailCraft's AI saves nothing on your computer	まだありません: MailCraft の AI はこのコンピューターに何も保存しません
+	Another folder it may save into	保存できる別のフォルダー
+	Add a folder	フォルダーを追加
+	Allowed	許可
+	Saved into at once	すぐに保存
+	A card for each save, naming the file, the folder and the path	保存のたびにカードを表示し、ファイル、フォルダー、パスを示します
+	Saved to a folder	フォルダーに保存
+	Saved	保存済み
+	Folder MailCraft's AI may save into	MailCraft の AI が保存できるフォルダー
+	Let MailCraft's AI save files into a folder	MailCraft の AI がフォルダーにファイルを保存できるようにする
+	Choose whether MailCraft's AI asks before saving into a folder	MailCraft の AI がフォルダーに保存する前に確認するかを選ぶ
+	Stop MailCraft's AI saving files into a folder	MailCraft の AI がフォルダーにファイルを保存しないようにする
+	Save files in a folder	フォルダーにファイルを保存
+	Save {file} in the folder {folder} as {path}	{file} をフォルダー {folder} に {path} として保存
+	Save {count} files in the folder {folder}: {files}	{count} 個のファイルをフォルダー {folder} に保存: {files}
+	Saved {path} in the folder {folder}	{path} をフォルダー {folder} に保存しました
+	Saved {count} files in the folder {folder}	{count} 個のファイルをフォルダー {folder} に保存しました

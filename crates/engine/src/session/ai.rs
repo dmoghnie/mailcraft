@@ -31,12 +31,12 @@ pub(crate) use assistant::assistant_commands;
 pub(crate) use assistant::shape_of;
 pub use assistant::{
     ASSISTANT_LINK, ASSISTANT_WIDTH, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen,
-    Automations, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL,
-    CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem, Fork, HelperOf,
-    INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState,
-    REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin,
-    RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools,
-    TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
+    Automations, BROWSER_STEPS_MOST, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST,
+    COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem,
+    Fork, HelperOf, INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem,
+    PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem,
+    ReviewOrigin, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Skill,
+    SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
 };
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
@@ -60,10 +60,10 @@ pub(crate) use rule_words::commands as rule_words_commands;
 pub(crate) use servers::commands as mcp_server_commands;
 pub use servers::{McpSampling, McpServer, ServerTools};
 pub use settings::{
-    AiPrefs, AiProfile, AiReach, AiSection, AiTask, ChromeFiles, REPLY_MINUTES_MOST, STANDING_MOST, StandingInstructions,
-    local_url as ai_url_is_local,
+    AiPrefs, AiProfile, AiReach, AiSection, AiTask, ChromeFiles, REPLY_MINUTES_MOST, SAVE_FOLDERS_MOST, STANDING_MOST, SaveFolder, SaveMode,
+    StandingInstructions, local_url as ai_url_is_local,
 };
-pub(crate) use settings::{always_commands, chrome_commands, standing_commands, web_commands};
+pub(crate) use settings::{always_commands, chrome_commands, folder_commands, standing_commands, web_commands};
 pub use style::STYLE_MOST;
 pub(crate) use style::commands as style_commands;
 pub use triage::{SPAM_FOUND_MOST, SpamCheck, SpamCheckState, SpamFound, TriageSuggestion};

@@ -4600,7 +4600,9 @@ which	{n} messages	{n} berichten
 	Downloads in Chrome	Downloads in Chrome
 	Uploads in Chrome	Uploads in Chrome
 	A file from a site into the chat, kept there as the chat's files are	Een bestand van een site in het gesprek, daar bewaard zoals de bestanden van het gesprek
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Een bestand uit het gesprek, in het bestandsveld of neerzetgebied van een site gezet. Het formulier versturen blijft aan u
+	A file the chat holds, put into a site's file field or drop area	Een bestand uit het gesprek, in het bestandsveld of neerzetgebied van een site gezet
+	Submitting forms	Formulieren versturen
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	De verzendknop van een formulier, of Enter in een formulier, op een site die het gesprek heeft goedgekeurd. Wachtwoorden blijven aan u
 	Allowed on approved sites	Toegestaan op goedgekeurde sites
 	Ask each time	Elke keer vragen
 	Site approval	Goedkeuring van sites
@@ -4614,12 +4616,34 @@ which	{n} messages	{n} berichten
 	Upload a file in a Chrome tab	Een bestand uploaden in een Chrome-tabblad
 	Download a file from {site} in Chrome	Een bestand van {site} downloaden in Chrome
 	Upload {name} to {site} in Chrome	{name} uploaden naar {site} in Chrome
+	Submit “{button}” on {site} in Chrome	„{button}” versturen op {site} in Chrome
+	Submit a form on {site} in Chrome	Een formulier versturen op {site} in Chrome
 	Chrome download	Chrome-download
 	Chrome upload	Chrome-upload
 	Choose whether MailCraft's AI downloads files in Chrome	Kiezen of de AI van MailCraft bestanden downloadt in Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Kiezen of de AI van MailCraft de bestanden van de chat uploadt in Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Kiezen of de AI van MailCraft formulieren verstuurt in Chrome
 	Forget a site approved for Chrome in a chat	Een voor Chrome goedgekeurde site in een chat vergeten
 	Helper	Helper
 	Next run {when}	Volgende keer {when}
 	Cost today: {cost}	Kosten vandaag: {cost}
 	Channels: {names}	Kanalen: {names}
+	Folders for files	Mappen voor bestanden
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Waar de AI van MailCraft de bestanden die een chat maakt of downloadt mag opslaan, in submappen die hij een naam geeft. Niets wordt overschreven of geopend, en nooit in runs die binnenkomende mail startte
+	None yet: MailCraft's AI saves nothing on your computer	Nog geen: de AI van MailCraft slaat niets op uw computer op
+	Another folder it may save into	Nog een map waarin hij mag opslaan
+	Add a folder	Een map toevoegen
+	Allowed	Toegestaan
+	Saved into at once	Wordt er meteen in opgeslagen
+	A card for each save, naming the file, the folder and the path	Een kaart voor elke opslag, met het bestand, de map en het pad
+	Saved to a folder	Opgeslagen in een map
+	Saved	Opgeslagen
+	Folder MailCraft's AI may save into	Map waarin de AI van MailCraft mag opslaan
+	Let MailCraft's AI save files into a folder	De AI van MailCraft bestanden in een map laten opslaan
+	Choose whether MailCraft's AI asks before saving into a folder	Kiezen of de AI van MailCraft vraagt voordat hij in een map opslaat
+	Stop MailCraft's AI saving files into a folder	De AI van MailCraft geen bestanden meer in een map laten opslaan
+	Save files in a folder	Bestanden in een map opslaan
+	Save {file} in the folder {folder} as {path}	{file} in de map {folder} opslaan als {path}
+	Save {count} files in the folder {folder}: {files}	{count} bestanden in de map {folder} opslaan: {files}
+	Saved {path} in the folder {folder}	{path} opgeslagen in de map {folder}
+	Saved {count} files in the folder {folder}	{count} bestanden opgeslagen in de map {folder}

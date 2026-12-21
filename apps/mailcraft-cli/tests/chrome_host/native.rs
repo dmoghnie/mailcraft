@@ -389,3 +389,42 @@ fn the_page_maps_operations_and_their_refusals_cross_the_host() {
     chrome.exited();
     fs::remove_dir_all(data).unwrap();
 }
+
+/// The form policy MailCraft sends goes to Chrome with its action, checked: none said is off, and
+/// one that isn't a policy refuses the action. A download whose button submits a form Chrome
+/// asks about comes back as its result, with no file collected; a submission refused because
+/// the setting is off says so in MailCraft's words.
+#[test]
+fn the_form_policy_crosses_the_host_and_a_form_asked_about_comes_back() {
+    let (data, _listener, mut chrome, mut host) = allowed("ch-forms");
+    let click = json!({"op":"click","tab":17,"host":SITE,"target":{"ref":"e2"}});
+    let action = |id: u64, forms: Value| json!({"type":"action","id":id,"op":click,"allowed":null,"blocked":[],"forms":forms});
+    for (id, forms) in [(1, json!({"submit":"allow","sites":[SITE]})), (2, json!({"submit":"ask"})), (3, json!({"submit":"off"}))] {
+        host.say(action(id, forms.clone()));
+        let sent = chrome.next();
+        assert_eq!(sent["forms"]["submit"], forms["submit"], "{sent}");
+        chrome.send(json!({"type":"reply","id":sent["id"],"ok":true,"result":{"done":"click"}}));
+        assert_eq!(host.heard()["ok"], true);
+    }
+    host.say(json!({"type":"action","id":4,"op":click,"allowed":null,"blocked":[]}));
+    let sent = chrome.next();
+    assert_eq!(sent["forms"], json!({"submit":"off"}), "none said: off");
+    chrome.send(json!({"type":"reply","id":sent["id"],"ok":false,"reason":"forms_off","error":"sensitive page text"}));
+    let off = host.heard();
+    assert!(off["error"].as_str().unwrap().contains("Submitting forms in Chrome is off") && !off.to_string().contains("sensitive"), "{off}");
+    for junk in [json!({"submit":"always"}), json!({"submit":"allow","sites":["Not A Site"]}), json!({"submit":"allow","passwords":true}), json!(7)] {
+        host.say(action(5, junk));
+        let refused = host.heard();
+        assert_eq!((refused["id"].clone(), refused["ok"].clone()), (json!(5), json!(false)), "{refused}");
+    }
+    host.say(json!({"type":"action","id":6,"allowed":null,"blocked":[],"forms":{"submit":"ask"},
+        "op":{"op":"download","tab":17,"host":SITE,"selector":"button.pdf"}}));
+    let sent = chrome.next();
+    let asked = json!({"refused":"form","site":SITE,"button":"Download PDF","ask":true});
+    chrome.send(json!({"type":"reply","id":sent["id"],"ok":true,"result":asked}));
+    assert_eq!(host.heard(), json!({"type":"reply","id":6,"ok":true,"result":asked}), "no file to collect");
+    host.say(json!({"type":"ended","reason":"disconnected"}));
+    assert_eq!(chrome.next()["type"], "disconnected");
+    chrome.exited();
+    fs::remove_dir_all(data).unwrap();
+}

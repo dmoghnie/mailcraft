@@ -18,12 +18,13 @@ const NOTE_MOST: usize = 1024;
 /// What the model is told as its reply reaches a limit, after what its calls came to.
 const WRAP_UP: &str = "No more tools run in this reply. Answer now, without calling any: say what you found and did, and what's left to do, so the person can go on from there.";
 
-/// What the model's system prompt says of the limits of a reply with `profile`.
-pub(super) fn told(profile: &AiProfile) -> String {
+/// What the model's system prompt says of the limits of a reply with `profile`, in a chat whose
+/// replies take at most `steps` steps ([`Session::steps_most`]).
+pub(super) fn told(profile: &AiProfile, steps: u32) -> String {
     let minutes = profile.reply_seconds() / 60;
     let cost = if profile.spend_reply.is_some() { ", and at most what its model may cost for one" } else { "" };
     format!(
-        "Each reply to what the person says takes at most {STEPS_MOST} steps (answers that call tools, at most {CALLS_MOST} calls each), {REPLY_TOKENS_MOST} tokens read and written, and {minutes} minutes{cost}: plan to finish within them, and keep a task of several steps in update_plan. As a limit nears, what the tools give back says how much is left: then finish what's in hand and answer. At a limit no more tools run, and you're asked to sum up."
+        "Each reply to what the person says takes at most {steps} steps (answers that call tools, at most {CALLS_MOST} calls each), {REPLY_TOKENS_MOST} tokens read and written, and {minutes} minutes{cost}: plan to finish within them, and keep a task of several steps in update_plan. As a limit nears, what the tools give back says how much is left: then finish what's in hand and answer. At a limit no more tools run, and you're asked to sum up."
     )
 }
 
@@ -50,6 +51,34 @@ fn percent(n: u64, most: u64) -> Option<u64> {
 }
 
 impl Session {
+    /// The most steps chat `chat` takes in a reply: a helper's fewer ([`helpers::HELPER_STEPS_MOST`]); a
+    /// chat working in a browser more ([`BROWSER_STEPS_MOST`]); else [`STEPS_MOST`].
+    pub(in crate::session::ai::assistant) fn steps_most(&self, chat: &Chat) -> u32 {
+        if chat.helper.is_some() {
+            helpers::HELPER_STEPS_MOST
+        } else if self.browser_route(chat) {
+            BROWSER_STEPS_MOST
+        } else {
+            STEPS_MOST
+        }
+    }
+
+    /// Whether chat `chat` works in a browser: it holds Chrome's tools (a connection Chrome took,
+    /// Chrome its browser), or its browser is CEF or agent-browser, scripts may use it, and a kept
+    /// script that's on calls `browser()`. Never a helper, a loop's run or a run arriving mail
+    /// started: those keep their own limits.
+    pub(in crate::session::ai::assistant) fn browser_route(&self, chat: &Chat) -> bool {
+        use mailcraft_model::job::BrowserTarget;
+        if chat.helper.is_some() || chat.loop_id.is_some() || chat.started_by_mail {
+            return false;
+        }
+        if !self.chrome_offered(chat).is_empty() {
+            return true;
+        }
+        let scripted = matches!(self.prefs.ai.browser_for_chat(chat), Some(BrowserTarget::Cef | BrowserTarget::AgentBrowser));
+        scripted && self.prefs.ai.script_browser_on && self.kept_loaded().iter().any(|k| !k.off && !k.retired && k.code.contains("browser("))
+    }
+
     /// What's left of chat `chat`'s reply, said to its model once a limit nears (none: none
     /// does): its steps, its tokens, its time and what it may cost, as `profile` allows. A
     /// helper's are its own steps, and its parent's reply's others, as its parent's profile allows.
@@ -58,7 +87,7 @@ impl Session {
         let parent = self.helper_parent(chat);
         let (owner, profile) = parent.as_ref().map_or((chat.id.as_str(), profile), |(c, p)| (c.id.as_str(), p));
         let mut left = Vec::new();
-        let steps = super::helpers::steps_most(chat).saturating_sub(a.steps.get(&chat.id).copied().unwrap_or(0));
+        let steps = self.steps_most(chat).saturating_sub(a.steps.get(&chat.id).copied().unwrap_or(0));
         if steps <= STEPS_NEAR {
             left.push(match steps {
                 0 => "no more steps that call tools".to_string(),

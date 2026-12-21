@@ -1,6 +1,6 @@
-//! AI settings › Always allowed › Chrome (owner decision, 2026-12-20): what MailCraft's AI may
-//! do with files in the person's Chrome, each allowed on sites the chat approved (the owner's
-//! default), asked each time, or off; how sites are approved (per site, until the connection
+//! AI settings › Always allowed › Chrome (owner decisions, 2026-12-20 and 21): what MailCraft's
+//! AI may do with files in the person's Chrome, and whether it submits forms there, each allowed
+//! on sites the chat approved (the owner's default), asked each time, or off; how sites are approved (per site, until the connection
 //! ends or moves); and the sites the current connection holds, each with Forget. Only the
 //! person changes them (the commands are theirs alone).
 
@@ -23,10 +23,17 @@ pub(in crate::panes::backstage::options) fn chrome(s: &Session, t: &Tokens, ui: 
         let uploads = Files {
             cmd: "ai.chromeUploads",
             label: tl!("Uploads in Chrome"),
-            about: tl!("A file the chat holds, put into a site's file field or drop area. Sending the form stays yours"),
+            about: tl!("A file the chat holds, put into a site's file field or drop area"),
             mode: s.prefs.ai.chrome_uploads,
         };
         files(s, t, ui, false, &uploads, acts);
+        let forms = Files {
+            cmd: "ai.chromeForms",
+            label: tl!("Submitting forms"),
+            about: tl!("A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours"),
+            mode: s.prefs.ai.chrome_forms,
+        };
+        files(s, t, ui, false, &forms, acts);
         let approval =
             tl!("Per site: the first time a chat uses a site, you approve it. Approvals last until the connection ends or moves to another chat");
         setting(ui, t, false, tl!("Site approval"), Some(approval), |ui| {
@@ -36,7 +43,7 @@ pub(in crate::panes::backstage::options) fn chrome(s: &Session, t: &Tokens, ui: 
     });
 }
 
-/// One of the file settings: its command, its words and how it's set.
+/// One of the settings: its command, its words and how it's set.
 struct Files {
     cmd: &'static str,
     label: &'static str,
@@ -53,7 +60,7 @@ fn said(mode: ChromeFiles) -> &'static str {
     }
 }
 
-/// A file setting, picked from its three choices.
+/// A setting, picked from its three choices.
 fn files(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, f: &Files, acts: &mut Vec<Action>) {
     setting_by(s, f.cmd, ui, t, first, f.label, Some(f.about), |ui| {
         let mut chosen = f.mode;

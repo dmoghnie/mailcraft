@@ -1,7 +1,8 @@
 //! AI settings › Always allowed in the window: the pause switch, what's always asked said
 //! plainly, the rules grouped by chats and each automation with Forget, one added from its
 //! drop-downs, and the way to the outside agents' own list. An automation's rules are said under
-//! it in Automations too. Drawn in light, dark and German.
+//! it in Automations too. Drawn in light, dark and German. The Chrome card, and the folders
+//! MailCraft's AI may save files into.
 
 use super::*;
 use crate::backstage::{AiSection, Page, Section};
@@ -122,18 +123,24 @@ fn a_new_rules_drop_downs_read_in_order_then_add() {
     assert!(order.windows(2).all(|w| w[0] < w[1]), "from the start: {order:?}");
 }
 
-/// The Chrome card: downloads and uploads each picked from their three choices (allowed on
-/// approved sites at first), how sites are approved, and the connection's sites.
+/// The Chrome card: downloads, uploads and submitting forms each picked from their three choices
+/// (allowed on approved sites at first), how sites are approved, and the connection's sites.
 #[cfg(target_os = "macos")]
 #[test]
-fn the_chrome_card_sets_downloads_and_uploads_and_shows_the_connection() {
+fn the_chrome_card_sets_downloads_uploads_and_forms_and_shows_the_connection() {
     use mailcraft_engine::ChromeFiles;
     let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
     let (mut a, ctx) = allowing("always-chrome");
     let shown = drawn_strings(&ctx, &mut a, TALL);
-    for label in
-        ["Downloads in Chrome", "Uploads in Chrome", "Allowed on approved sites", "Site approval", "Per site", "Chrome isn't connected to a chat"]
-    {
+    for label in [
+        "Downloads in Chrome",
+        "Uploads in Chrome",
+        "Submitting forms",
+        "Allowed on approved sites",
+        "Site approval",
+        "Per site",
+        "Chrome isn't connected to a chat",
+    ] {
         assert!(has(&shown, label), "{label}: {shown:?}");
     }
     assert!(shown.iter().any(|s| s.contains("Approvals last until the connection ends or moves")), "{shown:?}");
@@ -148,6 +155,16 @@ fn the_chrome_card_sets_downloads_and_uploads_and_shows_the_connection() {
         frame(&ctx, &mut a, vec![]);
         assert_eq!((a.session.prefs.ai.chrome_downloads, a.session.prefs.ai.chrome_uploads), want, "{setting}: {choice}");
     }
+    assert!(shown.iter().any(|s| s.contains("Enter in a form")), "{shown:?}");
+    assert_eq!(a.session.prefs.ai.chrome_forms, ChromeFiles::Approved, "allowed on approved sites at first");
+    for (choice, want) in [("Ask each time", ChromeFiles::Ask), ("Off", ChromeFiles::Off), ("Allowed on approved sites", ChromeFiles::Approved)] {
+        click_named(&ctx, &mut a, "Submitting forms");
+        frame(&ctx, &mut a, vec![]);
+        click_named(&ctx, &mut a, choice);
+        frame(&ctx, &mut a, vec![]);
+        assert_eq!(a.session.prefs.ai.chrome_forms, want, "Submitting forms: {choice}");
+        assert_eq!((a.session.prefs.ai.chrome_downloads, a.session.prefs.ai.chrome_uploads), (ChromeFiles::Approved, ChromeFiles::Off), "only forms");
+    }
     // A chat holding Chrome, no site approved in it yet.
     a.run("ai.scriptWeb", json!({"on": true}));
     a.run("ai.scriptBrowser", json!({"on": true, "endpoint": "chrome-tab"}));
@@ -157,4 +174,56 @@ fn the_chrome_card_sets_downloads_and_uploads_and_shows_the_connection() {
     frame(&ctx, &mut a, vec![]);
     let shown = drawn_strings(&ctx, &mut a, TALL);
     assert!(has(&shown, "The current connection") && has(&shown, "No site approved yet"), "{shown:?}");
+}
+
+/// The desktop's folder picker, answering with the folder a test sets.
+#[derive(Clone)]
+struct Picker(Shared<Option<std::path::PathBuf>>);
+
+impl crate::Services for Picker {
+    stub_services!();
+    fn pick_ai_folder(&mut self) -> Option<std::path::PathBuf> {
+        self.0.borrow().clone()
+    }
+}
+
+/// The folders card (fork issue 212): none at first, so nothing is saved; a folder added through the
+/// system's folder picker (cancelled, nothing), listed by its path, set to ask each time and back,
+/// and removed.
+#[test]
+fn the_folders_card_adds_a_folder_from_the_picker_sets_how_and_removes_it() {
+    use mailcraft_engine::SaveMode;
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let (a, ctx) = allowing("always-folders");
+    let picker = Picker(Shared::new(None));
+    let mut a = MailApp::new(a.session, Box::new(NullBackend), Box::new(picker.clone()));
+    a.run("ui.aiSettings", json!({"section": "allowed"}));
+    frame(&ctx, &mut a, vec![]);
+    let shown = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&shown, "Folders for files") && has(&shown, "None yet: MailCraft's AI saves nothing on your computer"), "{shown:?}");
+    // Cancelled: nothing granted.
+    click_named(&ctx, &mut a, "Add…");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.ai.save_folders.is_empty());
+    let dir = crate::tests::scratch("always-folders-picked");
+    std::fs::create_dir_all(&dir).unwrap();
+    let dir = std::fs::canonicalize(dir).unwrap();
+    *picker.0.borrow_mut() = Some(dir.clone());
+    click_named(&ctx, &mut a, "Add…");
+    frame(&ctx, &mut a, vec![]);
+    let path = dir.to_string_lossy().to_string();
+    assert_eq!(a.session.prefs.ai.save_folders.iter().map(|f| (f.path.as_str(), f.mode)).collect::<Vec<_>>(), [(path.as_str(), SaveMode::Allowed)]);
+    let shown = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&shown, &path) && has(&shown, "Saved into at once"), "{shown:?}");
+    click_named(&ctx, &mut a, &path);
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Ask each time");
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.session.prefs.ai.save_folders[0].mode, SaveMode::Ask);
+    let shown = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&shown, "A card for each save, naming the file, the folder and the path"), "{shown:?}");
+    click_named(&ctx, &mut a, &format!("{path}: Remove"));
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.ai.save_folders.is_empty());
+    assert!(dir.is_dir(), "the folder itself left alone");
 }

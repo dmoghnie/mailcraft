@@ -155,9 +155,15 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   downloads into the chat and uploads of the chat's files on approved sites, as the owner
   decided (`tools/chrome/files.rs`: a download kept as the chat's made files are, within their
   20 files and 20 MB, at most 25 MB, Chrome's copy deleted; an upload only of a file the chat
-  holds, at most 20 MB, never submitting the form). AI settings › Always allowed › Chrome says
-  how: downloads and uploads each "Allowed on approved sites" (the default), "Ask each time" (a
-  card naming the file and the site) or "Off", changed by the person alone. The
+  holds, at most 20 MB, never submitting the form), and submit forms (a submit button clicked,
+  Enter in a form, a download's submit button: `tools/chrome/forms.rs`, signed off by the owner
+  on 21 December 2026). AI settings › Always allowed › Chrome says how: downloads, uploads and
+  "Submitting forms" each "Allowed on approved sites" (the default), "Ask each time" (a card
+  naming the file and the site, or the button and the site) or "Off", changed by the person
+  alone. The page decides a submission by the policy MailCraft sends with each operation
+  (`ChromeFormPolicy`: the setting and the chat's approved sites; a kept script's `browser()`
+  sends it off, so it never submits); a form sending to a site the chat hasn't approved asks for
+  that site first, a blocked one is refused, and one sending elsewhere than HTTPS is the person's. The
   first time a chat uses a site (host) the person approves it on a card; then it's used unasked
   until the connection ends (Disconnect, MailCraft quits) or moves, never as an Always allow
   rule; a page map reads the site, so it needs the site approved as a read does. Every action
@@ -168,10 +174,29 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   their native messaging (`packaging/chrome-tab/README.md`). Store packages are prepared
   (`packaging/chrome-tab-store/`), never published but by the owner. Never in runs arriving
   mail started or helpers, nor under a skill that only reads; never a domain blocked for
-  scripts; the web's account gate as above; no form submission, password
-  fields or links that open elsewhere (files move only through the two operations above); the
+  scripts; the web's account gate as above; no password or file fields, form resets or links
+  that open elsewhere (files move only through the two operations above); the
   person can take control or disconnect in Chrome. The record keeps the site, purpose, sizes and
   outcome, never a path, query, file name or page. Tested against fakes and local fixtures only, never a real site.
+- **Files MailCraft's AI saves to disk** (signed off by the owner, 21 December 2026, fork issue 212):
+  the files a chat holds (those `make_file` made and `chrome_download` brought) reach the
+  person's disk only through `save_to_folder` (`engine/src/session/ai/assistant/tools/saving.rs`),
+  into folders the person granted in AI settings › Always allowed › Folders for files
+  (`settings/folders.rs`): each picked with the system's folder picker, kept with its links
+  resolved, at most 20, saved into at once or asked each time (a card naming each file, the
+  folder and the path). None granted, nothing is saved. Granting one, or letting one save
+  unasked, is the person's alone (`agents::PERSON_ONLY`); removing one only narrows, so an agent
+  may ask to. Only inside the folder (`tools/saving/disk.rs`): never a full path, `..`, a link or
+  MailCraft's own data, all checked again right before writing; subfolders made `0700`; never
+  over a file (a number is added); written whole through craft-atomic's `write_new`, at most a
+  chat's 20 MB of files, never with permission to run, never opened. Never in runs arriving mail
+  started, by helpers, or under a skill that only reads, nor as an Always allow rule; a kept
+  script's call is the model's own, with the same grants and refusals. Saving sends nothing to a
+  model or off the computer, so a file holding mail of an account not let go to any model is
+  still saved. The model is told the folders by id and own name, never their paths, and given
+  back each file's path inside the folder and its size, never what's in it. The record keeps the
+  folder's own name, size, purpose and outcome, never a file's name, its path or contents.
+  Tested on temporary folders only.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.

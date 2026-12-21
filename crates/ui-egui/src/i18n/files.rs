@@ -9,6 +9,7 @@ pub fn file_dialog_word(english: &str) -> String {
         "Attach files" => tl!("Attach files"),
         "Save as" => tl!("Save as"),
         "Save attachments to" => tl!("Save attachments to"),
+        "Folder MailCraft's AI may save into" => tl!("Folder MailCraft's AI may save into"),
         "Back up to" => tl!("Back up to"),
         "Restore from" => tl!("Restore from"),
         "Import certificate" => tl!("Import certificate"),

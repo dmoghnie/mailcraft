@@ -1,7 +1,8 @@
 // The extension's worker (worker.js, tabs.js, files.js through api.js) with a fake `chrome` and
 // the page code run on a small DOM (dom.cjs): an action's answer carries its effects (new
 // tabs, a download started, the map's delta); several matches come back as a result naming
-// them; a refusal comes back as its reason alone; waits watch the tab's address.
+// them; a refusal comes back as its reason alone; the form policy MailCraft sends reaches the
+// page; waits watch the tab's address.
 // Run: node --test packaging/tests/chrome-tab/
 "use strict";
 const assert = require("node:assert/strict");
@@ -55,7 +56,8 @@ function extension(built) {
     context.held = {paused:false, chat:"c", busy:false, generation:0, driven:new Set(), files:new Map(), downloads:new Map(), lastUrl:new Map()};
     vm.runInContext("link = held", context);
     let id = 0;
-    const act = async (op) => JSON.parse(JSON.stringify(await context.act(context.held, {id:++id, op:{tab:TAB, host:SITE, ...op}, blocked:["blocked.example"], allowed:null})));
+    const act = async (op, forms) =>
+        JSON.parse(JSON.stringify(await context.act(context.held, {id:++id, op:{tab:TAB, host:SITE, ...op}, blocked:["blocked.example"], allowed:null, forms})));
     return {act, tabs, chrome};
 }
 
@@ -118,4 +120,20 @@ test("a wait for the address watches the tab, and one for text watches the page"
     setTimeout(() => built.doc.querySelector("div.toolbar").remove(), 50);
     const gone = await chrome.act({op:"wait", until:{for:"gone", text:"Archive"}, timeout_ms:2000});
     assert.equal(gone.result.met, true);
+});
+
+test("the form policy reaches the page: allowed it submits, asked it names the button, off it says so", async () => {
+    const built = page("https://" + SITE + "/doc", (h) => [h("form", {action:"/export"}, h("button", {type:"submit"}, "Download PDF"))]);
+    const chrome = extension(built);
+    const click = {op:"click", target:{text:"Download PDF"}};
+    assert.deepEqual(await chrome.act(click), {ok:false, reason:"forms_off"}, "none sent: off");
+    assert.deepEqual(await chrome.act(click, {submit:"off"}), {ok:false, reason:"forms_off"});
+    const asked = await chrome.act(click, {submit:"ask", sites:[SITE]});
+    assert.deepEqual(asked, {ok:true, result:{refused:"form", site:SITE, button:"Download PDF", ask:true}});
+    const download = await chrome.act({op:"download", selector:"button"}, {submit:"ask"});
+    assert.deepEqual(download, {ok:true, result:{refused:"form", site:SITE, button:"Download PDF", ask:true}}, "a download's too");
+    assert.deepEqual(built.doc.submitted, []);
+    const done = await chrome.act(click, {submit:"allow", sites:[SITE]});
+    assert.equal(done.ok, true, JSON.stringify(done));
+    assert.equal(built.doc.submitted.length, 1);
 });

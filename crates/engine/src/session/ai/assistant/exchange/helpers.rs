@@ -31,9 +31,19 @@ pub(in crate::session::ai::assistant) const DELEGATE: &str = "delegate";
 /// The most steps a helper takes (answers that call tools): fewer than a reply of its parent's.
 pub(in crate::session::ai::assistant) const HELPER_STEPS_MOST: u32 = 12;
 /// The tools a helper is never given, by name; and every loop tool, every write to memory and
-/// every kept script ([`Session::helper_may_have`]).
-const WITHHELD: [&str; 8] =
-    [DELEGATE, RUN_COMMAND, LIST_COMMANDS, script::KEEP_SCRIPT, "retire-script", "inspect-script", script::RUN_SCRIPT, skills::USE_SKILL];
+/// every kept script ([`Session::helper_may_have`]). Nor does it save files: its chat holds none
+/// of its parent's (fork issue 212).
+const WITHHELD: [&str; 9] = [
+    DELEGATE,
+    RUN_COMMAND,
+    LIST_COMMANDS,
+    script::KEEP_SCRIPT,
+    "retire-script",
+    "inspect-script",
+    script::RUN_SCRIPT,
+    skills::USE_SKILL,
+    tools::SAVE_TO_FOLDER,
+];
 
 /// Why no helper starts: the person turned them off.
 const HELPERS_OFF: &str = "the person turned helpers off (AI settings › Assistant)";
@@ -62,11 +72,6 @@ pub struct HelperOf {
     /// Its tools were named by its parent: each told from the start, none loaded later.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub told_all: bool,
-}
-
-/// The most steps chat `chat` takes in a reply: a helper's fewer.
-pub(in crate::session::ai::assistant) fn steps_most(chat: &Chat) -> u32 {
-    if chat.helper.is_some() { HELPER_STEPS_MOST } else { STEPS_MOST }
 }
 
 impl Session {

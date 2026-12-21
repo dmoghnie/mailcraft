@@ -4618,7 +4618,9 @@ which	{n} messages	wiadomości ({n})
 	Downloads in Chrome	Pobieranie w Chrome
 	Uploads in Chrome	Przesyłanie w Chrome
 	A file from a site into the chat, kept there as the chat's files are	Plik ze strony do czatu, przechowywany tam jak pliki czatu
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Plik z czatu wstawiony w pole pliku lub obszar upuszczania na stronie. Wysłanie formularza pozostaje po Twojej stronie
+	A file the chat holds, put into a site's file field or drop area	Plik z czatu wstawiony w pole pliku lub obszar upuszczania na stronie
+	Submitting forms	Wysyłanie formularzy
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Przycisk wysyłania formularza lub Enter w formularzu, na stronie zatwierdzonej w czacie. Hasła pozostają po Twojej stronie
 	Allowed on approved sites	Dozwolone na zatwierdzonych stronach
 	Ask each time	Pytaj za każdym razem
 	Site approval	Zatwierdzanie stron
@@ -4632,12 +4634,34 @@ which	{n} messages	wiadomości ({n})
 	Upload a file in a Chrome tab	Prześlij plik w karcie Chrome
 	Download a file from {site} in Chrome	Pobierz plik z {site} w Chrome
 	Upload {name} to {site} in Chrome	Prześlij {name} do {site} w Chrome
+	Submit “{button}” on {site} in Chrome	Wyślij „{button}” na {site} w Chrome
+	Submit a form on {site} in Chrome	Wyślij formularz na {site} w Chrome
 	Chrome download	Pobieranie w Chrome
 	Chrome upload	Przesyłanie w Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	Wybierz, czy AI MailCraft pobiera pliki w Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Wybierz, czy AI MailCraft przesyła pliki czatu w Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Wybierz, czy AI MailCraft wysyła formularze w Chrome
 	Forget a site approved for Chrome in a chat	Zapomnij witrynę zatwierdzoną dla Chrome w czacie
 	Helper	Pomocnik
 	Next run {when}	Następne uruchomienie {when}
 	Cost today: {cost}	Koszt dziś: {cost}
 	Channels: {names}	Kanały: {names}
+	Folders for files	Foldery na pliki
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Gdzie AI MailCrafta może zapisywać pliki, które czat tworzy lub pobiera, w podfolderach, które sama nazywa. Nic nie jest nadpisywane ani otwierane, i nigdy w przebiegach uruchomionych przez przychodzącą pocztę
+	None yet: MailCraft's AI saves nothing on your computer	Jeszcze żadnego: AI MailCrafta nic nie zapisuje na Twoim komputerze
+	Another folder it may save into	Kolejny folder, w którym może zapisywać
+	Add a folder	Dodaj folder
+	Allowed	Dozwolone
+	Saved into at once	Zapis od razu
+	A card for each save, naming the file, the folder and the path	Karta przy każdym zapisie, z plikiem, folderem i ścieżką
+	Saved to a folder	Zapisano w folderze
+	Saved	Zapisano
+	Folder MailCraft's AI may save into	Folder, w którym AI MailCrafta może zapisywać
+	Let MailCraft's AI save files into a folder	Pozwól AI MailCrafta zapisywać pliki w folderze
+	Choose whether MailCraft's AI asks before saving into a folder	Wybierz, czy AI MailCrafta pyta przed zapisem w folderze
+	Stop MailCraft's AI saving files into a folder	Zatrzymaj zapisywanie plików przez AI MailCrafta w folderze
+	Save files in a folder	Zapisz pliki w folderze
+	Save {file} in the folder {folder} as {path}	Zapisz {file} w folderze {folder} jako {path}
+	Save {count} files in the folder {folder}: {files}	Zapisz pliki ({count}) w folderze {folder}: {files}
+	Saved {path} in the folder {folder}	Zapisano {path} w folderze {folder}
+	Saved {count} files in the folder {folder}	Zapisano pliki ({count}) w folderze {folder}

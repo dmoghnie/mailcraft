@@ -688,13 +688,20 @@ fn how_the_replies_went_is_shown_from_the_chats_menu() {
         "Questions: 2 · Steps: 1",
         "1 · small",
         "2 · small",
-        "4096 reserved for output",
+        "4,096 reserved for output",
         "Estimated input:",
-        "32768 context window",
+        "32,768 context window",
         "list_folders: Ran",
     ] {
         assert!(has(&t, line), "{line}: {t:?}");
     }
+    // Token counts are grouped as the language writes numbers, as Spending writes them.
+    let german = windows::layout::Dressed::new(egui::vec2(1280.0, 800.0), "de");
+    frame(&ctx, &mut a, vec![]);
+    let t = texts(&ctx, &mut a);
+    drop(german);
+    assert!(t.iter().any(|x| x.contains("4.096") && x.contains("32.768")), "{t:?}");
+    assert!(t.iter().any(|x| x.starts_with("Letzte Eingabe: ≈") && x.contains(".")), "the chat's own line: {t:?}");
 }
 
 /// What a reply cost, where its model's prices are known, and a reply stopped at what its

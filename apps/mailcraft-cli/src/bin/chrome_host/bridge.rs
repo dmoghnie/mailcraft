@@ -3,7 +3,7 @@
 //! actions MailCraft sends go to Chrome, one at a time, each checked against the policy sent
 //! with it; Chrome's replies go back with only what MailCraft may be told.
 use super::{files, frame, local};
-use mailcraft_engine::model::job::{BrowserNetworkPolicy, ChromeOp};
+use mailcraft_engine::model::job::{BrowserNetworkPolicy, ChromeFormPolicy, ChromeOp};
 use serde_json::{Value, json};
 use std::{
     io::{self, BufReader},
@@ -33,6 +33,15 @@ fn policy_list(value: &Value) -> Option<Vec<String>> {
         .collect()
 }
 
+/// The form policy `request` sends (`chrome/forms.rs`): off when it names none, nothing when it
+/// isn't one. Chrome decides a form's submission by it in the page.
+fn form_policy(request: &Value) -> Option<ChromeFormPolicy> {
+    match request.get("forms") {
+        None | Some(Value::Null) => Some(ChromeFormPolicy::default()),
+        Some(value) => serde_json::from_value::<ChromeFormPolicy>(value.clone()).ok()?.checked().ok(),
+    }
+}
+
 /// The operation `request` asks for, when it is one the extension takes and no site it reaches
 /// is outside the policy sent with it. Chrome checks the sites again in the tab itself.
 fn permitted(request: &Value) -> Option<ChromeOp> {
@@ -60,7 +69,10 @@ fn refusal(reason: &Value) -> &'static str {
         Some("paused") => "The person controls Chrome now. They return control in the MailCraft extension before you try again.",
         Some("site") => "That tab is no longer on that site, or the site is blocked. List the tabs again.",
         Some("element") => {
-            "That element is one left to the person: a form's submit, a password or file field, or a link to another site, a new window or a download (use chrome_download or chrome_upload for files)."
+            "That element is one left to the person: a password or file field, a form that doesn't send over HTTPS, or a link to another site, a new window or a download (use chrome_download or chrome_upload for files)."
+        }
+        Some("forms_off") => {
+            "Submitting forms in Chrome is off: in AI settings (Always allowed › Chrome), or for a kept script's browser(), which never submits one. The person submits it."
         }
         Some("absent") => "No element matched. Take a new page map with chrome_snapshot, or try other words.",
         Some("hidden") => {
@@ -135,7 +147,7 @@ impl Bridge {
             Some("ended") => Err(message["reason"].as_str().and_then(|r| REASONS.iter().find(|w| **w == r).copied()).unwrap_or("closed")),
             Some("action") if message["id"].as_u64().is_some() => {
                 let id = message["id"].clone();
-                let Some(op) = permitted(&message) else {
+                let (Some(op), Some(forms)) = (permitted(&message), form_policy(&message)) else {
                     return self.reply(&id, json!({"ok":false,"error":"action unavailable in Chrome"})).map_err(|_| "closed");
                 };
                 if self.pending.is_some() {
@@ -149,7 +161,8 @@ impl Bridge {
                 for part in parts {
                     send(&self.output, part).map_err(|_| "closed")?;
                 }
-                let action = json!({"type":"action","id":self.seq,"op":sent_op,"allowed":message["allowed"],"blocked":message["blocked"]});
+                let action =
+                    json!({"type":"action","id":self.seq,"op":sent_op,"allowed":message["allowed"],"blocked":message["blocked"],"forms":forms});
                 send(&self.output, action).map_err(|_| "closed")?;
                 let wait = Duration::from_millis(op.answer_within_ms()) + ACTION_MARGIN;
                 let download = matches!(op, ChromeOp::Download { .. });
@@ -189,7 +202,14 @@ impl Bridge {
             Some("reply") => {
                 let id = message["id"].as_u64().ok_or("closed")?;
                 match self.pending.take() {
-                    Some(mut call) if call.seq == id && call.download && call.collected.is_none() && message["ok"] == true => {
+                    // A download's form asked about, not submitted (`refused`), comes back as it is.
+                    Some(mut call)
+                        if call.seq == id
+                            && call.download
+                            && call.collected.is_none()
+                            && message["ok"] == true
+                            && message["result"].get("refused").is_none() =>
+                    {
                         call.collected = Some(files::collect(&message["result"]));
                         send(&self.output, json!({"type":"collected","id":id})).map_err(|_| "closed")?;
                         self.pending = Some(call);

@@ -4618,7 +4618,9 @@ which	{n} messages	письма ({n})
 	Downloads in Chrome	Загрузки в Chrome
 	Uploads in Chrome	Отправка файлов в Chrome
 	A file from a site into the chat, kept there as the chat's files are	Файл с сайта в чат, хранится там так же, как файлы чата
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	Файл из чата помещается в поле файла или область перетаскивания на сайте. Отправка формы остаётся за вами
+	A file the chat holds, put into a site's file field or drop area	Файл из чата помещается в поле файла или область перетаскивания на сайте
+	Submitting forms	Отправка форм
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	Кнопка отправки формы или Enter в форме на сайте, одобренном в чате. Пароли остаются за вами
 	Allowed on approved sites	Разрешено на одобренных сайтах
 	Ask each time	Спрашивать каждый раз
 	Site approval	Одобрение сайтов
@@ -4632,12 +4634,34 @@ which	{n} messages	письма ({n})
 	Upload a file in a Chrome tab	Отправить файл во вкладке Chrome
 	Download a file from {site} in Chrome	Скачать файл с {site} в Chrome
 	Upload {name} to {site} in Chrome	Отправить {name} на {site} в Chrome
+	Submit “{button}” on {site} in Chrome	Отправить «{button}» на {site} в Chrome
+	Submit a form on {site} in Chrome	Отправить форму на {site} в Chrome
 	Chrome download	Загрузка в Chrome
 	Chrome upload	Отправка в Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	Выбрать, скачивает ли ИИ MailCraft файлы в Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Выбрать, отправляет ли ИИ MailCraft файлы чата в Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Выбрать, отправляет ли ИИ MailCraft формы в Chrome
 	Forget a site approved for Chrome in a chat	Забыть сайт, одобренный для Chrome в чате
 	Helper	Исполнитель
 	Next run {when}	Следующий запуск {when}
 	Cost today: {cost}	Стоимость сегодня: {cost}
 	Channels: {names}	Каналы: {names}
+	Folders for files	Папки для файлов
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Куда ИИ MailCraft может сохранять файлы, которые чат создаёт или скачивает, во вложенные папки, которым он даёт имена. Ничего не перезаписывается и не открывается, и никогда в запусках, начатых входящей почтой
+	None yet: MailCraft's AI saves nothing on your computer	Пока нет: ИИ MailCraft ничего не сохраняет на вашем компьютере
+	Another folder it may save into	Ещё одна папка, куда он может сохранять
+	Add a folder	Добавить папку
+	Allowed	Разрешено
+	Saved into at once	Сохраняет сразу
+	A card for each save, naming the file, the folder and the path	Карточка для каждого сохранения с файлом, папкой и путём
+	Saved to a folder	Сохранено в папку
+	Saved	Сохранено
+	Folder MailCraft's AI may save into	Папка, куда ИИ MailCraft может сохранять
+	Let MailCraft's AI save files into a folder	Разрешить ИИ MailCraft сохранять файлы в папку
+	Choose whether MailCraft's AI asks before saving into a folder	Выбрать, спрашивает ли ИИ MailCraft перед сохранением в папку
+	Stop MailCraft's AI saving files into a folder	Запретить ИИ MailCraft сохранять файлы в папку
+	Save files in a folder	Сохранить файлы в папку
+	Save {file} in the folder {folder} as {path}	Сохранить {file} в папку {folder} как {path}
+	Save {count} files in the folder {folder}: {files}	Сохранить файлы ({count}) в папку {folder}: {files}
+	Saved {path} in the folder {folder}	{path} сохранён в папку {folder}
+	Saved {count} files in the folder {folder}	Файлы ({count}) сохранены в папку {folder}

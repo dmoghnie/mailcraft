@@ -1,31 +1,58 @@
 // Acting in a page as a person would, on the element a ref, a name or a selector gives
 // (page-map.js): a click as the full pointer sequence at its centre, text typed through the
 // field's own setter, an option chosen, a key pressed. Standard DOM only. The guards stay: no
-// form submission, no password or file field, no link to another site, a new window or a
-// download (files move only through download and upload, below).
+// password or file field, no form's reset, no link to another site, a new window or a download
+// (files move only through download and upload, below). A form is submitted (its submit button
+// clicked, Enter in it) only as the policy MailCraft sends with the operation says
+// (`submitting`): never when it's off, and never to a site the chat hasn't approved.
 (() => {
 "use strict";
 const P = (globalThis.mailcraftPage ??= {});
 
-const SUBMITS = ["submit", "image", "reset"];
+const SUBMITS = ["submit", "image"];
+// The fields Enter in which submits their form (a person's implicit submission).
+const NOT_SUBMITTING = ["button", "reset", "submit", "image", "hidden", "file", "checkbox", "radio"];
+const BUTTON_SAID = 120;
 const NOT_TYPED = ["password", "file", "checkbox", "radio", "button", "submit", "reset", "image", "hidden"];
 const KEY_CODES = {Enter:13, Escape:27, Tab:9, ArrowLeft:37, ArrowUp:38, ArrowRight:39, ArrowDown:40};
 
 function controlOf(el) {
     return el.closest("label")?.control || el.closest("input,button");
 }
-// Why a click on `el` is the person's to make, if it is: a form's submission, a password or
-// file field, a link elsewhere, to a new window or a download.
+// The submit button of a form a click on `el` presses; null for another element.
+function submitButton(el) {
+    const control = controlOf(el);
+    return control && control.form && SUBMITS.includes(control.type) ? control : null;
+}
+// Why a click on `el` is the person's to make, if it is: a password or file field, a form's
+// reset, a link elsewhere, to a new window or a download.
 function leftToPerson(el) {
     if (el.closest("input[type=password],input[type=file]")) return true;
     const control = controlOf(el);
-    if (control && ((control.form && SUBMITS.includes(control.type)) || ["password", "file"].includes(control.type))) return true;
+    if (control && ((control.form && control.type === "reset") || ["password", "file"].includes(control.type))) return true;
     const anchor = el.closest("a[href]");
     if (!anchor) return false;
     const target = anchor.getAttribute("target") || el.ownerDocument.querySelector("base[target]")?.getAttribute("target");
     let elsewhere = true;
     try { elsewhere = new URL(anchor.href).origin !== location.origin; } catch { elsewhere = true; }
     return elsewhere || (target && target !== "_self") || anchor.hasAttribute("download") || anchor.hasAttribute("ping");
+}
+// Whether `form` may be submitted by `button` (its submit button; null for Enter in a field), as
+// MailCraft's policy `forms` says: null when it may, else why not. Off (or no policy) refuses
+// it; a form sending elsewhere than HTTPS is the person's; one sending to a site the chat
+// hasn't approved, or any while the policy asks, is named (the button, the site it sends to)
+// for MailCraft to ask the person.
+function submitting(form, button, forms) {
+    const policy = forms && typeof forms === "object" ? forms : {};
+    if (policy.submit !== "allow" && policy.submit !== "ask") return {ok:false, why:"forms_off"};
+    let to;
+    try { to = new URL(button?.getAttribute("formaction") || form.getAttribute("action") || location.href, location.href); } catch { return {ok:false, why:"element"}; }
+    if (to.protocol !== "https:" || to.username || to.password) return {ok:false, why:"element"};
+    const site = to.hostname.toLowerCase();
+    const approved = site === location.hostname.toLowerCase() || (Array.isArray(policy.sites) && policy.sites.includes(site));
+    if (approved && policy.submit === "allow") return null;
+    const named = button ? P.nameOf(button, "button") : "";
+    return {ok:false, why:"form", site, button:P.clean(named).slice(0, BUTTON_SAID), ask:policy.submit === "ask"};
 }
 function disabled(el) {
     return el.disabled === true || el.closest("[aria-disabled=true]") !== null || el.closest("fieldset[disabled]") !== null;
@@ -68,13 +95,16 @@ function press(el, at) {
     el.dispatchEvent(mouse("click", {buttons:0}));
 }
 
-P.click = function (el) {
+P.click = function (el, forms) {
     if (disabled(el)) return {ok:false, why:"disabled"};
     if (leftToPerson(el)) return {ok:false, why:"element"};
     const at = centre(el);
     const on = landing(el, at);
     if (!on) return {ok:false, why:"covered"};
     if (on !== el && leftToPerson(on)) return {ok:false, why:"element"};
+    const button = submitButton(on) || submitButton(el);
+    const refused = button && submitting(button.form, button, forms);
+    if (refused) return refused;
     press(on, at);
     return {ok:true, result:{done:"click"}};
 };
@@ -165,9 +195,32 @@ function tabbable(doc) {
         .filter((e) => P.visible(e) && !disabled(e) && !(Number(e.getAttribute("tabindex")) < 0) && !(e.localName === "input" && e.type === "hidden"));
 }
 
+// What Enter on `on` submits, as a person's Enter does: a form's submit button pressed, or a
+// field's form, by its first submit button, or with none when the form has that one field
+// alone. Null when it submits nothing (a disabled first button blocks it, as in a browser).
+function enterSubmits(on) {
+    const button = submitButton(on);
+    if (button) return {form:button.form, button, pressed:true};
+    const field = on.closest?.("input");
+    const form = field?.form;
+    if (!form || NOT_SUBMITTING.includes(field.type)) return null;
+    const first = Array.from(form.querySelectorAll("button,input")).find((c) => c.form === form && SUBMITS.includes(c.type)) || null;
+    if (first ? disabled(first) : Array.from(form.querySelectorAll("input")).filter((c) => !NOT_SUBMITTING.includes(c.type)).length !== 1) return null;
+    return {form, button:first, pressed:false};
+}
+// The submission Enter makes, once the page let the key through.
+function submit(by) {
+    try {
+        if (by.pressed) by.button.click();
+        else if (by.button) by.form.requestSubmit(by.button);
+        else by.form.requestSubmit();
+    } catch { /* A form the page made unsubmittable stays as it is. */ }
+}
+
 // `key` on the focused element, or on `el` focused first. Synthetic keys do nothing by
-// themselves but what the page does with them, so Tab moves the focus here as a person's would.
-P.key = function (el, key) {
+// themselves but what the page does with them, so Tab moves the focus here, and Enter submits a
+// form (as the policy `forms` lets it), as a person's would.
+P.key = function (el, key, forms) {
     const doc = document;
     if (el) {
         el.scrollIntoView({block:"center", inline:"center"});
@@ -175,12 +228,16 @@ P.key = function (el, key) {
     }
     const on = el || focused(doc);
     if (on.closest?.("input[type=password]")) return {ok:false, why:"element"};
+    const submits = key === "Enter" ? enterSubmits(on) : null;
+    const refused = submits && submitting(submits.form, submits.button, forms);
+    if (refused) return refused;
     const v = on.ownerDocument.defaultView;
     const code = KEY_CODES[key];
     const init = {key, code:key, keyCode:code, which:code, bubbles:true, cancelable:true, composed:true, view:v};
     const down = on.dispatchEvent(new v.KeyboardEvent("keydown", init));
     if (down && key === "Enter") on.dispatchEvent(new v.KeyboardEvent("keypress", {...init, charCode:13}));
     on.dispatchEvent(new v.KeyboardEvent("keyup", init));
+    if (down && submits) submit(submits);
     if (down && key === "Tab") {
         const order = tabbable(on.ownerDocument);
         const next = order[(order.indexOf(on) + 1) % Math.max(order.length, 1)];
@@ -190,11 +247,14 @@ P.key = function (el, key) {
 };
 
 // The click that starts a download: a link elsewhere or one marked to download is allowed here,
-// never a form's submission or a password field.
-P.downloadClick = function (el) {
+// a form's submit button as the policy `forms` says, never a password field or a form's reset.
+P.downloadClick = function (el, forms) {
     const control = controlOf(el);
     if (disabled(el) || el.closest("input[type=password]") ||
-        (control && ((control.form && SUBMITS.includes(control.type)) || control.type === "password"))) return {ok:false, why:"element"};
+        (control && ((control.form && control.type === "reset") || control.type === "password"))) return {ok:false, why:"element"};
+    const button = submitButton(el);
+    const refused = button && submitting(button.form, button, forms);
+    if (refused) return refused;
     press(el, centre(el));
     return {ok:true, result:true};
 };

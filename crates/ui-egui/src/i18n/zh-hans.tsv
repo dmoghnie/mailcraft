@@ -4610,7 +4610,9 @@ which	{n} messages	{n} 封邮件
 	Downloads in Chrome	Chrome 中的下载
 	Uploads in Chrome	Chrome 中的上传
 	A file from a site into the chat, kept there as the chat's files are	从网站存入聊天的文件，像聊天中的文件一样保存
-	A file the chat holds, put into a site's file field or drop area. Sending the form stays yours	将聊天中的文件放入网站的文件字段或拖放区域。提交表单仍由您来做
+	A file the chat holds, put into a site's file field or drop area	将聊天中的文件放入网站的文件字段或拖放区域
+	Submitting forms	提交表单
+	A form's submit button, or Enter in a form, on a site the chat approved. Passwords stay yours	在聊天已批准的网站上，表单的提交按钮或表单中的 Enter。密码仍由您来输入
 	Allowed on approved sites	在已批准的网站上允许
 	Ask each time	每次询问
 	Site approval	网站批准
@@ -4624,12 +4626,34 @@ which	{n} messages	{n} 封邮件
 	Upload a file in a Chrome tab	在 Chrome 标签页中上传文件
 	Download a file from {site} in Chrome	在 Chrome 中从 {site} 下载文件
 	Upload {name} to {site} in Chrome	在 Chrome 中将 {name} 上传到 {site}
+	Submit “{button}” on {site} in Chrome	在 Chrome 中提交 {site} 上的“{button}”
+	Submit a form on {site} in Chrome	在 Chrome 中提交 {site} 上的表单
 	Chrome download	Chrome 下载
 	Chrome upload	Chrome 上传
 	Choose whether MailCraft's AI downloads files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中下载文件
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中上传对话的文件
+	Choose whether MailCraft's AI submits forms in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中提交表单
 	Forget a site approved for Chrome in a chat	忘记在对话中为 Chrome 批准的网站
 	Helper	协助者
 	Next run {when}	下次运行 {when}
 	Cost today: {cost}	今日费用: {cost}
 	Channels: {names}	频道: {names}
+	Folders for files	文件的保存文件夹
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	MailCraft 的 AI 可以把聊天中生成或下载的文件保存到这里，放在它命名的子文件夹中。不会覆盖或打开任何文件，由收到的邮件启动的运行中也从不保存
+	None yet: MailCraft's AI saves nothing on your computer	尚未添加：MailCraft 的 AI 不会在你的电脑上保存任何内容
+	Another folder it may save into	另一个可保存到的文件夹
+	Add a folder	添加文件夹
+	Allowed	允许
+	Saved into at once	立即保存到此处
+	A card for each save, naming the file, the folder and the path	每次保存都显示一张卡片，列出文件、文件夹和路径
+	Saved to a folder	已保存到文件夹
+	Saved	已保存
+	Folder MailCraft's AI may save into	MailCraft 的 AI 可保存到的文件夹
+	Let MailCraft's AI save files into a folder	允许 MailCraft 的 AI 将文件保存到文件夹
+	Choose whether MailCraft's AI asks before saving into a folder	选择 MailCraft 的 AI 保存到文件夹前是否询问
+	Stop MailCraft's AI saving files into a folder	停止 MailCraft 的 AI 将文件保存到文件夹
+	Save files in a folder	将文件保存到文件夹
+	Save {file} in the folder {folder} as {path}	将 {file} 保存到文件夹 {folder}，路径为 {path}
+	Save {count} files in the folder {folder}: {files}	将 {count} 个文件保存到文件夹 {folder}：{files}
+	Saved {path} in the folder {folder}	已将 {path} 保存到文件夹 {folder}
+	Saved {count} files in the folder {folder}	已将 {count} 个文件保存到文件夹 {folder}

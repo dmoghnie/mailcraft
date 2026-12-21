@@ -402,6 +402,10 @@ impl Services for Desktop {
         let folder = Self::modal(|| self.dialog(&words("Save attachments to")).pick_folder());
         self.used(folder, true)
     }
+    fn pick_ai_folder(&mut self) -> Option<PathBuf> {
+        let folder = Self::modal(|| self.dialog(&words("Folder MailCraft's AI may save into")).pick_folder());
+        self.used(folder, true)
+    }
     fn pick_backup_folder(&mut self) -> Option<PathBuf> {
         let folder = Self::modal(|| self.dialog(&words("Back up to")).pick_folder());
         self.used(folder, true)
