@@ -4628,3 +4628,32 @@ which	{n} messages	{n} messaggi
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Scegli se l’IA di MailCraft carica i file della chat in Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Scegli se l’IA di MailCraft invia moduli in Chrome
 	Forget a site approved for Chrome in a chat	Dimentica un sito approvato per Chrome in una chat
+	a private key	una chiave privata
+	a sign-in token	un token di accesso
+	a key or password	una chiave o una password
+	an API key or token	una chiave API o un token
+	Add a secret	Aggiungi un segreto
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Gli script lo leggono per nome con secret(), solo in una richiesta web agli host qui sotto. È conservato nel portachiavi e non viene mai mostrato a un modello.
+	Change a secret	Cambia un segreto
+	Keep it as a secret?	Conservarlo come segreto?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	Ciò che stavi per inviare sembra {kind}, quindi non è stato inviato. Conservato come segreto, la chat ne riceve solo il nome e gli script lo inviano solo agli host qui sotto.
+	Move the key to a secret	Sposta la chiave in un segreto
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} contiene {kind} alla riga {line}. Spostata in un segreto, lo script la legge per nome con secret() e le sue versioni precedenti non la contengono più.
+	Hosts it may go to	Host a cui può andare
+	The key or password	La chiave o la password
+	Keep as a secret	Conserva come segreto
+	Remove the secret {name}?	Rimuovere il segreto {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Il suo valore viene dimenticato e gli script che lo leggono non potranno più farlo. Non si può annullare.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	Chiavi API e password usate dai tuoi script, conservate nel portachiavi. Uno script ne legge una per nome con secret(), solo in una richiesta web agli host che indichi: nessun modello la vede mai
+	Secrets	Segreti
+	Goes to {hosts}	Va a {hosts}
+	Not kept in the keychain: {error}	Non conservato nel portachiavi: {error}
+	Its name, the hosts it may go to, and its value	Il suo nome, gli host a cui può andare e il suo valore
+	{script} holds a key	{script} contiene una chiave
+	{kind} on line {line}: keep it as a secret instead	{kind} alla riga {line}: conservala invece come segreto
+	Move to a secret…	Sposta in un segreto…
+	Keep a pasted key as a secret	Conserva una chiave incollata come segreto
+	Keep a secret for MailCraft's AI	Conserva un segreto per l’IA di MailCraft
+	List the secrets kept for MailCraft's AI	Elenca i segreti conservati per l’IA di MailCraft
+	Move a key out of a kept script into a secret	Sposta una chiave da uno script conservato a un segreto
+	Remove a secret kept for MailCraft's AI	Rimuovi un segreto conservato per l’IA di MailCraft

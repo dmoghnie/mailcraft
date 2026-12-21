@@ -4628,3 +4628,32 @@ which	{n} messages	메시지 {n}개
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft AI가 Chrome에서 채팅의 파일을 업로드할지 선택
 	Choose whether MailCraft's AI submits forms in Chrome	MailCraft AI가 Chrome에서 양식을 제출할지 선택
 	Forget a site approved for Chrome in a chat	채팅에서 Chrome용으로 승인한 사이트 잊기
+	a private key	개인 키
+	a sign-in token	로그인 토큰
+	a key or password	키 또는 비밀번호
+	an API key or token	API 키 또는 토큰
+	Add a secret	시크릿 추가
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	스크립트는 secret()으로 이름을 지정해 읽으며, 아래 호스트로 가는 웹 요청에서만 씁니다. 키체인에 보관되고 모델에게는 절대 보이지 않습니다.
+	Change a secret	시크릿 변경
+	Keep it as a secret?	시크릿으로 보관할까요?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	보내려던 내용이 {kind}처럼 보여서 보내지 않았습니다. 시크릿으로 보관하면 채팅에는 이름만 전달되고, 스크립트는 아래 호스트로만 보냅니다.
+	Move the key to a secret	키를 시크릿으로 옮기기
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script}의 {line}번째 줄에 {kind}이(가) 있습니다. 시크릿으로 옮기면 스크립트는 secret()으로 이름을 지정해 읽고, 이전 버전에도 더 이상 남지 않습니다.
+	Hosts it may go to	보낼 수 있는 호스트
+	The key or password	키 또는 비밀번호
+	Keep as a secret	시크릿으로 보관
+	Remove the secret {name}?	시크릿 {name}을(를) 제거할까요?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	값이 삭제되고, 이를 읽는 스크립트는 더 이상 쓸 수 없습니다. 되돌릴 수 없습니다.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	스크립트가 쓰는 API 키와 비밀번호로, 키체인에 보관됩니다. 스크립트는 secret()으로 이름을 지정해 읽으며, 지정한 호스트로 가는 웹 요청에서만 씁니다: 어떤 모델도 보지 못합니다
+	Secrets	시크릿
+	Goes to {hosts}	보내는 곳: {hosts}
+	Not kept in the keychain: {error}	키체인에 보관되지 않음: {error}
+	Its name, the hosts it may go to, and its value	이름, 보낼 수 있는 호스트, 값
+	{script} holds a key	{script}에 키가 있습니다
+	{kind} on line {line}: keep it as a secret instead	{line}번째 줄의 {kind}: 대신 시크릿으로 보관하세요
+	Move to a secret…	시크릿으로 옮기기…
+	Keep a pasted key as a secret	붙여 넣은 키를 시크릿으로 보관
+	Keep a secret for MailCraft's AI	MailCraft AI용 시크릿 보관
+	List the secrets kept for MailCraft's AI	MailCraft AI용 시크릿 목록 보기
+	Move a key out of a kept script into a secret	보관된 스크립트의 키를 시크릿으로 옮기기
+	Remove a secret kept for MailCraft's AI	MailCraft AI용 시크릿 제거

@@ -4629,3 +4629,32 @@ which	{n} messages	{n} ileti
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft yapay zekâsının sohbetin dosyalarını Chrome'da yükleyip yüklemeyeceğini seç
 	Choose whether MailCraft's AI submits forms in Chrome	MailCraft yapay zekâsının Chrome'da form gönderip göndermeyeceğini seç
 	Forget a site approved for Chrome in a chat	Bir sohbette Chrome için onaylanmış bir siteyi unut
+	a private key	özel anahtar
+	a sign-in token	oturum açma belirteci
+	a key or password	anahtar veya parola
+	an API key or token	API anahtarı veya belirteç
+	Add a secret	Gizli bilgi ekle
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Betikler bunu adıyla secret() ile okur, yalnızca aşağıdaki sunuculara giden bir web isteğinde. Anahtarlıkta tutulur ve hiçbir modele gösterilmez.
+	Change a secret	Gizli bilgiyi değiştir
+	Keep it as a secret?	Gizli bilgi olarak saklansın mı?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	Göndermek üzere olduğunuz şey {kind} gibi görünüyor, bu yüzden gönderilmedi. Gizli bilgi olarak saklanırsa sohbete yalnızca adı söylenir ve betikler onu yalnızca aşağıdaki sunuculara gönderir.
+	Move the key to a secret	Anahtarı gizli bilgiye taşı
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script}, {line}. satırda {kind} içeriyor. Gizli bilgiye taşındığında betik onu adıyla secret() ile okur ve önceki sürümleri artık onu içermez.
+	Hosts it may go to	Gidebileceği sunucular
+	The key or password	Anahtar veya parola
+	Keep as a secret	Gizli bilgi olarak sakla
+	Remove the secret {name}?	{name} gizli bilgisi kaldırılsın mı?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Değeri unutulur ve onu okuyan betikler artık okuyamaz. Bu geri alınamaz.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	Betiklerinizin kullandığı API anahtarları ve parolalar, anahtarlıkta tutulur. Bir betik bunları adıyla secret() ile okur, yalnızca belirttiğiniz sunuculara giden bir web isteğinde: hiçbir model onları görmez
+	Secrets	Gizli bilgiler
+	Goes to {hosts}	{hosts} adresine gider
+	Not kept in the keychain: {error}	Anahtarlıkta tutulmadı: {error}
+	Its name, the hosts it may go to, and its value	Adı, gidebileceği sunucular ve değeri
+	{script} holds a key	{script} bir anahtar içeriyor
+	{kind} on line {line}: keep it as a secret instead	{line}. satırda {kind}: bunun yerine gizli bilgi olarak saklayın
+	Move to a secret…	Gizli bilgiye taşı…
+	Keep a pasted key as a secret	Yapıştırılan anahtarı gizli bilgi olarak sakla
+	Keep a secret for MailCraft's AI	MailCraft yapay zekâsı için gizli bilgi sakla
+	List the secrets kept for MailCraft's AI	MailCraft yapay zekâsı için saklanan gizli bilgileri listele
+	Move a key out of a kept script into a secret	Saklanan bir betikteki anahtarı gizli bilgiye taşı
+	Remove a secret kept for MailCraft's AI	MailCraft yapay zekâsı için saklanan bir gizli bilgiyi kaldır

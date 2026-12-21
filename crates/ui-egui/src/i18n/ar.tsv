@@ -4633,3 +4633,32 @@ which	{n} messages	{n} رسائل
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرفع ملفات المحادثة في Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرسل النماذج في Chrome
 	Forget a site approved for Chrome in a chat	نسيان موقع تمت الموافقة عليه لـ Chrome في محادثة
+	a private key	مفتاح خاص
+	a sign-in token	رمز تسجيل دخول
+	a key or password	مفتاح أو كلمة مرور
+	an API key or token	مفتاح API أو رمز
+	Add a secret	إضافة سر
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	تقرأه النصوص البرمجية باسمه عبر secret()، وفقط في طلب ويب إلى المضيفين أدناه. يُحفظ في سلسلة المفاتيح ولا يُعرض على أي نموذج.
+	Change a secret	تغيير سر
+	Keep it as a secret?	هل تريد حفظه كسر؟
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	ما كنت على وشك إرساله يبدو {kind}، لذا لم يُرسل. عند حفظه كسر لا تعرف المحادثة إلا اسمه، ولا ترسله النصوص البرمجية إلا إلى المضيفين أدناه.
+	Move the key to a secret	نقل المفتاح إلى سر
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	يحتوي {script} على {kind} في السطر {line}. بعد نقله إلى سر يقرؤه النص البرمجي باسمه عبر secret()، ولا تحتويه إصداراته السابقة بعد الآن.
+	Hosts it may go to	المضيفون المسموح بالإرسال إليهم
+	The key or password	المفتاح أو كلمة المرور
+	Keep as a secret	حفظ كسر
+	Remove the secret {name}?	هل تريد إزالة السر {name}؟
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	تُنسى قيمته، ولن تتمكن النصوص البرمجية التي تقرؤه من ذلك بعد الآن. لا يمكن التراجع عن هذا.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	مفاتيح API وكلمات المرور التي تستخدمها نصوصك البرمجية، محفوظة في سلسلة المفاتيح. يقرأ النص البرمجي أحدها باسمه عبر secret()، وفقط في طلب ويب إلى المضيفين الذين تحددهم: لا يراه أي نموذج أبدًا
+	Secrets	الأسرار
+	Goes to {hosts}	يُرسل إلى {hosts}
+	Not kept in the keychain: {error}	غير محفوظ في سلسلة المفاتيح: {error}
+	Its name, the hosts it may go to, and its value	اسمه، والمضيفون المسموح بالإرسال إليهم، وقيمته
+	{script} holds a key	يحتوي {script} على مفتاح
+	{kind} on line {line}: keep it as a secret instead	{kind} في السطر {line}: احفظه كسر بدلًا من ذلك
+	Move to a secret…	نقل إلى سر…
+	Keep a pasted key as a secret	حفظ مفتاح ملصق كسر
+	Keep a secret for MailCraft's AI	حفظ سر لذكاء MailCraft الاصطناعي
+	List the secrets kept for MailCraft's AI	عرض الأسرار المحفوظة لذكاء MailCraft الاصطناعي
+	Move a key out of a kept script into a secret	نقل مفتاح من نص برمجي محفوظ إلى سر
+	Remove a secret kept for MailCraft's AI	إزالة سر محفوظ لذكاء MailCraft الاصطناعي

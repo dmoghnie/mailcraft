@@ -349,7 +349,8 @@ impl MailApp {
             Ok(_) if id == "assistant.pane" && !self.session.prefs.assistant_pane.shown => self.ui.assistant.expanded = false,
             // Something said to MailCraft's AI (from its box, a script or an agent): that chat
             // is the one its pane shows.
-            Ok(v) if id == "assistant.send" => {
+            // One holding a key wasn't said (issue #225): no chat to show.
+            Ok(v) if id == "assistant.send" && v.get("credential").is_none() => {
                 let chat = v.get("chat").and_then(Value::as_str);
                 self.ui.assistant.select_chat(chat.map(str::to_owned));
                 // A local model can start browsing before the next frame registers the newly selected chat.

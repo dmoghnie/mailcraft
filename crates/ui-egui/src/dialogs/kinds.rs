@@ -116,6 +116,7 @@ impl Dialog {
                     | Dialog::ConfirmDeleteContact { .. }
                     | Dialog::DeleteSetAside { .. }
                     | Dialog::RevokeBrowser { .. }
+                    | Dialog::RemoveSecret { .. }
                     | Dialog::ConfirmEmpty { .. }
                     | Dialog::DeleteFolder { .. }
                     | Dialog::RemoveAccount { .. }
@@ -525,6 +526,7 @@ impl Dialog {
             Dialog::Script(f) => f.error = Some(e),
             Dialog::Skill(f) => f.error = Some(e),
             Dialog::Memory(f) => f.error = Some(e),
+            Dialog::Secret(f) => f.error = Some(e),
             Dialog::Automation(f) => f.error = Some(e),
             Dialog::Server(f) => f.error = Some(e),
             Dialog::Elicit(f) => f.error = Some(e),

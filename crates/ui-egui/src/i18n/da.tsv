@@ -4630,3 +4630,32 @@ which	{n} messages	{n} meddelelser
 	Choose an option in a Chrome tab	Vælg en mulighed i en Chrome-fane
 	Press a key in a Chrome tab	Tryk på en tast i en Chrome-fane
 	Wait in a Chrome tab	Vent i en Chrome-fane
+	a private key	en privat nøgle
+	a sign-in token	et login-token
+	a key or password	en nøgle eller adgangskode
+	an API key or token	en API-nøgle eller et token
+	Add a secret	Tilføj en hemmelighed
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Scripts læser den ved dens navn med secret(), kun i en webforespørgsel til værterne nedenfor. Den gemmes i nøgleringen og vises aldrig for en model.
+	Change a secret	Skift en hemmelighed
+	Keep it as a secret?	Gem den som en hemmelighed?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	Det, du var ved at sende, ligner {kind}, så det blev ikke sendt. Gemt som en hemmelighed får chatten kun dens navn, og scripts sender den kun til værterne nedenfor.
+	Move the key to a secret	Flyt nøglen til en hemmelighed
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} indeholder {kind} på linje {line}. Flyttet til en hemmelighed læser scriptet den ved dens navn med secret(), og dets tidligere versioner indeholder den ikke længere.
+	Hosts it may go to	Værter, den må sendes til
+	The key or password	Nøglen eller adgangskoden
+	Keep as a secret	Gem som hemmelighed
+	Remove the secret {name}?	Fjern hemmeligheden {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Dens værdi glemmes, og scripts, der læser den, kan ikke længere. Det kan ikke fortrydes.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	API-nøgler og adgangskoder, som dine scripts bruger, gemt i nøgleringen. Et script læser en ved dens navn med secret(), kun i en webforespørgsel til de værter, du angiver: ingen model ser den nogensinde
+	Secrets	Hemmeligheder
+	Goes to {hosts}	Sendes til {hosts}
+	Not kept in the keychain: {error}	Ikke gemt i nøgleringen: {error}
+	Its name, the hosts it may go to, and its value	Dens navn, værterne den må sendes til, og dens værdi
+	{script} holds a key	{script} indeholder en nøgle
+	{kind} on line {line}: keep it as a secret instead	{kind} på linje {line}: gem den som en hemmelighed i stedet
+	Move to a secret…	Flyt til en hemmelighed…
+	Keep a pasted key as a secret	Gem en indsat nøgle som en hemmelighed
+	Keep a secret for MailCraft's AI	Gem en hemmelighed til MailCrafts AI
+	List the secrets kept for MailCraft's AI	Vis hemmelighederne gemt til MailCrafts AI
+	Move a key out of a kept script into a secret	Flyt en nøgle fra et gemt script til en hemmelighed
+	Remove a secret kept for MailCraft's AI	Fjern en hemmelighed gemt til MailCrafts AI

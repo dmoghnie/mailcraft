@@ -18,3 +18,4 @@ mod deals;
 mod loops;
 mod memory;
 mod moved_in;
+mod secrets;

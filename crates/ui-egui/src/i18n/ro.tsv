@@ -4631,3 +4631,32 @@ which	{n} messages	mesajele ({n})
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Alege dacă AI-ul MailCraft încarcă fișierele conversației în Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Alege dacă AI-ul MailCraft trimite formulare în Chrome
 	Forget a site approved for Chrome in a chat	Uită un site aprobat pentru Chrome într-o conversație
+	a private key	o cheie privată
+	a sign-in token	un token de conectare
+	a key or password	o cheie sau o parolă
+	an API key or token	o cheie API sau un token
+	Add a secret	Adaugă un secret
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Scripturile îl citesc după nume cu secret(), doar într-o cerere web către gazdele de mai jos. Este păstrat în brelocul de chei și nu este arătat niciodată unui model.
+	Change a secret	Schimbă un secret
+	Keep it as a secret?	Îl păstrezi ca secret?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	Ce urma să trimiți arată ca {kind}, așa că nu a fost trimis. Păstrat ca secret, chatul primește doar numele lui, iar scripturile îl trimit doar către gazdele de mai jos.
+	Move the key to a secret	Mută cheia într-un secret
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} conține {kind} la linia {line}. Mutată într-un secret, scriptul o citește după nume cu secret(), iar versiunile sale anterioare nu o mai conțin.
+	Hosts it may go to	Gazde către care poate merge
+	The key or password	Cheia sau parola
+	Keep as a secret	Păstrează ca secret
+	Remove the secret {name}?	Elimini secretul {name}?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Valoarea lui este uitată, iar scripturile care îl citesc nu vor mai putea. Acțiunea nu poate fi anulată.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	Chei API și parole folosite de scripturile tale, păstrate în brelocul de chei. Un script citește una după nume cu secret(), doar într-o cerere web către gazdele pe care le dai: niciun model nu o vede vreodată
+	Secrets	Secrete
+	Goes to {hosts}	Merge către {hosts}
+	Not kept in the keychain: {error}	Nu este păstrat în brelocul de chei: {error}
+	Its name, the hosts it may go to, and its value	Numele, gazdele către care poate merge și valoarea
+	{script} holds a key	{script} conține o cheie
+	{kind} on line {line}: keep it as a secret instead	{kind} la linia {line}: păstreaz-o mai bine ca secret
+	Move to a secret…	Mută într-un secret…
+	Keep a pasted key as a secret	Păstrează o cheie lipită ca secret
+	Keep a secret for MailCraft's AI	Păstrează un secret pentru IA MailCraft
+	List the secrets kept for MailCraft's AI	Afișează secretele păstrate pentru IA MailCraft
+	Move a key out of a kept script into a secret	Mută o cheie dintr-un script păstrat într-un secret
+	Remove a secret kept for MailCraft's AI	Elimină un secret păstrat pentru IA MailCraft

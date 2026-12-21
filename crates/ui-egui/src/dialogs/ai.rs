@@ -1,6 +1,6 @@
 //! AI settings's dialogs: a model added or changed, a script or a skill MailCraft's AI
 //! keeps, an MCP server, an automation, the suggestions it made for arriving mail, a memory
-//! it keeps, and a form an MCP server asks the person to fill in.
+//! it keeps, a form an MCP server asks the person to fill in, and a secret its scripts use.
 
 use super::*;
 
@@ -53,4 +53,9 @@ pub(crate) use elicit::{closed as elicit_closed, follow as follow_forms};
 
 mod revoke_browser;
 pub(super) use revoke_browser::draw as draw_revoke_browser;
+
+mod secret;
+pub(crate) use secret::kind_said as secret_kind_said;
+pub use secret::{SecretFor, SecretForm};
+pub(super) use secret::{draw as draw_secret, draw_remove as draw_remove_secret};
 pub(crate) use suggestions::suggestion_said;

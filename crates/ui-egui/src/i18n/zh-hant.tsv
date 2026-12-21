@@ -4637,3 +4637,32 @@ which	{n} messages	{n} 封郵件
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	選擇 MailCraft 的 AI 是否在 Chrome 中上傳交談的檔案
 	Choose whether MailCraft's AI submits forms in Chrome	選擇 MailCraft 的 AI 是否在 Chrome 中提交表單
 	Forget a site approved for Chrome in a chat	忘記在交談中為 Chrome 核准的網站
+	a private key	私密金鑰
+	a sign-in token	登入權杖
+	a key or password	金鑰或密碼
+	an API key or token	API 金鑰或權杖
+	Add a secret	新增機密
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	指令碼透過 secret() 依名稱讀取它，且只用於傳往下方主機的網路要求。它儲存在鑰匙圈中，絕不會顯示給模型。
+	Change a secret	變更機密
+	Keep it as a secret?	要儲存為機密嗎？
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	你要傳送的內容看起來像{kind}，因此沒有傳送。儲存為機密後，聊天只會取得它的名稱，指令碼也只會把它傳往下方主機。
+	Move the key to a secret	將金鑰移到機密
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} 的第 {line} 行含有{kind}。移到機密後，指令碼透過 secret() 依名稱讀取它，其先前版本中也不再保留。
+	Hosts it may go to	允許傳往的主機
+	The key or password	金鑰或密碼
+	Keep as a secret	儲存為機密
+	Remove the secret {name}?	要移除機密 {name} 嗎？
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	它的值會被遺忘，讀取它的指令碼將無法再使用。此動作無法復原。
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	指令碼使用的 API 金鑰和密碼，儲存在鑰匙圈中。指令碼透過 secret() 依名稱讀取，且只用於傳往你指定主機的網路要求：任何模型都看不到它
+	Secrets	機密
+	Goes to {hosts}	傳往 {hosts}
+	Not kept in the keychain: {error}	未儲存在鑰匙圈中：{error}
+	Its name, the hosts it may go to, and its value	名稱、允許傳往的主機和值
+	{script} holds a key	{script} 含有金鑰
+	{kind} on line {line}: keep it as a secret instead	第 {line} 行的{kind}：請改為儲存為機密
+	Move to a secret…	移到機密…
+	Keep a pasted key as a secret	將貼上的金鑰儲存為機密
+	Keep a secret for MailCraft's AI	為 MailCraft 的 AI 儲存機密
+	List the secrets kept for MailCraft's AI	列出為 MailCraft 的 AI 儲存的機密
+	Move a key out of a kept script into a secret	將已儲存指令碼中的金鑰移到機密
+	Remove a secret kept for MailCraft's AI	移除為 MailCraft 的 AI 儲存的機密

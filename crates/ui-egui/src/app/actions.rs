@@ -58,6 +58,9 @@ pub enum Action {
     /// Send with these params, the Spelling window opened by Send done with (it isn't opened
     /// again for this send).
     SendSpelled(Value),
+    /// A key about to be said to MailCraft's AI kept as a secret, and what was said sent with
+    /// its name in the key's place (issue #225).
+    KeepPasted(Box<crate::dialogs::SecretForm>),
     /// Check the names typed in the meeting form's guests (issue #253); `true`: again, a
     /// directory it waited on having answered.
     CheckGuestNames(bool),
@@ -505,6 +508,7 @@ impl MailApp {
             Action::GuestsFromBook => self.guests_from_book(),
             Action::Submit(id, p) => self.submit(id, p, false),
             Action::TryScript(p) => self.try_script(&p),
+            Action::KeepPasted(f) => self.keep_pasted(&f),
             Action::OpenChat(chat) => self.open_chat(chat),
             Action::Review => self.open_review(),
             Action::AgentProposal(ticket, Some(allow)) => self.ui.agents.answered.push((ticket, allow, false)),
@@ -721,14 +725,7 @@ impl MailApp {
             "compose.checkNames" => self.check_names(false),
             // Said in a chat with MailCraft's AI from its box: the box empty again (the chat is
             // shown, as `ran` shows it); no model it may ask, said.
-            "assistant.send" | "assistant.edit" => {
-                let origin = self.ui.assistant.chat.clone();
-                match self.ran(id, &p) {
-                    Ok(_) => self.ui.assistant.sent_from(origin),
-                    Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
-                    Err(_) => {}
-                }
-            }
+            "assistant.send" | "assistant.edit" => self.say_to_ai(id, p),
             // A conversation summed up, a message translated or rewritten: no model it may go
             // to, said (one that fails on the way says why in its card).
             "mail.summarize"

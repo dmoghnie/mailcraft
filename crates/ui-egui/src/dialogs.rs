@@ -43,8 +43,12 @@ use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
 #[cfg(test)]
 pub(crate) use ai::ElicitTyped;
+pub(crate) use ai::secret_kind_said;
 pub(crate) use ai::{A_MONDAY, replies_listed, reply_with_helpers, skill_said, suggestion_said, time_shown};
-pub use ai::{AiModelForm, AutomationForm, ElicitForm, MemoryForm, ScriptForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm, SuggestionsForm};
+pub use ai::{
+    AiModelForm, AutomationForm, ElicitForm, MemoryForm, ScriptForm, SecretFor, SecretForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm,
+    SuggestionsForm,
+};
 pub(crate) use ai::{elicit_closed, follow_forms};
 pub(crate) use ai::{memory_account_said, memory_kind_said};
 pub(crate) use data_files::skip_line;
@@ -395,6 +399,13 @@ pub enum Dialog {
         page: u64,
         script: String,
     },
+    /// AI settings › Secrets: a secret added or changed, a key about to be sent kept as one, or
+    /// one in a kept script moved into one (issue #225).
+    Secret(Box<SecretForm>),
+    /// Asked before secret `name` is removed: that can't be undone.
+    RemoveSecret {
+        name: String,
+    },
     /// What could leave the Inboxes (Home › Delete › Clean-up suggestions).
     Cleanup(Box<CleanupForm>),
     /// Everything with one person (issue #178).
@@ -565,6 +576,8 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::RevokeBrowser { chat, page, script } => ai::draw_revoke_browser(ui, chat, *page, script, t, acts),
         Dialog::Memory(f) => ai::draw_memory(ui, f, s, t, acts),
         Dialog::ClearMemory => ai::draw_clear_memory(ui, t, acts),
+        Dialog::Secret(f) => ai::draw_secret(ui, f, t, acts),
+        Dialog::RemoveSecret { name } => ai::draw_remove_secret(ui, name, t, acts),
         Dialog::Cleanup(f) => organize::draw_cleanup(ui, f, s, t, acts),
         Dialog::Server(f) => ai::draw_server(ui, f, t, acts),
         Dialog::Elicit(f) => ai::draw_elicit(ui, f, t, acts),

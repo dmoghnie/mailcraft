@@ -1,11 +1,48 @@
 //! What the window does for MailCraft's AI: a chat shown in its pane, what waits for the
-//! person shown, and a script being written tried in its dialog.
+//! person shown, a script being written tried in its dialog, and what's said to it, a key in it
+//! kept as a secret first (issue #225).
 
 use serde_json::{Value, json};
 
+use crate::dialogs::{SecretFor, SecretForm};
 use crate::*;
 
 impl MailApp {
+    /// Said in a chat with MailCraft's AI (`assistant.send` or `.edit` with `p`): the box empty
+    /// again (the chat is shown, as `ran` shows it); no model it may ask, said. What holds what
+    /// looks like a key isn't said: the window offers to keep it as a secret.
+    pub(super) fn say_to_ai(&mut self, id: &'static str, p: Value) {
+        let origin = self.ui.assistant.chat.clone();
+        match self.ran(id, &p) {
+            Ok(v) => match v.get("credential") {
+                Some(found) => self.ui.dialog = Some(Dialog::Secret(Box::new(SecretForm::pasted(id, p, found)))),
+                None => self.ui.assistant.sent_from(origin),
+            },
+            Err(mailcraft_engine::CmdError::Disabled(m)) => self.session.notice(m, true),
+            Err(_) => {}
+        }
+    }
+
+    /// The key in what was about to be said kept as the secret `f` names, and what was said sent
+    /// with the secret's name in its place; why not on the form's error line.
+    pub(super) fn keep_pasted(&mut self, f: &SecretForm) {
+        let SecretFor::Pasted { id, params, .. } = &f.purpose else { return };
+        let kept = self.session.run("ai.secretKeep", &json!({"text": params["text"], "name": f.name.trim(), "hosts": f.host_list()}));
+        match kept {
+            Ok(v) => {
+                let mut said = params.clone();
+                said["text"] = v["text"].clone();
+                self.ui.dialog = None;
+                self.say_to_ai(id, said);
+            }
+            Err(e) => {
+                if let Some(d) = self.ui.dialog.as_mut() {
+                    d.set_error(e.to_string());
+                }
+            }
+        }
+    }
+
     /// Chat `chat` shown in MailCraft's AI's pane, the pane shown, the File page put away.
     pub fn open_chat(&mut self, chat: String) {
         self.session.watch_browser_chat(Some(&chat));

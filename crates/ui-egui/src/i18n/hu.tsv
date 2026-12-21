@@ -4629,3 +4629,32 @@ which	{n} messages	{n} üzenet
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Annak kiválasztása, hogy a MailCraft MI-je feltöltheti-e a csevegés fájljait a Chrome-ban
 	Choose whether MailCraft's AI submits forms in Chrome	Annak kiválasztása, hogy a MailCraft MI-je elküldhet-e űrlapokat a Chrome-ban
 	Forget a site approved for Chrome in a chat	Egy csevegésben a Chrome-hoz jóváhagyott webhely elfelejtése
+	a private key	egy privát kulcs
+	a sign-in token	egy bejelentkezési token
+	a key or password	egy kulcs vagy jelszó
+	an API key or token	egy API-kulcs vagy token
+	Add a secret	Titok hozzáadása
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	A szkriptek a nevével, a secret() hívással olvassák, csak a lenti gazdagépekre küldött webes kérésben. A jelszótárolóban van, és sosem látja modell.
+	Change a secret	Titok módosítása
+	Keep it as a secret?	Megtartod titokként?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	Amit küldeni készültél, úgy néz ki, mint {kind}, ezért nem ment el. Titokként megtartva a csevegés csak a nevét kapja meg, a szkriptek pedig csak a lenti gazdagépekre küldik.
+	Move the key to a secret	Kulcs áthelyezése titokba
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	A(z) {script} {kind} értéket tartalmaz a(z) {line}. sorban. Titokba áthelyezve a szkript a nevével, a secret() hívással olvassa, és a korábbi változatai már nem tartalmazzák.
+	Hosts it may go to	Gazdagépek, ahová mehet
+	The key or password	A kulcs vagy jelszó
+	Keep as a secret	Megtartás titokként
+	Remove the secret {name}?	Eltávolítod a(z) {name} titkot?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	Az értéke törlődik, és az azt olvasó szkriptek többé nem érik el. Ez nem vonható vissza.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	A szkriptjeid által használt API-kulcsok és jelszavak, a jelszótárolóban. Egy szkript a nevével, a secret() hívással olvassa, csak a megadott gazdagépekre küldött webes kérésben: modell sosem látja
+	Secrets	Titkok
+	Goes to {hosts}	Ide mehet: {hosts}
+	Not kept in the keychain: {error}	Nincs a jelszótárolóban: {error}
+	Its name, the hosts it may go to, and its value	A neve, a gazdagépek, ahová mehet, és az értéke
+	{script} holds a key	A(z) {script} kulcsot tartalmaz
+	{kind} on line {line}: keep it as a secret instead	{kind} a(z) {line}. sorban: inkább tartsd meg titokként
+	Move to a secret…	Áthelyezés titokba…
+	Keep a pasted key as a secret	Beillesztett kulcs megtartása titokként
+	Keep a secret for MailCraft's AI	Titok megtartása a MailCraft MI-je számára
+	List the secrets kept for MailCraft's AI	A MailCraft MI-je számára megtartott titkok listája
+	Move a key out of a kept script into a secret	Kulcs áthelyezése egy megtartott szkriptből titokba
+	Remove a secret kept for MailCraft's AI	A MailCraft MI-je számára megtartott titok eltávolítása

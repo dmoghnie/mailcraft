@@ -4624,3 +4624,32 @@ which	{n} messages	{n} berichten
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Kiezen of de AI van MailCraft de bestanden van de chat uploadt in Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Kiezen of de AI van MailCraft formulieren verstuurt in Chrome
 	Forget a site approved for Chrome in a chat	Een voor Chrome goedgekeurde site in een chat vergeten
+	a private key	een privésleutel
+	a sign-in token	een aanmeldtoken
+	a key or password	een sleutel of wachtwoord
+	an API key or token	een API-sleutel of token
+	Add a secret	Geheim toevoegen
+	Scripts read it by its name with secret(), only in a web request to the hosts below. It's kept in the keychain, and never shown to a model.	Scripts lezen het via de naam met secret(), alleen in een webverzoek naar de hosts hieronder. Het staat in de sleutelhanger en wordt nooit aan een model getoond.
+	Change a secret	Geheim wijzigen
+	Keep it as a secret?	Als geheim bewaren?
+	What you were about to send looks like {kind}, so it wasn't sent. Kept as a secret, the chat is told its name alone, and scripts send it only to the hosts below.	Wat je wilde versturen lijkt op {kind}, dus het is niet verstuurd. Als geheim bewaard krijgt de chat alleen de naam, en scripts sturen het alleen naar de hosts hieronder.
+	Move the key to a secret	Sleutel naar een geheim verplaatsen
+	{script} holds {kind} on line {line}. Moved to a secret, the script reads it by its name with secret(), and its earlier versions no longer hold it.	{script} bevat {kind} op regel {line}. Naar een geheim verplaatst leest het script het via de naam met secret(), en de eerdere versies bevatten het niet meer.
+	Hosts it may go to	Hosts waar het naartoe mag
+	The key or password	De sleutel of het wachtwoord
+	Keep as a secret	Als geheim bewaren
+	Remove the secret {name}?	Geheim {name} verwijderen?
+	Its value is forgotten, and scripts that read it can't any more. This can't be undone.	De waarde wordt vergeten, en scripts die het lezen, kunnen dat niet meer. Dit kan niet ongedaan worden gemaakt.
+	API keys and passwords your scripts use, kept in the keychain. A script reads one by its name with secret(), only in a web request to the hosts you give: no model ever sees it	API-sleutels en wachtwoorden die je scripts gebruiken, bewaard in de sleutelhanger. Een script leest er een via de naam met secret(), alleen in een webverzoek naar de hosts die je opgeeft: geen model ziet het ooit
+	Secrets	Geheimen
+	Goes to {hosts}	Gaat naar {hosts}
+	Not kept in the keychain: {error}	Niet bewaard in de sleutelhanger: {error}
+	Its name, the hosts it may go to, and its value	De naam, de hosts waar het naartoe mag en de waarde
+	{script} holds a key	{script} bevat een sleutel
+	{kind} on line {line}: keep it as a secret instead	{kind} op regel {line}: bewaar het liever als geheim
+	Move to a secret…	Naar een geheim verplaatsen…
+	Keep a pasted key as a secret	Geplakte sleutel als geheim bewaren
+	Keep a secret for MailCraft's AI	Geheim bewaren voor de AI van MailCraft
+	List the secrets kept for MailCraft's AI	Geheimen van de AI van MailCraft weergeven
+	Move a key out of a kept script into a secret	Sleutel uit een bewaard script naar een geheim verplaatsen
+	Remove a secret kept for MailCraft's AI	Geheim van de AI van MailCraft verwijderen
