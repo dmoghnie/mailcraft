@@ -131,7 +131,7 @@ impl Session {
         let denied = || CmdError::Disabled("the plugin grant for this chat changed or was disabled".into());
         // A helper reads only the accounts it was given (`helpers.rs`).
         if let Some(h) = &chat.helper {
-            profile.helper_accounts = Some(super::helpers::scope_set(h));
+            profile.only_accounts = Some(super::helpers::scope_set(h));
         }
         let Some(scope) = &chat.plugin_scope else {
             if let Some(name) = &chat.skill

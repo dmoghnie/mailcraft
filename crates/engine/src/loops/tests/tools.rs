@@ -392,6 +392,7 @@ fn what_an_mcp_server_or_a_script_gave_counts_as_outside() {
         input: Value::Null,
         by_always: false,
         undone: false,
+        next_model: None,
     };
     let woken = |runs| crate::Chat { id: "c1".into(), started_by_mail: true, loop_id: Some(id.clone()), runs, ..crate::Chat::default() };
     for tool in ["call_mcp_tool", "mcp", "run_script"] {

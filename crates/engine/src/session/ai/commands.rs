@@ -43,7 +43,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"id": string}"#),
         CommandSpec::new("ai.use", "Choose the model for a kind of work", WHERE, use_profile)
-            .params(r#"{"task": "chat"|"decision"|"vision"|"meaning", "profile": string (empty: the first profile; for vision, the one for questions; for meaning, none: mail searched by its words alone)}"#),
+            .params(r#"{"task": "chat"|"decision"|"vision"|"meaning"|"scripting", "profile": string (empty: the first profile; for vision, the one for questions; for meaning, none: mail searched by its words alone; for scripting, a chat's scripts and browser work, none: the chat's own model goes on)}"#),
         CommandSpec::new("ai.allow", "Choose how far an account's mail may go to a model", WHERE, allow)
             .params(r#"{"account": string, "reach": "off"|"local"|"any" (local: models on this computer or its network alone)}"#),
         CommandSpec::new("ai.scriptWeb", "Allow approved scripts to use public HTTPS", WHERE, |s, v| {
@@ -319,7 +319,7 @@ fn save_profile(s: &mut Session, v: &Value) -> CmdResult {
         scripts,
         agent: false,
         plugin_accounts: None,
-        helper_accounts: None,
+        only_accounts: None,
     };
     match key {
         Some(k) => s.jobs.push(Job::Ai { work: AiWork::SaveKey { name: id.clone(), key: (!k.is_empty()).then(|| Secret(k.to_string())) } }),
@@ -469,7 +469,8 @@ fn remove_profile(s: &mut Session, id: &str) -> CmdResult {
 }
 
 fn use_profile(s: &mut Session, v: &Value) -> CmdResult {
-    let task = AiTask::from_code(p::req_str(v, "task")?).ok_or_else(|| CmdError::Params("`task` is chat, decision, vision or meaning".into()))?;
+    let task =
+        AiTask::from_code(p::req_str(v, "task")?).ok_or_else(|| CmdError::Params("`task` is chat, decision, vision, meaning or scripting".into()))?;
     match p::req_str(v, "profile")? {
         "" => {
             s.prefs.ai.uses.remove(&task);

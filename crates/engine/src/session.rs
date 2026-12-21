@@ -58,12 +58,12 @@ pub use ai::{
     BROWSER_STEPS_MOST, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL,
     CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ChromeFiles, ContextItem,
     Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork, HeldKey, HelperOf, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST,
-    MadeFile, McpSampling, McpServer, MeaningProgress, NOTICE_APPROVE_MOST, NamedSecret, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem,
-    PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace, ReportProposal,
-    ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow, RuleProposal, RunState, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST, SECRETS_MOST,
-    SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam,
-    ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions, TRACE_DAYS,
-    TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
+    MadeFile, McpSampling, McpServer, MeaningProgress, NOTICE_APPROVE_MOST, NamedSecret, NextModel, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan,
+    PlanItem, PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace,
+    ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow, RuleProposal, RunState, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST,
+    SECRETS_MOST, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, ScriptAgent, ScriptAuthorship, ScriptCreator,
+    ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions,
+    TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
     browser_internals, facts_from, money_of_text, money_said, secret_name_ok,
 };
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
