@@ -275,7 +275,13 @@ impl Session {
         started_by_mail: bool,
     ) -> Result<String, CmdError> {
         let chat = self.assistant_new(&format!("Open loop {loop_id}"), None);
+        // The loop's agent is woken: the chat is one of its conversations, held to what that
+        // agent reads and is granted (`kept/agents/applying.rs`). The Assistant's names none.
+        self.agents_load();
+        let agent = self.loops.items.iter().find(|l| l.id == loop_id).and_then(|l| self.agent_of_loop(l));
+        let agent = agent.filter(|id| id != crate::blueprints::ASSISTANT_ID);
         let c = self.assistant_chat(&chat)?;
+        c.agent = agent;
         c.loop_id = Some(loop_id.to_string());
         c.automation_origin = Some(super::AutomationOrigin::Loop);
         c.started_by_mail = started_by_mail;

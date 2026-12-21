@@ -161,3 +161,22 @@ fn a_conversation_holding_mail_its_agent_no_longer_reads_goes_no_further() {
     assert!(put.system.contains(&format!("- {work}:")) && !put.system.contains("- sample:"), "{}", put.system);
     assert_ne!(fresh, chat);
 }
+
+/// A chat the agent is woken in for an open loop is a conversation of the loop's agent from its
+/// first reply: told that agent's instructions, and held to what it reads.
+#[test]
+fn a_loops_wake_is_a_conversation_of_the_loops_agent() {
+    let mut s = ready("agents-loop-wake");
+    let work = work_account(&mut s);
+    let id = made(&mut s, "Print chaser", json!({"instructions": "Chase the print shop politely."}));
+    let by = CreatedBy::Chat { id: "c999".into() };
+    let item =
+        LoopItem { agent: Some(id.clone()), ..LoopItem::new("l00000000aa".into(), "Chase the print shop", "sample", "me@studio.example", by, NOW) };
+    s.loop_keep_for_tests(item.sound().unwrap()).unwrap();
+    let chat = s.assistant_begin("A reply came", &[], "l00000000aa", "sample", false).unwrap();
+    let (_, put) = question(&mut s);
+    assert!(put.system.contains("Chase the print shop politely."), "its agent's instructions: {}", put.system);
+    assert!(!put.system.contains(&format!("- {work}:")), "only the accounts its agent reads: {}", put.system);
+    assert_eq!(chat_shown(&mut s, &chat)["chat"]["agent"], json!(id));
+    assert_eq!(s.agent_of_chat(&chat), id);
+}

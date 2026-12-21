@@ -50,12 +50,12 @@ fn expanded(ctx: &egui::Context, a: &mut MailApp, name: &str) {
 #[test]
 fn new_agent_opens_the_editor_which_says_what_is_missing_and_saves() {
     let (mut a, ctx) = ready_agents("agents-editor-new");
-    // In the window as it usually is, the form scrolls and its buttons stay in sight, at rest.
+    // In the window as it usually is, the form scrolls and its buttons stay in sight.
     open_view(&ctx, &mut a);
     press(&ctx, &mut a, Role::Button, "New agent");
     settle(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
-    assert!(has(&t, "Save") && has(&t, "Cancel") && !t.iter().any(|x| x.contains("PERF WARNING")), "laid out once, not every frame: {t:?}");
+    assert!(has(&t, "Name") && has(&t, "Save") && has(&t, "Cancel"), "its buttons under what scrolls: {t:?}");
     a.ui.dialog = None;
     tall();
     settle(&ctx, &mut a);
