@@ -88,6 +88,8 @@ fn the_memory_page_lists_what_is_remembered_in_light_dark_and_german() {
         assert!(shown.iter().any(|s| s.contains("zoe@studio.example") && s.contains("riley@studio.example")), "{lang}: {shown:?}");
         if lang == "de" {
             assert!(has(&shown, "Erinnerungen") && !has(&shown, "Memories"), "translated: {shown:?}");
+            // One word for it on the page: the memory is "Gedächtnis", never "Speicher" (storage).
+            assert!(has(&shown, "Gesamtes Gedächtnis löschen") && !has(&shown, "Speicher"), "{shown:?}");
         }
     }
     a.ui.dark = Some(false);

@@ -234,6 +234,7 @@ on GitHub.
 
 ### Fixed
 
+- In German, **AI settings › Memory** calls the memory *Gedächtnis* throughout: **Delete all memory** said *Speicher* (storage).
 - A commitment in **Open loops** keeps its words whole in a narrow pane (beside the assistant, or in German): its buttons go on a line under them instead of cutting them to a letter or two.
 - Token counts in **AI settings › Record**, **How the replies went** and a chat's latest input line are grouped as the language writes numbers (32,768; 32.768 in German), as **Spending** writes them.
 - An AI agent's `search_mail` reads the files' names of the messages downloaded, as the search box does: `attachment:invoice` finds a message with a file `invoice.pdf`, not one that only says "invoice", and a word that is only in a file's name is found. So are the words and files of a message attached to another. (#530)

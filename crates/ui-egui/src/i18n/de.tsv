@@ -3676,15 +3676,15 @@ count	occurrences	Terminen
 	From the mail of {accounts}: a model is told it only where that mail may go	Aus der E-Mail von {accounts}: ein Modell erfährt es nur, wo diese E-Mail hin darf
 	Their address	Die Adresse
 	The project's name	Name des Projekts
-	Delete all memory?	Gesamten Speicher löschen?
+	Delete all memory?	Gesamtes Gedächtnis löschen?
 	Everything MailCraft's AI remembers is deleted, your writing style and the record of its changes too. This can't be undone.	Alles, was die KI von MailCraft sich merkt, wird gelöscht, auch Ihr Schreibstil und der Verlauf ihrer Änderungen. Das kann nicht rückgängig gemacht werden.
 	What MailCraft's AI keeps between chats: facts about your work, the people you deal with and how you like things done	Was die KI von MailCraft zwischen Chats behält: Fakten über Ihre Arbeit, die Menschen, mit denen Sie zu tun haben, und wie Sie Dinge erledigt haben möchten
 	Memory	Gedächtnis
 	Let MailCraft's AI remember	Die KI von MailCraft sich Dinge merken lassen
 	It writes memories as it works, without asking. Each is listed here, to change, undo or delete. A memory from an account's mail goes only to a model that account's mail may go to	Sie schreibt Erinnerungen bei der Arbeit, ohne zu fragen. Jede steht hier, um sie zu ändern, rückgängig zu machen oder zu löschen. Eine Erinnerung aus der E-Mail eines Kontos geht nur an ein Modell, an das die E-Mail dieses Kontos gehen darf
 	Everything it remembers, your writing style and the record of its changes. This can't be undone	Alles, was sie sich merkt, Ihr Schreibstil und der Verlauf ihrer Änderungen. Das kann nicht rückgängig gemacht werden
-	Delete all memory	Gesamten Speicher löschen
-	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Der Speicher ist mit einem Schlüssel verschlüsselt, den der Schlüsselbund dieses Computers nicht hat. Er öffnet sich nur auf dem Computer, auf dem er gespeichert wurde.
+	Delete all memory	Gesamtes Gedächtnis löschen
+	Memory is encrypted with a key this computer's keychain doesn't have. It opens only on the computer it was kept on.	Das Gedächtnis ist mit einem Schlüssel verschlüsselt, den der Schlüsselbund dieses Computers nicht hat. Es öffnet sich nur auf dem Computer, auf dem es gespeichert wurde.
 	Written during runs that arriving mail started, or learned from your decisions. None is used until you keep it	Geschrieben bei Läufen, die eintreffende E-Mail gestartet hat, oder aus Ihren Entscheidungen gelernt. Keine wird verwendet, bis Sie sie behalten
 	To review	Zu prüfen
 	Pinned ones are told to every chat; the others MailCraft's AI looks up when it needs them	Angeheftete werden jedem Chat mitgeteilt; die anderen schlägt die KI von MailCraft nach, wenn sie sie braucht
@@ -3708,7 +3708,7 @@ count	occurrences	Terminen
 	Changed “{text}”	„{text}“ geändert
 	Forgot “{text}”	„{text}“ vergessen
 	Memory deleted	Erinnerung gelöscht
-	All memory deleted	Gesamter Speicher gelöscht
+	All memory deleted	Gesamtes Gedächtnis gelöscht
 	Undone	Rückgängig gemacht
 	Looked in memory	Im Gedächtnis nachgesehen
 	Remembered	Gemerkt
