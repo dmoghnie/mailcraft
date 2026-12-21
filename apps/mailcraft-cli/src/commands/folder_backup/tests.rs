@@ -1,6 +1,6 @@
 use super::*;
 use mailcraft_engine::model::MessageKey;
-use mailcraft_engine::store::location::backups::{Backed, BackupName, BackupNote, MANIFEST, MARKED, write_schedule};
+use mailcraft_engine::store::location::backups::{Backed, BackupName, BackupNote, MANIFEST, MARKED, bring_back, write_schedule};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const NOW: i64 = 1_765_180_800;
@@ -204,7 +204,7 @@ fn dated_backups_into_a_folder_keep_the_newest_and_restore() {
     // Another computer: nothing there yet.
     let (root2, files2) = (top.join("data2"), top.join("files2"));
     let from = kept.to_str().unwrap();
-    restore(&root2, &files2, &args(&["restore", from])).unwrap();
+    restore(&root2, &files2, None, &args(&["restore", from])).unwrap();
     let restored = Store::open_packed(&root2, &files2).unwrap();
     assert!(!restored.load_folders("sample").unwrap().is_empty());
     assert_eq!(restored.read_body(&key).unwrap(), b"Subject: kept\r\n\r\nthe body");
@@ -377,11 +377,11 @@ fn a_backup_locked_with_a_password_restores_only_with_it() {
     assert!(!std::fs::read(to.join(MANIFEST)).unwrap().windows(6).any(|w| w == b"studio"));
 
     let (root2, files2) = (top.join("data2"), top.join("files2"));
-    let wrong = restore_from(&to, &root2, &files2, &mut || password_from(&mut &b"studio pas\n"[..])).unwrap_err();
+    let wrong = restore_from(&to, &root2, &files2, None, &mut || password_from(&mut &b"studio pas\n"[..])).unwrap_err();
     assert!(wrong.contains("isn't the backup's password"), "{wrong}");
-    assert!(restore_from(&to, &root2, &files2, &mut || password_from(&mut &b""[..])).is_err(), "none given");
+    assert!(restore_from(&to, &root2, &files2, None, &mut || password_from(&mut &b""[..])).is_err(), "none given");
     assert!(!root2.exists() && !files2.exists());
-    restore_from(&to, &root2, &files2, &mut || password_from(&mut &b"studio pass\n"[..])).unwrap();
+    restore_from(&to, &root2, &files2, None, &mut || password_from(&mut &b"studio pass\n"[..])).unwrap();
     assert_eq!(std::fs::read(files2.join("zoe@studio.example.mailcraft")).unwrap(), b"the studio's mail");
     let _ = std::fs::remove_dir_all(&top);
 }

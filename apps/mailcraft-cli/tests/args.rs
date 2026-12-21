@@ -1,5 +1,7 @@
 //! The CLI's arguments as the system hands them over, and the app's settings it starts with.
 
+#[path = "args/data_folder.rs"]
+mod data_folder;
 #[path = "args/first_day.rs"]
 mod first_day;
 

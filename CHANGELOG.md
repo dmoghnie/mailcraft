@@ -237,6 +237,7 @@ on GitHub.
 
 ### Fixed
 
+- `mailcraft-cli --data FOLDER restore BACKUP` restores into a new or empty data folder: it refused every one, saying the folder already had files in it, as it counted its own lock on the folder (#222). A folder with anything else in it is still refused.
 - **AI settings › Record** names every account a question's mail came from by its address, also when a chat held several (it showed their ids, "a1, a5"), and a page read in a Chrome tab by its site alone, with no stray "·" before it.
 - In German, **AI settings › Memory** calls the memory *Gedächtnis* throughout: **Delete all memory** said *Speicher* (storage).
 - A commitment in **Open loops** keeps its words whole in a narrow pane (beside the assistant, or in German): its buttons go on a line under them instead of cutting them to a letter or two.

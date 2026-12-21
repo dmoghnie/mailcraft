@@ -218,32 +218,59 @@ fn read_list(from: &Path, lock: &Lock) -> Result<Listed, BackupFailure> {
     Ok(inner)
 }
 
-/// The backup `checked` brought into `root` and `files`, which have to have nothing in them yet:
-/// each file copied and flushed to the disk. How many files. Should one fail (a locked file
-/// found changed as it's opened), what was brought is taken away again, so the folders are as
-/// empty as they were.
-pub(super) fn bring_in(checked: &Checked, root: &Path, files: &Path) -> Result<usize, BackupFailure> {
+/// The backup `checked` brought into `root` and `files`, which have to have nothing in them yet
+/// but the lock file `held`, the restoring process's own (issue #222: the CLI holds the data
+/// folder's window lock while it restores, so nothing starts on the folder meanwhile): each file
+/// copied and flushed to the disk. How many files. Should one fail (a locked file found changed
+/// as it's opened), what was brought is taken away again, so the folders are as empty as they
+/// were.
+pub(super) fn bring_in(checked: &Checked, root: &Path, files: &Path, held: Option<&Path>) -> Result<usize, BackupFailure> {
     for (folder, data_files) in [(root, false), (files, true)] {
-        if has_entries(folder) {
+        if has_entries_but(folder, held) {
             return Err(BackupFailure::RestoreNotEmpty { folder: folder.to_path_buf(), data_files });
         }
     }
     copy_in(checked, root, files).inspect_err(|_| {
         for folder in [root, files] {
-            empty_out(folder);
+            empty_out(folder, held);
         }
     })
 }
 
-/// Everything in `folder` removed, never through a link: it had nothing before a restore began.
-fn empty_out(folder: &Path) {
+/// Whether `folder` has anything in it but the lock file `held` (and the folders it's in).
+fn has_entries_but(folder: &Path, held: Option<&Path>) -> bool {
+    let Ok(read) = std::fs::read_dir(folder) else { return false };
+    read.flatten().any(|entry| !held.is_some_and(|held| only_held(&entry.path(), held)))
+}
+
+/// Whether `path` is the lock file `held` (a plain file), or a folder with nothing in it but it.
+/// Anything else beside it, another process's lock too, counts.
+fn only_held(path: &Path, held: &Path) -> bool {
+    let Ok(kind) = std::fs::symlink_metadata(path).map(|m| m.file_type()) else { return false };
+    if path == held {
+        return kind.is_file();
+    }
+    kind.is_dir() && held.starts_with(path) && std::fs::read_dir(path).is_ok_and(|read| read.flatten().all(|e| only_held(&e.path(), held)))
+}
+
+/// Everything in `folder` removed, never through a link: it had nothing before a restore began
+/// but the lock file `held`, which stays. Removed, a lock still held would let the next process
+/// lock a new file of its name: two holders at once.
+fn empty_out(folder: &Path, held: Option<&Path>) {
     let Ok(read) = std::fs::read_dir(folder) else { return };
     for entry in read.flatten() {
         let path = entry.path();
-        let _ = match entry.file_type() {
-            Ok(kind) if kind.is_dir() => std::fs::remove_dir_all(&path),
-            _ => std::fs::remove_file(&path),
-        };
+        let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        match held {
+            Some(held) if path == held => {}
+            Some(held) if is_dir && held.starts_with(&path) => empty_out(&path, Some(held)),
+            _ if is_dir => {
+                let _ = std::fs::remove_dir_all(&path);
+            }
+            _ => {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
     }
 }
 
@@ -304,8 +331,21 @@ fn open_into(lock: &Lock, place: u64, file: &Planned, target: &Path) -> Result<(
 /// everything it lists is checked before anything is written ([`check_backup`]), a locked one
 /// opened with `password`.
 pub fn bring_back(from: &Path, root: &Path, files: &Path, password: Option<&Password>) -> Result<Brought, BackupFailure> {
+    bring_back_holding(from, root, files, password, None)
+}
+
+/// [`bring_back`] by a process holding the lock file `held` in `root` (the CLI's window lock,
+/// taken so nothing starts on the data folder while it's restored into): that file isn't counted
+/// as something in the folder, and stays should the restore fail.
+pub fn bring_back_holding(
+    from: &Path,
+    root: &Path,
+    files: &Path,
+    password: Option<&Password>,
+    held: Option<&Path>,
+) -> Result<Brought, BackupFailure> {
     let checked = check_backup(from, password)?;
-    let n = bring_in(&checked, root, files)?;
+    let n = bring_in(&checked, root, files, held)?;
     Ok(Brought { files: n, outside: checked.listed.outside })
 }
 

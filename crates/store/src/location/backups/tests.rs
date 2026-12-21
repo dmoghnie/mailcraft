@@ -340,3 +340,51 @@ fn a_backup_into_a_new_folder_with_the_store_copies_its_data_files_and_a_stopped
     let restored = crate::Store::open_packed(&root2, &files2).unwrap();
     assert_eq!(restored.read_body(&key).as_deref(), Some(&b"Subject: hi\r\n\r\nhello"[..]));
 }
+
+/// Issue #222: the CLI holds the data folder's window lock (`.locks/foreground.lock`) while it
+/// restores into it, so nothing starts on the folder meanwhile. That lock, said to be the
+/// restoring process's own, isn't something in the folder, and it stays when a restore fails
+/// part-way; anything else there, another process's lock too, still is.
+#[test]
+fn a_restore_doesnt_count_its_own_lock_as_files_in_the_folder() {
+    let top = scratch("folder-restore-held");
+    let to = top.join("backup");
+    std::fs::create_dir_all(to.join(SETTINGS)).unwrap();
+    std::fs::write(to.join(SETTINGS).join("accounts.json"), b"[]").unwrap();
+    std::fs::write(to.join(MANIFEST), json!({"format": FORMAT, "files": [{"path": "settings/accounts.json", "size": 2}]}).to_string()).unwrap();
+    let locked = |name: &str, other: Option<&str>| {
+        let root = top.join(name);
+        let held = root.join(".locks").join("foreground.lock");
+        std::fs::create_dir_all(root.join(".locks")).unwrap();
+        std::fs::write(&held, b"").unwrap();
+        if let Some(other) = other {
+            std::fs::write(root.join(other), b"").unwrap();
+        }
+        (root, held)
+    };
+    let (root, held) = locked("only", None);
+    assert_eq!(bring_back_holding(&to, &root, &top.join("only-files"), None, Some(&held)).unwrap().files, 1);
+    assert_eq!(std::fs::read(root.join("accounts.json")).unwrap(), b"[]");
+    assert!(held.is_file(), "the lock stays");
+    // Not said to be the restoring process's, the lock is something in the folder.
+    let (root, _) = locked("unsaid", None);
+    assert!(matches!(bring_back(&to, &root, &top.join("unsaid-files"), None), Err(BackupFailure::RestoreNotEmpty { data_files: false, .. })));
+    for (n, other) in [".locks/background.lock", "ui.json"].into_iter().enumerate() {
+        let (root, held) = locked(&format!("other{n}"), Some(other));
+        let failure = bring_back_holding(&to, &root, &top.join(format!("other{n}-files")), None, Some(&held)).unwrap_err();
+        assert!(matches!(failure, BackupFailure::RestoreNotEmpty { data_files: false, .. }), "{other}: {failure}");
+        assert!(!root.join("accounts.json").exists(), "{other}: nothing written");
+    }
+    // A file it can't write once another is written (its folder would be the lock): what was
+    // brought goes again, and the lock stays where it is.
+    let blocked = "settings/.locks/foreground.lock/inside";
+    std::fs::create_dir_all(to.join(SETTINGS).join(".locks").join("foreground.lock")).unwrap();
+    std::fs::write(to.join(blocked), b"x").unwrap();
+    let files = json!([{"path": "settings/accounts.json", "size": 2}, {"path": blocked, "size": 1}]);
+    std::fs::write(to.join(MANIFEST), json!({"format": FORMAT, "files": files}).to_string()).unwrap();
+    let (root, held) = locked("fails", None);
+    assert!(bring_back_holding(&to, &root, &top.join("fails-files"), None, Some(&held)).is_err());
+    assert!(!root.join("accounts.json").exists(), "taken away again");
+    assert!(held.is_file(), "the lock stays");
+    let _ = std::fs::remove_dir_all(&top);
+}
