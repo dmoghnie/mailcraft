@@ -1,0 +1,3 @@
+Here is the key for the scanning service:
+{"api_key": "fAkE0nly4fuzzSeedNotAKey0123456789abcd", "created_by": "Riley", "status": "Active"}
+Use it in the sync script.

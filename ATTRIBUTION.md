@@ -47,6 +47,9 @@ how real files behave, and its results were compared with theirs.
 | `fuzz/seeds/picture_fit/tiny.gif` | MailCraft contributors | Written byte by byte as a fuzzing seed: a 2 × 1 picture | MIT OR Apache-2.0 |
 | `fuzz/seeds/reports/bounce.eml` | MailCraft contributors | Written by hand as a fuzzing seed: a delivery report (RFC 3464) between made-up studio.example and example.org addresses | MIT OR Apache-2.0 |
 | `fuzz/seeds/reports/read.eml` | MailCraft contributors | Written by hand as a fuzzing seed: a read receipt (RFC 8098) between made-up studio.example and example.org addresses | MIT OR Apache-2.0 |
+| `fuzz/seeds/ai_credentials/pasted.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a message pasting a made-up key (not a real one) | MIT OR Apache-2.0 |
+| `fuzz/seeds/ai_credentials/plain.txt` | MailCraft contributors | Written by hand as a fuzzing seed: an ordinary message with an invoice number and a message id | MIT OR Apache-2.0 |
+| `fuzz/seeds/ai_credentials/script.rhai` | MailCraft contributors | Written by hand as a fuzzing seed: a script holding a made-up key in its source | MIT OR Apache-2.0 |
 | `fuzz/seeds/ai_memory_file/book.json` | MailCraft contributors | Written by hand as a fuzzing seed: a memory book of made-up facts about studio.example | MIT OR Apache-2.0 |
 | `fuzz/seeds/ai_memory_file/empty.json` | MailCraft contributors | Written by hand as a fuzzing seed: an empty JSON list | MIT OR Apache-2.0 |
 | `crates/smime/testdata/encrypted-cbc.eml` | MailCraft contributors | Made with `openssl cms` from MailCraft's own test certificates (S/MIME tests) | MIT OR Apache-2.0 |
