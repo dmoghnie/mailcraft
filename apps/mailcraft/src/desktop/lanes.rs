@@ -181,7 +181,9 @@ mod tests {
     /// Work that panics leaves the lane working: the next runs, on the same thread. It unwinds as
     /// a panic does, without the panic hook (`resume_unwind`): the lane catches the unwinding
     /// alone, and the hook's backtrace (`RUST_BACKTRACE=1` in CI) took over the test's 10 s to
-    /// print on a loaded Windows runner, the next work waiting behind it.
+    /// print on a loaded Windows runner, the next work waiting behind it. Nothing here has a time
+    /// limit (none of it is cancelled, so the lane is never replaced): the waits only keep the
+    /// test from hanging, and 10 s ran out with four test runs at once (load average up to 48).
     #[test]
     fn a_panic_leaves_the_lane_working() {
         let lanes = Lanes::default();
@@ -200,8 +202,8 @@ mod tests {
                 .is_ok()
         );
         assert!(lanes.submit(Lane::Pictures, work(&no, move || tx.send(std::thread::current().id()).unwrap())).is_ok());
-        let first = rx.recv_timeout(Duration::from_secs(10)).unwrap();
-        let next = rx.recv_timeout(Duration::from_secs(10)).expect("the work after the panic ran");
+        let first = rx.recv_timeout(crate::waiting::DEADLINE).unwrap();
+        let next = rx.recv_timeout(crate::waiting::DEADLINE).expect("the work after the panic ran");
         assert_eq!(first, next, "on the lane's one thread");
         assert_ne!(first, std::thread::current().id());
         assert!(lanes.available());
