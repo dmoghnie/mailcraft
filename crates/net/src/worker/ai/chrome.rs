@@ -29,6 +29,9 @@ const LINKS_MOST: usize = 8;
 const CONNECTIONS_MOST: usize = 12;
 /// The longest an action waits for Chrome: a file downloaded or uploaded can take a while.
 const ACTION_MOST: Duration = Duration::from_secs(150);
+/// The most a page's answer (a map, what was read, an action's effects) takes, as JSON: what
+/// one of Chrome's messages to the host can carry.
+const PAGE_ANSWER_MOST: usize = 1 << 20;
 
 /// The request waiting for the person, and the connections allowed, by binding.
 pub(super) struct State {
@@ -116,7 +119,8 @@ impl ChromeTabs {
         if op.sites().iter().any(|site| policy.denies(site)) {
             return sink.emit(result(Err("That site is blocked in AI settings.".into())));
         }
-        let Some((action, answer)) = conn.expect() else {
+        let most = if op.moves_a_file() { wire::LINE_MOST } else { PAGE_ANSWER_MOST };
+        let Some((action, answer)) = conn.expect(most) else {
             return sink.emit(result(Err("Chrome already has a pending action.".into())));
         };
         let message = json!({"type":"action","id":action,"op":op,"blocked":policy.blocked,"allowed":policy.allowed});

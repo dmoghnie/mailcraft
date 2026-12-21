@@ -44,6 +44,33 @@ const NOT_RUN_SCRIPT: &str = "web and browser requests are refused in run_script
 /// script can't ask them, so the chat's own Chrome tools come first.
 const NOT_APPROVED: &str = "a kept script uses Chrome only on sites the person approved in this chat: use the chrome_ tools on that site first (the person approves it on a card), then run the script again";
 
+/// Said of a browser action Chrome doesn't take.
+const NOT_IN_CHROME: &str = "This action is unavailable in Chrome: it takes read_title, read_url, read_text, snapshot, click (a selector, or a ref from snapshot), click_label, click_role, type, replace_label, replace_role, press_key (Enter, Escape, Tab, arrows), wait_for and navigate.";
+/// How long a kept script's wait_for waits in Chrome, in milliseconds.
+const SCRIPT_WAIT_MS: u32 = 10_000;
+
+/// Chrome's answer for a kept script: one that did nothing because several elements matched (or
+/// no option did) is an error naming their refs and roles, never their page text.
+fn chrome_refused(value: Value) -> Result<Value, String> {
+    let Some(why) = value.get("refused").and_then(Value::as_str) else { return Ok(value) };
+    if why != "several" {
+        return Err("Chrome chose nothing: no single option of that select matched".into());
+    }
+    let refs: Vec<String> = value["matches"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .take(10)
+        .filter_map(|m| {
+            let r = m["ref"].as_str().filter(|r| mailcraft_model::job::chrome_ref_ok(r))?;
+            let role: String = m["role"].as_str().unwrap_or("item").chars().filter(char::is_ascii_lowercase).take(24).collect();
+            Some(format!("{r} ({role})"))
+        })
+        .collect();
+    Err(format!("Chrome did nothing: several elements matched ({}); click one by its ref", refs.join(", ")))
+}
+
 /// What a kept script's `action` asks of chat `chat`'s Chrome, in tab `tab` (the tab the chat
 /// used last when not said): only on sites approved there.
 fn chrome_op(
@@ -51,20 +78,36 @@ fn chrome_op(
     action: &mailcraft_model::job::BrowserAction,
     tab: Option<u64>,
 ) -> Result<mailcraft_model::job::ChromeOp, &'static str> {
-    use mailcraft_model::job::{BrowserAction, ChromeOp};
+    use mailcraft_model::job::{BrowserAction, CHROME_KEYS, ChromeMapMode, ChromeOp, ChromeTarget, ChromeWait, chrome_ref_ok};
     let link = link.ok_or("Connect Chrome to this chat before starting the script.")?;
     let tab = match tab {
         Some(n) => u32::try_from(n).map_err(|_| "`tab` is a tab's number, as chrome_tabs gives it")?,
         None => link.last_tab.ok_or("give browser() the tab's number as `tab`, as chrome_tabs gives it")?,
     };
     let host = link.tabs.get(&tab).cloned().ok_or("MailCraft doesn't know which site that tab is on: list the tabs with chrome_tabs first")?;
+    // A selector that is a ref of the page map (e5, or @e5 as agent-browser writes it) is that ref.
+    let placed = |selector: &str| {
+        let r = selector.trim().trim_start_matches('@');
+        if chrome_ref_ok(r) { ChromeTarget::reference(r) } else { ChromeTarget::selector(selector) }
+    };
+    let named = |name: &str, role: Option<&str>| ChromeTarget::text(name, role.map(str::to_ascii_lowercase).as_deref());
     let op = match action.clone() {
         BrowserAction::ReadTitle {} => ChromeOp::ReadTitle { tab, host },
         BrowserAction::ReadUrl {} => ChromeOp::ReadUrl { tab, host },
         BrowserAction::ReadText { selector } => ChromeOp::ReadText { tab, host, selector },
-        BrowserAction::Click { selector } => ChromeOp::Click { tab, host, selector },
+        BrowserAction::Snapshot {} => ChromeOp::Snapshot { tab, host, mode: ChromeMapMode::Interactive, within: None, most: None },
+        BrowserAction::Click { selector } => ChromeOp::Click { tab, host, target: placed(&selector) },
+        BrowserAction::ClickLabel { label } => ChromeOp::Click { tab, host, target: named(&label, None) },
+        BrowserAction::ClickRole { role, name } => ChromeOp::Click { tab, host, target: named(&name, Some(&role)) },
+        BrowserAction::Type { selector, text } => ChromeOp::Type { tab, host, target: placed(&selector), text },
+        BrowserAction::ReplaceLabel { label, text } => ChromeOp::Type { tab, host, target: named(&label, None), text },
+        BrowserAction::ReplaceRole { role, name, text } => ChromeOp::Type { tab, host, target: named(&name, Some(&role)), text },
+        BrowserAction::PressKey { key } if CHROME_KEYS.contains(&key.as_str()) => ChromeOp::Key { tab, host, key, target: None },
+        BrowserAction::WaitFor { selector } => {
+            ChromeOp::Wait { tab, host, until: ChromeWait::Element { target: placed(&selector) }, timeout_ms: SCRIPT_WAIT_MS }
+        }
         BrowserAction::Navigate { url } => ChromeOp::Navigate { tab, host, url },
-        _ => return Err("This action is unavailable in Chrome: it takes read_title, read_url, read_text and click with a selector, and navigate."),
+        _ => return Err(NOT_IN_CHROME),
     };
     let op = op.checked()?;
     if op.sites().iter().any(|site| !link.approved(site)) {
@@ -265,7 +308,7 @@ impl Session {
                 if let Ok(value) = &result {
                     self.chrome_saw(&chat, &op, value);
                 }
-                result
+                result.and_then(chrome_refused)
             }
             None => result,
         };

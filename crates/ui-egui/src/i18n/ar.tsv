@@ -3979,6 +3979,11 @@ which	{n} messages	{n} رسائل
 	Read a Chrome tab	قراءة علامة تبويب في Chrome
 	Click in a Chrome tab	النقر في علامة تبويب في Chrome
 	Go to a page in a Chrome tab	الانتقال إلى صفحة في علامة تبويب Chrome
+	Look at a Chrome tab	النظر إلى علامة تبويب في Chrome
+	Type in a Chrome tab	الكتابة في علامة تبويب في Chrome
+	Choose an option in a Chrome tab	اختيار خيار في علامة تبويب في Chrome
+	Press a key in a Chrome tab	الضغط على مفتاح في علامة تبويب في Chrome
+	Wait in a Chrome tab	الانتظار في علامة تبويب في Chrome
 	Let MailCraft's AI use {sites} in Chrome	السماح للذكاء الاصطناعي لـ MailCraft باستخدام {sites} في Chrome
 	Chrome wants to connect. Use it in this chat?	يريد Chrome الاتصال. هل تريد استخدامه في هذه المحادثة؟
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	لاستخدام Chrome هنا، اختر «اتصال» في إضافة MailCraft في Chrome.

@@ -3975,6 +3975,11 @@ which	{n} messages	{n} üzenet
 	Read a Chrome tab	Chrome-lap olvasása
 	Click in a Chrome tab	Kattintás egy Chrome-lapon
 	Go to a page in a Chrome tab	Oldal megnyitása egy Chrome-lapon
+	Look at a Chrome tab	Chrome-lap megtekintése
+	Type in a Chrome tab	Gépelés egy Chrome-lapon
+	Choose an option in a Chrome tab	Lehetőség kiválasztása egy Chrome-lapon
+	Press a key in a Chrome tab	Billentyű lenyomása egy Chrome-lapon
+	Wait in a Chrome tab	Várakozás egy Chrome-lapon
 	Let MailCraft's AI use {sites} in Chrome	A MailCraft MI-je használhatja ezt a Chrome-ban: {sites}
 	Chrome wants to connect. Use it in this chat?	A Chrome csatlakozni szeretne. Használja ebben a csevegésben?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	A Chrome itteni használatához válassza a Csatlakozás lehetőséget a MailCraft-bővítményben a Chrome-ban.

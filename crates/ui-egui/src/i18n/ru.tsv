@@ -3988,6 +3988,11 @@ which	{n} messages	письма ({n})
 	Read a Chrome tab	Прочитать вкладку Chrome
 	Click in a Chrome tab	Нажать во вкладке Chrome
 	Go to a page in a Chrome tab	Перейти на страницу во вкладке Chrome
+	Look at a Chrome tab	Посмотреть вкладку Chrome
+	Type in a Chrome tab	Ввести текст во вкладке Chrome
+	Choose an option in a Chrome tab	Выбрать вариант во вкладке Chrome
+	Press a key in a Chrome tab	Нажать клавишу во вкладке Chrome
+	Wait in a Chrome tab	Подождать во вкладке Chrome
 	Let MailCraft's AI use {sites} in Chrome	Разрешить ИИ MailCraft использовать {sites} в Chrome
 	Chrome wants to connect. Use it in this chat?	Chrome хочет подключиться. Использовать его в этом чате?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Чтобы использовать здесь Chrome, выберите «Подключить» в расширении MailCraft в Chrome.

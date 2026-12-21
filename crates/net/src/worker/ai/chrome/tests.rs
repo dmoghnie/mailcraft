@@ -240,3 +240,32 @@ fn files_go_both_ways_within_their_sizes() {
     say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":file}));
     assert_eq!(next(&rx), AiDone::Browser { id: 61, result: BrowserResult(Ok(file)) });
 }
+
+/// The page map's operations go to the host as they are; a page's answer past what one of
+/// Chrome's messages can carry is refused, where a file's comes whole.
+#[test]
+fn a_page_maps_answer_is_held_to_its_size() {
+    let (sink, rx) = sink();
+    let tabs = ChromeTabs::default();
+    let (mut stream, mut reader, request) = hello(&tabs, &sink, &rx);
+    tabs.accept(&sink, request, 5, "Map".into());
+    assert_eq!(heard(&mut reader), json!({"type":"attached","chat":"Map"}));
+    assert_eq!(next(&rx), AiDone::ChromeConnection { binding: 5, connected: true });
+    let snapshot =
+        ChromeOp::Snapshot { tab: 3, host: "shop.example".into(), mode: mailcraft_model::job::ChromeMapMode::Interactive, within: None, most: None };
+    tabs.action(&sink, 70, 5, snapshot.clone(), BrowserNetworkPolicy::default(), 5_000);
+    let asked = heard(&mut reader);
+    assert_eq!(asked["op"], json!({"op":"snapshot","tab":3,"host":"shop.example"}));
+    let map = json!({"items":[{"ref":"e1","role":"row","name":"Zoe: invoice"}]});
+    say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":map}));
+    assert_eq!(next(&rx), AiDone::Browser { id: 70, result: BrowserResult(Ok(map)) });
+    tabs.action(&sink, 71, 5, snapshot, BrowserNetworkPolicy::default(), 5_000);
+    let asked = heard(&mut reader);
+    let huge = json!({"items":[{"name":"a".repeat(PAGE_ANSWER_MOST)}]});
+    say(&mut stream, json!({"type":"reply","id":asked["id"],"ok":true,"result":huge}));
+    let AiDone::Browser { id: 71, result } = next(&rx) else { panic!("answered") };
+    assert!(result.0.unwrap_err().contains("larger than MailCraft takes"));
+    let click = ChromeOp::Click { tab: 3, host: "shop.example".into(), target: mailcraft_model::job::ChromeTarget::reference("e1") };
+    tabs.action(&sink, 72, 5, click, BrowserNetworkPolicy::default(), 5_000);
+    assert_eq!(heard(&mut reader)["op"], json!({"op":"click","tab":3,"host":"shop.example","target":{"ref":"e1"}}));
+}

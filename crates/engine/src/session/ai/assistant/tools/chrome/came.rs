@@ -1,6 +1,7 @@
 //! Chrome's calls sent, one at a time on a connection, and what came back: the tab's site
-//! remembered, the call's run given what Chrome said (fenced off as data when it holds a page),
-//! the record settled, and the chat going on.
+//! remembered (where an action left it, the tabs it opened), the call's run given what Chrome
+//! said (`said.rs`, fenced off as data: it holds a page), the record settled, and the chat
+//! going on.
 
 use mailcraft_model::{AiWork, Job};
 
@@ -11,48 +12,6 @@ use crate::AiLogEntry;
 const CHROME_PURPOSE: &str = "chrome tab";
 const DOWNLOAD_PURPOSE: &str = "chrome download";
 const UPLOAD_PURPOSE: &str = "chrome upload";
-/// How long Chrome has for one call, in milliseconds (a page going to another waits for it),
-/// and for one moving a file.
-const CALL_MS: u64 = 15_000;
-const FILE_CALL_MS: u64 = 120_000;
-/// The most tabs listed for the model.
-const TABS_SAID: usize = 100;
-
-/// What Chrome gave a call, for the model.
-fn said(op: &ChromeOp, value: &Value, approved: &dyn Fn(&str) -> bool) -> String {
-    match op {
-        ChromeOp::ListTabs {} => {
-            let tabs = value.as_array().map(Vec::as_slice).unwrap_or_default();
-            if tabs.is_empty() {
-                return "No HTTPS tab is open in the person's Chrome.".into();
-            }
-            let mut lines = vec!["The HTTPS tabs in the person's Chrome:".to_string()];
-            for t in tabs.iter().take(TABS_SAID) {
-                let (Some(tab), Some(site)) = (t["tab"].as_u64(), t["host"].as_str()) else { continue };
-                let front = if t["active"] == true { " (in front)" } else { "" };
-                let title = match t["title"].as_str() {
-                    Some(title) if approved(site) => format!(": {}", title.chars().take(300).collect::<String>()),
-                    _ => " (its title is shown once the site is approved)".to_string(),
-                };
-                lines.push(format!("- tab {tab}{front}, {site}{title}"));
-            }
-            lines.join("\n")
-        }
-        ChromeOp::OpenTab { .. } | ChromeOp::Navigate { .. } => match (value["tab"].as_u64(), value["host"].as_str()) {
-            (Some(tab), Some(site)) => format!("Tab {tab} is on {site} now."),
-            (Some(tab), None) => format!("Tab {tab} is on a page MailCraft can't use (not HTTPS)."),
-            _ => "Done.".into(),
-        },
-        ChromeOp::Click { .. } => "Clicked.".into(),
-        ChromeOp::Upload { name, drop, .. } => {
-            let into = if *drop { "dropped on the element" } else { "put into the file field" };
-            format!("{name} was {into}. Nothing was submitted: click the site's own button to send it, if the person wants that.")
-        }
-        // Kept in the chat as it came (`files.rs`): never said here.
-        ChromeOp::Download { .. } => String::new(),
-        ChromeOp::ReadTitle { .. } | ChromeOp::ReadUrl { .. } | ChromeOp::ReadText { .. } => value.as_str().unwrap_or_default().to_string(),
-    }
-}
 
 impl Session {
     /// `op` for call `call` of chat `chat`, on connection `binding`: sent at once, or after the
@@ -88,7 +47,7 @@ impl Session {
         w.sent = true;
         let op = w.op.clone();
         let blocked = self.prefs.ai.script_blocked_hosts.clone();
-        let remaining_ms = if op.moves_a_file() { FILE_CALL_MS } else { CALL_MS };
+        let remaining_ms = op.answer_within_ms();
         self.jobs.push(Job::Ai { work: AiWork::ChromeAction { id, binding, op, blocked, allowed: None, remaining_ms } });
     }
 
@@ -109,7 +68,7 @@ impl Session {
                 self.chrome_saw(&w.chat, &w.op, &value);
                 let link = self.chrome_link(&w.chat);
                 let approved = |site: &str| link.is_some_and(|l| l.approved(site));
-                Ok((said(&w.op, &value, &approved), value))
+                Ok((said::said(&w.op, &value, &approved), value))
             }
             Ok(_) => Err("Chrome disconnected from this chat or moved to another before it answered.".to_string()),
             Err(why) => Err(why),
@@ -154,9 +113,15 @@ impl Session {
                 }
                 link.last_tab = value.as_array().and_then(|tabs| tabs.iter().find(|t| t["active"] == true)).and_then(tab_of).or(link.last_tab);
             }
-            ChromeOp::OpenTab { .. } | ChromeOp::Navigate { .. } => {
+            // An action says where its tab is now, and the tabs it opened.
+            op if op.acts() => {
                 if let Some(tab) = tab_of(value) {
-                    link.seen(tab, site_of(value));
+                    link.seen(tab, if value["closed"] == true { None } else { site_of(value) });
+                }
+                for t in value["tabs"].as_array().map(Vec::as_slice).unwrap_or_default() {
+                    if let Some(tab) = tab_of(t) {
+                        link.noted(tab, site_of(t));
+                    }
                 }
             }
             other => {

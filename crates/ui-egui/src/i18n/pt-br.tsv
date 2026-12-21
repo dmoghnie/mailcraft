@@ -3975,6 +3975,11 @@ which	{n} messages	{n} mensagens
 	Read a Chrome tab	Ler uma guia do Chrome
 	Click in a Chrome tab	Clicar em uma guia do Chrome
 	Go to a page in a Chrome tab	Ir para uma página em uma guia do Chrome
+	Look at a Chrome tab	Ver uma guia do Chrome
+	Type in a Chrome tab	Digitar em uma guia do Chrome
+	Choose an option in a Chrome tab	Escolher uma opção em uma guia do Chrome
+	Press a key in a Chrome tab	Pressionar uma tecla em uma guia do Chrome
+	Wait in a Chrome tab	Esperar em uma guia do Chrome
 	Let MailCraft's AI use {sites} in Chrome	Deixar a IA do MailCraft usar {sites} no Chrome
 	Chrome wants to connect. Use it in this chat?	O Chrome quer se conectar. Usá-lo neste chat?
 	To use Chrome here, choose Connect in the MailCraft extension in Chrome.	Para usar o Chrome aqui, escolha Conectar na extensão do MailCraft no Chrome.
