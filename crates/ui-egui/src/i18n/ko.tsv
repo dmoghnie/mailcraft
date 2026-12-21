@@ -4626,4 +4626,5 @@ which	{n} messages	메시지 {n}개
 	Chrome upload	Chrome 업로드
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft AI가 Chrome에서 파일을 다운로드할지 선택
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft AI가 Chrome에서 채팅의 파일을 업로드할지 선택
+	Choose whether MailCraft's AI submits forms in Chrome	MailCraft AI가 Chrome에서 양식을 제출할지 선택
 	Forget a site approved for Chrome in a chat	채팅에서 Chrome용으로 승인한 사이트 잊기

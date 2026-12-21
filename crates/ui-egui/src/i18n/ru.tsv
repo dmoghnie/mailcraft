@@ -4640,4 +4640,5 @@ which	{n} messages	письма ({n})
 	Chrome upload	Отправка в Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	Выбрать, скачивает ли ИИ MailCraft файлы в Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Выбрать, отправляет ли ИИ MailCraft файлы чата в Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Выбрать, отправляет ли ИИ MailCraft формы в Chrome
 	Forget a site approved for Chrome in a chat	Забыть сайт, одобренный для Chrome в чате

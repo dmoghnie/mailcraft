@@ -4631,4 +4631,5 @@ which	{n} messages	{n} رسائل
 	Chrome upload	رفع في Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي ينزّل الملفات في Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرفع ملفات المحادثة في Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرسل النماذج في Chrome
 	Forget a site approved for Chrome in a chat	نسيان موقع تمت الموافقة عليه لـ Chrome في محادثة

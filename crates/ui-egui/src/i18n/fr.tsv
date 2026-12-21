@@ -4627,4 +4627,5 @@ which	{n} messages	{n} messages
 	Chrome upload	Envoi Chrome
 	Choose whether MailCraft's AI downloads files in Chrome	Choisir si l’IA de MailCraft télécharge des fichiers dans Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Choisir si l’IA de MailCraft envoie les fichiers de la conversation dans Chrome
+	Choose whether MailCraft's AI submits forms in Chrome	Choisir si l’IA de MailCraft envoie des formulaires dans Chrome
 	Forget a site approved for Chrome in a chat	Oublier un site approuvé pour Chrome dans une conversation

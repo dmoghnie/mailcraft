@@ -4627,4 +4627,5 @@ which	{n} messages	{n} ileti
 	Chrome upload	Chrome yüklemesi
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft yapay zekâsının Chrome'da dosya indirip indirmeyeceğini seç
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft yapay zekâsının sohbetin dosyalarını Chrome'da yükleyip yüklemeyeceğini seç
+	Choose whether MailCraft's AI submits forms in Chrome	MailCraft yapay zekâsının Chrome'da form gönderip göndermeyeceğini seç
 	Forget a site approved for Chrome in a chat	Bir sohbette Chrome için onaylanmış bir siteyi unut
