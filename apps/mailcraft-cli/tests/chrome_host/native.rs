@@ -18,7 +18,12 @@ use std::{
 const BIN: &str = env!("CARGO_BIN_EXE_mailcraft-chrome-host");
 const EXTENSION: &str = "chrome-extension://hecenaaoaagpildnabfcooodpdogbbad/";
 const SITE: &str = "site.example";
-const LIMIT: Duration = Duration::from_secs(4);
+/// How long a wait for the host goes on before it fails the test: a guard against hanging, never
+/// a measure. Every wait is for something to happen (an answer, the host ending, a line), and
+/// returns as soon as it does; what must not happen is looked at once it's known done, never by
+/// waiting this long. The first wait includes starting the host, which took over 4 s with four
+/// test runs at once (macOS also looks over a newly built program the first time it starts).
+const LIMIT: Duration = Duration::from_secs(120);
 
 /// A data folder of its own for a test, short enough for a socket's name.
 fn data(name: &str) -> PathBuf {

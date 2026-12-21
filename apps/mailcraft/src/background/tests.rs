@@ -324,7 +324,12 @@ fn a_launch_reaching_the_background_gets_the_data_folder() {
     });
     let lock = taking_over::take(&root).expect("the window's lock");
     assert_eq!(background.join().unwrap(), Ended::Yield);
-    assert!(window_opens(&root, Duration::from_secs(10)));
+    // The work let go of here still has threads holding its data files (those `assemble::seal`
+    // lets go and never waits for): the real process ends, and they with it, before its lock
+    // goes. This test's process goes on, so they're waited for, as long
+    // as they take: the data files were still held a moment after every yield, and for over 10 s
+    // with four test runs at once.
+    assert!(window_opens(&root, crate::waiting::DEADLINE));
     drop(lock);
     let _ = std::fs::remove_dir_all(root);
 }

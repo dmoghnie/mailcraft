@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use mailcraft_engine::model::dates::civil;
 use mailcraft_engine::model::job::{BackupAsk, BackupFailure as Failed, BackupReport, Secret};
 use mailcraft_engine::store::location::backups::{
-    BackupFailure, Dated, KEEP_MAX, Made, Password, back_up, back_up_into, backup_locked, backup_name, bring_back, kept_set, read_schedule,
+    BackupFailure, Dated, KEEP_MAX, Made, Password, back_up, back_up_into, backup_locked, backup_name, bring_back_holding, kept_set, read_schedule,
 };
 use mailcraft_engine::store::location::computer::this_computers_id;
 use mailcraft_net::instance::backup::{Asked, ask_window};
@@ -282,20 +282,26 @@ fn failed(failure: &Failed) -> String {
 }
 
 /// `restore FOLDER`: the backup in FOLDER brought into `root` and `files`, which have to have
-/// nothing in them yet. A locked one's password is asked for, or read from stdin with
-/// `--password-stdin`.
-pub(crate) fn restore(root: &Path, files: &Path, args: &Args) -> Result<(), String> {
+/// nothing in them yet but `held`, the lock this process holds on `root` while it restores. A
+/// locked one's password is asked for, or read from stdin with `--password-stdin`.
+pub(crate) fn restore(root: &Path, files: &Path, held: Option<&Path>, args: &Args) -> Result<(), String> {
     let from = absolute(&args.positional(1).ok_or("restore FOLDER: say which backup folder to restore")?)?;
     let from_stdin = args.flag("--password-stdin");
     let mut password = || asked_password(from_stdin, &mut std::io::stdin().lock(), &mut |prompt| rpassword::prompt_password(prompt));
-    restore_from(&from, root, files, &mut password)
+    restore_from(&from, root, files, held, &mut password)
 }
 
 /// [`restore`] of the backup in `from`, a locked one's password from `password` (asked only
 /// for a locked one).
-fn restore_from(from: &Path, root: &Path, files: &Path, password: &mut dyn FnMut() -> Result<Password, String>) -> Result<(), String> {
+fn restore_from(
+    from: &Path,
+    root: &Path,
+    files: &Path,
+    held: Option<&Path>,
+    password: &mut dyn FnMut() -> Result<Password, String>,
+) -> Result<(), String> {
     let password = if backup_locked(from) { Some(password()?) } else { None };
-    let brought = bring_back(from, root, files, password.as_ref()).map_err(|e| e.to_string())?;
+    let brought = bring_back_holding(from, root, files, password.as_ref(), held).map_err(|e| e.to_string())?;
     outln!("restored {} files into {} and {}", brought.files, root.display(), files.display());
     for name in &brought.outside {
         outln!("{name} wasn't in the backup: it was kept outside the data files' folder; open it again if it isn't where it was");

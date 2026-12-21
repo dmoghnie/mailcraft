@@ -54,7 +54,7 @@ mod schedule;
 pub use copy::{back_up, back_up_with};
 pub use dated::{Dated, Made, back_up_into};
 pub use locked::{Password, fuzz_locked};
-pub use manifest::{Brought, Checked, backup_locked, bring_back, check_backup, fuzz_manifest};
+pub use manifest::{Brought, Checked, backup_locked, bring_back, bring_back_holding, check_backup, fuzz_manifest};
 pub use restore::{
     ASIDE_MARK, NotRestored, PendingRestore, RestoreOutcome, Restored, apply_pending_restore, ask_restore, cancel_restore, delete_set_aside,
     fuzz_restore_record, pending_restore, restore_file, set_aside_folders,

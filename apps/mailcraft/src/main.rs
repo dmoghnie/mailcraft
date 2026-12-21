@@ -43,6 +43,8 @@ mod desktop;
 mod platform;
 mod self_update;
 mod startup;
+#[cfg(test)]
+mod waiting;
 mod window;
 #[cfg(test)]
 mod windows_manifest;

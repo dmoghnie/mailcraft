@@ -525,6 +525,15 @@ fn a_backup_that_falls_behind_is_said() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
+/// How long the store may take to answer as it starts, or as it carries on from its backup:
+/// twice what making the store and its backup took on this computer just now (`made`), and at
+/// least a minute. Carrying on makes the database again from the backup, work of the kind making
+/// it was, so it's as slow as that on a busy computer. Alone, it answered in about 5 s after 50 s
+/// of making; with four test runs at once a fixed minute ran out.
+fn as_long_as_making_it(made: Duration) -> Duration {
+    made.saturating_mul(2).max(Duration::from_secs(60))
+}
+
 /// Issue 128: a data folder from a computer with another kind of processor. The store is refused
 /// and the window offers its backup; carried on from it, the agents' sessions are there again,
 /// their credentials still good, and the refused folder is kept beside it.
@@ -533,6 +542,7 @@ fn a_refused_store_carries_on_from_its_backup_when_the_person_chooses_to() {
     let root = std::env::temp_dir().join(format!("mailcraft-agent-carry-on-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let cluster = root.join("agent-store");
+    let began = Instant::now();
     let (session, credential) = pollster::block_on(async {
         let db = mailcraft_agent_store::open(&cluster).await.unwrap();
         let made = mailcraft_agent_store::external::create_named(&db, "planner", "monday").await.unwrap();
@@ -546,11 +556,12 @@ fn a_refused_store_carries_on_from_its_backup_when_the_person_chooses_to() {
     let mut said: serde_json::Value = serde_json::from_slice(&std::fs::read(&backup).unwrap()).unwrap();
     said["made"] = BACKUP_MADE.into();
     std::fs::write(&backup, serde_json::to_vec(&said).unwrap()).unwrap();
+    let within = as_long_as_making_it(began.elapsed());
     let listed = json!({"credentials":[credential],"limit":5});
     let store = Events::start(&root, egui::Context::default()).unwrap();
     let (req, answer) = ControlRequest::new("agents.sessions", listed.clone());
     store.request(req);
-    assert_eq!(answer.recv_timeout(Duration::from_secs(60)).unwrap(), json!({"ok":false,"error":STORE_UNAVAILABLE}));
+    assert_eq!(answer.recv_timeout(within).unwrap(), json!({"ok":false,"error":STORE_UNAVAILABLE}));
     let mut app = MailApp::new(Session::open(None, Clock::new(0, 0)), Box::new(NullBackend), Box::new(NullServices(0)));
     store.follow(&mut app);
     let ctx = egui::Context::default();
@@ -564,7 +575,7 @@ fn a_refused_store_carries_on_from_its_backup_when_the_person_chooses_to() {
     store.follow(&mut app);
     let (req, answer) = ControlRequest::new("agents.sessions", listed);
     store.request(req);
-    let reply = answer.recv_timeout(Duration::from_secs(60)).unwrap();
+    let reply = answer.recv_timeout(within).unwrap();
     assert_eq!(reply["ok"], true, "{reply}");
     assert_eq!(reply["result"]["sessions"][0]["session"], session);
     assert_eq!(reply["result"]["sessions"][0]["agent"], "planner");

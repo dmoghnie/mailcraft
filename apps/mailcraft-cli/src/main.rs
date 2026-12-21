@@ -373,8 +373,12 @@ fn run() -> Result<(), String> {
             // Taken from MailCraft working in the background, which would hold the folders
             // being brought back (design H), and kept while they're set aside: Unix renames a
             // folder with a file held open in it; Windows doesn't, and has no background work.
-            let _taken = cfg!(unix).then(|| take_over(&root)).flatten();
-            return commands::folder_backup::restore(&root, &files, &args);
+            // Held for the whole restore, nothing starts on the folder meanwhile; its lock file,
+            // all a new folder has in it then, isn't counted as files there (issue #222: every
+            // restore into a new folder was refused).
+            let taken = cfg!(unix).then(|| take_over(&root)).flatten();
+            let held = taken.as_ref().map(|_| mailcraft_net::instance::presence::lock_path(&root, mailcraft_net::instance::presence::FOREGROUND));
+            return commands::folder_backup::restore(&root, &files, held.as_deref(), &args);
         }
         _ => {}
     }
