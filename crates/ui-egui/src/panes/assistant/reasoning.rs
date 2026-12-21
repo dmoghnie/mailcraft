@@ -1,5 +1,5 @@
 //! What the model thought before it answered: as it comes, the end of it in a box of its own
-//! that keeps its place, with how long it has been thinking; once answered, folded under how
+//! that keeps its place; once answered, folded under how
 //! long the step took. An answer that is all thinking says so, with its model's settings a
 //! click away, since the generic note about the longest answer doesn't say what to change.
 
@@ -59,18 +59,10 @@ pub(super) fn finished(ui: &mut Ui, t: &Tokens, chat: &Chat, i: usize, turn: &Ch
     }
 }
 
-/// The thinking as it comes, with how long it has been going (`since`, the turn it answers;
-/// `now`, the session's time).
-pub(super) fn coming(ui: &mut Ui, t: &Tokens, chat: &Chat, thinking: &str, now: i64) {
-    let since = chat.turns.last().map_or(0, |turn| turn.at);
-    ui.horizontal(|ui| {
-        ui.spinner();
-        let doing = match since {
-            s if s > 0 && now >= s => tf!("Thinking… {time}", time = said(now.saturating_sub(s))),
-            _ => tl!("Thinking…").to_string(),
-        };
-        ui.label(RichText::new(doing).small().color(t.dim));
-    });
+/// The thinking as it comes, under Reasoning as it will be folded once answered: how long it
+/// has been thinking is the status's over the box (`status`), with what it's doing.
+pub(super) fn coming(ui: &mut Ui, t: &Tokens, chat: &Chat, thinking: &str) {
+    ui.label(RichText::new(tl!("Reasoning")).small().color(t.dim));
     let thinking = thinking.trim();
     let from = thinking.char_indices().rev().nth(COMING_SHOWN).map_or(0, |(i, _)| i);
     boxed(ui, t, ("assistant-thinking-box", &chat.id), COMING_HEIGHT, true, thinking.get(from..).unwrap_or_default());

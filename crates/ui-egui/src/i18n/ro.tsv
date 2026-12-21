@@ -4683,3 +4683,8 @@ which	{n} messages	mesajele ({n})
 	List the secrets kept for MailCraft's AI	Afișează secretele păstrate pentru IA MailCraft
 	Move a key out of a kept script into a secret	Mută o cheie dintr-un script păstrat într-un secret
 	Remove a secret kept for MailCraft's AI	Elimină un secret păstrat pentru IA MailCraft
+	Steer	Redirecționează
+	{used} of {capacity}	{used} din {capacity}
+	{n} of {most} steps	Pași: {n} din {most}
+	Waiting for Chrome…	Se așteaptă Chrome…
+	Jump to latest	Salt la cele mai recente

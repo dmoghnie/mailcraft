@@ -84,7 +84,8 @@ fn files(ui: &mut Ui, t: &Tokens, chat: &Chat, input: &Value, acts: &mut Vec<Act
     }
 }
 
-/// Open draft, Change it…, and (proposed) Decline.
+/// Open draft, (proposed) Decline, and Change it…: the main button, then Decline, then the
+/// others, in the order every proposal's card has them.
 #[allow(clippy::too_many_arguments)]
 fn buttons(
     ui: &mut Ui,
@@ -98,7 +99,7 @@ fn buttons(
 ) {
     let decide = |approve: bool| Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": approve}));
     if run.state == RunState::Proposed {
-        if widgets::primary_button(ui, tl!("Open draft"), t, true).clicked() {
+        if widgets::pane_button(ui, widgets::ButtonKind::Primary, tl!("Open draft"), t, true).clicked() {
             acts.push(decide(true));
         }
     } else {
@@ -111,12 +112,12 @@ fn buttons(
             acts.push(Action::Run("compose.activate", json!({"id": id})));
         }
     }
+    if run.state == RunState::Proposed && widgets::pane_button(ui, widgets::ButtonKind::Secondary, tl!("Decline"), t, true).clicked() {
+        acts.push(decide(false));
+    }
     if ui.button(tl!("Change it…")).clicked() {
         a.draft = change_asked(&a.draft);
         a.focus = true;
-    }
-    if run.state == RunState::Proposed && ui.button(tl!("Decline")).clicked() {
-        acts.push(decide(false));
     }
     // Saved to Drafts, not opened: Always allow may cover it.
     super::turns::always::offer_button(ui, s, chat, run, a.review.item(&chat.id, &run.call), acts);

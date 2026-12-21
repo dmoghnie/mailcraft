@@ -4676,3 +4676,8 @@ which	{n} messages	{n} berichten
 	List the secrets kept for MailCraft's AI	Geheimen van de AI van MailCraft weergeven
 	Move a key out of a kept script into a secret	Sleutel uit een bewaard script naar een geheim verplaatsen
 	Remove a secret kept for MailCraft's AI	Geheim van de AI van MailCraft verwijderen
+	Steer	Bijsturen
+	{used} of {capacity}	{used} van {capacity}
+	{n} of {most} steps	{n} van {most} stappen
+	Waiting for Chrome…	Wacht op Chrome…
+	Jump to latest	Naar het nieuwste

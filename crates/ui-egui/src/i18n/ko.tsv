@@ -4680,3 +4680,8 @@ which	{n} messages	메시지 {n}개
 	List the secrets kept for MailCraft's AI	MailCraft AI용 시크릿 목록 보기
 	Move a key out of a kept script into a secret	보관된 스크립트의 키를 시크릿으로 옮기기
 	Remove a secret kept for MailCraft's AI	MailCraft AI용 시크릿 제거
+	Steer	방향 바꾸기
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	{n}/{most}단계
+	Waiting for Chrome…	Chrome을 기다리는 중…
+	Jump to latest	최신으로 이동

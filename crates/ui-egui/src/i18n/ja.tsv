@@ -4677,3 +4677,8 @@ which	{n} messages	{n} 件のメッセージ
 	List the secrets kept for MailCraft's AI	MailCraft の AI 用シークレットを一覧表示
 	Move a key out of a kept script into a secret	保存済みスクリプトのキーをシークレットに移す
 	Remove a secret kept for MailCraft's AI	MailCraft の AI 用シークレットを削除
+	Steer	方向を変える
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	{n} / {most} ステップ
+	Waiting for Chrome…	Chrome を待っています…
+	Jump to latest	最新へ移動

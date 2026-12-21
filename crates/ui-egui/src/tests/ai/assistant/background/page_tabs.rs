@@ -453,7 +453,7 @@ browser(#{action:"click_role",role:"button",name:"Approve proof"});"#;
     // Model and Send are there under the page.
     let nodes = named(&ctx, &mut app, size);
     let window = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
-    // While the chat waits on its script, Send reads Queue.
+    // While the chat waits on its script, Send gives way to Steer and Queue.
     for labels in [&["Model"][..], &["Send", "Queue"]] {
         let at = nodes.iter().find(|n| n.role == Role::Button && n.name().is_some_and(|l| labels.contains(&l))).and_then(|n| n.rect);
         assert!(at.is_some_and(|r| window.contains_rect(r)), "{labels:?} is on screen in the Browser view: {at:?}");

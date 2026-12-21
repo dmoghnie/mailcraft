@@ -4681,3 +4681,8 @@ which	{n} messages	{n} üzenet
 	List the secrets kept for MailCraft's AI	A MailCraft MI-je számára megtartott titkok listája
 	Move a key out of a kept script into a secret	Kulcs áthelyezése egy megtartott szkriptből titokba
 	Remove a secret kept for MailCraft's AI	A MailCraft MI-je számára megtartott titok eltávolítása
+	Steer	Irányítás
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	{n} / {most} lépés
+	Waiting for Chrome…	Várakozás a Chrome-ra…
+	Jump to latest	Ugrás a legújabbra

@@ -11,6 +11,7 @@ mod agents;
 mod always;
 mod background;
 mod browser_notices;
+mod busy;
 mod chat;
 mod forms;
 mod helpers;
@@ -77,9 +78,11 @@ fn the_assistant_asks_about_whats_selected_and_a_change_is_approved_on_its_card(
     let (mut a, ctx) = ready("assistant-pane");
     click_named(&ctx, &mut a, "Ask AI");
     assert!(a.session.prefs.assistant_pane.shown, "Home › Ask AI opens the pane");
+    // The box's row settles in a frame.
+    frame(&ctx, &mut a, vec![]);
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "New chat") && has(&t, "What needs my attention today?"), "{t:?}");
-    assert!(has(&t, "small at localhost:11434"), "the model, and where it is");
+    assert!(has(&t, "localhost:11434"), "where the model is: {t:?}");
     // A message selected: asked about, pointed at.
     let m = a.session.list.first().cloned().unwrap();
     a.run("list.select", json!({"key": m.key.to_id()}));
@@ -670,7 +673,8 @@ fn how_the_replies_went_is_shown_from_the_chats_menu() {
     a.ui.assistant.chat = Some(chat.clone());
     answers(&mut a, &chat, "Let me look.", &[("list_folders", json!({}))]);
     answers(&mut a, &chat, "The revised frames.", &[]);
-    assert!(has(&texts(&ctx, &mut a), "Latest input: ≈"));
+    frame(&ctx, &mut a, vec![]);
+    assert!(texts(&ctx, &mut a).iter().any(|t| t.starts_with('≈') && t.contains(" of 29k")), "the chat's context line");
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Chats");
     frame(&ctx, &mut a, vec![]);
@@ -701,7 +705,7 @@ fn how_the_replies_went_is_shown_from_the_chats_menu() {
     let t = texts(&ctx, &mut a);
     drop(german);
     assert!(t.iter().any(|x| x.contains("4.096") && x.contains("32.768")), "{t:?}");
-    assert!(t.iter().any(|x| x.starts_with("Letzte Eingabe: ≈") && x.contains(".")), "the chat's own line: {t:?}");
+    assert!(t.iter().any(|x| x.starts_with('≈') && x.contains(" von 29k")), "the chat's own line: {t:?}");
 }
 
 /// What a reply cost, where its model's prices are known, and a reply stopped at what its
@@ -748,7 +752,7 @@ fn thinking_shows_how_long_it_took_and_an_answer_that_is_all_thinking_says_what_
     a.session.apply(MailEvent::Ai { done: AiDone::Part { id, text: String::new(), thinking: "Counting the old mail first.".into() } });
     frame(&ctx, &mut a, vec![]);
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "Thinking… 1 min") && has(&t, "Counting the old mail first."), "{t:?}");
+    assert!(has(&t, "Thinking…") && has(&t, " · 1 min") && has(&t, "Counting the old mail first."), "{t:?}");
 
     let answer = AiAnswer { thinking: "Counting the old mail first, one by one.".into(), cut: true, ..AiAnswer::default() };
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
@@ -765,7 +769,7 @@ fn thinking_shows_how_long_it_took_and_an_answer_that_is_all_thinking_says_what_
     assert_eq!(f.name, "Local");
 }
 
-/// Said while it answers: Steer now puts it in at its next step and Queue keeps it for after the
+/// Said while it answers: Steer puts it in at its next step and Queue keeps it for after the
 /// answer, each shown above the box; Change takes one back into the box; the answer ended, what
 /// steers is said.
 #[test]
@@ -777,7 +781,7 @@ fn said_while_it_answers_waits_above_the_box() {
     let first = a.session.ai.assistant.asking(&chat).expect("asked");
     a.ui.assistant.draft = "Only from Zoe".into();
     frame(&ctx, &mut a, vec![]);
-    click_named(&ctx, &mut a, "Steer now");
+    click_named(&ctx, &mut a, "Steer");
     frame(&ctx, &mut a, vec![]);
     a.ui.assistant.draft = "Then archive them".into();
     click_named(&ctx, &mut a, "Queue");

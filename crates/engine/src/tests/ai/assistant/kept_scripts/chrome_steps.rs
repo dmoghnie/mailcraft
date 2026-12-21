@@ -49,6 +49,28 @@ fn a_chat_in_a_browser_takes_more_steps_and_is_told_its_own() {
     assert!(asked.system.contains("takes at most 60 steps"), "{}", asked.system);
 }
 
+/// How far a reply has come, as the window's one busy line says it: its steps against its own
+/// chat's limit ([`crate::STEPS_MOST`], or [`crate::BROWSER_STEPS_MOST`] in a browser), and when
+/// it began.
+#[test]
+fn a_replys_progress_counts_its_steps_against_its_chats_own_limit() {
+    let mut s = ready("reply-progress");
+    let plain = send(&mut s, None, "Look around");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "", &[("list_folders", json!({}))]);
+    let p = s.reply_progress(&plain).expect("the chat");
+    assert_eq!((p.steps, p.steps_most), (1, crate::STEPS_MOST));
+    assert!(p.began > 0, "{p:?}");
+    let (q, _) = question(&mut s);
+    calls(&mut s, q, "Nothing more.", &[]);
+    chrome_on(&mut s);
+    let (chat, _, q) = connected_chat(&mut s, "Fill in the long form");
+    calls(&mut s, q, "", &[("list_folders", json!({}))]);
+    let p = s.reply_progress(&chat).expect("the chat");
+    assert_eq!((p.steps, p.steps_most), (1, crate::BROWSER_STEPS_MOST));
+    assert!(s.reply_progress("no-such-chat").is_none());
+}
+
 fn chat_of(s: &mut Session, chat: &str) -> Value {
     s.run("assistant.chat", &json!({"chat": chat})).unwrap()
 }

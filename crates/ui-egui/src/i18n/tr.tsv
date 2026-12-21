@@ -4681,3 +4681,8 @@ which	{n} messages	{n} ileti
 	List the secrets kept for MailCraft's AI	MailCraft yapay zekâsı için saklanan gizli bilgileri listele
 	Move a key out of a kept script into a secret	Saklanan bir betikteki anahtarı gizli bilgiye taşı
 	Remove a secret kept for MailCraft's AI	MailCraft yapay zekâsı için saklanan bir gizli bilgiyi kaldır
+	Steer	Yönlendir
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	{n}/{most} adım
+	Waiting for Chrome…	Chrome bekleniyor…
+	Jump to latest	En yeniye git

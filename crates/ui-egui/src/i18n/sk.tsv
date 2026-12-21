@@ -4695,3 +4695,8 @@ which	{n} messages	správy ({n})
 	List the secrets kept for MailCraft's AI	Zobraziť tajomstvá uchované pre AI MailCraftu
 	Move a key out of a kept script into a secret	Presunúť kľúč z uchovaného skriptu do tajomstva
 	Remove a secret kept for MailCraft's AI	Odstrániť tajomstvo uchované pre AI MailCraftu
+	Steer	Usmerniť
+	{used} of {capacity}	{used} z {capacity}
+	{n} of {most} steps	Kroky: {n} z {most}
+	Waiting for Chrome…	Čaká sa na Chrome…
+	Jump to latest	Prejsť na najnovšie

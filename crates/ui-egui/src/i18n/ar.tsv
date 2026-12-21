@@ -4685,3 +4685,8 @@ which	{n} messages	{n} رسائل
 	List the secrets kept for MailCraft's AI	عرض الأسرار المحفوظة لذكاء MailCraft الاصطناعي
 	Move a key out of a kept script into a secret	نقل مفتاح من نص برمجي محفوظ إلى سر
 	Remove a secret kept for MailCraft's AI	إزالة سر محفوظ لذكاء MailCraft الاصطناعي
+	Steer	وجّه
+	{used} of {capacity}	{used} من {capacity}
+	{n} of {most} steps	الخطوات: {n} من {most}
+	Waiting for Chrome…	في انتظار Chrome…
+	Jump to latest	انتقل إلى الأحدث

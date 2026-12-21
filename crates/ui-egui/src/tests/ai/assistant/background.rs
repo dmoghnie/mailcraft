@@ -98,6 +98,8 @@ fn choosing_a_browser_before_sending_applies_to_the_first_message() {
     a.ui.assistant.draft = "Open the page".into();
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Send");
+    // Its status over the box: the box settles in a frame.
+    frame(&ctx, &mut a, vec![]);
     let chat = a.ui.assistant.chat.clone().unwrap();
     assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().browser_override.as_ref().unwrap().to_string(), "127.0.0.1:9333");
     assert_eq!(a.session.prefs.ai.browser_endpoint().to_string(), "cef");
@@ -118,12 +120,14 @@ fn a_chat_warns_when_the_reported_input_nearly_fills_the_model_window() {
     let capacity = u64::from(trace.window - trace.output_reserve);
     let answer = AiAnswer { input_tokens: Some(capacity - 1), text: "Done".into(), ..Default::default() };
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
+    // Answered, the box's row settles in a frame.
+    frame(&ctx, &mut a, vec![]);
     assert!(has(&texts(&ctx, &mut a), "Context nearly full"));
     a.run("assistant.send", json!({"text": "Another chat"}));
     assert!(!has(&texts(&ctx, &mut a), "Context nearly full"));
 }
 
-/// The line over the box says how many earlier turns a compaction left out of what the model
+/// The context line's details say how many earlier turns a compaction left out of what the model
 /// was sent; a server's count below the estimate (one that reuses what it read before counts
 /// only what's new) gives way to the estimate (fork issue 145).
 #[test]
@@ -147,9 +151,18 @@ fn the_meter_says_what_a_compaction_left_out() {
         let id = a.session.ai.assistant.asking(&chat).unwrap();
         let answer = AiAnswer { input_tokens: Some(1), text: "Noted.".into(), ..Default::default() };
         a.session.apply(MailEvent::Ai { done: AiDone::Answered { id, answer: Some(answer), error: None } });
-        assert!(texts(&ctx, &mut a).iter().any(|t| t.starts_with("Latest input: ≈")), "the estimate, not 1");
+        frame(&ctx, &mut a, vec![]);
+        assert!(texts(&ctx, &mut a).iter().any(|t| t.starts_with('≈') && t.contains(" of ")), "the estimate, not 1");
     }
     assert!(omitted > 0, "compacted");
+    // Said in the line's details, a click away (the box settled in a frame).
+    frame(&ctx, &mut a, vec![]);
+    let line = texts(&ctx, &mut a)
+        .into_iter()
+        .find(|t| t.starts_with('≈') && t.contains(" of "))
+        .unwrap_or_else(|| panic!("the context line: {:?}", texts(&ctx, &mut a)));
+    click_named(&ctx, &mut a, &line);
+    frame(&ctx, &mut a, vec![]);
     assert!(has(&texts(&ctx, &mut a), &format!("Earlier turns summarized: {omitted}")));
 }
 

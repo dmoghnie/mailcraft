@@ -4681,3 +4681,8 @@ which	{n} messages	{n} Nachrichten
 	List the secrets kept for MailCraft's AI	Geheimnisse der KI von MailCraft auflisten
 	Move a key out of a kept script into a secret	Schlüssel aus einem gespeicherten Skript in ein Geheimnis verschieben
 	Remove a secret kept for MailCraft's AI	Geheimnis der KI von MailCraft entfernen
+	Steer	Lenken
+	{used} of {capacity}	{used} von {capacity}
+	{n} of {most} steps	{n} von {most} Schritten
+	Waiting for Chrome…	Wartet auf Chrome…
+	Jump to latest	Zum Neuesten

@@ -4676,3 +4676,8 @@ which	{n} messages	{n} הודעות
 	List the secrets kept for MailCraft's AI	הצגת הסודות השמורים עבור הבינה המלאכותית של MailCraft
 	Move a key out of a kept script into a secret	העברת מפתח מסקריפט שמור לסוד
 	Remove a secret kept for MailCraft's AI	הסרת סוד ששמור עבור הבינה המלאכותית של MailCraft
+	Steer	כוון
+	{used} of {capacity}	{used} מתוך {capacity}
+	{n} of {most} steps	{n} מתוך {most} שלבים
+	Waiting for Chrome…	ממתין ל-Chrome…
+	Jump to latest	מעבר לאחרון

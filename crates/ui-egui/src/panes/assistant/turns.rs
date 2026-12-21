@@ -15,9 +15,12 @@ pub(super) mod helpers;
 pub(super) mod made;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
-use crate::{Action, UiState, widgets};
+use crate::widgets::ButtonKind;
+use crate::{Action, UiState, sizes, widgets};
 
-/// The chat, scrolled to its end as it grows.
+/// The chat, scrolled to its end as it grows while its end is in view. Scrolled back to read,
+/// it stays where it was as the answer comes (egui's `stick_to_bottom` holds it), and Jump to
+/// latest, over the chat's foot, takes it back to the end.
 pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let asking = s.ai.assistant.asking(&chat.id);
@@ -28,7 +31,11 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
     let model = chat.profile.as_ref().or_else(|| ai.uses.get(&AiTask::Chat)).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
     // The chat's replies' records, newest first: each reply's trail says how long it took.
     let traces = s.ai_traces(Some(&chat.id));
-    egui::ScrollArea::vertical().id_salt(("assistant-chat", &chat.id)).auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
+    let mut area = egui::ScrollArea::vertical().id_salt(("assistant-chat", &chat.id)).auto_shrink(false).stick_to_bottom(true);
+    if let Some(end) = st.assistant.jump_to_latest.take() {
+        area = area.vertical_scroll_offset(end);
+    }
+    let shown = area.show(ui, |ui| {
         ui.set_width(ui.available_width());
         let stretches = trail::stretches(chat);
         let count = stretches.len();
@@ -65,16 +72,8 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
             }
         }
         if let Some(q) = asking {
-            coming(ui, &t, &mut st.assistant, chat, s.ai.part(q), s.clock.now, acts);
+            coming(ui, &t, &mut st.assistant, chat, s.ai.part(q), acts);
             // The answer comes in a few times a second.
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
-        }
-        if summing {
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(RichText::new(tl!("Summing up the start of the chat…")).small().color(t.dim));
-            });
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         }
         if let Some(e) = &chat.error {
@@ -87,45 +86,78 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
         }
         // An answer that ended, asked for again: the one there kept as a version.
         let ended = chat.turns.last().is_some_and(|t| t.turn.role == AiRole::Assistant && t.turn.calls.is_empty());
-        if asking.is_none() && ended && chat.error.is_none() && !helper && ui.small_button(tl!("Regenerate")).clicked() {
-            acts.push(Action::Run("assistant.regenerate", json!({"chat": chat.id})));
+        if asking.is_none() && ended && chat.error.is_none() && !helper {
+            ui.add_space(sizes::GAP_S / 2.0);
+            if ui.small_button(tl!("Regenerate")).clicked() {
+                acts.push(Action::Run("assistant.regenerate", json!({"chat": chat.id})));
+            }
         }
         decide_all(ui, &t, chat, acts);
-        ui.add_space(8.0);
+        ui.add_space(sizes::GAP_S);
     });
+    let end = (shown.content_size.y - shown.inner_rect.height()).max(0.0);
+    let below = end - shown.state.clamped_offset().y;
+    if below > LATEST_HIDDEN {
+        let at = egui::Rect::from_center_size(
+            egui::pos2(shown.inner_rect.center().x, shown.inner_rect.bottom() - sizes::GAP_S - sizes::PANE_CONTROL_H / 2.0),
+            egui::vec2(shown.inner_rect.width(), sizes::PANE_CONTROL_H),
+        );
+        let jump = ui.scope_builder(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Center)), |ui| {
+            widgets::pane_button(ui, ButtonKind::Secondary, tl!("Jump to latest"), &t, true)
+        });
+        if jump.inner.clicked() {
+            st.assistant.jump_to_latest = Some(end);
+            ui.ctx().request_repaint();
+        }
+    }
 }
 
-/// What the person said, and what they pointed at, with Edit and its versions; nothing for a
-/// turn that only takes back what the tools gave.
+/// How far below the view the chat's end may be before Jump to latest shows, in points: a
+/// line or so is the end in view.
+const LATEST_HIDDEN: f32 = 2.0 * sizes::PANE_CONTROL_H;
+
+/// What the person said, and what they pointed at: at the pane's end, as wide as it needs up
+/// to [`SAID_SHARE`] of the pane, on a quiet fill (the accent's tint is the selection's and a
+/// proposal's), with its versions and Edit under it; nothing for a turn that only takes back
+/// what the tools gave.
 fn said(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, (i, turn): (usize, &ChatTurn), acts: &mut Vec<Action>) {
     if turn.turn.text.trim().is_empty() && turn.context.is_empty() {
         return;
     }
-    ui.add_space(6.0);
-    ui.horizontal(|ui| {
-        versions(ui, t, chat, i, acts);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if !turn.turn.text.trim().is_empty() && chat.helper.is_none() && ui.small_button(tl!("Edit")).clicked() {
-                a.editing = Some((chat.id.clone(), i));
-                a.draft.clone_from(&turn.turn.text);
-                a.focus = true;
+    ui.add_space(sizes::GAP_M);
+    let widest = ui.available_width() * SAID_SHARE;
+    ui.with_layout(crate::bidi::column_from_end(), |ui| {
+        egui::Frame::new().fill(t.hover).corner_radius(sizes::SURFACE_RADIUS).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
+            ui.set_max_width(widest);
+            if !turn.context.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    for item in &turn.context {
+                        chip(ui, t, a, item);
+                    }
+                });
+            }
+            if !turn.turn.text.trim().is_empty() {
+                ui.add(egui::Label::new(RichText::new(&turn.turn.text).color(t.text)).wrap().selectable(true));
             }
         });
-    });
-    egui::Frame::new().fill(t.accent_soft).corner_radius(8).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        if !turn.context.is_empty() {
-            ui.horizontal_wrapped(|ui| {
-                for item in &turn.context {
-                    chip(ui, t, a, item);
+        let editable = !turn.turn.text.trim().is_empty() && chat.helper.is_none();
+        let forked = chat.forks.iter().any(|f| f.at == i);
+        if editable || forked {
+            ui.allocate_ui_with_layout(egui::vec2(widest, sizes::PANE_CONTROL_H), crate::bidi::row_from_end(egui::Align::Center), |ui| {
+                if editable && ui.small_button(tl!("Edit")).clicked() {
+                    a.editing = Some((chat.id.clone(), i));
+                    a.draft.clone_from(&turn.turn.text);
+                    a.focus = true;
                 }
+                version_buttons(ui, t, chat, i, acts);
             });
-        }
-        if !turn.turn.text.trim().is_empty() {
-            ui.add(egui::Label::new(RichText::new(&turn.turn.text).color(t.text)).wrap().selectable(true));
         }
     });
 }
+
+/// The most of the pane's width what the person said takes: the model's answers, under it, take
+/// all of it, so the two read apart at a glance.
+const SAID_SHARE: f32 = 0.85;
 
 /// A thing pointed at, as a small label: what it is, and its name.
 pub(super) fn chip(ui: &mut Ui, t: &Tokens, a: &AssistantUi, item: &ContextItem) -> egui::Response {
@@ -170,7 +202,7 @@ pub(super) fn answer(
     if !forked && !says && !turn.cut && !turn.stopped {
         return;
     }
-    ui.add_space(6.0);
+    ui.add_space(sizes::GAP_S);
     versions(ui, t, chat, i, acts);
     reasoning::finished(ui, t, chat, i, turn, model, acts);
     if !turn.turn.text.trim().is_empty() {
@@ -186,20 +218,36 @@ pub(super) fn answer(
     }
 }
 
-/// ‹ k/n › where the chat has versions from turn `at` on, switching between them.
+/// ‹ k/n › where the chat has versions from turn `at` on, switching between them, in a row of
+/// its own.
 fn versions(ui: &mut Ui, t: &Tokens, chat: &Chat, at: usize, acts: &mut Vec<Action>) {
+    ui.horizontal(|ui| version_buttons(ui, t, chat, at, acts));
+}
+
+/// ‹ k/n ›, in the row `ui` is: ‹ first in the direction the row is filled (a row filled from
+/// its end, the person's turn's, takes › first).
+fn version_buttons(ui: &mut Ui, t: &Tokens, chat: &Chat, at: usize, acts: &mut Vec<Action>) {
     let Some(f) = chat.forks.iter().find(|f| f.at == at) else { return };
     let n = f.versions.len();
-    ui.horizontal(|ui| {
-        let to = |version: usize| Action::Run("assistant.branch", json!({"chat": chat.id, "at": at, "version": version}));
-        if widgets::tiny_icon_button(ui, Icon::ChevronLeft, "Previous version", t).clicked() && f.shown > 0 {
-            acts.push(to(f.shown.saturating_sub(1)));
+    let to = |version: usize| Action::Run("assistant.branch", json!({"chat": chat.id, "at": at, "version": version}));
+    let order = if ui.layout().prefer_right_to_left() { [2, 1, 0] } else { [0, 1, 2] };
+    for part in order {
+        match part {
+            0 => {
+                if widgets::tiny_icon_button(ui, Icon::ChevronLeft, "Previous version", t).clicked() && f.shown > 0 {
+                    acts.push(to(f.shown.saturating_sub(1)));
+                }
+            }
+            1 => {
+                ui.label(RichText::new(format!("{}/{n}", f.shown.saturating_add(1))).small().color(t.faint));
+            }
+            _ => {
+                if widgets::tiny_icon_button(ui, Icon::ChevronRight, "Next version", t).clicked() && f.shown.saturating_add(1) < n {
+                    acts.push(to(f.shown.saturating_add(1)));
+                }
+            }
         }
-        ui.label(RichText::new(format!("{}/{n}", f.shown.saturating_add(1))).small().color(t.faint));
-        if widgets::tiny_icon_button(ui, Icon::ChevronRight, "Next version", t).clicked() && f.shown.saturating_add(1) < n {
-            acts.push(to(f.shown.saturating_add(1)));
-        }
-    });
+    }
 }
 
 /// Where the answer's facts came from, as it was kept: what it links that the chat had seen,
@@ -233,6 +281,8 @@ pub(super) const SCRIPT: &str = "run_script";
 const FIND_TOOLS: &str = "find_tools";
 const MCP: &str = "mcp";
 const CALL_MCP: &str = "call_mcp_tool";
+/// What Chrome's tools' names begin with (`chrome_snapshot`, `chrome_click`…).
+const CHROME: &str = "chrome_";
 /// A script's question to the model.
 const ASK: &str = "ask";
 /// The tool that proposes keeping a script.
@@ -277,7 +327,7 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
         RunState::Done => (Icon::Done, t.ok, Some(tl!("Done"))),
         RunState::Declined => (Icon::Close, t.faint, Some(tl!("Declined"))),
     };
-    ui.add_space(4.0);
+    ui.add_space(sizes::GAP_S / 2.0);
     let frame = egui::Frame::new()
         .fill(if proposed { t.accent_soft } else { t.chrome })
         .stroke(Stroke::new(1.0, if proposed { t.accent } else { t.border }))
@@ -310,17 +360,27 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
         always::asked_why(ui, t, chat, run, item);
         always::made_unasked(ui, chat, run, acts);
         if proposed {
+            ui.add_space(sizes::GAP_S / 2.0);
             ui.horizontal_wrapped(|ui| {
-                if widgets::primary_button(ui, tl!("Approve"), t, true).clicked() {
+                if widgets::pane_button(ui, approve_kind(&run.tool), tl!("Approve"), t, true).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": true})));
                 }
-                if ui.button(tl!("Decline")).clicked() {
+                if widgets::pane_button(ui, ButtonKind::Secondary, tl!("Decline"), t, true).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
                 }
                 always::offer_button(ui, s, chat, run, item, acts);
             });
         }
     });
+}
+
+/// The tools whose change deletes: their Approve is red, as every button that deletes is.
+const DELETES: [&str; 3] = ["delete_messages", "delete_items", "delete_rule"];
+
+/// What approving a proposal of `tool` is drawn as: red where it deletes, else the card's main
+/// button. Neither is pressed by Enter: a card has no default.
+pub(super) fn approve_kind(tool: &str) -> ButtonKind {
+    if DELETES.contains(&tool) { ButtonKind::Danger } else { ButtonKind::Primary }
 }
 
 /// What a run does, in a line, in the window's language (a run kept before its line was
@@ -348,6 +408,8 @@ pub(super) fn waiting_for(chat: &Chat, run: &ToolRun) -> &'static str {
     let looking = run.tool == "look_at_files" && run.state == RunState::Waiting && run.messages.is_empty();
     if run.tool == helpers::DELEGATE {
         tl!("Waiting for the helper…")
+    } else if run.tool.starts_with(CHROME) {
+        tl!("Waiting for Chrome…")
     } else if its(ASK) || looking {
         tl!("Waiting for the answer…")
     } else if its(MCP) || its(CALL_MCP) {
@@ -409,6 +471,8 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "load_tools" => tl!("Loaded tools"),
         helpers::DELEGATE => tl!("Asked a helper"),
         MCP | CALL_MCP => tl!("MCP tool"),
+        // Chrome's own (its card's line says what it did there: "Look at a Chrome tab: …").
+        chrome if chrome.starts_with(CHROME) => tl!("Chrome"),
         other => other,
     }
 }
@@ -437,27 +501,23 @@ fn tool_icon(tool: &str) -> Icon {
     }
 }
 
-/// The answer as it comes: what it's thought (its end, and for how long) until it says
-/// something, then what it's said so far; `now`, the session's time.
-fn coming(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, part: Option<(&str, &str)>, now: i64, acts: &mut Vec<Action>) {
-    ui.add_space(6.0);
+/// The answer as it comes: what it's thought (its end) until it says something, then what it's
+/// said so far. That it's working is the status's over the box, once (`status`).
+fn coming(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, part: Option<(&str, &str)>, acts: &mut Vec<Action>) {
+    ui.add_space(sizes::GAP_S);
     let (text, thinking) = part.unwrap_or_default();
     if text.trim().is_empty() && !thinking.trim().is_empty() {
-        reasoning::coming(ui, t, chat, thinking, now);
+        reasoning::coming(ui, t, chat, thinking);
         return;
     }
     if !text.trim().is_empty() {
         markdown::show(ui, &mut a.markdown, ui.make_persistent_id(("assistant-coming", &chat.id)), &chat.id, text, acts);
     }
-    ui.horizontal(|ui| {
-        ui.spinner();
-        ui.label(RichText::new(tl!("Answering…")).small().color(t.dim));
-    });
 }
 
 /// Why the chat stopped: the model couldn't be asked, or it took too many steps.
 fn trouble(ui: &mut Ui, t: &Tokens, error: &str) {
-    ui.add_space(6.0);
+    ui.add_space(sizes::GAP_S);
     ui.horizontal_wrapped(|ui| {
         let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
         icons::paint(ui.painter(), r, Icon::Warning, t.warn);
@@ -474,12 +534,12 @@ fn decide_all(ui: &mut Ui, t: &Tokens, chat: &Chat, acts: &mut Vec<Action>) {
     if waiting < 2 {
         return;
     }
-    ui.add_space(6.0);
+    ui.add_space(sizes::GAP_S);
     ui.horizontal(|ui| {
-        if widgets::primary_button(ui, &tf!("Approve all {n}", n = waiting), t, true).clicked() {
+        if widgets::pane_button(ui, ButtonKind::Primary, &tf!("Approve all {n}", n = waiting), t, true).clicked() {
             acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "approve": true})));
         }
-        if ui.button(tl!("Decline all")).clicked() {
+        if widgets::pane_button(ui, ButtonKind::Secondary, tl!("Decline all"), t, true).clicked() {
             acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "approve": false})));
         }
     });

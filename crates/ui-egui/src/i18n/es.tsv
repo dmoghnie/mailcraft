@@ -4681,3 +4681,8 @@ which	{n} messages	{n} mensajes
 	List the secrets kept for MailCraft's AI	Mostrar los secretos guardados para la IA de MailCraft
 	Move a key out of a kept script into a secret	Mover una clave de un script guardado a un secreto
 	Remove a secret kept for MailCraft's AI	Quitar un secreto guardado para la IA de MailCraft
+	Steer	Reorientar
+	{used} of {capacity}	{used} de {capacity}
+	{n} of {most} steps	{n} de {most} pasos
+	Waiting for Chrome…	Esperando a Chrome…
+	Jump to latest	Ir a lo más reciente

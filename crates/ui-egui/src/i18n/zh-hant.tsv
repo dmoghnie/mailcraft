@@ -4689,3 +4689,8 @@ which	{n} messages	{n} 封郵件
 	List the secrets kept for MailCraft's AI	列出為 MailCraft 的 AI 儲存的機密
 	Move a key out of a kept script into a secret	將已儲存指令碼中的金鑰移到機密
 	Remove a secret kept for MailCraft's AI	移除為 MailCraft 的 AI 儲存的機密
+	Steer	引導
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	第 {n} 步，共 {most} 步
+	Waiting for Chrome…	正在等待 Chrome…
+	Jump to latest	跳到最新

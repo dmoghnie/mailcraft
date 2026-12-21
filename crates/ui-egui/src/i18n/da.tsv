@@ -4682,3 +4682,8 @@ which	{n} messages	{n} meddelelser
 	List the secrets kept for MailCraft's AI	Vis hemmelighederne gemt til MailCrafts AI
 	Move a key out of a kept script into a secret	Flyt en nøgle fra et gemt script til en hemmelighed
 	Remove a secret kept for MailCraft's AI	Fjern en hemmelighed gemt til MailCrafts AI
+	Steer	Styr
+	{used} of {capacity}	{used} af {capacity}
+	{n} of {most} steps	{n} af {most} trin
+	Waiting for Chrome…	Venter på Chrome…
+	Jump to latest	Gå til det nyeste
