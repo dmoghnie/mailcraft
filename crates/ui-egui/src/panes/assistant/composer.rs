@@ -252,7 +252,18 @@ pub(super) fn send(st: &UiState, text: &str, context: &[ContextItem]) -> Action 
             v["alternateBrowser"] = json!(true);
         }
     }
+    of_agent(st, &mut v);
     Action::Run("assistant.send", v)
+}
+
+/// A new chat begun on the Agents tab, in the box of an agent picked there, is a conversation
+/// of that agent: `v`, what's said, names it. The Assistant's names none.
+fn of_agent(st: &UiState, v: &mut serde_json::Value) {
+    if v.get("chat").is_none()
+        && let Some(id) = st.assistant.new_chat_agent()
+    {
+        v["agent"] = json!(id);
+    }
 }
 
 /// A new chat begun with skill `skill`, said as `said` (its name as the window shows it),
@@ -269,5 +280,6 @@ pub(super) fn begin(st: &UiState, skill: &str, said: &str, context: &[ContextIte
             v["alternateBrowser"] = json!(true);
         }
     }
+    of_agent(st, &mut v);
     Action::Run("assistant.send", v)
 }

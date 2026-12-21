@@ -135,6 +135,11 @@ pub enum Icon {
     Expand,
     /// A grid of three rows and three columns (Insert › Table).
     Table,
+    /// An agent's toolbar: a triangle pointing on (Run now: a trigger run by hand), two bars
+    /// (Pause: its triggers stop), and a bar with a triangle after it (Resume: they go on).
+    RunNow,
+    Pause,
+    Resume,
 }
 
 struct Pen<'a> {
@@ -337,6 +342,15 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Plus => {
             pen.line(&[(8.0, 2.5), (8.0, 13.5)]);
             pen.line(&[(2.5, 8.0), (13.5, 8.0)]);
+        }
+        Icon::RunNow => pen.closed(&[(4.5, 3.0), (12.5, 8.0), (4.5, 13.0)]),
+        Icon::Pause => {
+            pen.line(&[(5.5, 3.5), (5.5, 12.5)]);
+            pen.line(&[(10.5, 3.5), (10.5, 12.5)]);
+        }
+        Icon::Resume => {
+            pen.line(&[(3.5, 3.5), (3.5, 12.5)]);
+            pen.closed(&[(6.5, 3.5), (13.0, 8.0), (6.5, 12.5)]);
         }
         Icon::Table => {
             pen.rect(1.5, 2.5, 14.5, 13.5);

@@ -458,6 +458,14 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::Skill(Box::default())),
         Some(Dialog::Server(Box::new(crate::dialogs::ServerForm::new()))),
         Some(Dialog::Automation(Box::default())),
+        Some(Dialog::Agent(Box::new(crate::dialogs::AgentForm {
+            name: "PostScan filer".into(),
+            about: "Files scanned letters by their sender".into(),
+            instructions: "Look for scanned letters in the mail you're given. File each by its sender and its date.".into(),
+            accounts: crate::dialogs::AgentPicked { all: true, ..Default::default() },
+            ..crate::dialogs::AgentForm::new(&a.session)
+        }))),
+        Some(Dialog::DeleteAgent { id: "a1".into(), name: "PostScan filer".into() }),
         Some(Dialog::Suggestions(Box::default())),
         Some(Dialog::SpamFound(Box::default())),
         Some(Dialog::SpamCheck(Box::new(crate::dialogs::SpamCheckForm::of(&a.session)))),

@@ -1,12 +1,15 @@
 //! One of MailCraft's own agents, shown (design 6.3): the blueprint and its instances at the
 //! start, the live chat of the instance picked beside them.
 //!
-//! Over both, one row: the agent's name and state, and what can be done to it today (run its
-//! trigger now, pause it or resume it), then what it's for with its model and cost. The start
+//! Over both, one row (`blueprint/head.rs`): the agent's name and state, and what can be done to
+//! it (run a trigger now, pause or resume it, edit it), then what it's for with its model and
+//! cost. The start
 //! column lists what needs the person, its conversations by how each stands (running, waiting
 //! for the person, and the earlier ones folded with their count), its triggers and what it's
-//! granted. The other column is the chat's own view: its turns, its cards, where a waiting
-//! decision is answered as in the Chat tab, and its box to write in. The conversation
+//! granted, each grant with Revoke (`blueprint/grants.rs`). The other column is the chat's own
+//! view: its turns, its cards, where a waiting decision is answered as in the Chat tab, and its
+//! box to write in, which begins a new conversation of the agent where none is picked. The
+//! conversation
 //! shown is the one that needs the person, else the one at work, else the newest, until the
 //! person picks another; it never changes by itself after that.
 //!
@@ -18,11 +21,15 @@ use std::collections::HashSet;
 use egui::{RichText, Sense, Stroke, Ui, vec2};
 use mailcraft_engine::model::dates;
 use mailcraft_engine::{AgentBox, AgentInstance, AutomationOrigin, InstanceStanding, Session};
-use serde_json::json;
 
+mod grants;
+mod head;
+
+pub(crate) use grants::revoked_said;
+
+use super::Row;
 use super::board::facts;
 use super::list::{INSET, TIGHT};
-use super::{Row, State};
 use crate::icons::{self, Icon};
 use crate::panes::assistant::switcher;
 use crate::sizes::{BODY, CAPTION, CONTROL_RADIUS, GAP_M, GAP_S, PANE_CONTROL_H};
@@ -44,7 +51,7 @@ pub(crate) enum Pick {
     /// Not chosen yet: the one that needs the person, else the one at work, else the newest.
     #[default]
     Unset,
-    /// A new one, begun by what's said next (the Assistant's alone).
+    /// A new one of this agent, begun by what's said next.
     New,
     Chat(String),
 }
@@ -105,7 +112,7 @@ fn two_columns(ui: &Ui) -> bool {
 /// Agent `b` shown in `ui`. `lead` draws what goes first in its head's row (the board's
 /// Collapse).
 pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, r: &Row, b: &AgentBox, acts: &mut Vec<Action>, lead: &mut dyn FnMut(&mut Ui)) {
-    head(s, st, ui, r, b, acts, lead);
+    head::show(s, st, ui, r, b, acts, lead);
     ui.separator();
     let chat = chat_shown(st, b);
     if two_columns(ui) {
@@ -139,75 +146,6 @@ pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, r: &Row, b: &
     }
 }
 
-/// The head: the agent's name and state, then, at the row's end, what can be done to it today;
-/// under them, what it's for with its model and what it cost today.
-fn head(s: &Session, st: &mut UiState, ui: &mut Ui, r: &Row, b: &AgentBox, acts: &mut Vec<Action>, lead: &mut dyn FnMut(&mut Ui)) {
-    let t = st.tokens;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = GAP_S;
-        lead(ui);
-        let buttons = buttons_width(ui, b);
-        let room = (ui.available_width() - buttons).max(0.0);
-        ui.allocate_ui_with_layout(vec2(room, PANE_CONTROL_H), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-            let ink = if r.state == State::Failed { t.danger } else { t.dim };
-            let state = ui.painter().layout_no_wrap(r.state.label().to_string(), theme::regular(CAPTION), ink);
-            let name_w = (ui.available_width() - state.size().x - GAP_S).max(0.0);
-            let name = widgets::one_line(ui, &r.name, theme::semibold(BODY), t.text, name_w);
-            let (rect, said) = ui.allocate_exact_size(name.size(), Sense::hover());
-            said.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Heading, true, &r.name));
-            ui.painter().galley(rect.min, name, t.text);
-            ui.label(RichText::new(r.state.label()).font(theme::regular(CAPTION)).color(ink));
-        });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| buttons_drawn(st, ui, b, acts));
-    });
-    let about: Vec<String> = [facts::purpose_said(b)].into_iter().filter(|p| !p.is_empty()).chain(facts::model_said(s, b)).collect();
-    if !about.is_empty() {
-        ui.add(egui::Label::new(RichText::new(about.join(" · ")).font(theme::regular(CAPTION)).color(t.dim)).truncate());
-    }
-}
-
-/// The triggers of `b` that can be run or turned on and off: none while its plugin is off.
-fn triggers_usable(b: &AgentBox) -> bool {
-    !b.triggers.is_empty() && !b.plugin_off
-}
-
-/// How wide the head's buttons are, to leave them their room.
-fn buttons_width(ui: &Ui, b: &AgentBox) -> f32 {
-    if !triggers_usable(b) {
-        return 0.0;
-    }
-    let w =
-        |label: &str| ui.painter().layout_no_wrap(tl!(label).to_string(), theme::regular(BODY), egui::Color32::PLACEHOLDER).size().x + 24.0 + GAP_S;
-    let turn = if b.triggers.iter().all(|x| x.off) { w("Resume") } else { w("Pause") };
-    if b.triggers.len() == 1 { turn + w("Run now") } else { turn }
-}
-
-/// What can be done to agent `b` from its head today: its trigger run now (one that has
-/// several runs each from its own row), and all of them paused or resumed.
-fn buttons_drawn(st: &mut UiState, ui: &mut Ui, b: &AgentBox, acts: &mut Vec<Action>) {
-    if !triggers_usable(b) {
-        return;
-    }
-    let t = st.tokens;
-    let off = b.triggers.iter().all(|x| x.off);
-    if widgets::pane_button(ui, widgets::ButtonKind::Secondary, if off { "Resume" } else { "Pause" }, &t, true).clicked() {
-        for x in b.triggers.iter().filter(|x| x.off == off) {
-            acts.push(Action::Run("automation.turn", json!({"name": x.name, "on": off})));
-        }
-    }
-    if let [one] = b.triggers.as_slice()
-        && widgets::pane_button(ui, widgets::ButtonKind::Secondary, "Run now", &t, true).clicked()
-    {
-        run_now(st, &one.name, acts);
-    }
-}
-
-/// Trigger `name` run now: its run's conversation is the one shown once it begins.
-fn run_now(st: &mut UiState, name: &str, acts: &mut Vec<Action>) {
-    acts.push(Action::Run("automation.run", json!({"name": name})));
-    st.assistant.agents.conversation = Pick::Unset;
-}
-
 /// The conversation of `b` shown: the one picked while it's still its own, a new one, else the
 /// one that needs the person, the one at work, its standing one, or its newest.
 fn chat_shown(st: &mut UiState, b: &AgentBox) -> Option<String> {
@@ -237,8 +175,8 @@ fn chat_shown(st: &mut UiState, b: &AgentBox) -> Option<String> {
     }
 }
 
-/// The chat column: conversation `chat` in the chat's own view; with none, a new chat of the
-/// Assistant's, or that another agent has none yet.
+/// The chat column: conversation `chat` in the chat's own view; with none, a new one of this
+/// agent, begun by what's said in its box (`composer::send` names the agent picked).
 fn conversation_of(s: &mut Session, st: &mut UiState, ui: &mut Ui, b: &AgentBox, chat: Option<&str>, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let locked = chat.is_some_and(|id| b.instances.iter().any(|i| i.chat == id && i.locked));
@@ -254,15 +192,10 @@ fn conversation_of(s: &mut Session, st: &mut UiState, ui: &mut Ui, b: &AgentBox,
                 st.assistant.select_chat(Some(id.to_string()));
             }
         }
-        // A new one is the Assistant's to begin: another agent's begin with its triggers.
-        None if b.agent.built_in() => {
+        None => {
             if st.assistant.chat.is_some() {
                 st.assistant.select_chat(None);
             }
-        }
-        None => {
-            widgets::empty_state(ui, &t, Icon::Conversation, tl!("No conversations yet"));
-            return;
         }
     }
     crate::panes::assistant::conversation(s, st, ui, acts, None);
@@ -275,8 +208,8 @@ fn summary(s: &Session, st: &mut UiState, ui: &mut Ui, b: &AgentBox, shown: Opti
         ui.spacing_mut().item_spacing.y = TIGHT;
         needs_you(st, ui, b);
         conversations(s, st, ui, b, shown);
-        triggers(s, st, ui, b, acts);
-        grants(s, st, ui, b);
+        triggers(s, st, ui, b);
+        grants::show(s, st, ui, b, acts);
     });
 }
 
@@ -338,15 +271,13 @@ fn pick(st: &mut UiState, to: Pick) {
 fn conversations(s: &Session, st: &mut UiState, ui: &mut Ui, b: &AgentBox, shown: Option<&str>) {
     let t = st.tokens;
     heading(ui, &t, tl!("Conversations"));
-    // A new one is the Assistant's to begin.
-    if b.agent.built_in() {
-        let new = ui.add(egui::Label::new(RichText::new(tl!("New chat")).color(t.accent)).sense(Sense::click()));
-        widgets::named(ui, &new, tl!("New chat"), true, None);
-        if new.clicked() {
-            st.assistant.select_chat(None);
-            st.assistant.focus = true;
-            pick(st, Pick::New);
-        }
+    // A new one of this agent, begun by what's said next.
+    let new = ui.add(egui::Label::new(RichText::new(tl!("New chat")).color(t.accent)).sense(Sense::click()));
+    widgets::named(ui, &new, tl!("New chat"), true, None);
+    if new.clicked() {
+        st.assistant.select_chat(None);
+        st.assistant.focus = true;
+        pick(st, Pick::New);
     }
     let handoffs: HashSet<&str> = s.browser_handoff_chats().collect();
     let costs = s.ai_cost_today_by_chat();
@@ -407,7 +338,7 @@ fn instance(s: &Session, ui: &mut Ui, t: &Tokens, i: &AgentInstance, on: bool, c
     let ended =
         head.filter(|_| Group::of(i.standing) == Group::Earlier).and_then(|h| switcher::Standing::of(s, h, handoffs.contains(h.id.as_str())).said());
     let when = if i.locked { tl!("Locked").to_string() } else { crate::i18n::date(&dates::when_text(i.updated, &s.clock)) };
-    let cost = cost.map(mailcraft_engine::money_said);
+    let cost = cost.map(crate::i18n::money);
     let under: Vec<String> =
         started_by(i.origin).map(str::to_string).into_iter().chain(ended.map(str::to_string)).chain([when]).chain(cost).collect();
     let under = under.join(" · ");
@@ -433,22 +364,18 @@ fn instance(s: &Session, ui: &mut Ui, t: &Tokens, i: &AgentInstance, on: bool, c
 }
 
 /// The agent's triggers: each one's name and whether it's on, when it runs, and its next run
-/// or how its last went. One of several is run from its own row.
-fn triggers(s: &Session, st: &mut UiState, ui: &mut Ui, b: &AgentBox, acts: &mut Vec<Action>) {
+/// or how its last went. Each is run by hand from the head's Run now.
+fn triggers(s: &Session, st: &UiState, ui: &mut Ui, b: &AgentBox) {
     if b.triggers.is_empty() {
         return;
     }
     let t = st.tokens;
     heading(ui, &t, tl!("Triggers"));
-    let several = b.triggers.len() > 1 && triggers_usable(b);
     for x in &b.triggers {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = GAP_S;
             ui.add(egui::Label::new(RichText::new(&x.name).font(theme::regular(BODY)).color(t.text)).truncate());
             ui.label(RichText::new(if x.off { tl!("Off") } else { tl!("On") }).font(theme::regular(CAPTION)).color(t.dim));
-            if several && ui.link(RichText::new(tl!("Run now")).small()).clicked() {
-                run_now(st, &x.name, acts);
-            }
         });
         let next = x.next.map(|at| tf!("Next run {when}", when = crate::i18n::date(&dates::when_text(at, &s.clock))));
         let said: Vec<String> = [crate::backstage::when_said(s, &x.when)].into_iter().chain(next).collect();
@@ -459,14 +386,5 @@ fn triggers(s: &Session, st: &mut UiState, ui: &mut Ui, b: &AgentBox, acts: &mut
         if let Some(why) = x.last.as_ref().map(|run| run.why.as_str()).filter(|why| !why.is_empty()) {
             ui.add(egui::Label::new(RichText::new(why).font(theme::regular(CAPTION)).color(t.danger)).wrap());
         }
-    }
-}
-
-/// What the agent is granted: the accounts whose mail it may read, and what else it may use.
-fn grants(s: &Session, st: &UiState, ui: &mut Ui, b: &AgentBox) {
-    let t = st.tokens;
-    heading(ui, &t, tl!("Grants"));
-    for part in facts::grants_said(s, b) {
-        ui.add(egui::Label::new(RichText::new(part).font(theme::regular(BODY)).color(t.text)).wrap());
     }
 }

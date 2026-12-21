@@ -3,13 +3,15 @@
 //! the list); from the keyboard, Tab reaches each and Enter or Space picks it.
 
 use egui::{Sense, Stroke, Ui, vec2};
+use mailcraft_engine::Session;
 
 use super::board::facts;
 use super::{Row, State, found};
+use crate::dialogs::AgentForm;
 use crate::icons::Icon;
 use crate::sizes::{BODY, CAPTION, CONTROL_RADIUS, GAP_S, PANE_CONTROL_H};
 use crate::theme::{self, Tokens};
-use crate::{UiState, widgets};
+use crate::{Action, Dialog, UiState, widgets};
 
 /// A row's height: its name over what it's doing.
 const ROW_H: f32 = 48.0;
@@ -36,9 +38,9 @@ pub(super) fn state_ink(t: &Tokens, state: State) -> egui::Color32 {
     }
 }
 
-pub(super) fn show(st: &mut UiState, ui: &mut Ui, rows: &[Row]) {
+pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row], acts: &mut Vec<Action>) {
     let all: Vec<&Row> = rows.iter().collect();
-    let listed = search_and_filters(st, ui, &all);
+    let listed = search_and_filters(s, st, ui, &all, acts);
     if listed.is_empty() {
         nothing_listed(st, ui);
         return;
@@ -50,14 +52,24 @@ pub(super) fn show(st: &mut UiState, ui: &mut Ui, rows: &[Row]) {
     });
 }
 
-/// The box to search the agents and the filters by state under it, each saying how many of
-/// `rows` the search leaves are in that state; then what the store said. The rows the search and
-/// the filter leave. The list's and the board's alike.
-pub(super) fn search_and_filters<'a>(st: &mut UiState, ui: &mut Ui, rows: &[&'a Row]) -> Vec<&'a Row> {
+/// The box to search the agents, with **New agent** at its row's end (the view's one accent
+/// button: it opens the editor on an agent with nothing granted), and the filters by state under
+/// it, each saying how many of `rows` the search leaves are in that state; then what the store
+/// said. The rows the search and the filter leave. The list's and the board's alike.
+pub(super) fn search_and_filters<'a>(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[&'a Row], acts: &mut Vec<Action>) -> Vec<&'a Row> {
     let t = st.tokens;
     let view = &mut st.assistant.agents;
-    let search = ui.add(widgets::line_edit(&mut view.query).hint_text(tl!("Search agents")).char_limit(QUERY_MOST).desired_width(f32::INFINITY));
-    ui.ctx().accesskit_node_builder(search.id, |node| node.set_label(tl!("Search agents")));
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), PANE_CONTROL_H), crate::bidi::row_from_end(egui::Align::Center), |ui| {
+        ui.spacing_mut().item_spacing.x = GAP_S;
+        if widgets::pane_button(ui, widgets::ButtonKind::Primary, "New agent", &t, true).clicked() {
+            acts.push(Action::Dialog(Dialog::Agent(Box::new(AgentForm::new(s)))));
+        }
+        ui.with_layout(crate::bidi::row_from_start(egui::Align::Center), |ui| {
+            let search =
+                ui.add(widgets::line_edit(&mut view.query).hint_text(tl!("Search agents")).char_limit(QUERY_MOST).desired_width(f32::INFINITY));
+            ui.ctx().accesskit_node_builder(search.id, |node| node.set_label(tl!("Search agents")));
+        });
+    });
     ui.add_space(GAP_S);
     let left: Vec<&Row> = rows.iter().copied().filter(|r| found(r, &st.assistant.agents)).collect();
     ui.horizontal_wrapped(|ui| {

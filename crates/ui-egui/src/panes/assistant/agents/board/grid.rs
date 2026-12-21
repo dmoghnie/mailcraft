@@ -11,14 +11,14 @@ use super::super::list::{self, DOT_R, INSET, TIGHT, state_ink};
 use super::super::{Key, Row, State};
 use super::facts::{self, Facts};
 use super::{BOX_LEAST, box_id, expand};
-use crate::UiState;
 use crate::sizes::{BODY, CAPTION, GAP_M, SURFACE_RADIUS};
 use crate::theme::{self, Tokens};
+use crate::{Action, UiState};
 
 /// The board: its search and filters, and the boxes they leave.
-pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row]) {
+pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, rows: &[Row], acts: &mut Vec<Action>) {
     let all: Vec<&Row> = rows.iter().collect();
-    let listed = list::search_and_filters(st, ui, &all);
+    let listed = list::search_and_filters(s, st, ui, &all, acts);
     if listed.is_empty() {
         list::nothing_listed(st, ui);
         return;

@@ -148,11 +148,16 @@ fn grant(s: &mut Session, v: &Value, on: bool) -> CmdResult {
         })
         .map_err(|_| CmdError::Params("`action` is the change always allowed, as assistant.allowed lists it".into()))?;
         let forgotten = s.agent_forget_always(&id, &action, p::str(v, "trigger"))?;
-        return Ok(json!({"id": id, "forgotten": forgotten}));
+        return Ok(json!({"id": id, "revoked": forgotten}));
     }
+    let before = s.agent(&id).map(|a| a.grants);
     let grant = Grant::of(p::req_str(v, "kind")?, p::str(v, "name")).map_err(CmdError::Params)?;
     let agent = s.agent_grant(&id, &grant, on)?;
-    Ok(changed(&agent))
+    let mut answer = changed(&agent);
+    if !on {
+        answer["revoked"] = json!(before.is_some_and(|g| g != agent.grants));
+    }
+    Ok(answer)
 }
 
 pub(in crate::session::ai::assistant) fn agent_commands() -> Vec<CommandSpec> {

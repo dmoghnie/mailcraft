@@ -85,7 +85,7 @@ pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut egui::Ui, rows: &
                 st.assistant.agents.collapse();
             }
             st.assistant.agents.board.typing = false;
-            grid::show(s, st, ui, rows);
+            grid::show(s, st, ui, rows, acts);
         }
     }
 }

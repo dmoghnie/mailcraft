@@ -391,6 +391,13 @@ impl MailApp {
                 let name = self.session.folder(account, at).map(crate::i18n::folder).unwrap_or_default();
                 self.said_with_undo(tf!("“{folder}” moved to Deleted Items", folder = name));
             }
+            // A grant taken from an agent, or a change it's no longer always allowed (the Agents
+            // board): done at once, and put back by Undo.
+            Ok(v) if id == "agent.revoke" && v["revoked"] == true => {
+                self.said_with_undo(crate::panes::assistant::agents::revoked_said(&self.session, params));
+            }
+            // An agent deleted: its box is gone, the board again.
+            Ok(_) if id == "agent.delete" => self.ui.assistant.agents.collapse(),
             // A memory deleted at once (AI settings › Memory): Undo puts it back.
             Ok(_) if id == "memory.delete" || (id == "memory.review" && params.get("keep").and_then(Value::as_bool) == Some(false)) => {
                 self.said_with_undo(tl!("Memory deleted").to_string());

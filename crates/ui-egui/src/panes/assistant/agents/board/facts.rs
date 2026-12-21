@@ -133,14 +133,14 @@ pub(in crate::panes::assistant::agents) fn model_said(s: &Session, b: &AgentBox)
     let profile = b.profile.as_deref().and_then(|id| s.prefs.ai.profile(id));
     let mut parts: Vec<String> = profile.map(|p| format!("{} · {}", p.name, where_said(p))).into_iter().collect();
     if let Some(cost) = b.cost_today {
-        parts.push(tf!("Cost today: {cost}", cost = mailcraft_engine::money_said(cost)));
+        parts.push(tf!("Cost today: {cost}", cost = crate::i18n::money(cost)));
     }
     (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
 /// What each account is called where the others are named beside it: its name, or its address
 /// where it has none or another account is called the same.
-fn account_said(s: &Session, id: &str) -> String {
+pub(in crate::panes::assistant::agents) fn account_said(s: &Session, id: &str) -> String {
     let Some(a) = s.account(id) else { return id.to_string() };
     let name = a.config.name.trim();
     let twice = s.accounts.iter().filter(|o| o.config.name.trim().eq_ignore_ascii_case(name)).count() > 1;

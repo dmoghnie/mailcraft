@@ -30,6 +30,7 @@ mod list;
 mod rows;
 pub(crate) mod store;
 
+pub(crate) use blueprint::revoked_said;
 #[cfg(test)]
 pub(crate) use board::box_id;
 pub(crate) use rows::{Key, Row, State, What};
@@ -111,6 +112,54 @@ impl AgentsView {
         self.picked = Some(key.clone());
         self.ending = None;
     }
+}
+
+impl super::AssistantUi {
+    /// The agent a chat begun now is a conversation of, by id: the one picked on the Agents
+    /// tab, where that isn't the Assistant (whose chats name no agent).
+    pub(crate) fn new_chat_agent(&self) -> Option<&str> {
+        match &self.agents.picked {
+            Some(Key::Agent(id)) if self.agents_open && id != mailcraft_engine::blueprints::ASSISTANT_ID => Some(id),
+            _ => None,
+        }
+    }
+}
+
+/// What account `id` is called where the others are named beside it (an agent's editor, its
+/// grants): its name, or its address where another is called the same.
+pub(crate) fn account_said(s: &Session, id: &str) -> String {
+    board::facts::account_said(s, id)
+}
+
+/// Whose conversation the chat shown is, over it: its agent's name, a link to that agent on the
+/// Agents tab, its box expanded with this conversation shown. A chat not begun yet in an
+/// agent's box says it's a new conversation of that agent. Nothing for the Assistant's chats.
+pub(super) fn of_chat(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&mailcraft_engine::Chat>) {
+    let t = st.tokens;
+    let id = match chat {
+        Some(c) => s.agent_of_chat(&c.id),
+        None => st.assistant.new_chat_agent().unwrap_or(mailcraft_engine::blueprints::ASSISTANT_ID).to_string(),
+    };
+    let Some(agent) = s.agent(&id).filter(|a| !a.built_in()) else { return };
+    let Some(chat) = chat else {
+        let said = tf!("A new conversation of {agent}", agent = agent.name.as_str());
+        ui.label(RichText::new(said).font(theme::regular(CAPTION)).color(t.dim));
+        return;
+    };
+    crate::bidi::horizontal(ui, |ui| {
+        ui.spacing_mut().item_spacing.x = GAP_S / 2.0;
+        ui.label(RichText::new(tl!("Agent:")).font(theme::regular(CAPTION)).color(t.dim));
+        let link = ui.link(RichText::new(&agent.name).font(theme::regular(CAPTION)));
+        widgets::named(ui, &link, &tf!("Agent: {name}", name = agent.name.as_str()), true, None);
+        if link.clicked() {
+            let key = Key::Agent(agent.id.clone());
+            let a = &mut st.assistant;
+            a.agents_open = true;
+            a.agents.pick(&key);
+            a.agents.board.open = Some(key);
+            a.agents.show_conversation(&chat.id);
+        }
+    });
 }
 
 /// The Agents tab, after the chat's own: lit while the view is shown.
@@ -220,7 +269,7 @@ pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Ve
     }
     let picked = st.assistant.agents.picked.as_ref().and_then(|k| rows.iter().find(|r| &r.key == k)).cloned();
     let Some(picked) = picked else {
-        list::show(st, ui, &rows);
+        list::show(s, st, ui, &rows, acts);
         return;
     };
     // The agent picked, with the way back to the list first.

@@ -335,9 +335,9 @@ fn a_revoked_grant_is_put_back_by_the_persons_undo_alone() {
     s.run("assistant.allow", &json!({"action": "flag", "accounts": ["sample"], "source": {"kind": "agent", "id": id}})).unwrap();
     let rules = s.prefs.ai.always.clone();
     let forgotten = s.run("agent.revoke", &json!({"id": id, "kind": "always", "action": "flag"})).unwrap();
-    assert_eq!(forgotten, json!({"id": id, "forgotten": true}));
+    assert_eq!(forgotten, json!({"id": id, "revoked": true}));
     assert!(s.prefs.ai.always.is_empty());
-    assert_eq!(s.run("agent.revoke", &json!({"id": id, "kind": "always", "action": "flag"})).unwrap()["forgotten"], false, "none left");
+    assert_eq!(s.run("agent.revoke", &json!({"id": id, "kind": "always", "action": "flag"})).unwrap()["revoked"], false, "none left");
     assert!(s.run_for_agent("edit.undo", &json!({})).is_err());
     s.run("edit.undo", &json!({})).unwrap();
     assert_eq!(s.prefs.ai.always, rules);

@@ -291,7 +291,13 @@ impl super::Dialog {
 
     /// Whether this is the list `d` makes or changes one of: it comes back as `d` closes.
     pub(crate) fn lists(&self, d: &super::Dialog) -> bool {
-        matches!((self, d), (super::Dialog::Categories, super::Dialog::NewCategory { .. }) | (super::Dialog::Rules, super::Dialog::EditRule(_)))
+        // An agent's editor, over which one of its triggers is made or changed.
+        matches!(
+            (self, d),
+            (super::Dialog::Categories, super::Dialog::NewCategory { .. })
+                | (super::Dialog::Rules, super::Dialog::EditRule(_))
+                | (super::Dialog::Agent(_), super::Dialog::Automation(_))
+        )
     }
 }
 
