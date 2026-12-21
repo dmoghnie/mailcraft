@@ -2210,6 +2210,7 @@ count	occurrences	opakovaní
 	Longest answer, in tokens	Najdlhšia odpoveď, v tokenoch
 	Takes in at once, in tokens	Prijme naraz, v tokenoch
 	Ran a script	Spustil skript
+	Checked a script	Skontroloval skript
 	Keep a script	Uchovať skript
 	Scripts	Skripty
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Skripty, ktoré si AI MailCraftu ponechala na opätovné spustenie, a skripty samotného MailCraftu. Model, ktorému povolíte písať a spúšťať skripty, ich môže spúšťať; zmena, o ktorú niektorý žiada, čaká na vaše schválenie
@@ -3886,6 +3887,8 @@ count	occurrences	opakovaní
 	Flag {which} for follow-up{due}{reminder}	Označiť {which} na neskoršie spracovanie{due}{reminder}
 	Follow the skill “{skill}”	Riadiť sa zručnosťou „{skill}“
 	Handed the open loop to the person	Odovzdal otvorenú slučku osobe
+	It compiles	Skompiluje sa
+	It doesn't compile	Neskompiluje sa
 	Keep the script {name}: {about}	Uchovať skript {name}: {about}
 	Kept the open loop's notes	Uložil poznámky otvorenej slučky
 	List folders	Zobraziť priečinky

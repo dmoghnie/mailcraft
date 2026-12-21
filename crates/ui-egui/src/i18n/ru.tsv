@@ -2208,6 +2208,7 @@ count	occurrences	повторений
 	Longest answer, in tokens	Самый длинный ответ, в токенах
 	Takes in at once, in tokens	Вмещает за раз, в токенах
 	Ran a script	Запустил скрипт
+	Checked a script	Проверил скрипт
 	Keep a script	Сохранить скрипт
 	Scripts	Скрипты
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Скрипты, которые ИИ MailCraft сохранил, чтобы запускать снова, и собственные скрипты MailCraft. Их может запускать модель, которой разрешено писать и запускать скрипты; изменение, которого требует скрипт, ждёт вашего одобрения
@@ -3885,6 +3886,8 @@ count	occurrences	повторений
 	Flag {which} for follow-up{due}{reminder}	Пометить {which} к исполнению{due}{reminder}
 	Follow the skill “{skill}”	Следовать навыку «{skill}»
 	Handed the open loop to the person	Передал открытый цикл человеку
+	It compiles	Компилируется
+	It doesn't compile	Не компилируется
 	Keep the script {name}: {about}	Сохранить скрипт {name}: {about}
 	Kept the open loop's notes	Сохранил заметки открытого цикла
 	List folders	Показать папки

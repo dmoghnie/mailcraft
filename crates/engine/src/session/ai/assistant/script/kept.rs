@@ -41,6 +41,7 @@ const TAKEN: &[&str] = &[
     super::secrets::SECRET,
     RUN_SCRIPT,
     KEEP_SCRIPT,
+    CHECK_SCRIPT,
     FIND_TOOLS,
     CALL_MCP_TOOL,
     super::super::skills::USE_SKILL,
@@ -246,6 +247,10 @@ pub(in crate::session::ai::assistant) fn checked(s: KeptScript) -> Result<KeptSc
     let code = s.code.trim().to_string();
     if code.is_empty() || code.chars().count() > SOURCE_MOST {
         return Err(format!("a script's code is from 1 to {SOURCE_MOST} characters"));
+    }
+    // Each place it doesn't compile, by the code's own lines (`check.rs`).
+    if let Some(why) = super::check::body_refused(&code) {
+        return Err(why);
     }
     let kept = KeptScript {
         name,

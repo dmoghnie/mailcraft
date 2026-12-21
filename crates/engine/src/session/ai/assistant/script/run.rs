@@ -157,20 +157,7 @@ impl Runner {
         let replay = Rc::new(RefCell::new(Replay::default()));
         let printed = Rc::new(RefCell::new(Printed::default()));
         let ops = Rc::new(Cell::new(0));
-        let mut engine = Engine::new();
-        engine.disable_symbol("eval");
-        engine
-            .set_max_operations(OPS_RUN)
-            .set_max_call_levels(CALL_LEVELS)
-            .set_max_expr_depths(EXPR_DEPTH, FN_EXPR_DEPTH)
-            .set_max_string_size(STRING_MOST)
-            .set_max_array_size(ARRAY_MOST)
-            .set_max_map_size(MAP_MOST)
-            .set_max_data_depth(DATA_DEPTH)
-            .set_max_variables(VARIABLES_MOST)
-            .set_max_functions(FUNCTIONS_MOST)
-            .set_strict_variables(true)
-            .set_fail_on_invalid_map_property(true);
+        let mut engine = bounded();
         let out = printed.clone();
         engine.on_print(move |s| say(&out, s));
         let out = printed.clone();
@@ -262,7 +249,7 @@ impl Runner {
         strings::register(&mut engine, STRING_MOST);
         super::values::register_json(&mut engine);
         let params = with.params.cloned();
-        let own = engine.compile_with_scope(&scope_of(params.as_ref()), source).map_err(|e| format!("the script doesn't compile: {e}. {RHAI}"))?;
+        let own = engine.compile_with_scope(&scope_of(params.as_ref()), source).map_err(|e| super::check::refused(source, &e.to_string()))?;
         // Their functions alone: what's outside one never runs.
         let entries = Rc::new(RefCell::new(BTreeMap::<String, u64>::new()));
         // The merged AST shares its source label. Keep generated entry positions outside
@@ -323,6 +310,50 @@ impl Runner {
         };
         (ran, ops)
     }
+}
+
+/// An engine within a script's bounds, with nothing of MailCraft's registered: what compiles
+/// with it compiles for a run.
+fn bounded() -> Engine {
+    let mut engine = Engine::new();
+    engine.disable_symbol("eval");
+    engine
+        .set_max_operations(OPS_RUN)
+        .set_max_call_levels(CALL_LEVELS)
+        .set_max_expr_depths(EXPR_DEPTH, FN_EXPR_DEPTH)
+        .set_max_string_size(STRING_MOST)
+        .set_max_array_size(ARRAY_MOST)
+        .set_max_map_size(MAP_MOST)
+        .set_max_data_depth(DATA_DEPTH)
+        .set_max_variables(VARIABLES_MOST)
+        .set_max_functions(FUNCTIONS_MOST)
+        .set_strict_variables(true)
+        .set_fail_on_invalid_map_property(true);
+    engine
+}
+
+/// Where a script stops compiling, and why, as Rhai says it: its line and column, from 1
+/// (none: Rhai gave no place).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Stop {
+    pub(super) line: Option<usize>,
+    pub(super) column: Option<usize>,
+    pub(super) why: String,
+}
+
+/// What starts a kept script's code when it's compiled alone: the function it's the body of.
+const BODY_OPENS: &str = "fn kept(params) {\n";
+
+/// Where `source` stops compiling, without running any of it; none: it compiles. `body`: it's
+/// a kept script's code, a function's body taking `params`. Rhai's compiler stops at its first
+/// error: there is never a second.
+pub(super) fn compile_stop(source: &str, body: bool) -> Option<Stop> {
+    let engine = bounded();
+    let compiled = if body { engine.compile(format!("{BODY_OPENS}{source}\n}}")) } else { engine.compile_with_scope(&scope_of(None), source) };
+    let e = compiled.err()?;
+    // A body's lines are counted from its own first, not the function's.
+    let line = e.1.line().map(|l| if body { l.saturating_sub(1) } else { l });
+    Some(Stop { line: line.filter(|l| *l > 0), column: e.1.position(), why: e.0.to_string() })
 }
 
 /// What a script starts with: `params`, when a kept script was called with them.

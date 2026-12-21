@@ -51,7 +51,7 @@ pub(super) enum Outcome {
 /// The tools `profile` is told of: [`tools`] and `update_plan`; the business hub's, where there's one (`hub`);
 /// memory's, where it's on (`memory`); the open loops' (a loop's own chat, `in_loop`, those that
 /// move it on; any other, starting one); and, when it may run scripts, `run_script` (its scripts calling the MCP servers `servers`,
-/// told of what else kept scripts `reach`), `keep_script` and the scripts `kept` that are on.
+/// told of what else kept scripts `reach`), `check_script`, `keep_script` and the scripts `kept` that are on.
 /// Each with its contract tightened ([`contract`]).
 pub(super) fn tools_for(
     profile: &AiProfile,
@@ -81,6 +81,7 @@ pub(super) fn tools_for(
     }
     if profile.scripts {
         all.push(script::tool(kept, servers, reach));
+        all.push(script::check_tool());
         all.push(script::keep_tool());
         // Saved script names cannot contain hyphens, including scripts from older installations.
         all.push(AiTool {
@@ -362,6 +363,8 @@ pub(super) fn reads(tool: &str) -> bool {
             | MAKE_FILE
             | WEB_SEARCH
             | FETCH_PAGE
+            // Checking a script compiles it, and runs nothing.
+            | script::CHECK_SCRIPT
     )
 }
 
@@ -440,6 +443,7 @@ impl Session {
                 Outcome::ran(phrase!("Read saved script"), Vec::new(), data.to_string(), data)
             }
             script::RUN_SCRIPT => self.tool_run_script(chat, profile, call),
+            script::CHECK_SCRIPT => self.tool_check_script(profile, call),
             name @ (script::KEEP_SCRIPT | "retire-script") if profile.scripts => match self.change_of(chat, name, &input) {
                 Ok(change) => Outcome::Proposed { what: change.what(self), messages: change.ids() },
                 Err(why) => Outcome::failed(Phrase::plain(name), why),

@@ -465,6 +465,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "update_memory" => tl!("Changed a memory"),
         "forget_memory" => tl!("Forgot a memory"),
         SCRIPT => tl!("Ran a script"),
+        "check_script" => tl!("Checked a script"),
         KEEP => tl!("Keep a script"),
         ASK => tl!("Asked the model"),
         FIND_TOOLS => tl!("Looked for tools"),

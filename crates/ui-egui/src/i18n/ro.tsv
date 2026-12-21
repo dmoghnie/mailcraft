@@ -2775,6 +2775,7 @@ count	occurrences	apariții
 	Questions: {n}	Întrebări: {n}
 	Queue	Pune la coadă
 	Ran a script	A rulat un script
+	Checked a script	A verificat un script
 	Read a message	A citit un mesaj
 	Read a file	A citit un fișier
 	Looked at files	S-a uitat la fișiere
@@ -3874,6 +3875,8 @@ count	occurrences	apariții
 	Flag {which} for follow-up{due}{reminder}	Marchează {which} pentru urmărire{due}{reminder}
 	Follow the skill “{skill}”	Urmează abilitatea „{skill}”
 	Handed the open loop to the person	A predat bucla deschisă persoanei
+	It compiles	Se compilează
+	It doesn't compile	Nu se compilează
 	Keep the script {name}: {about}	Păstrează scriptul {name}: {about}
 	Kept the open loop's notes	A păstrat notițele buclei deschise
 	List folders	Listează dosarele

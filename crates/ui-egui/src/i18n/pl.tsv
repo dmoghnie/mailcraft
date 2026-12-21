@@ -2209,6 +2209,7 @@ count	occurrences	wystąpieniach
 	Longest answer, in tokens	Najdłuższa odpowiedź, w tokenach
 	Takes in at once, in tokens	Przyjmuje naraz, w tokenach
 	Ran a script	Uruchomił skrypt
+	Checked a script	Sprawdził skrypt
 	Keep a script	Zachowaj skrypt
 	Scripts	Skrypty
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Skrypty, które AI MailCraft zachowała, by uruchomić je ponownie, oraz skrypty samego MailCraft. Model, któremu pozwolisz pisać i uruchamiać skrypty, może je uruchamiać; zmiana, o którą prosi skrypt, czeka na Twoją zgodę
@@ -3885,6 +3886,8 @@ count	occurrences	wystąpieniach
 	Flag {which} for follow-up{due}{reminder}	Oznacz {which} do monitorowania{due}{reminder}
 	Follow the skill “{skill}”	Postępuj według umiejętności „{skill}”
 	Handed the open loop to the person	Przekazał otwartą sprawę osobie
+	It compiles	Kompiluje się
+	It doesn't compile	Nie kompiluje się
 	Keep the script {name}: {about}	Zachowaj skrypt {name}: {about}
 	Kept the open loop's notes	Zapisał notatki otwartej sprawy
 	List folders	Wyświetl foldery

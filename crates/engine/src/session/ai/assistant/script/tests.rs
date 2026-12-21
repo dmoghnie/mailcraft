@@ -4,10 +4,10 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use super::EXAMPLE;
-use super::run::{Answer, CALLS_MOST, Call, OPS_ALL, PRINTED_MOST, Ran, Runner};
+use super::run::{Answer, CALLS_MOST, Call, OPS_ALL, PRINTED_MOST, Ran, Runner, With};
 use super::strings::replaced_len;
 use super::values::{to_json, to_script};
+use super::{EXAMPLE, EXAMPLE_ERROR, EXAMPLE_HTTP, EXAMPLE_JSON, EXAMPLE_LOOP};
 
 const TOOLS: [&str; 3] = ["find_messages", "read_message", "move_messages"];
 
@@ -142,6 +142,80 @@ fn the_example_the_model_is_shown_runs() {
     assert_eq!(propose, call("move_messages", json!({"ids": ["m1"], "folder": "archive"})));
     log.push((propose, Answer::Gave(json!({"proposed": "Move 1 message to Archive"}))));
     assert_eq!(run(EXAMPLE, &log), Ran::Done { printed: "Mon 09:00: Invoice\nMove 1 message to Archive\n".into(), value: json!(1) });
+}
+
+/// `source` run to its end against `answers`, its calls' in turn: each call it makes, and what
+/// it came to. `params`: what a kept script was called with.
+fn run_through(source: &str, params: Option<&Value>, answers: &[Answer]) -> (Vec<Call>, Ran) {
+    let mut runner = Runner::with(source, With { library: &[], params }, &TOOLS, 0).unwrap_or_else(|why| panic!("{why}"));
+    let mut log: Vec<(Call, Answer)> = Vec::new();
+    loop {
+        match runner.run(&log, OPS_ALL).0 {
+            Ran::Needs(call) => {
+                let answer = answers.get(log.len()).cloned().unwrap_or_else(|| panic!("no answer for {call:?}"));
+                log.push((call, answer));
+            }
+            ended => return (log.into_iter().map(|(call, _)| call).collect(), ended),
+        }
+    }
+}
+
+/// The loop the model is shown runs: a list gone through, a map built, a key tested with `in`.
+#[test]
+fn the_loop_the_model_is_shown_runs() {
+    let from = |email: &str| json!({"from": {"name": "", "email": email}});
+    let found = json!({"messages": [from("zoe@studio.example"), from("sam@studio.example"), from("zoe@studio.example")], "total": 3});
+    let (calls, ran) = run_through(EXAMPLE_LOOP, None, &[Answer::Gave(found)]);
+    assert_eq!(calls, [call("find_messages", json!({"query": "is:unread", "limit": 50}))]);
+    assert_eq!(ran, Ran::Done { printed: String::new(), value: json!({"zoe@studio.example": 2, "sam@studio.example": 1}) });
+}
+
+/// JSON read and written as the model is shown: a JSON null is `()`, and a map goes out as JSON.
+#[test]
+fn the_json_the_model_is_shown_runs() {
+    let (calls, ran) = run_through(EXAMPLE_JSON, None, &[]);
+    assert!(calls.is_empty());
+    assert_eq!(ran, Ran::Done { printed: String::new(), value: json!(r#"{"id":7,"note":"none"}"#) });
+}
+
+/// The error caught as the model is shown: the read that fails is skipped, the script goes on.
+#[test]
+fn the_error_the_model_is_shown_is_caught() {
+    let source = format!("let ids = [\"m1\", \"m2\"];\n{EXAMPLE_ERROR}");
+    let answers = [Answer::Failed("the message couldn't be downloaded".into()), Answer::Gave(json!({"text": "Due Friday"}))];
+    let (calls, ran) = run_through(&source, None, &answers);
+    assert_eq!(calls, [call("read_message", json!({"id": "m1"})), call("read_message", json!({"id": "m2"}))]);
+    assert_eq!(ran, Ran::Done { printed: "skipped m1: the message couldn't be downloaded\n".into(), value: json!(1) });
+}
+
+/// The request the model is shown for a kept script runs: its header holds the secret's
+/// placeholder, its body is JSON, and the answer's JSON is read; another status is an error.
+#[test]
+fn the_request_the_model_is_shown_runs() {
+    let params = json!({"since": "2026-12-01"});
+    let key = mailcraft_model::ScriptSecret::placeholder("orders_key");
+    let answered = |status: u16, body: &str| Answer::Gave(json!({"status": status, "headers": {}, "body": body, "evidence": "responseBody"}));
+    let answers = [Answer::Gave(json!(key)), answered(200, r#"{"orders": [{"id": 41}, {"id": 42}]}"#)];
+    let (calls, ran) = run_through(EXAMPLE_HTTP, Some(&params), &answers);
+    let request = json!({"url": "https://api.example.com/orders", "method": "POST",
+        "headers": {"Authorization": format!("Bearer {key}"), "Content-Type": "application/json"}, "body": r#"{"since":"2026-12-01"}"#});
+    assert_eq!(calls, [call("secret", json!({"name": "orders_key"})), call("http", request)]);
+    assert_eq!(ran, Ran::Done { printed: String::new(), value: json!([41, 42]) });
+    let (_, ran) = run_through(EXAMPLE_HTTP, Some(&params), &[Answer::Gave(json!(key)), answered(503, "")]);
+    assert!(failed(ran).contains("orders: HTTP 503"));
+}
+
+/// Every example the model is shown passes the check it's told to use, and is in what it's told.
+#[test]
+fn every_example_checks_and_is_told() {
+    let reach = super::Reach { http: true, browser: false };
+    let told = super::tool(&[], &[], reach).description;
+    for (example, body) in [(EXAMPLE, false), (EXAMPLE_LOOP, false), (EXAMPLE_JSON, false), (EXAMPLE_HTTP, true)] {
+        assert_eq!(super::check::check(example, body), super::check::Checked::default(), "{example}");
+        assert!(told.contains(example), "{example}");
+    }
+    assert!(told.contains(EXAMPLE_ERROR));
+    assert!(!super::tool(&[], &[], super::Reach::default()).description.contains(EXAMPLE_HTTP), "a request is shown only where one may be made");
 }
 
 /// `ask` takes its text as any value: a string, data (as JSON), or `()` (a field a map

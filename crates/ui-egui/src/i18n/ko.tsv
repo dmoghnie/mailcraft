@@ -2195,6 +2195,7 @@ count	occurrences	회
 	Longest answer, in tokens	가장 긴 답변(토큰)
 	Takes in at once, in tokens	한 번에 받는 양(토큰)
 	Ran a script	스크립트를 실행함
+	Checked a script	스크립트를 확인함
 	Keep a script	스크립트 보관
 	Scripts	스크립트
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	MailCraft AI가 다시 실행하려고 보관한 스크립트와 MailCraft 자체 스크립트입니다. 스크립트 작성 및 실행을 허용한 모델이 실행할 수 있으며, 스크립트가 요청하는 변경은 승인을 기다립니다
@@ -3871,6 +3872,8 @@ count	occurrences	회
 	Flag {which} for follow-up{due}{reminder}	{which}에 후속 조치 플래그 지정{due}{reminder}
 	Follow the skill “{skill}”	“{skill}” 스킬 따르기
 	Handed the open loop to the person	진행 중인 루프를 사용자에게 넘김
+	It compiles	컴파일됩니다
+	It doesn't compile	컴파일되지 않습니다
 	Keep the script {name}: {about}	스크립트 {name} 보관: {about}
 	Kept the open loop's notes	진행 중인 루프의 메모를 저장함
 	List folders	폴더 목록 보기

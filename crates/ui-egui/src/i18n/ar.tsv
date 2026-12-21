@@ -2201,6 +2201,7 @@ count	occurrences	مرات
 	Longest answer, in tokens	أطول إجابة، بالرموز المميّزة
 	Takes in at once, in tokens	ما يستوعبه دفعة واحدة، بالرموز المميّزة
 	Ran a script	شغّل نصًا برمجيًا
+	Checked a script	فحص نصًا برمجيًا
 	Keep a script	الاحتفاظ بنص برمجي
 	Scripts	النصوص البرمجية
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	نصوص برمجية احتفظ بها ذكاء MailCraft الاصطناعي ليشغّلها مجددًا، ونصوص MailCraft نفسه. يمكن للنموذج الذي تسمح له بكتابة النصوص البرمجية وتشغيلها أن يشغّلها؛ وأي تغيير يطلبه أحدها ينتظر موافقتك
@@ -3876,6 +3877,8 @@ count	occurrences	مرات
 	Flag {which} for follow-up{due}{reminder}	وضع علامة متابعة على {which}{due}{reminder}
 	Follow the skill “{skill}”	اتباع المهارة «{skill}»
 	Handed the open loop to the person	سلّم الحلقة المفتوحة إلى الشخص
+	It compiles	يُجمَّع بلا أخطاء
+	It doesn't compile	لا يُجمَّع
 	Keep the script {name}: {about}	الاحتفاظ بالنص البرمجي {name}: {about}
 	Kept the open loop's notes	احتفظ بملاحظات الحلقة المفتوحة
 	List folders	سرد المجلدات
