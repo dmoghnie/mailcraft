@@ -9,6 +9,7 @@ use mailcraft_engine::model::dates;
 use mailcraft_engine::{ArgShape, ReplyLimit, ReplyTrace, RunState, StepOutcome, TRACE_DAYS, TraceEnd, TraceStep};
 
 use super::*;
+use crate::i18n::number;
 
 /// The list's height at most: past it, it scrolls.
 const LIST_HEIGHT: f32 = 420.0;
@@ -108,8 +109,8 @@ pub(crate) fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
     let mut counts = vec![
         tf!("Questions: {n}", n = r.asks),
         tf!("Steps: {n}", n = r.steps),
-        tf!("Tokens read: {n}", n = r.read),
-        tf!("Tokens written: {n}", n = r.written),
+        tf!("Tokens read: {n}", n = number(r.read)),
+        tf!("Tokens written: {n}", n = number(r.written)),
         tf!("Seconds: {n}", n = seconds),
     ];
     if let Some(c) = r.cost {
@@ -118,19 +119,23 @@ pub(crate) fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
     ui.add(egui::Label::new(RichText::new(counts.join(" · ")).color(t.faint).small()).wrap());
     for (index, context) in r.previous_requests.iter().chain(r.context.iter()).enumerate() {
         ui.label(RichText::new(format!("{} · {}", index + 1, context.model)).color(t.dim).small());
-        let used = context.reported_input.map_or_else(|| format!("≈{}", context.estimated_input), |n| n.to_string());
+        let used = context.reported_input.map_or_else(|| format!("≈{}", number(context.estimated_input)), number);
         let line = tf!(
             "{used} input tokens · {reserved} reserved for output · {window} context window",
             used = used,
-            reserved = context.output_reserve,
-            window = context.window
+            reserved = number(context.output_reserve.into()),
+            window = number(context.window.into())
         );
         ui.label(RichText::new(line).color(t.dim).small());
         if let Some(remaining) = context.remaining {
             ui.label(
-                RichText::new(tf!("Estimated input: {n} · remaining: {remaining}", n = context.estimated_input, remaining = remaining))
-                    .color(t.dim)
-                    .small(),
+                RichText::new(tf!(
+                    "Estimated input: {n} · remaining: {remaining}",
+                    n = number(context.estimated_input),
+                    remaining = number(remaining)
+                ))
+                .color(t.dim)
+                .small(),
             );
         }
         if context.shortened_results > 0 {
@@ -194,11 +199,11 @@ fn step_shown(ui: &mut Ui, n: usize, step: &TraceStep, t: &Tokens) {
     if let Some(ms) = step.millis {
         line.push(tf!("Model: {seconds} s", seconds = format!("{:.1}", ms as f64 / 1000.0)));
     }
-    line.push(tf!("Tokens read: {n}", n = step.read));
+    line.push(tf!("Tokens read: {n}", n = number(step.read)));
     if step.cached > 0 {
-        line.push(tf!("From the server's cache: {n}", n = step.cached));
+        line.push(tf!("From the server's cache: {n}", n = number(step.cached)));
     }
-    line.push(tf!("Tokens written: {n}", n = step.written));
+    line.push(tf!("Tokens written: {n}", n = number(step.written)));
     if let Some(c) = step.cost {
         line.push(tf!("Cost: {cost}", cost = mailcraft_engine::money_said(c)));
     }
