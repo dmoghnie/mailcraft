@@ -608,6 +608,11 @@ fn uses(s: &Session, t: &Tokens, ui: &mut Ui, all: bool, acts: &mut Vec<Action>)
         (AiTask::Decision, tl!("Model for quick decisions"), tl!("Short choices about mail: a small, fast model is enough")),
         (AiTask::Vision, tl!("Model for pictures"), tl!("Pictures in mail: a model that sees them. None chosen, the model for questions")),
         (AiTask::Meaning, tl!("Model for search by meaning"), meaning.as_str()),
+        (
+            AiTask::Scripting,
+            tl!("Model for scripts and the browser"),
+            tl!("Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model"),
+        ),
     ]
     .into_iter()
     .filter(|(task, ..)| all || *task == AiTask::Meaning)
@@ -616,6 +621,7 @@ fn uses(s: &Session, t: &Tokens, ui: &mut Ui, all: bool, acts: &mut Vec<Action>)
         let first = match task {
             AiTask::Vision => tl!("The model for questions"),
             AiTask::Meaning => tl!("None"),
+            AiTask::Scripting => tl!("The chat's own model"),
             _ => tl!("The first model"),
         };
         let shown = chosen.map_or(first, |p| p.name.as_str());

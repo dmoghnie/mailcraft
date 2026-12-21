@@ -2211,6 +2211,7 @@ count	occurrences	opakovaní
 	Takes in at once, in tokens	Prijme naraz, v tokenoch
 	Ran a script	Spustil skript
 	Checked a script	Skontroloval skript
+	{model} ({provider}) takes the next steps: the model for scripts and the browser	{model} ({provider}) robí ďalšie kroky: model pre skripty a prehliadač
 	Keep a script	Uchovať skript
 	Scripts	Skripty
 	Scripts MailCraft's AI kept to run again, and MailCraft's own. A model you let write and run scripts can run them; a change one calls for waits for your approval	Skripty, ktoré si AI MailCraftu ponechala na opätovné spustenie, a skripty samotného MailCraftu. Model, ktorému povolíte písať a spúšťať skripty, ich môže spúšťať; zmena, o ktorú niektorý žiada, čaká na vaše schválenie
@@ -2379,6 +2380,9 @@ count	occurrences	opakovaní
 	Model for pictures	Model pre obrázky
 	Pictures in mail: a model that sees them. None chosen, the model for questions	Obrázky v pošte: model, ktorý ich vidí. Ak nie je vybraný, model pre otázky
 	The model for questions	Model pre otázky
+	Model for scripts and the browser	Model pre skripty a prehliadač
+	Scripts and work in a browser: from a chat's first such step, this model takes the reply's next ones. None chosen, the chat's own model	Skripty a práca v prehliadači: od prvého takého kroku v konverzácii robí tento model ďalšie kroky odpovede. Ak nie je vybraný, vlastný model konverzácie
+	The chat's own model	Vlastný model konverzácie
 	Reading the file…	Číta sa súbor…
 	The file couldn't be read: {error}	Súbor sa nepodarilo prečítať: {error}
 	Close the file's summary	Zavrieť zhrnutie súboru
