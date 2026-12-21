@@ -50,6 +50,33 @@ fn percent(n: u64, most: u64) -> Option<u64> {
     n.saturating_mul(100).checked_div(most)
 }
 
+/// How far the reply chat `chat` is working on has come, for the window's one line while it
+/// works: the steps it has taken (answers that called tools) of the most it may, when it began
+/// (Unix seconds; 0: not known), and what it has cost so far, where its model's prices are known.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReplyProgress {
+    pub steps: u32,
+    pub steps_most: u32,
+    pub began: i64,
+    pub cost: Option<u64>,
+}
+
+impl Session {
+    /// How far chat `chat`'s reply has come while it works (none: no such chat). The steps are
+    /// counted since the person last said something, as its limit counts them.
+    pub fn reply_progress(&self, chat: &str) -> Option<ReplyProgress> {
+        let c = self.ai.assistant.chats.get(chat)?;
+        let a = &self.ai.assistant;
+        let going = self.latest_chat_trace(chat).filter(|r| r.end == TraceEnd::Going);
+        Some(ReplyProgress {
+            steps: a.steps.get(chat).copied().unwrap_or(0),
+            steps_most: self.steps_most(c),
+            began: going.map_or(0, |r| r.began),
+            cost: going.and_then(|r| r.cost),
+        })
+    }
+}
+
 impl Session {
     /// The most steps chat `chat` takes in a reply: a helper's fewer ([`helpers::HELPER_STEPS_MOST`]); a
     /// chat working in a browser more ([`BROWSER_STEPS_MOST`]); else [`STEPS_MOST`].
