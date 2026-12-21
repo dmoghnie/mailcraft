@@ -9,8 +9,9 @@ use serde_json::Value;
 
 use super::*;
 
-/// The most steps a record keeps (a reply takes [`STEPS_MOST`], and fallbacks ask again).
-const STEPS_KEPT: usize = 64;
+/// The most steps a record keeps (a reply takes [`STEPS_MOST`], one in a browser
+/// [`BROWSER_STEPS_MOST`], and fallbacks ask again).
+const STEPS_KEPT: usize = 96;
 /// The most arguments a tool's shape names, and the longest name kept.
 const ARGS_KEPT: usize = 16;
 const ARG_NAME_MOST: usize = 40;

@@ -392,6 +392,7 @@ mod chrome;
 mod chrome_files;
 mod chrome_forms;
 mod chrome_page;
+mod chrome_steps;
 mod contracts;
 mod page_handles;
 mod store_calls;

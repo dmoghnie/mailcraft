@@ -67,6 +67,10 @@ pub use window::{ASSISTANT_WIDTH, AssistantPane, BrowserPane, browser_internals}
 /// The most of steps (answers with tool calls) the assistant takes for one thing the person
 /// says: past it, it stops and says so.
 pub const STEPS_MOST: u32 = 24;
+/// The most steps a reply takes in a chat working in a browser (owner decision, 2026-12-21):
+/// one holding Chrome's tools, or whose kept scripts use `browser()` on CEF or agent-browser
+/// ([`Session::browser_route`]). A page takes many small steps: a map, a click, a wait.
+pub const BROWSER_STEPS_MOST: u32 = 60;
 /// The most turns a chat keeps: a longer one is begun again in another.
 const TURNS_MOST: usize = 2000;
 /// The longest thing the person says in a turn, in bytes.

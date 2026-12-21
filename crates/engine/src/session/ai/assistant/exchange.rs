@@ -1,8 +1,8 @@
 //! The assistant's exchange with its model. What the person says goes with the chat so far, the
 //! answer streamed; the tools it calls are run, or proposed, and once each is settled (read,
 //! failed, approved or declined) what they gave goes back, until the model answers without
-//! calling any, or it reaches a limit: [`STEPS_MOST`] steps, or its tokens or its time
-//! ([`super::trace`], which keeps how each reply went).
+//! calling any, or it reaches a limit: [`STEPS_MOST`] steps ([`BROWSER_STEPS_MOST`] in a
+//! browser), or its tokens or its time ([`super::trace`], which keeps how each reply went).
 
 use mailcraft_model::{AiChat, AiRole, AiTool, AiToolCall, AiToolResult, AiTurn, AiWork, Job, MessageKey};
 
@@ -114,7 +114,7 @@ impl Session {
     /// Never the time, which
     /// would change it every minute, and a server reads again a prompt that changed (each step
     /// of a task, a whole chat): the time goes with what the person says ([`ChatTurn::sent`]).
-    fn assistant_system(&self, profile: &AiProfile) -> String {
+    fn assistant_system(&self, profile: &AiProfile, steps: u32) -> String {
         let accounts: Vec<String> =
             self.readable_accounts(profile).iter().map(|a| format!("- {}: {} <{}>", a.config.id, a.config.name, a.config.email)).collect();
         let accounts = if accounts.is_empty() { "none".to_string() } else { accounts.join("\n") };
@@ -125,7 +125,7 @@ impl Session {
         // A message it writes (write_message) is written as the person writes, as a draft is.
         let (style, _) = self.style_told(profile);
         let style = if style.is_empty() { String::new() } else { format!("\n\nWhen you write a message for them:{style}") };
-        let limits = limits::told(profile);
+        let limits = limits::told(profile, steps);
         format!(
             "{standing}{SYSTEM}\n\n{many}{style}\n\n{limits}\n\nWhat the person says begins with when they sent it: the latest is about now.\n\nThe accounts whose mail you may read:\n{accounts}"
         )
@@ -391,7 +391,7 @@ impl Session {
         // isn't told it (it can still recall, which counts as reading outside).
         let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
-        let who = if chat.helper.is_some() { self.helper_system(chat, profile) } else { self.assistant_system(profile) };
+        let who = if chat.helper.is_some() { self.helper_system(chat, profile) } else { self.assistant_system(profile, self.steps_most(chat)) };
         let mut system = format!("{who}{fence}{memory}{told}");
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
@@ -532,9 +532,10 @@ impl Session {
         if calls.is_empty() {
             return None;
         }
+        let most = self.steps_most(chat);
         let steps = self.ai.assistant.steps.entry(chat.id.clone()).or_default();
         *steps = steps.saturating_add(1);
-        let over = if *steps > helpers::steps_most(chat) { Some(ReplyLimit::Steps) } else { reached };
+        let over = if *steps > most { Some(ReplyLimit::Steps) } else { reached };
         // Summing up, it calls no more tools.
         let limit = over.or_else(|| self.ai.assistant.wrapping.get(&chat.id).copied());
         let wrapping = limit.is_some_and(|l| self.wrap_up(chat, l));
