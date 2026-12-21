@@ -4624,3 +4624,22 @@ which	{n} messages	{n} ileti
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft yapay zekâsının Chrome'da dosya indirip indirmeyeceğini seç
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft yapay zekâsının sohbetin dosyalarını Chrome'da yükleyip yüklemeyeceğini seç
 	Forget a site approved for Chrome in a chat	Bir sohbette Chrome için onaylanmış bir siteyi unut
+	Folders for files	Dosyalar için klasörler
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	MailCraft yapay zekâsının bir sohbetin oluşturduğu veya indirdiği dosyaları, kendi adlandırdığı alt klasörlerde kaydedebileceği yer. Hiçbir şeyin üzerine yazılmaz veya açılmaz, gelen postanın başlattığı çalıştırmalarda asla kaydedilmez
+	None yet: MailCraft's AI saves nothing on your computer	Henüz yok: MailCraft yapay zekâsı bilgisayarınıza hiçbir şey kaydetmez
+	Another folder it may save into	Kaydedebileceği başka bir klasör
+	Add a folder	Klasör ekle
+	Allowed	İzin verildi
+	Saved into at once	Hemen kaydedilir
+	A card for each save, naming the file, the folder and the path	Her kaydetme için dosyayı, klasörü ve yolu gösteren bir kart
+	Saved to a folder	Bir klasöre kaydedildi
+	Saved	Kaydedildi
+	Folder MailCraft's AI may save into	MailCraft yapay zekâsının kaydedebileceği klasör
+	Let MailCraft's AI save files into a folder	MailCraft yapay zekâsının bir klasöre dosya kaydetmesine izin ver
+	Choose whether MailCraft's AI asks before saving into a folder	MailCraft yapay zekâsının bir klasöre kaydetmeden önce sorup sormayacağını seç
+	Stop MailCraft's AI saving files into a folder	MailCraft yapay zekâsının bir klasöre dosya kaydetmesini durdur
+	Save files in a folder	Dosyaları bir klasöre kaydet
+	Save {file} in the folder {folder} as {path}	{file} dosyasını {folder} klasörüne {path} olarak kaydet
+	Save {count} files in the folder {folder}: {files}	{count} dosyayı {folder} klasörüne kaydet: {files}
+	Saved {path} in the folder {folder}	{path}, {folder} klasörüne kaydedildi
+	Saved {count} files in the folder {folder}	{count} dosya {folder} klasörüne kaydedildi

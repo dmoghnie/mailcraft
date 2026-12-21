@@ -4623,3 +4623,22 @@ which	{n} messages	메시지 {n}개
 	Choose whether MailCraft's AI downloads files in Chrome	MailCraft AI가 Chrome에서 파일을 다운로드할지 선택
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft AI가 Chrome에서 채팅의 파일을 업로드할지 선택
 	Forget a site approved for Chrome in a chat	채팅에서 Chrome용으로 승인한 사이트 잊기
+	Folders for files	파일 저장 폴더
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	MailCraft AI가 채팅에서 만들거나 다운로드한 파일을 저장할 수 있는 곳으로, 하위 폴더 이름은 AI가 정합니다. 덮어쓰거나 열지 않으며, 수신 메일로 시작된 실행에서는 절대 저장하지 않습니다
+	None yet: MailCraft's AI saves nothing on your computer	아직 없음: MailCraft AI는 컴퓨터에 아무것도 저장하지 않습니다
+	Another folder it may save into	저장할 수 있는 다른 폴더
+	Add a folder	폴더 추가
+	Allowed	허용
+	Saved into at once	바로 저장
+	A card for each save, naming the file, the folder and the path	저장할 때마다 파일, 폴더, 경로를 알려 주는 카드
+	Saved to a folder	폴더에 저장됨
+	Saved	저장됨
+	Folder MailCraft's AI may save into	MailCraft AI가 저장할 수 있는 폴더
+	Let MailCraft's AI save files into a folder	MailCraft AI가 폴더에 파일을 저장하도록 허용
+	Choose whether MailCraft's AI asks before saving into a folder	MailCraft AI가 폴더에 저장하기 전에 물어볼지 선택
+	Stop MailCraft's AI saving files into a folder	MailCraft AI가 폴더에 파일을 저장하지 않도록 중지
+	Save files in a folder	폴더에 파일 저장
+	Save {file} in the folder {folder} as {path}	{file}을(를) 폴더 {folder}에 {path}(으)로 저장
+	Save {count} files in the folder {folder}: {files}	파일 {count}개를 폴더 {folder}에 저장: {files}
+	Saved {path} in the folder {folder}	{path}을(를) 폴더 {folder}에 저장함
+	Saved {count} files in the folder {folder}	파일 {count}개를 폴더 {folder}에 저장함

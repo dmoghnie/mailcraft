@@ -4619,3 +4619,22 @@ which	{n} messages	{n} הודעות
 	Choose whether MailCraft's AI downloads files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מורידה קבצים ב-Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	בחירה אם הבינה המלאכותית של MailCraft מעלה את קבצי השיחה ב-Chrome
 	Forget a site approved for Chrome in a chat	שכחת אתר שאושר ל-Chrome בשיחה
+	Folders for files	תיקיות לקבצים
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	היכן הבינה המלאכותית של MailCraft רשאית לשמור את הקבצים שצ'אט יוצר או מוריד, בתיקיות משנה שהיא נותנת להן שם. שום דבר לא נדרס ולא נפתח, ולעולם לא בהרצות שדואר נכנס התחיל
+	None yet: MailCraft's AI saves nothing on your computer	אין עדיין: הבינה המלאכותית של MailCraft לא שומרת דבר במחשב שלך
+	Another folder it may save into	תיקייה נוספת שהיא רשאית לשמור בה
+	Add a folder	הוספת תיקייה
+	Allowed	מותר
+	Saved into at once	נשמר בה מיד
+	A card for each save, naming the file, the folder and the path	כרטיס לכל שמירה, עם הקובץ, התיקייה והנתיב
+	Saved to a folder	נשמר בתיקייה
+	Saved	נשמר
+	Folder MailCraft's AI may save into	תיקייה שהבינה המלאכותית של MailCraft רשאית לשמור בה
+	Let MailCraft's AI save files into a folder	לאפשר לבינה המלאכותית של MailCraft לשמור קבצים בתיקייה
+	Choose whether MailCraft's AI asks before saving into a folder	לבחור אם הבינה המלאכותית של MailCraft שואלת לפני שמירה בתיקייה
+	Stop MailCraft's AI saving files into a folder	להפסיק את שמירת הקבצים של הבינה המלאכותית של MailCraft בתיקייה
+	Save files in a folder	שמירת קבצים בתיקייה
+	Save {file} in the folder {folder} as {path}	שמירת {file} בתיקייה {folder} בשם {path}
+	Save {count} files in the folder {folder}: {files}	שמירת {count} קבצים בתיקייה {folder}: {files}
+	Saved {path} in the folder {folder}	{path} נשמר בתיקייה {folder}
+	Saved {count} files in the folder {folder}	{count} קבצים נשמרו בתיקייה {folder}

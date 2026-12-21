@@ -405,6 +405,7 @@ impl Session {
         let offered = self.offered_tools(chat, profile);
         // Chrome is told of only where its tools are given, or would be once it's connected.
         system.push_str(&self.chrome_said(chat, &offered));
+        system.push_str(super::tools::saving_said(&offered));
         let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
         (system, tools)
     }
@@ -425,6 +426,9 @@ impl Session {
         // Chrome's, while the chat holds a connection Chrome took (`tools/chrome.rs`): never
         // under a skill that only reads, which the next line sees to.
         all.extend(self.chrome_offered(chat));
+        // Saving into the folders granted (`tools/saving.rs`): never under a skill that only
+        // reads, which the next line sees to too.
+        all.extend(self.saving_offered(chat));
         let mut tools = skills::tools_of(skill, all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));

@@ -4626,3 +4626,22 @@ which	{n} messages	mesajele ({n})
 	Choose whether MailCraft's AI downloads files in Chrome	Alege dacă AI-ul MailCraft descarcă fișiere în Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Alege dacă AI-ul MailCraft încarcă fișierele conversației în Chrome
 	Forget a site approved for Chrome in a chat	Uită un site aprobat pentru Chrome într-o conversație
+	Folders for files	Foldere pentru fișiere
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Unde poate salva IA MailCraft fișierele pe care o conversație le creează sau le descarcă, în subfoldere pe care le numește. Nimic nu este suprascris sau deschis și niciodată în rulările pornite de e-mailurile primite
+	None yet: MailCraft's AI saves nothing on your computer	Niciunul încă: IA MailCraft nu salvează nimic pe computerul tău
+	Another folder it may save into	Un alt folder în care poate salva
+	Add a folder	Adaugă un folder
+	Allowed	Permis
+	Saved into at once	Salvează în el imediat
+	A card for each save, naming the file, the folder and the path	Un card pentru fiecare salvare, cu fișierul, folderul și calea
+	Saved to a folder	Salvat într-un folder
+	Saved	Salvat
+	Folder MailCraft's AI may save into	Folder în care poate salva IA MailCraft
+	Let MailCraft's AI save files into a folder	Permite IA MailCraft să salveze fișiere într-un folder
+	Choose whether MailCraft's AI asks before saving into a folder	Alege dacă IA MailCraft întreabă înainte de a salva într-un folder
+	Stop MailCraft's AI saving files into a folder	Oprește IA MailCraft din a salva fișiere într-un folder
+	Save files in a folder	Salvează fișiere într-un folder
+	Save {file} in the folder {folder} as {path}	Salvează {file} în folderul {folder} ca {path}
+	Save {count} files in the folder {folder}: {files}	Salvează {count} fișiere în folderul {folder}: {files}
+	Saved {path} in the folder {folder}	{path} a fost salvat în folderul {folder}
+	Saved {count} files in the folder {folder}	{count} fișiere au fost salvate în folderul {folder}

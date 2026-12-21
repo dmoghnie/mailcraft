@@ -4624,3 +4624,22 @@ which	{n} messages	{n} messages
 	Choose whether MailCraft's AI downloads files in Chrome	Choisir si l’IA de MailCraft télécharge des fichiers dans Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Choisir si l’IA de MailCraft envoie les fichiers de la conversation dans Chrome
 	Forget a site approved for Chrome in a chat	Oublier un site approuvé pour Chrome dans une conversation
+	Folders for files	Dossiers pour les fichiers
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Où l'IA de MailCraft peut enregistrer les fichiers qu'une discussion crée ou télécharge, dans des sous-dossiers qu'elle nomme. Rien n'est écrasé ni ouvert, et jamais dans les exécutions lancées par du courrier entrant
+	None yet: MailCraft's AI saves nothing on your computer	Aucun pour l'instant : l'IA de MailCraft n'enregistre rien sur votre ordinateur
+	Another folder it may save into	Un autre dossier où elle peut enregistrer
+	Add a folder	Ajouter un dossier
+	Allowed	Autorisé
+	Saved into at once	Enregistré dedans immédiatement
+	A card for each save, naming the file, the folder and the path	Une carte pour chaque enregistrement, avec le fichier, le dossier et le chemin
+	Saved to a folder	Enregistré dans un dossier
+	Saved	Enregistré
+	Folder MailCraft's AI may save into	Dossier où l'IA de MailCraft peut enregistrer
+	Let MailCraft's AI save files into a folder	Laisser l'IA de MailCraft enregistrer des fichiers dans un dossier
+	Choose whether MailCraft's AI asks before saving into a folder	Choisir si l'IA de MailCraft demande avant d'enregistrer dans un dossier
+	Stop MailCraft's AI saving files into a folder	Empêcher l'IA de MailCraft d'enregistrer des fichiers dans un dossier
+	Save files in a folder	Enregistrer des fichiers dans un dossier
+	Save {file} in the folder {folder} as {path}	Enregistrer {file} dans le dossier {folder} sous {path}
+	Save {count} files in the folder {folder}: {files}	Enregistrer {count} fichiers dans le dossier {folder} : {files}
+	Saved {path} in the folder {folder}	{path} enregistré dans le dossier {folder}
+	Saved {count} files in the folder {folder}	{count} fichiers enregistrés dans le dossier {folder}

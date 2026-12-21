@@ -4638,3 +4638,22 @@ which	{n} messages	správy ({n})
 	Choose whether MailCraft's AI downloads files in Chrome	Vybrať, či AI MailCraftu sťahuje súbory v Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Vybrať, či AI MailCraftu nahráva súbory konverzácie v Chrome
 	Forget a site approved for Chrome in a chat	Zabudnúť stránku schválenú pre Chrome v konverzácii
+	Folders for files	Priečinky na súbory
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Kam môže AI MailCraftu ukladať súbory, ktoré chat vytvorí alebo stiahne, do podpriečinkov, ktoré pomenuje. Nič sa neprepíše ani neotvorí a nikdy nie v behoch, ktoré spustila prichádzajúca pošta
+	None yet: MailCraft's AI saves nothing on your computer	Zatiaľ žiadny: AI MailCraftu na váš počítač nič neukladá
+	Another folder it may save into	Ďalší priečinok, do ktorého môže ukladať
+	Add a folder	Pridať priečinok
+	Allowed	Povolené
+	Saved into at once	Ukladá sa doň hneď
+	A card for each save, naming the file, the folder and the path	Karta pri každom uložení so súborom, priečinkom a cestou
+	Saved to a folder	Uložené do priečinka
+	Saved	Uložené
+	Folder MailCraft's AI may save into	Priečinok, do ktorého môže AI MailCraftu ukladať
+	Let MailCraft's AI save files into a folder	Povoliť AI MailCraftu ukladať súbory do priečinka
+	Choose whether MailCraft's AI asks before saving into a folder	Vybrať, či sa AI MailCraftu opýta pred uložením do priečinka
+	Stop MailCraft's AI saving files into a folder	Zastaviť ukladanie súborov AI MailCraftu do priečinka
+	Save files in a folder	Uložiť súbory do priečinka
+	Save {file} in the folder {folder} as {path}	Uložiť {file} do priečinka {folder} ako {path}
+	Save {count} files in the folder {folder}: {files}	Uložiť súbory ({count}) do priečinka {folder}: {files}
+	Saved {path} in the folder {folder}	{path} uložené do priečinka {folder}
+	Saved {count} files in the folder {folder}	Súbory ({count}) uložené do priečinka {folder}

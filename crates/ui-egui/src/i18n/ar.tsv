@@ -4628,3 +4628,22 @@ which	{n} messages	{n} رسائل
 	Choose whether MailCraft's AI downloads files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي ينزّل الملفات في Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يرفع ملفات المحادثة في Chrome
 	Forget a site approved for Chrome in a chat	نسيان موقع تمت الموافقة عليه لـ Chrome في محادثة
+	Folders for files	مجلدات للملفات
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	حيث يمكن لذكاء MailCraft الاصطناعي حفظ الملفات التي تنشئها محادثة أو تنزّلها، في مجلدات فرعية يسمّيها. لا يُكتب فوق أي ملف ولا يُفتح، ولا يحدث ذلك أبدًا في التشغيلات التي بدأها بريد وارد
+	None yet: MailCraft's AI saves nothing on your computer	لا شيء بعد: لا يحفظ ذكاء MailCraft الاصطناعي أي شيء على حاسوبك
+	Another folder it may save into	مجلد آخر يمكنه الحفظ فيه
+	Add a folder	إضافة مجلد
+	Allowed	مسموح
+	Saved into at once	يُحفظ فيه فورًا
+	A card for each save, naming the file, the folder and the path	بطاقة لكل حفظ، تذكر الملف والمجلد والمسار
+	Saved to a folder	حُفظ في مجلد
+	Saved	حُفظ
+	Folder MailCraft's AI may save into	مجلد يمكن لذكاء MailCraft الاصطناعي الحفظ فيه
+	Let MailCraft's AI save files into a folder	السماح لذكاء MailCraft الاصطناعي بحفظ الملفات في مجلد
+	Choose whether MailCraft's AI asks before saving into a folder	اختيار ما إذا كان ذكاء MailCraft الاصطناعي يسأل قبل الحفظ في مجلد
+	Stop MailCraft's AI saving files into a folder	إيقاف حفظ ذكاء MailCraft الاصطناعي للملفات في مجلد
+	Save files in a folder	حفظ الملفات في مجلد
+	Save {file} in the folder {folder} as {path}	حفظ {file} في المجلد {folder} باسم {path}
+	Save {count} files in the folder {folder}: {files}	حفظ {count} ملفات في المجلد {folder}: {files}
+	Saved {path} in the folder {folder}	حُفظ {path} في المجلد {folder}
+	Saved {count} files in the folder {folder}	حُفظت {count} ملفات في المجلد {folder}

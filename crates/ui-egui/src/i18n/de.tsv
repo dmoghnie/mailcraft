@@ -4624,3 +4624,22 @@ which	{n} messages	{n} Nachrichten
 	Choose whether MailCraft's AI downloads files in Chrome	Wählen, ob die KI von MailCraft in Chrome Dateien herunterlädt
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Wählen, ob die KI von MailCraft die Dateien des Chats in Chrome hochlädt
 	Forget a site approved for Chrome in a chat	Eine für Chrome in einem Chat freigegebene Website vergessen
+	Folders for files	Ordner für Dateien
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Wo die KI von MailCraft die Dateien speichern darf, die ein Chat erstellt oder herunterlädt, in Unterordnern, die sie benennt. Nichts wird überschrieben oder geöffnet, und nie in Läufen, die eingehende E-Mails gestartet haben
+	None yet: MailCraft's AI saves nothing on your computer	Noch keiner: Die KI von MailCraft speichert nichts auf Ihrem Computer
+	Another folder it may save into	Ein weiterer Ordner, in den sie speichern darf
+	Add a folder	Ordner hinzufügen
+	Allowed	Erlaubt
+	Saved into at once	Wird sofort darin gespeichert
+	A card for each save, naming the file, the folder and the path	Eine Karte für jedes Speichern, mit Datei, Ordner und Pfad
+	Saved to a folder	In einem Ordner gespeichert
+	Saved	Gespeichert
+	Folder MailCraft's AI may save into	Ordner, in den die KI von MailCraft speichern darf
+	Let MailCraft's AI save files into a folder	Der KI von MailCraft erlauben, Dateien in einem Ordner zu speichern
+	Choose whether MailCraft's AI asks before saving into a folder	Wählen, ob die KI von MailCraft vor dem Speichern in einem Ordner fragt
+	Stop MailCraft's AI saving files into a folder	Die KI von MailCraft keine Dateien mehr in einem Ordner speichern lassen
+	Save files in a folder	Dateien in einem Ordner speichern
+	Save {file} in the folder {folder} as {path}	{file} im Ordner {folder} als {path} speichern
+	Save {count} files in the folder {folder}: {files}	{count} Dateien im Ordner {folder} speichern: {files}
+	Saved {path} in the folder {folder}	{path} im Ordner {folder} gespeichert
+	Saved {count} files in the folder {folder}	{count} Dateien im Ordner {folder} gespeichert

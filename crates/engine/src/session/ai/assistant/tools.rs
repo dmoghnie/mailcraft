@@ -16,6 +16,7 @@ mod deferred;
 mod files;
 mod loops;
 mod made;
+mod saving;
 mod seeing;
 mod web;
 
@@ -25,6 +26,7 @@ pub(super) use files::{READ_FILE, size_text};
 pub(super) use made::MAKE_FILE;
 pub(in crate::session::ai) use made::files_in;
 pub use made::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
+pub(super) use saving::{SAVE_TO_FOLDER, saving_said};
 pub(super) use seeing::{LOOK_AT_FILES, Seeing};
 pub(super) use web::{FETCH_PAGE, WEB_SEARCH, WebState, is_web_tool, web_tools};
 
@@ -414,6 +416,7 @@ impl Session {
             LOAD_TOOLS => self.tool_load(chat, profile, &input),
             exchange::DELEGATE => self.tool_delegate(chat, profile, call),
             MAKE_FILE => self.tool_make_file(chat, call),
+            SAVE_TO_FOLDER => self.tool_save_to_folder(chat, call),
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
             script::FIND_TOOLS => self.script_find_tools(profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),

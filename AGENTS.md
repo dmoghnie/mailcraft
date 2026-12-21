@@ -172,6 +172,25 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   fields or links that open elsewhere (files move only through the two operations above); the
   person can take control or disconnect in Chrome. The record keeps the site, purpose, sizes and
   outcome, never a path, query, file name or page. Tested against fakes and local fixtures only, never a real site.
+- **Files MailCraft's AI saves to disk** (signed off by the owner, 21 December 2026, fork issue 212):
+  the files a chat holds (those `make_file` made and `chrome_download` brought) reach the
+  person's disk only through `save_to_folder` (`engine/src/session/ai/assistant/tools/saving.rs`),
+  into folders the person granted in AI settings › Always allowed › Folders for files
+  (`settings/folders.rs`): each picked with the system's folder picker, kept with its links
+  resolved, at most 20, saved into at once or asked each time (a card naming each file, the
+  folder and the path). None granted, nothing is saved. Granting one, or letting one save
+  unasked, is the person's alone (`agents::PERSON_ONLY`); removing one only narrows, so an agent
+  may ask to. Only inside the folder (`tools/saving/disk.rs`): never a full path, `..`, a link or
+  MailCraft's own data, all checked again right before writing; subfolders made `0700`; never
+  over a file (a number is added); written whole through craft-atomic's `write_new`, at most a
+  chat's 20 MB of files, never with permission to run, never opened. Never in runs arriving mail
+  started, by helpers, or under a skill that only reads, nor as an Always allow rule; a kept
+  script's call is the model's own, with the same grants and refusals. Saving sends nothing to a
+  model or off the computer, so a file holding mail of an account not let go to any model is
+  still saved. The model is told the folders by id and own name, never their paths, and given
+  back each file's path inside the folder and its size, never what's in it. The record keeps the
+  folder's own name, size, purpose and outcome, never a file's name, its path or contents.
+  Tested on temporary folders only.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.

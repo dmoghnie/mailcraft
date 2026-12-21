@@ -4624,3 +4624,22 @@ which	{n} messages	{n} mensajes
 	Choose whether MailCraft's AI downloads files in Chrome	Elegir si la IA de MailCraft descarga archivos en Chrome
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Elegir si la IA de MailCraft sube los archivos del chat en Chrome
 	Forget a site approved for Chrome in a chat	Olvidar un sitio aprobado para Chrome en un chat
+	Folders for files	Carpetas para archivos
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Dónde puede guardar la IA de MailCraft los archivos que un chat crea o descarga, en subcarpetas que ella nombra. Nada se sobrescribe ni se abre, y nunca en ejecuciones que inició el correo entrante
+	None yet: MailCraft's AI saves nothing on your computer	Ninguna todavía: la IA de MailCraft no guarda nada en tu equipo
+	Another folder it may save into	Otra carpeta en la que puede guardar
+	Add a folder	Añadir una carpeta
+	Allowed	Permitido
+	Saved into at once	Se guarda en ella al momento
+	A card for each save, naming the file, the folder and the path	Una tarjeta por cada guardado, con el archivo, la carpeta y la ruta
+	Saved to a folder	Guardado en una carpeta
+	Saved	Guardado
+	Folder MailCraft's AI may save into	Carpeta en la que puede guardar la IA de MailCraft
+	Let MailCraft's AI save files into a folder	Dejar que la IA de MailCraft guarde archivos en una carpeta
+	Choose whether MailCraft's AI asks before saving into a folder	Elegir si la IA de MailCraft pregunta antes de guardar en una carpeta
+	Stop MailCraft's AI saving files into a folder	Impedir que la IA de MailCraft guarde archivos en una carpeta
+	Save files in a folder	Guardar archivos en una carpeta
+	Save {file} in the folder {folder} as {path}	Guardar {file} en la carpeta {folder} como {path}
+	Save {count} files in the folder {folder}: {files}	Guardar {count} archivos en la carpeta {folder}: {files}
+	Saved {path} in the folder {folder}	Se guardó {path} en la carpeta {folder}
+	Saved {count} files in the folder {folder}	Se guardaron {count} archivos en la carpeta {folder}

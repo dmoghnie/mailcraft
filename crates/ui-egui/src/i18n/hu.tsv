@@ -4624,3 +4624,22 @@ which	{n} messages	{n} üzenet
 	Choose whether MailCraft's AI downloads files in Chrome	Annak kiválasztása, hogy a MailCraft MI-je letölthet-e fájlokat a Chrome-ban
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Annak kiválasztása, hogy a MailCraft MI-je feltöltheti-e a csevegés fájljait a Chrome-ban
 	Forget a site approved for Chrome in a chat	Egy csevegésben a Chrome-hoz jóváhagyott webhely elfelejtése
+	Folders for files	Mappák a fájloknak
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Ahová a MailCraft MI-je mentheti a csevegés által készített vagy letöltött fájlokat, az általa elnevezett almappákba. Semmit nem ír felül és nem nyit meg, és soha nem a beérkező levél által indított futásokban
+	None yet: MailCraft's AI saves nothing on your computer	Még nincs: a MailCraft MI-je semmit sem ment a számítógépére
+	Another folder it may save into	Egy újabb mappa, ahová menthet
+	Add a folder	Mappa hozzáadása
+	Allowed	Engedélyezve
+	Saved into at once	Azonnal ide ment
+	A card for each save, naming the file, the folder and the path	Minden mentéshez egy kártya a fájllal, a mappával és az útvonallal
+	Saved to a folder	Mappába mentve
+	Saved	Mentve
+	Folder MailCraft's AI may save into	Mappa, ahová a MailCraft MI-je menthet
+	Let MailCraft's AI save files into a folder	A MailCraft MI-je fájlokat menthet egy mappába
+	Choose whether MailCraft's AI asks before saving into a folder	Annak kiválasztása, hogy a MailCraft MI-je rákérdez-e, mielőtt egy mappába ment
+	Stop MailCraft's AI saving files into a folder	A MailCraft MI-je ne mentsen több fájlt egy mappába
+	Save files in a folder	Fájlok mentése mappába
+	Save {file} in the folder {folder} as {path}	{file} mentése a(z) {folder} mappába ezen a néven: {path}
+	Save {count} files in the folder {folder}: {files}	{count} fájl mentése a(z) {folder} mappába: {files}
+	Saved {path} in the folder {folder}	{path} mentve a(z) {folder} mappába
+	Saved {count} files in the folder {folder}	{count} fájl mentve a(z) {folder} mappába

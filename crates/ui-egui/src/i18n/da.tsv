@@ -4625,3 +4625,22 @@ which	{n} messages	{n} meddelelser
 	Choose an option in a Chrome tab	Vælg en mulighed i en Chrome-fane
 	Press a key in a Chrome tab	Tryk på en tast i en Chrome-fane
 	Wait in a Chrome tab	Vent i en Chrome-fane
+	Folders for files	Mapper til filer
+	Where MailCraft's AI may save the files a chat makes or downloads, in subfolders it names. Nothing is written over or opened, and never in runs that arriving mail started	Hvor MailCrafts AI må gemme de filer, en chat laver eller henter, i undermapper, den navngiver. Intet overskrives eller åbnes, og aldrig i kørsler, som indgående mail startede
+	None yet: MailCraft's AI saves nothing on your computer	Ingen endnu: MailCrafts AI gemmer intet på din computer
+	Another folder it may save into	Endnu en mappe, den må gemme i
+	Add a folder	Tilføj en mappe
+	Allowed	Tilladt
+	Saved into at once	Gemmes i med det samme
+	A card for each save, naming the file, the folder and the path	Et kort for hver gemning, med filen, mappen og stien
+	Saved to a folder	Gemt i en mappe
+	Saved	Gemt
+	Folder MailCraft's AI may save into	Mappe, MailCrafts AI må gemme i
+	Let MailCraft's AI save files into a folder	Lad MailCrafts AI gemme filer i en mappe
+	Choose whether MailCraft's AI asks before saving into a folder	Vælg, om MailCrafts AI spørger, før den gemmer i en mappe
+	Stop MailCraft's AI saving files into a folder	Stop MailCrafts AI i at gemme filer i en mappe
+	Save files in a folder	Gem filer i en mappe
+	Save {file} in the folder {folder} as {path}	Gem {file} i mappen {folder} som {path}
+	Save {count} files in the folder {folder}: {files}	Gem {count} filer i mappen {folder}: {files}
+	Saved {path} in the folder {folder}	Gemte {path} i mappen {folder}
+	Saved {count} files in the folder {folder}	Gemte {count} filer i mappen {folder}

@@ -10,12 +10,15 @@ use serde::{Deserialize, Serialize};
 
 mod always;
 mod chrome;
+mod folders;
 mod instructions;
 mod web;
 
 pub(crate) use always::commands as always_commands;
 pub use chrome::ChromeFiles;
 pub(crate) use chrome::commands as chrome_commands;
+pub(crate) use folders::commands as folder_commands;
+pub use folders::{SAVE_FOLDERS_MOST, SaveFolder, SaveMode};
 pub use instructions::{STANDING_MOST, StandingInstructions};
 pub(crate) use instructions::{Standing, commands as standing_commands};
 pub(crate) use web::{commands as web_commands, web_shown};
@@ -346,6 +349,10 @@ pub struct AiPrefs {
     pub chrome_downloads: ChromeFiles,
     #[serde(skip_serializing_if = "ChromeFiles::is_default")]
     pub chrome_uploads: ChromeFiles,
+    /// The folders the assistant may save the chat's files into (`settings/folders.rs`): none
+    /// until the person adds one.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "folders::folders_in")]
+    pub save_folders: Vec<SaveFolder>,
 }
 
 impl AiPrefs {

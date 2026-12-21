@@ -60,10 +60,10 @@ pub use ai::{
     FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork, HelperOf, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST, MadeFile, McpSampling,
     McpServer, MeaningProgress, NOTICE_APPROVE_MOST, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan, PlanItem, PlanState, REPLY_MINUTES_MOST,
     REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin,
-    Rewrite, RewriteHow, RuleProposal, RunState, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship,
-    ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound,
-    StandingInstructions, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local,
-    assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
+    Rewrite, RewriteHow, RuleProposal, RunState, SAVE_FOLDERS_MOST, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode,
+    ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck,
+    SpamCheckState, SpamFound, StandingInstructions, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file,
+    ai_server, ai_url_is_local, assistant_message_link, browser_internals, facts_from, money_of_text, money_said,
 };
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
@@ -71,9 +71,9 @@ pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
 pub(crate) use ai::{
-    about_commands, ai_commands, always_commands, assistant_commands, chrome_commands, digest_commands, drafting_commands, mcp_server_commands,
-    memory_commands, needs_me_commands, rewriting_commands, rule_words_commands, spam_check_commands, standing_commands, style_commands,
-    triage_commands, web_commands,
+    about_commands, ai_commands, always_commands, assistant_commands, chrome_commands, digest_commands, drafting_commands, folder_commands,
+    mcp_server_commands, memory_commands, needs_me_commands, rewriting_commands, rule_words_commands, spam_check_commands, standing_commands,
+    style_commands, triage_commands, web_commands,
 };
 #[doc(hidden)]
 pub use ai::{run_script_against, script_answer_against};

@@ -62,9 +62,11 @@ const WITHDRAWN: &str = "not made: the script failed before it ended";
 
 /// The tools a script calls, as functions of its own: every one the model has (not scripts),
 /// and `recall`, which reads what MailCraft's AI remembers as the model's own call does (only
-/// what the chat's model may be given). Memory's writes aren't a script's.
+/// what the chat's model may be given), and `save_to_folder`, with the chat's grants and
+/// refusals. Memory's writes aren't a script's.
 fn script_tools() -> Vec<String> {
-    tools().into_iter().map(|t| t.name).chain([crate::session::ai::memory::RECALL.to_string()]).collect()
+    let more = [crate::session::ai::memory::RECALL, super::tools::SAVE_TO_FOLDER];
+    tools().into_iter().map(|t| t.name).chain(more.map(str::to_string)).collect()
 }
 
 /// The example the model is shown: it runs, as a test checks.

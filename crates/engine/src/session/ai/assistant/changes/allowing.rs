@@ -15,8 +15,9 @@ use crate::session::MoveTarget;
 
 /// Tools whose proposals are never made unasked, whatever they'd change: they're approved on
 /// paths of their own. A site approved for Chrome (`tools/chrome.rs`) holds for its connection
-/// alone, never as an Always allow rule.
-pub(in crate::session::ai::assistant) const NEVER: [&str; 16] = [
+/// alone, never as an Always allow rule; a folder files are saved into says itself whether it
+/// asks (`settings/folders.rs`), and no rule says otherwise.
+pub(in crate::session::ai::assistant) const NEVER: [&str; 17] = [
     script::MCP,
     script::CALL_MCP_TOOL,
     skills::USE_SKILL,
@@ -33,6 +34,7 @@ pub(in crate::session::ai::assistant) const NEVER: [&str; 16] = [
     tools::CHROME_TOOLS[9],
     tools::CHROME_TOOLS[10],
     tools::CHROME_TOOLS[11],
+    tools::SAVE_TO_FOLDER,
 ];
 
 impl Session {
