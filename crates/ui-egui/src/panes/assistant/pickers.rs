@@ -5,13 +5,6 @@
 
 use super::*;
 
-/// Where the model chat `chat` asks is (none: a new chat's, as picked for it), when one may be.
-pub(super) fn model_at(s: &Session, a: &AssistantUi, chat: Option<&Chat>) -> Option<String> {
-    let mut new = Chat::default();
-    new.profile.clone_from(&a.profile);
-    s.assistant_model(chat.unwrap_or(&new)).ok().map(|p| where_it_is(&p))
-}
-
 /// The model the chat asks, as a chip of the box, picked from those set up.
 pub(super) fn model_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
     let mut new = Chat::default();
@@ -193,7 +186,7 @@ fn chrome(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts: &mut Ve
                     ui.label(RichText::new(tf!("Sites approved in this chat: {sites}", sites = share.sites.join(", "))).small().color(t.dim));
                 }
             } else {
-                ui.spinner();
+                crate::progress::busy(ui, t.dim);
             }
             if ui.button(tl!("Disconnect Chrome")).clicked() {
                 acts.push(Action::DisconnectChromeTab(chat.id.clone()));

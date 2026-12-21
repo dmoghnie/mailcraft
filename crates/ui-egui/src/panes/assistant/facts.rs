@@ -34,7 +34,7 @@ pub(crate) fn card(s: &Session, st: &UiState, ui: &mut Ui, key: &MessageKey, act
         });
         if w.asking.is_some() {
             ui.horizontal(|ui| {
-                ui.spinner();
+                crate::progress::busy(ui, t.dim);
                 ui.label(RichText::new(tl!("Looking for dates and tasks…")).color(t.dim));
             });
         } else if let Some(e) = &w.error {

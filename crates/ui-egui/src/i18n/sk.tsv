@@ -4643,3 +4643,6 @@ which	{n} messages	správy ({n})
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Vybrať, či AI MailCraftu nahráva súbory konverzácie v Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Vybrať, či AI MailCraftu odosiela formuláre v Chrome
 	Forget a site approved for Chrome in a chat	Zabudnúť stránku schválenú pre Chrome v konverzácii
+	Steer	Usmerniť
+	{used} of {capacity}	{used} z {capacity}
+	{n} of {most} steps	Kroky: {n} z {most}

@@ -4642,3 +4642,6 @@ which	{n} messages	письма ({n})
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Выбрать, отправляет ли ИИ MailCraft файлы чата в Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Выбрать, отправляет ли ИИ MailCraft формы в Chrome
 	Forget a site approved for Chrome in a chat	Забыть сайт, одобренный для Chrome в чате
+	Steer	Направить
+	{used} of {capacity}	{used} из {capacity}
+	{n} of {most} steps	Шагов: {n} из {most}

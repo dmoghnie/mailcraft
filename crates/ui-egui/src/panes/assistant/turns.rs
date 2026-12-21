@@ -65,16 +65,8 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
             }
         }
         if let Some(q) = asking {
-            coming(ui, &t, &mut st.assistant, chat, s.ai.part(q), s.clock.now, acts);
+            coming(ui, &t, &mut st.assistant, chat, s.ai.part(q), acts);
             // The answer comes in a few times a second.
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
-        }
-        if summing {
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(RichText::new(tl!("Summing up the start of the chat…")).small().color(t.dim));
-            });
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         }
         if let Some(e) = &chat.error {
@@ -437,22 +429,18 @@ fn tool_icon(tool: &str) -> Icon {
     }
 }
 
-/// The answer as it comes: what it's thought (its end, and for how long) until it says
-/// something, then what it's said so far; `now`, the session's time.
-fn coming(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, part: Option<(&str, &str)>, now: i64, acts: &mut Vec<Action>) {
+/// The answer as it comes: what it's thought (its end) until it says something, then what it's
+/// said so far. That it's working is the status's over the box, once (`status`).
+fn coming(ui: &mut Ui, t: &Tokens, a: &mut AssistantUi, chat: &Chat, part: Option<(&str, &str)>, acts: &mut Vec<Action>) {
     ui.add_space(6.0);
     let (text, thinking) = part.unwrap_or_default();
     if text.trim().is_empty() && !thinking.trim().is_empty() {
-        reasoning::coming(ui, t, chat, thinking, now);
+        reasoning::coming(ui, t, chat, thinking);
         return;
     }
     if !text.trim().is_empty() {
         markdown::show(ui, &mut a.markdown, ui.make_persistent_id(("assistant-coming", &chat.id)), &chat.id, text, acts);
     }
-    ui.horizontal(|ui| {
-        ui.spinner();
-        ui.label(RichText::new(tl!("Answering…")).small().color(t.dim));
-    });
 }
 
 /// Why the chat stopped: the model couldn't be asked, or it took too many steps.

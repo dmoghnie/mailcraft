@@ -32,6 +32,8 @@ mod turns;
 mod waiting;
 
 pub(crate) use browser::ready as browser_ready;
+#[cfg(test)]
+pub(crate) use composer::short_tokens;
 pub(crate) use pickers::where_it_is;
 pub(crate) use turns::always::offer_said as allowed_offer_said;
 pub(crate) use turns::always::{accounts_said as allowed_accounts_said, action_said as allowed_action_said, source_said as allowed_source_said};
@@ -355,6 +357,7 @@ fn conversation(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<A
     if let Some(c) = chat.filter(|c| c.helper.is_some()) {
         let t = st.tokens;
         turns::helpers::back(ui, s, &t, &mut st.assistant, c);
+        composer::status::show(ui, s, &t, c, false, acts);
     } else {
         egui::Panel::bottom("assistant-box").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 6))).show(ui, |ui| {
             composer::show(s, st, ui, acts);
@@ -521,7 +524,7 @@ fn chats_menu(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Act
                 if h.waits_on_you == Some(true) {
                     ui.label(tl!("Needs your approval"));
                 } else if s.ai.assistant.asking(&h.id).is_some() {
-                    ui.spinner();
+                    crate::progress::busy(ui, st.tokens.dim);
                 }
             });
         }

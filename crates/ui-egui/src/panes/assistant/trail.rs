@@ -11,8 +11,8 @@ use mailcraft_engine::model::{AiRole, AiToolCall};
 use mailcraft_engine::{AiProfile, Chat, ReplyTrace, RunState, Session, ToolRun};
 
 use super::{AssistantUi, draft_card, plan, reasoning, turns};
-use crate::Action;
 use crate::theme::Tokens;
+use crate::{Action, sizes};
 
 /// The tool that proposes a message to write: its card is a draft's.
 pub(super) const WRITE: &str = "write_message";
@@ -123,7 +123,8 @@ pub(super) fn show(
     turns::always::undo_all(ui, t, chat, reply.said, acts);
 }
 
-/// The trail's line: how long it worked (works, while `live`), its `n` steps, and its model.
+/// The trail's line: how long it worked, its `n` steps, and its model. While `live` the status
+/// over the box says how long it has been working (`status`): the line doesn't say it again.
 fn heading(s: &Session, reply: &Reply, (n, live): (usize, bool), (model, traces): (Option<&AiProfile>, &[ReplyTrace]), chat: &Chat) -> String {
     let trace = reply.trace(traces);
     let now = s.clock.now;
@@ -133,9 +134,8 @@ fn heading(s: &Session, reply: &Reply, (n, live): (usize, bool), (model, traces)
         None => (reply.asked_at, if live { now } else { last_at }),
     };
     let mut parts = Vec::new();
-    if began > 0 && ended >= began {
-        let time = reasoning::said(ended.saturating_sub(began));
-        parts.push(if live { tf!("Working for {time}", time = time) } else { tf!("Worked for {time}", time = time) });
+    if !live && began > 0 && ended >= began {
+        parts.push(tf!("Worked for {time}", time = reasoning::said(ended.saturating_sub(began))));
     }
     parts.push(if n == 1 { tl!("1 step").to_string() } else { tf!("{n} steps", n = n) });
     let named = trace.map(|r| if r.profile.is_empty() { r.model.clone() } else { r.profile.clone() }).filter(|m| !m.is_empty());
@@ -169,7 +169,7 @@ fn trail(
     } else if !live && a.trails_live.remove(&key) {
         header = header.open(Some(false));
     }
-    ui.add_space(6.0);
+    ui.add_space(sizes::GAP_S);
     header.show(ui, |ui| {
         for (call, run) in steps {
             // A helper's card, with what it proposed that was decided under it.
@@ -194,7 +194,7 @@ fn loop_card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, a
     }
     let Some(l) = s.loop_awaiting(&chat.id, &run.call) else { return false };
     let Some(asked) = &l.asked else { return false };
-    ui.add_space(4.0);
+    ui.add_space(sizes::GAP_S / 2.0);
     crate::panes::loops::approval::card(t, ui, l, &run.call, asked, acts);
     true
 }

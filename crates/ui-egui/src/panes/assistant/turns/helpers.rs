@@ -114,7 +114,7 @@ pub(in crate::panes::assistant) fn card(
             icons::paint(ui.painter(), r, Icon::Sparkle, color);
             ui.label(RichText::new(tf!("Helper: {title}", title = title_of(call))).small().strong().color(t.text));
             if matches!(standing, Standing::Working) {
-                ui.spinner();
+                crate::progress::busy(ui, t.dim);
             }
             ui.label(RichText::new(standing.said()).small().color(color));
         });

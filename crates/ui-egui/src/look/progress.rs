@@ -73,6 +73,19 @@ pub(crate) fn ring(ui: &Ui, center: egui::Pos2, radius: f32, share: Option<f32>,
     ui.painter().add(egui::Shape::line(points, egui::Stroke::new(width, color)));
 }
 
+/// The radius of [`busy`]'s ring: as tall as a caption's capitals, with room round it.
+pub(crate) const BUSY_RADIUS: f32 = 7.0;
+
+/// Work going on where it shows (a reply, a helper, Chrome connecting): a small turning ring in
+/// `color`, centred in its row as the row's words are. egui's own spinner was drawn as tall as
+/// the row and below the words' middle, a mark that read as a stray glyph.
+pub(crate) fn busy(ui: &mut Ui, color: egui::Color32) -> Response {
+    let side = 2.0 * BUSY_RADIUS + 2.0;
+    let (r, resp) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
+    ring(ui, r.center(), BUSY_RADIUS, None, color, ui.input(|i| i.time));
+    resp
+}
+
 /// How far round a turning ring is at `time` (seconds), 0 to 1: with the time itself, not in steps.
 pub(crate) fn turn_at(time: f64) -> f32 {
     if !time.is_finite() || time <= 0.0 {

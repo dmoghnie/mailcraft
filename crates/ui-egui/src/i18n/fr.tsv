@@ -4629,3 +4629,6 @@ which	{n} messages	{n} messages
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Choisir si l’IA de MailCraft envoie les fichiers de la conversation dans Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Choisir si l’IA de MailCraft envoie des formulaires dans Chrome
 	Forget a site approved for Chrome in a chat	Oublier un site approuvé pour Chrome dans une conversation
+	Steer	Réorienter
+	{used} of {capacity}	{used} sur {capacity}
+	{n} of {most} steps	{n} étapes sur {most}

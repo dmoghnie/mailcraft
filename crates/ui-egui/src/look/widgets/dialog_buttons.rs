@@ -36,10 +36,35 @@ pub enum ButtonKind {
 /// [`crate::sizes::BUTTON_MIN_W`] wide (Cancel was shorter and narrower than the button beside
 /// it). One that can't be used now is drawn quiet, not as a darker button.
 pub fn dialog_button(ui: &mut Ui, kind: ButtonKind, label: &str, t: &Tokens, enabled: bool) -> Response {
-    use crate::sizes::{CONTROL_H, CONTROL_RADIUS};
     let label = tl!(label);
     let galley = ui.painter().layout_no_wrap(label.to_string(), button_font(kind), t.text);
-    let size = vec2(button_w(galley.size().x), CONTROL_H);
+    let size = vec2(button_w(galley.size().x), crate::sizes::CONTROL_H);
+    button_drawn(ui, kind, (label, galley), size, t, enabled)
+}
+
+/// A pane's button of `kind` (a proposal card's Approve, the chat's Steer, Queue and Stop): drawn
+/// as a dialog's, as tall as the panes' other controls ([`crate::sizes::PANE_CONTROL_H`]) and as
+/// wide as its words (beside them, a dialog's 32 points stood out of the row).
+pub fn pane_button(ui: &mut Ui, kind: ButtonKind, label: &str, t: &Tokens, enabled: bool) -> Response {
+    let label = tl!(label);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), button_font(kind), t.text);
+    let size = vec2(galley.size().x + 2.0 * PANE_PADDING, crate::sizes::PANE_CONTROL_H);
+    button_drawn(ui, kind, (label, galley), size, t, enabled)
+}
+
+/// The room either side of a pane button's words.
+const PANE_PADDING: f32 = 12.0;
+
+/// A button of `kind`, `size` big, its words `label` laid out as `galley`.
+fn button_drawn(
+    ui: &mut Ui,
+    kind: ButtonKind,
+    (label, galley): (&str, std::sync::Arc<egui::Galley>),
+    size: egui::Vec2,
+    t: &Tokens,
+    enabled: bool,
+) -> Response {
+    use crate::sizes::CONTROL_RADIUS;
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     named(ui, &resp, label, enabled, None);
     let hovered = enabled && resp.hovered();

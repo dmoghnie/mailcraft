@@ -1,5 +1,6 @@
 //! An answer streamed to the window (fork issue 43): what came of it shows while the question
-//! waits, with Answering… (or, while it only thinks, Thinking… and the thinking's end); the
+//! waits, the status over the box saying Thinking… until its text comes and Answering… then
+//! (while it only thinks, the thinking's end shows under Reasoning); the
 //! whole answer takes its place once it comes, said once.
 use super::*;
 
@@ -22,8 +23,8 @@ fn settle(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
     texts(ctx, a)
 }
 
-/// The text that came shows as it comes, under Answering…; the whole answer replaces it once
-/// it's answered, said once, and Answering… goes.
+/// The text that came shows as it comes, the status saying Answering…; the whole answer
+/// replaces it once it's answered, said once, and Answering… goes.
 #[test]
 fn a_streamed_answer_shows_as_it_comes_and_the_whole_one_replaces_it() {
     let (mut a, ctx) = ready("assistant-43-stream");
@@ -31,7 +32,7 @@ fn a_streamed_answer_shows_as_it_comes_and_the_whole_one_replaces_it() {
     a.run("assistant.send", json!({"text": "What did Zoe send?"}));
     let chat = a.ui.assistant.chat.clone().expect("a chat");
     let t = settle(&ctx, &mut a);
-    assert!(has(&t, "Answering…") && !has(&t, "The revised"), "nothing came yet: {t:?}");
+    assert!(has(&t, "Thinking…") && !has(&t, "The revised"), "nothing came yet: {t:?}");
     part(&mut a, &chat, "The revised", "");
     let t = settle(&ctx, &mut a);
     assert!(has(&t, "The revised") && has(&t, "Answering…"), "what came, while it answers: {t:?}");
@@ -47,8 +48,8 @@ fn a_streamed_answer_shows_as_it_comes_and_the_whole_one_replaces_it() {
     assert!(!has(&t, "Answering…"), "no longer answering: {t:?}");
 }
 
-/// While it only thinks, Thinking… and what it thought show; once text comes, the text does
-/// under Answering…; answered, the thinking is folded under Reasoning and the answer said once.
+/// While it only thinks, Thinking… and what it thought show; once text comes, the text does,
+/// the status saying Answering…; answered, the thinking is folded under Reasoning and the answer said once.
 #[test]
 fn a_streamed_answers_thinking_shows_until_its_text_comes() {
     let (mut a, ctx) = ready("assistant-43-thinking");
@@ -99,5 +100,5 @@ fn summing_up_a_chats_start_shows_until_its_question_goes() {
     let summary = mailcraft_engine::model::AiAnswer { text: "Asked about a review on Thursday.".into(), ..Default::default() };
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id: q, answer: Some(summary), error: None } });
     let t = settle(&ctx, &mut a);
-    assert!(!has(&t, "Summing up the start of the chat…") && has(&t, "Answering…"), "{t:?}");
+    assert!(!has(&t, "Summing up the start of the chat…") && has(&t, "Thinking…"), "{t:?}");
 }

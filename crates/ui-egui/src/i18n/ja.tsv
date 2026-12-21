@@ -4625,3 +4625,6 @@ which	{n} messages	{n} 件のメッセージ
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	MailCraft の AI が Chrome でチャットのファイルをアップロードするかを選択
 	Choose whether MailCraft's AI submits forms in Chrome	MailCraft の AI が Chrome でフォームを送信するかを選択
 	Forget a site approved for Chrome in a chat	チャットで Chrome 用に承認したサイトを削除
+	Steer	方向を変える
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	{n} / {most} ステップ

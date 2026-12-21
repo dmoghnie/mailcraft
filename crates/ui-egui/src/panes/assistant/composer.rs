@@ -1,12 +1,13 @@
-//! The box to say something in. While the model answers, a status line over it says so, with
-//! Steer now (what's typed, or the first thing queued, goes in before its next step) and Stop.
-//! Then what waits to be said (each to change, say now or take off), the tokens the chat takes up
-//! and where its model is, what's pointed at (each taken off with its ×), the text (Enter sends,
-//! Shift+Enter starts a new line), its chips (the selected messages attached, the model, the
-//! browser, the skill), and Send, which reads Queue while the model answers: said then, it waits
-//! for the answer (Alt+Enter steers instead).
+//! The box to say something in. While the model answers, the reply's one status line is over it
+//! (`status`: what it's doing, its steps, time and cost, Stop). Then what waits to be said (each
+//! to change, say now or take off), what's pointed at (each taken off with its ×), the text
+//! (Enter sends, Shift+Enter starts a new line), its chips (the selected messages attached, the
+//! model, the browser, the skill), and a row with what the chat takes of its model's window
+//! (`usage`) and Send. While the model answers, Send gives way to Steer (the main button: what's
+//! typed goes in before its next step, as Alt+Enter does) and Queue (said once it has answered,
+//! as Enter does), each saying its key.
 
-use egui::{Key, Modifiers, RichText, Ui};
+use egui::{Align, Key, Modifiers, RichText, Ui};
 use mailcraft_engine::{Chat, ContextItem, Pending, Session};
 use serde_json::json;
 
@@ -15,7 +16,14 @@ use super::turns::chip;
 use crate::icons::{self, Icon};
 use crate::menus::Choices as _;
 use crate::theme;
-use crate::{Action, UiState, widgets};
+use crate::widgets::ButtonKind;
+use crate::{Action, UiState, bidi, widgets};
+
+pub(super) mod status;
+mod usage;
+
+#[cfg(test)]
+pub(crate) use usage::short as short_tokens;
 
 /// The box's rows, at first.
 const ROWS: usize = 3;
@@ -29,12 +37,9 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     let busy = chat_id.as_deref().is_some_and(|c| s.assistant_busy(c));
     let can_send = !st.assistant.draft.trim().is_empty();
     if let Some(c) = chat {
-        if busy {
-            status(ui, st, c, can_send, acts);
-        }
+        status::show(ui, s, &t, c, true, acts);
         pending(ui, &t, &c.id, &c.pending, busy, acts);
     }
-    usage(s, st, ui, chat);
     // Changing what was said: so it says, with Cancel.
     let editing = st.assistant.editing.clone().filter(|(c, _)| chat_id.as_deref() == Some(c.as_str()));
     if editing.is_some() {
@@ -48,15 +53,21 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     }
     pointed_at(ui, st);
     let id = ui.make_persistent_id(("assistant-draft", &chat_id));
-    // Enter does what the main button does, before the box takes it as a new line; with Shift it
-    // is one. While it answers, Alt+Enter steers.
+    // Enter sends, before the box takes it as a new line (with Shift it is one); while it
+    // answers, Enter queues and Alt+Enter steers. What's pressed: whether it's queued. Alt+Enter
+    // is asked first: Enter alone is matched with Alt held too, and Alt+Enter queued.
     let has_focus = ui.memory(|m| m.has_focus(id));
-    let enter = has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
-    let steer_key = busy && has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::ALT, Key::Enter));
+    let mut pressed = None;
+    if busy && has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::ALT, Key::Enter)) {
+        pressed = Some(false);
+    } else if has_focus && can_send && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
+        pressed = Some(busy);
+    }
+    let hint = if busy { tl!("Enter: after its answer · Alt+Enter: at its next step") } else { tl!("Ask about your mail…") };
     let typed = ui.add(
         crate::widgets::text_area(&mut st.assistant.draft)
             .id(id)
-            .hint_text(tl!("Ask about your mail…"))
+            .hint_text(hint)
             .desired_rows(ROWS)
             .desired_width(f32::INFINITY)
             .font(theme::regular(crate::sizes::BODY)),
@@ -65,72 +76,41 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
         typed.request_focus();
     }
     chips(s, st, ui, chat, acts);
-    ui.horizontal(|ui| {
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let main = widgets::primary_button(ui, if busy { tl!("Queue") } else { tl!("Send") }, &t, can_send).clicked();
-            if main || enter {
-                let text = st.assistant.draft.trim().to_string();
-                let context = st.assistant.context.clone();
-                acts.push(match &editing {
-                    Some((c, turn)) if !busy => Action::Run("assistant.edit", json!({"chat": c, "turn": turn, "text": text})),
-                    _ => said(st, &text, &context, busy),
-                });
-            } else if steer_key {
-                let text = st.assistant.draft.trim().to_string();
-                let context = st.assistant.context.clone();
-                acts.push(said(st, &text, &context, false));
-            }
-            let hint = if busy { tl!("Enter: after its answer · Alt+Enter: at its next step") } else { tl!("Shift+Enter for a new line") };
-            ui.label(RichText::new(hint).small().color(t.faint));
-        });
+    ui.add_space(crate::sizes::GAP_S / 2.0);
+    let size = egui::vec2(ui.available_width(), crate::sizes::PANE_CONTROL_H);
+    ui.allocate_ui_with_layout(size, bidi::row_from_end(Align::Center), |ui| {
+        if let Some(queued) = send_buttons(ui, &t, busy, can_send) {
+            pressed = Some(queued);
+        }
+        ui.with_layout(bidi::row_from_start(Align::Center), |ui| usage::show(s, st, ui, chat));
     });
-}
-
-/// The tokens the chat's latest question took of its model's window, and where its model is, in
-/// a line over the box (cut short to fit, whole on hover: a long model's name, Ollama's
-/// `owner/Name:tag`, stretched the pane past its width).
-fn usage(s: &Session, st: &UiState, ui: &mut Ui, chat: Option<&Chat>) {
-    let t = st.tokens;
-    let (used, full) = chat.and_then(|c| tokens(s, c)).map_or((None, false), |(line, full)| (Some(line), full));
-    let line = used.into_iter().chain(pickers::model_at(s, &st.assistant, chat)).collect::<Vec<_>>().join(" · ");
-    if line.is_empty() {
-        return;
+    if let Some(queued) = pressed {
+        let text = st.assistant.draft.trim().to_string();
+        let context = st.assistant.context.clone();
+        acts.push(match &editing {
+            Some((c, turn)) if !busy => Action::Run("assistant.edit", json!({"chat": c, "turn": turn, "text": text})),
+            _ => said(st, &text, &context, queued),
+        });
     }
-    ui.add(egui::Label::new(RichText::new(&line).small().color(if full { t.warn } else { t.dim })).truncate()).on_hover_text(&line);
 }
 
-/// While the model answers: that it's working, how much is queued, Steer now (what's typed goes
-/// in at its next step, or else the first thing queued does) and Stop.
-fn status(ui: &mut Ui, st: &UiState, chat: &Chat, typed: bool, acts: &mut Vec<Action>) {
-    let t = st.tokens;
-    let queued = chat.pending.iter().filter(|p| p.queued).count();
-    let first_queued = chat.pending.iter().position(|p| p.queued);
-    ui.horizontal_wrapped(|ui| {
-        ui.spinner();
-        let mut line = tl!("Working on it").to_string();
-        if queued > 0 {
-            line = format!("{line} · {}", tf!("Queued: {n}", n = queued));
-        }
-        let shown = ui.label(RichText::new(&line).small().color(t.dim));
-        ui.ctx().accesskit_node_builder(shown.id, |node| {
-            node.set_role(egui::accesskit::Role::Status);
-            node.set_live(egui::accesskit::Live::Polite);
-            node.set_label(line.as_str());
-        });
-        let steer = ui.add_enabled(typed || first_queued.is_some(), egui::Button::new(tl!("Steer now")));
-        if steer.on_hover_text(tl!("It reads this before its next step")).clicked() {
-            if typed {
-                let text = st.assistant.draft.trim().to_string();
-                acts.push(said(st, &text, &st.assistant.context, false));
-            } else if let Some(index) = first_queued {
-                acts.push(Action::Run("assistant.sendNow", json!({"chat": chat.id, "index": index})));
-            }
-        }
-        if ui.button(tl!("Stop")).clicked() {
-            acts.push(Action::Run("assistant.stop", json!({"chat": chat.id})));
-        }
-    });
-    ui.add_space(4.0);
+/// Send; while the model answers, Steer (the main button: before its next step) and Queue
+/// (after its answer), each saying what it does and its key on hover and to a screen reader.
+/// Which was pressed: whether what's typed is queued.
+fn send_buttons(ui: &mut Ui, t: &theme::Tokens, busy: bool, can_send: bool) -> Option<bool> {
+    if !busy {
+        let send = widgets::pane_button(ui, ButtonKind::Primary, tl!("Send"), t, can_send);
+        return send.on_hover_text(tl!("Shift+Enter for a new line")).clicked().then_some(false);
+    }
+    let mut button = |kind: ButtonKind, label: &str, what: &str, key: &str| {
+        let r = widgets::pane_button(ui, kind, label, t, can_send);
+        let said = format!("{what} · {key}");
+        ui.ctx().accesskit_node_builder(r.id, |node| node.set_description(said.as_str()));
+        r.on_hover_text(&said).on_disabled_hover_text(&said).clicked()
+    };
+    let steered = button(ButtonKind::Primary, tl!("Steer"), tl!("It reads this before its next step"), "Alt+Enter");
+    let queued = button(ButtonKind::Secondary, tl!("Queue"), tl!("After its answer"), "Enter");
+    if steered { Some(false) } else { queued.then_some(true) }
 }
 
 /// What's pointed at, each taken off with its ×.
@@ -161,7 +141,7 @@ fn chips(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: 
     let t = st.tokens;
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
-        let attach = widgets::pill_button_named(ui, Icon::Plus, tl!("Attach"), tl!("Add the selected messages"), &t);
+        let attach = widgets::pane_pill_named(ui, Icon::Plus, tl!("Attach"), tl!("Add the selected messages"), &t);
         if attach.clicked() && !s.selection.is_empty() {
             st.assistant.point_at(s.selection.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect());
         }
@@ -206,27 +186,6 @@ fn skill_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>) {
     ui.ctx().accesskit_node_builder(response.id, |node| node.set_value(current.as_str()));
     if let Some(Some(skill)) = combo.inner {
         st.assistant.skill = skill;
-    }
-}
-
-/// The tokens the chat's latest question took of its model's window, whether that's nearly all
-/// of it (said so, first), and how many earlier turns its compaction left out. A server that
-/// reuses what it read before (Ollama) counts only what's new, so a count below the estimate
-/// gives way to the estimate.
-fn tokens(s: &Session, chat: &Chat) -> Option<(String, bool)> {
-    let context = s.latest_chat_trace(&chat.id).and_then(|r| r.context.as_ref())?;
-    let counted = context.reported_input.filter(|n| *n >= context.estimated_input);
-    let used = counted.unwrap_or(context.estimated_input);
-    let capacity = u64::from(context.window.saturating_sub(context.output_reserve));
-    let used_text = if counted.is_some() { crate::i18n::number(used) } else { format!("≈{}", crate::i18n::number(used)) };
-    let mut line = tf!("Latest input: {used} / {capacity} tokens", used = used_text, capacity = crate::i18n::number(capacity));
-    if context.turns_omitted > 0 {
-        line = format!("{line} · {}", tf!("Earlier turns summarized: {n}", n = context.turns_omitted));
-    }
-    if used.saturating_mul(10) >= capacity.saturating_mul(9) {
-        Some((format!("{} · {line}", tl!("Context nearly full")), true))
-    } else {
-        Some((line, false))
     }
 }
 

@@ -4631,3 +4631,6 @@ which	{n} messages	mesajele ({n})
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	Alege dacă AI-ul MailCraft încarcă fișierele conversației în Chrome
 	Choose whether MailCraft's AI submits forms in Chrome	Alege dacă AI-ul MailCraft trimite formulare în Chrome
 	Forget a site approved for Chrome in a chat	Uită un site aprobat pentru Chrome într-o conversație
+	Steer	Redirecționează
+	{used} of {capacity}	{used} din {capacity}
+	{n} of {most} steps	Pași: {n} din {most}

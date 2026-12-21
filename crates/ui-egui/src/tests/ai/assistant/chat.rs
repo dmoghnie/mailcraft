@@ -75,7 +75,8 @@ fn a_replys_steps_fold_into_its_trail_once_it_answers() {
     let chat = a.ui.assistant.chat.clone().unwrap();
     answers(&mut a, &chat, "", &[("find_messages", json!({"query": "from:zoe"})), ("list_folders", json!({}))]);
     let t = texts(&ctx, &mut a);
-    assert!(t.iter().any(|x| x.starts_with("Working for ") && x.ends_with("2 steps · Local")), "{t:?}");
+    // While it works the status over the box says how long: the trail's line doesn't.
+    assert!(t.iter().any(|x| x == "2 steps · Local"), "{t:?}");
     assert!(has(&t, "Searched the mail") && has(&t, "Looked at the folders"), "open while it works: {t:?}");
     answers(&mut a, &chat, "The revised frames.", &[]);
     frame(&ctx, &mut a, vec![]);
@@ -104,7 +105,7 @@ fn a_trail_stopped_after_a_step_has_worked_and_folds() {
     let chat = a.ui.assistant.chat.clone().unwrap();
     answers(&mut a, &chat, "", &[("find_messages", json!({"query": "from:zoe"}))]);
     let t = texts(&ctx, &mut a);
-    assert!(t.iter().any(|x| x.starts_with("Working for ") && x.ends_with("1 step · Local")), "{t:?}");
+    assert!(t.iter().any(|x| x == "1 step · Local"), "{t:?}");
     a.run("assistant.stop", json!({"chat": chat}));
     assert!(!a.session.assistant_busy(&chat), "stopped");
     settled_trail(&ctx, &mut a, "1 step · Local");
@@ -119,7 +120,7 @@ fn a_trail_waiting_on_a_later_proposal_has_worked_and_folds() {
     a.run("assistant.send", json!({"text": "Plan the review"}));
     let chat = a.ui.assistant.chat.clone().unwrap();
     answers(&mut a, &chat, "", &[("find_messages", json!({"query": "from:zoe"}))]);
-    assert!(has(&texts(&ctx, &mut a), "Working for "), "open while it works");
+    assert!(texts(&ctx, &mut a).iter().any(|x| x == "1 step · Local"), "open while it works");
     answers(&mut a, &chat, "", &[("add_task", json!({"title": "Review the agenda"}))]);
     assert_waits(&a, &chat);
     let t = settled_trail(&ctx, &mut a, "1 step · Local");
@@ -188,7 +189,7 @@ fn a_message_it_writes_is_a_draft_card_that_opens() {
     assert_eq!(a.session.compose.as_ref().map(|c| c.id), Some(opened.0));
 }
 
-/// While it works the box says so, with Steer now and Stop; its main button queues. Its chips
+/// While it works the box says so, with Stop; Steer and Queue take Send's place. Its chips
 /// attach, pick the model and the skill a new chat goes by.
 #[test]
 fn the_box_says_its_working_and_queues_steers_and_stops() {
@@ -210,16 +211,16 @@ fn the_box_says_its_working_and_queues_steers_and_stops() {
     let chat = a.ui.assistant.chat.clone().unwrap();
     assert_eq!(a.session.ai.assistant.chat(&chat).unwrap().skill.as_deref(), Some("Catch up"), "begun with the skill picked");
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "Working on it") && has(&t, "Stop"), "{t:?}");
+    assert!(has(&t, "Thinking…") && has(&t, "Stop"), "{t:?}");
     let buttons = nodes(&ctx, &mut a);
-    assert!(buttons.iter().any(|n| n.name() == Some("Queue")) && !buttons.iter().any(|n| n.name() == Some("Send")), "Send reads Queue");
-    assert!(buttons.iter().any(|n| n.name() == Some("Steer now") && n.disabled), "nothing to steer with yet");
+    assert!(buttons.iter().any(|n| n.name() == Some("Queue")) && !buttons.iter().any(|n| n.name() == Some("Send")), "Send gives way");
+    assert!(buttons.iter().any(|n| n.name() == Some("Steer") && n.disabled), "nothing to steer with yet");
     a.ui.assistant.draft = "Only from Zoe".into();
     frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Queue");
-    assert!(has(&texts(&ctx, &mut a), "Working on it · Queued: 1"));
-    // Steer now, the box empty: what's queued goes in at its next step.
-    click_named(&ctx, &mut a, "Steer now");
+    assert!(has(&texts(&ctx, &mut a), "Queued: 1"));
+    // Send now, while it answers: what's queued goes in at its next step.
+    click_named(&ctx, &mut a, "Send now");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.ai.assistant.chat(&chat).unwrap().pending.iter().all(|p| !p.queued));
     assert!(has(&texts(&ctx, &mut a), "At its next step"));

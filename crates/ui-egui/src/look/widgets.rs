@@ -641,17 +641,31 @@ pub fn pill_button(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens) -> Response
 /// tooltip): an invitation's Forward is "Forward meeting", beside the ribbon's Forward of the
 /// message.
 pub fn pill_button_named(ui: &mut Ui, icon: Icon, label: &str, name: &str, t: &Tokens) -> Response {
+    pill_drawn(ui, icon, (label, name), PILL_H, t)
+}
+
+/// How tall a [`pill_button`] is, among the reading pane's actions.
+const PILL_H: f32 = 28.0;
+
+/// [`pill_button_named`] in a row of the panes' controls (the assistant's box: Attach beside
+/// its pickers), as tall as they are.
+pub fn pane_pill_named(ui: &mut Ui, icon: Icon, label: &str, name: &str, t: &Tokens) -> Response {
+    pill_drawn(ui, icon, (label, name), crate::sizes::PANE_CONTROL_H, t)
+}
+
+/// A pill `h` tall: its icon in the accent, then its words.
+fn pill_drawn(ui: &mut Ui, icon: Icon, (label, name): (&str, &str), h: f32, t: &Tokens) -> Response {
     let (label, name) = (tl!(label), tl!(name));
     let galley = ui.painter().layout_no_wrap(label.to_string(), theme::regular(crate::sizes::BODY), t.text);
-    let size = vec2(galley.size().x + 34.0, 28.0);
+    let size = vec2(galley.size().x + 34.0, h);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     named(ui, &resp, name, true, None);
     let resp = if name == label { resp } else { resp.on_hover_text(name) };
     let fill = if resp.hovered() { t.hover } else { t.surface };
     ui.painter().rect(rect, f32::from(crate::sizes::CONTROL_RADIUS), fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
     let m = crate::bidi::Mirror::new(rect);
-    icons::paint(ui.painter(), m.rect(egui::Rect::from_min_size(rect.min + vec2(9.0, 6.0), vec2(16.0, 16.0))), icon, t.accent);
-    let at = egui::pos2(m.start(rect.min.x + 29.0, galley.size().x), rect.min.y + (28.0 - galley.size().y) / 2.0);
+    icons::paint(ui.painter(), m.rect(egui::Rect::from_min_size(rect.min + vec2(9.0, (h - 16.0) / 2.0), vec2(16.0, 16.0))), icon, t.accent);
+    let at = egui::pos2(m.start(rect.min.x + 29.0, galley.size().x), rect.min.y + (h - galley.size().y) / 2.0);
     ui.painter().galley_with_override_text_color(at, galley, t.text);
     resp
 }

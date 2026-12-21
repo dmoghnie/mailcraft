@@ -4634,3 +4634,6 @@ which	{n} messages	{n} 封邮件
 	Choose whether MailCraft's AI uploads the chat's files in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中上传对话的文件
 	Choose whether MailCraft's AI submits forms in Chrome	选择 MailCraft 的 AI 是否在 Chrome 中提交表单
 	Forget a site approved for Chrome in a chat	忘记在对话中为 Chrome 批准的网站
+	Steer	引导
+	{used} of {capacity}	{used} / {capacity}
+	{n} of {most} steps	第 {n} 步，共 {most} 步
