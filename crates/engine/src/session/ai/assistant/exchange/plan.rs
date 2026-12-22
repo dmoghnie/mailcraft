@@ -93,9 +93,8 @@ impl Chat {
         let upto = self.turns.get(..plan.at.saturating_add(1)).unwrap_or(&self.turns);
         let from = upto.iter().rposition(|t| t.turn.role == AiRole::User && !t.turn.text.trim().is_empty()).unwrap_or(0);
         let calls: std::collections::HashSet<&str> = self.turns.iter().skip(from).flat_map(|t| t.turn.calls.iter().map(|c| c.id.as_str())).collect();
-        let happened = |r: &&ToolRun| {
-            calls.contains(r.call.as_str()) && matches!(r.state, RunState::Ran | RunState::Done) && r.tool != PLAN_TOOL && !r.undone
-        };
+        let happened =
+            |r: &&ToolRun| calls.contains(r.call.as_str()) && matches!(r.state, RunState::Ran | RunState::Done) && r.tool != PLAN_TOOL && !r.undone;
         plan.done().min(self.runs.iter().filter(happened).count())
     }
 }

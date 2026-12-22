@@ -458,9 +458,9 @@ fn addresses_read_as_written() {
 }
 
 /// Fork issue 186: how long the AI's messages are held, and reading an account's mail for
-/// commitments, are settings in the window (AI settings › Automations › Open loops), each
-/// running the command that was the only way before; found by a search too. (Light, dark and
-/// German: `tests/ai/loops/settings.rs`.)
+/// commitments, are settings in the window (AI settings › Automations › Open loops), found by a
+/// search from any page too. (What they run, and light, dark and German:
+/// `tests/ai/loops/settings.rs`.)
 #[test]
 fn the_hold_and_commitment_detection_are_settings_in_the_window() {
     use crate::tests::*;
@@ -474,24 +474,11 @@ fn the_hold_and_commitment_detection_are_settings_in_the_window() {
         let _ = drawn_text(&ctx, &mut a, size);
     }
     let email = a.session.account("sample").map(|x| x.config.email.clone()).unwrap_or_default();
-    let (hold, find, ask) = ("Hold messages before they go", format!("Find commitments in mail: {email}"), "Ask before every message the AI sends");
+    let find = format!("Find commitments in mail: {email}");
     let texts = drawn_strings(&ctx, &mut a, size);
-    for said in [hold, find.as_str(), ask, "5 min"] {
+    for said in ["Open loops", "Hold messages before they go", find.as_str(), "Ask before every message the AI sends", "5 min"] {
         assert!(has(&texts, said), "{said}: {texts:?}");
     }
-    // Each switch and the drop-down run the command that was the only way before.
-    assert!(a.session.prefs.ai.commitments.is_empty() && a.session.prefs.ai.agent_send_hold() == 300);
-    click_named(&ctx, &mut a, &find);
-    assert!(a.session.prefs.ai.commitments.contains("sample"), "turned on for the account");
-    click_named(&ctx, &mut a, &find);
-    assert!(a.session.prefs.ai.commitments.is_empty(), "and off again");
-    click_named(&ctx, &mut a, ask);
-    assert!(a.session.prefs.ai.agent_sending_paused);
-    click_named(&ctx, &mut a, hold);
-    click_named(&ctx, &mut a, "15 min");
-    assert_eq!(a.session.prefs.ai.agent_send_hold(), 15 * 60, "the hold chosen");
-    let _ = drawn_text(&ctx, &mut a, size);
-    assert!(has(&drawn_strings(&ctx, &mut a, size), "15 min"));
     // Found by what it does, from any page.
     let mut b = Backstage::new(Page::Options);
     b.find = "commitments".into();
@@ -501,4 +488,5 @@ fn the_hold_and_commitment_detection_are_settings_in_the_window() {
     }
     let found = drawn_strings(&ctx, &mut a, size);
     assert!(has(&found, "AI settings › Automations") && has(&found, &find), "{found:?}");
+    assert!(!has(&found, "Hold messages before they go"), "only what was looked for: {found:?}");
 }

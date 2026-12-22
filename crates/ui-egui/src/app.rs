@@ -420,7 +420,10 @@ impl MailApp {
             // A loop's message the person revised, held back: the checks before sending found
             // something new in it, so it waits on its card to be read as it is now.
             Ok(v) if id == "loop.approve" && v["queued"] == false => {
-                self.session.notice(tl!("Not queued: the checks found something new in what you changed. Read it on its card, then approve it").to_string(), true);
+                self.session.notice(
+                    tl!("Not queued: the checks found something new in what you changed. Read it on its card, then approve it").to_string(),
+                    true,
+                );
             }
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {

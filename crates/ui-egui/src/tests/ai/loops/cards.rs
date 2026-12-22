@@ -111,7 +111,8 @@ fn a_loops_draft_is_read_and_revised_on_its_card() {
     let (mut a, ctx) = shown("open-loops-revise", vec![widened()]);
     // Each is a text box holding the message's own words (named by the label over it).
     use egui::accesskit::Role;
-    let held = |ctx: &egui::Context, a: &mut MailApp, role: Role| -> Vec<Named> { named(ctx, a, TALL).into_iter().filter(|n| n.role == role).collect() };
+    let held =
+        |ctx: &egui::Context, a: &mut MailApp, role: Role| -> Vec<Named> { named(ctx, a, TALL).into_iter().filter(|n| n.role == role).collect() };
     let subject = held(&ctx, &mut a, Role::TextInput).into_iter().find(|n| n.value.as_deref() == Some("Storyboard sign-off"));
     assert!(subject.is_some(), "its subject, in a box");
     let text = held(&ctx, &mut a, Role::MultilineTextInput).into_iter().find(|n| n.value.as_deref() == Some("Adding the boss, with the frames."));

@@ -79,7 +79,8 @@ fn a_step_the_model_marks_done_is_proposed_until_something_happened() {
         frame(&ctx, &mut a, vec![]);
     }
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "0 of 3 done") && !has(&t, "2 of 3 done"), "nothing happened yet: {t:?}");
+    // Over the reply: none done yet, whatever the model's own update says in the trail.
+    assert!(t.iter().any(|x| x == "0 of 3 done") && !t.iter().any(|x| x == "2 of 3 done"), "nothing happened yet: {t:?}");
     assert_eq!(t.iter().filter(|x| *x == "Proposed").count(), 2, "{t:?}");
     assert_eq!(painted(&ctx, &mut a, "Find the invoices"), Some(a.ui.tokens.text), "not drawn as done");
     let size = windows::layout::SIZE.with(std::cell::Cell::get);
@@ -93,7 +94,7 @@ fn a_step_the_model_marks_done_is_proposed_until_something_happened() {
         frame(&ctx, &mut a, vec![]);
     }
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "1 of 3 done"), "{t:?}");
+    assert!(t.iter().any(|x| x == "1 of 3 done"), "{t:?}");
     assert_eq!(t.iter().filter(|x| *x == "Proposed").count(), 1, "{t:?}");
     assert_eq!(painted(&ctx, &mut a, "Find the invoices"), Some(a.ui.tokens.dim), "done, as what happened says");
     crate::i18n::set_current(crate::i18n::Lang::EN);

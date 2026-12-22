@@ -221,7 +221,8 @@ fn a_models_plan_steps_are_proposed_until_events_confirm_them() {
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "Plan · 1 of 3 steps confirmed by what happened"), "{t:?}");
     assert_eq!(t.iter().filter(|x| *x == "Proposed").count(), 2, "{t:?}");
-    let told = labels(&ctx, &mut a);
+    // A step is a label: a screen reader is told it as the label's words.
+    let told: Vec<String> = named(&ctx, &mut a, SIZE).iter().filter_map(|n| n.name().map(str::to_string)).collect();
     for said in ["Done: Find the storyboard mail", "Proposed: Ask Dana to sign", "Proposed: Wait for her answer"] {
         assert!(told.iter().any(|l| l == said), "{said}: {told:?}");
     }
