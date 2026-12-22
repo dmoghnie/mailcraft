@@ -4,8 +4,8 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use mailcraft_model::job::{WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINKS_MOST, WEB_PAGE_CHARS};
 use mailcraft_model::WebProvider;
+use mailcraft_model::job::{WEB_HIT_CHARS, WEB_HITS_MOST, WEB_LINKS_MOST, WEB_PAGE_CHARS};
 use mailcraft_net::http::web::{hits, page_of};
 
 fuzz_target!(|data: &[u8]| {

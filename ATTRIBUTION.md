@@ -52,6 +52,12 @@ how real files behave, and its results were compared with theirs.
 | `fuzz/seeds/ai_credentials/script.rhai` | MailCraft contributors | Written by hand as a fuzzing seed: a script holding a made-up key in its source | MIT OR Apache-2.0 |
 | `fuzz/seeds/ai_memory_file/book.json` | MailCraft contributors | Written by hand as a fuzzing seed: a memory book of made-up facts about studio.example | MIT OR Apache-2.0 |
 | `fuzz/seeds/ai_memory_file/empty.json` | MailCraft contributors | Written by hand as a fuzzing seed: an empty JSON list | MIT OR Apache-2.0 |
+| `fuzz/seeds/cron/weekdays.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a schedule in cron's five fields, every two hours on weekdays | MIT OR Apache-2.0 |
+| `fuzz/seeds/cron/names.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a schedule naming its months and days of the week | MIT OR Apache-2.0 |
+| `fuzz/seeds/cron/first-weekday.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a schedule for the weekday nearest the first of the month | MIT OR Apache-2.0 |
+| `fuzz/seeds/cron/leap-day.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a schedule for a leap day or a Sunday | MIT OR Apache-2.0 |
+| `fuzz/seeds/cron/lists.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a schedule of lists, ranges and steps | MIT OR Apache-2.0 |
+| `fuzz/seeds/cron/never.txt` | MailCraft contributors | Written by hand as a fuzzing seed: a schedule for a date no month has | MIT OR Apache-2.0 |
 | `crates/smime/testdata/encrypted-cbc.eml` | MailCraft contributors | Made with `openssl cms` from MailCraft's own test certificates (S/MIME tests) | MIT OR Apache-2.0 |
 | `crates/smime/testdata/encrypted-gcm.eml` | MailCraft contributors | Made with `openssl cms` from MailCraft's own test certificates (S/MIME tests) | MIT OR Apache-2.0 |
 | `crates/smime/testdata/signed-clear.eml` | MailCraft contributors | Made with `openssl cms` from MailCraft's own test certificates (S/MIME tests) | MIT OR Apache-2.0 |
