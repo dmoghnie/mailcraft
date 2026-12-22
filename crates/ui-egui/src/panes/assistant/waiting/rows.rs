@@ -158,7 +158,14 @@ pub(super) fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Ite
             _ => tl!("An open loop needs you"),
         };
         let id = DecisionId::Loop(l.id.clone());
-        out.push(Item { id, chat: None, what: what.to_string(), about: vec![l.goal.clone()], by: By::Loop(l.id.clone()), kind: Segment::Automations });
+        out.push(Item {
+            id,
+            chat: None,
+            what: what.to_string(),
+            about: vec![l.goal.clone()],
+            by: By::Loop(l.id.clone()),
+            kind: Segment::Automations,
+        });
     }
     let front = st.agents.in_front();
     for ask in &st.agents.asks {
@@ -176,7 +183,14 @@ pub(super) fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Ite
             later: ask.later,
             front: front == Some(ask.ticket),
         };
-        out.push(Item { id: DecisionId::Ticket(ask.ticket), chat: None, what, about: ask.about.clone(), by: By::Ticket(ticket), kind: Segment::Agents });
+        out.push(Item {
+            id: DecisionId::Ticket(ask.ticket),
+            chat: None,
+            what,
+            about: ask.about.clone(),
+            by: By::Ticket(ticket),
+            kind: Segment::Agents,
+        });
     }
     // A proposal put off that ended unanswered: said so, till it's put away.
     for (id, command, withdrawn) in st.agents.proposals.ended() {

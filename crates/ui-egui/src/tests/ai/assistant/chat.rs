@@ -291,7 +291,7 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
     for _ in 0..2 {
         frame(&ctx, &mut a, vec![]);
     }
-    assert_eq!(painted(&ctx, &mut a, "Waiting for you"), Some(a.ui.tokens.text), "dark: the heading in the text's colour");
+    assert_eq!(painted(&ctx, &mut a, "Waiting for you: 1"), Some(a.ui.tokens.text), "dark: the heading, with its count, in the text's colour");
     assert!(nodes(&ctx, &mut a).iter().any(|n| n.name() == Some("Always allow")), "a view changes no data: always allowed if asked");
     // The ask in front is answered in its window alone (its row in the rail says so), where
     // Allow waits a moment as a question comes to the front (a frame is a 60th of a second).

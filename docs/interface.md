@@ -135,7 +135,9 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`panes/assistant/turns/always.rs`, `panes/assistant/waiting/`).
 - **Waiting for you** counts every decision once, the chat shown's too, and Activity says the
   same number. A decision has its buttons in one place in view: the chat shown's on its card
-  (its row has **Show in chat**), an agent's ask in front in the window that asks. A row is a
+  (its row in the rail has **Show in chat**), an agent's ask in front in the window that asks.
+  The narrow pane's banner comes only for what waits elsewhere: its count is the whole, and
+  one line leads to the chat's own cards, which are right under it. A row is a
   stop for the keyboard, named by what it is and described by what it needs next; **Next
   decision** (Ctrl+Shift+D) steps through them. Its controls are named by which decision it is,
   never by its place in the list, so a list listed anew leaves the keyboard on the same

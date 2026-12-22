@@ -34,52 +34,58 @@ fn three_flags(name: &str) -> (MailApp, egui::Context, Vec<(String, String)>) {
     a.run("assistant.send", json!({"text": "Read the agenda"}));
     a.ui.assistant.expanded = true;
     settle(&ctx, &mut a);
-    let chats: Vec<String> = a.ui.assistant.review.items.iter().map(|i| i.chat.clone()).collect();
-    let said = |chat: String| {
-        let what = listed_as(&a, &chat, "call_0");
-        (chat, what)
-    };
-    let listed: Vec<(String, String)> = chats.into_iter().map(said).collect();
+    let listed = listed(&a);
     assert_eq!(listed.len(), 3, "{listed:?}");
     (a, ctx, listed)
 }
 
+/// Each decision's chat and what it proposes, as listed now.
+fn listed(a: &MailApp) -> Vec<(String, String)> {
+    a.ui.assistant.review.items.iter().map(|i| (i.chat.clone(), listed_as(a, &i.chat, &i.call))).collect()
+}
+
 /// Ctrl+Shift+D selects the first decision and puts the keyboard on its row, which says what it
-/// needs next; again, the second. Listed in another order, the selection and the keyboard are
-/// still on the second decision; decided from elsewhere, they go to the one listed after it.
+/// needs next. Listed in another order, the selection and the keyboard are still on that
+/// decision, now last (named by their place, the row's controls stayed where they were, on
+/// another decision); Ctrl+Shift+D again goes round to the one listed first. Decided from
+/// elsewhere, the selection and the keyboard go to the one listed after it.
 #[test]
 fn next_decision_goes_row_by_row_and_the_selection_stays_on_its_decision() {
-    let (mut a, ctx, listed) = three_flags("decisions-192-route");
-    let order = crate::panes::assistant::decisions_listed(&a.session, &a.ui);
+    let (mut a, ctx, _) = three_flags("decisions-192-route");
     assert_eq!(a.ui.assistant.route.selected, None, "nothing selected until asked");
     next_decision(&ctx, &mut a);
+    // As listed once asked (the list is read again for it).
+    let order = crate::panes::assistant::decisions_listed(&a.session, &a.ui);
+    let listed = listed(&a);
     assert_eq!(a.ui.assistant.route.selected, order.first().cloned());
     assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[0].1.as_str()), "its row has the keyboard");
     let row = nodes(&ctx, &mut a).into_iter().find(|n| n.role == Role::Button && n.label.as_deref() == Some(listed[0].1.as_str())).expect("its row");
     assert_eq!((row.description.as_deref(), row.selected), (Some("Allow or deny it here"), true), "{row:?}");
-    next_decision(&ctx, &mut a);
-    assert_eq!(a.ui.assistant.route.selected, order.get(1).cloned());
-    assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[1].1.as_str()));
     // Listed the other way round, as a sort would: still the same decision, not the same place.
     a.ui.assistant.review.items.reverse();
     settle(&ctx, &mut a);
-    assert_eq!(a.ui.assistant.route.selected, order.get(1).cloned(), "unaffected by the order");
-    assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[1].1.as_str()), "the keyboard too");
+    assert_eq!(a.ui.assistant.route.selected, order.first().cloned(), "unaffected by the order");
+    assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[0].1.as_str()), "the keyboard too");
+    // Again: round to the one listed first now.
+    next_decision(&ctx, &mut a);
+    assert_eq!(a.ui.assistant.route.selected, order.get(2).cloned());
+    assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[2].1.as_str()));
     // Decided from elsewhere: the selection, and the keyboard that was in its row, go to the
     // one that was listed after it.
-    a.run("assistant.decide", json!({"chat": listed[1].0, "call": "call_0", "approve": false}));
+    a.run("assistant.decide", json!({"chat": listed[2].0, "call": "call_0", "approve": false}));
     settle(&ctx, &mut a);
-    assert_eq!(a.ui.assistant.route.selected, order.first().cloned(), "the next as listed (reversed)");
-    assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[0].1.as_str()));
+    assert_eq!(a.ui.assistant.route.selected, order.get(1).cloned(), "the next as it was listed");
+    assert_eq!(focused(&ctx, &mut a).as_deref(), Some(listed[1].1.as_str()));
 }
 
 /// The decision selected, and the keyboard in its row, stay where they are as the assistant goes
 /// from its rail to its banner and back: one list, drawn in either place.
 #[test]
 fn the_selection_and_the_keyboard_stay_from_the_rail_to_the_banner_and_back() {
-    let (mut a, ctx, listed) = three_flags("decisions-192-layouts");
+    let (mut a, ctx, _) = three_flags("decisions-192-layouts");
     next_decision(&ctx, &mut a);
     next_decision(&ctx, &mut a);
+    let listed = listed(&a);
     let selected = a.ui.assistant.route.selected.clone();
     assert!(selected.is_some());
     for expanded in [false, true] {
@@ -98,8 +104,9 @@ fn the_selection_and_the_keyboard_stay_from_the_rail_to_the_banner_and_back() {
 /// the list moved up, and the held key allowed it too.)
 #[test]
 fn enter_held_through_a_decision_never_decides_the_next() {
-    let (mut a, ctx, listed) = three_flags("decisions-192-held");
+    let (mut a, ctx, _) = three_flags("decisions-192-held");
     next_decision(&ctx, &mut a);
+    let listed = listed(&a);
     for _ in 0..4 {
         if focused(&ctx, &mut a).as_deref() == Some("Allow") {
             break;

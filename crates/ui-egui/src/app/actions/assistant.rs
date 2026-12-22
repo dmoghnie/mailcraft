@@ -5,6 +5,7 @@
 use serde_json::{Value, json};
 
 use crate::dialogs::{SecretFor, SecretForm};
+use crate::panes::assistant::ToDecision;
 use crate::*;
 
 impl MailApp {
@@ -69,13 +70,19 @@ impl MailApp {
 
     /// Next decision (`review.next`, Ctrl+Shift+D): the decision listed after the one selected
     /// in Waiting for you (`back`: before it) is selected and its row takes the keyboard, the
-    /// assistant's pane shown for it. With nothing waiting, said so.
+    /// assistant's pane shown for it. With only the chat shown's own waiting and no rail to
+    /// list them, the first of its cards is brought into view; with nothing waiting, said so.
     pub(crate) fn next_decision(&mut self, back: bool) {
         self.ui.assistant.review.refresh(&mut self.session);
         let listed = crate::panes::assistant::decisions_listed(&self.session, &self.ui);
         self.ui.assistant.route.restore(&listed);
         if self.ui.assistant.route.step(back).is_none() {
-            self.session.notice(tl!("Nothing waits for you").to_string(), false);
+            let shown = self.ui.assistant.chat.clone();
+            let card = self.ui.assistant.review.items.iter().find(|i| Some(&i.chat) == shown.as_ref()).map(|i| (i.chat.clone(), i.call.clone()));
+            match card {
+                Some((chat, call)) => self.decision(ToDecision::Card { chat, call }),
+                None => self.session.notice(tl!("Nothing waits for you").to_string(), false),
+            }
             return;
         }
         self.ui.backstage = None;
@@ -86,11 +93,24 @@ impl MailApp {
         self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
     }
 
+    /// What a row of Waiting for you, or a set decided together, asks for: a proposal's card
+    /// shown (its chat, scrolled to it), an open loop shown in Open loops, or a set decided.
+    pub(crate) fn decision(&mut self, to: ToDecision) {
+        match to {
+            ToDecision::Card { chat, call } => {
+                self.ui.assistant.card_shown = Some((chat.clone(), call));
+                self.open_chat(chat);
+            }
+            ToDecision::Loop(id) => self.open_loop(id),
+            ToDecision::Together { chat, items, approve } => self.decide_together(chat, items, approve),
+        }
+    }
+
     /// The set `items` (by chat and call) approved or declined together, as it was shown in
     /// chat `chat` (its Approve all or Decline all) or (none) the review inbox: sent call by
     /// call, so nothing that came since joins it. What came of it is kept to say there: how
     /// many were decided, skipped (with why) and still wait, and what Undo can put back.
-    pub(crate) fn decide_together(&mut self, chat: Option<String>, items: Vec<(String, String)>, approve: bool) {
+    fn decide_together(&mut self, chat: Option<String>, items: Vec<(String, String)>, approve: bool) {
         if items.is_empty() {
             return;
         }

@@ -230,17 +230,10 @@ pub enum Action {
     TryScript(Value),
     /// Show a chat with MailCraft's AI in its pane (an automation's), the File page put away.
     OpenChat(String),
-    /// Show the card of chat `chat`'s proposal `call`: the chat shown, scrolled to it (a row
-    /// of Waiting for you).
-    OpenCard { chat: String, call: String },
-    /// Show an open loop in Open loops (a row of Waiting for you).
-    OpenLoop(String),
     /// Show what waits for the person, the review inbox, in the assistant (`ui.review`).
     Review,
-    /// A set of what MailCraft's AI proposed decided together, exactly as it was shown: by chat
-    /// and call (`review.decide`), from chat `chat`'s Approve all or Decline all, or (none) the
-    /// review inbox's ticks. A proposal that came after the set was shown isn't in it.
-    DecideTogether { chat: Option<String>, items: Vec<(String, String)>, approve: bool },
+    /// What a row of Waiting for you, or a set decided together, asks for (`ToDecision`).
+    Decision(crate::panes::assistant::ToDecision),
     /// An outside AI agent's proposal waiting under this ticket answered: allowed (`Some(true)`),
     /// denied (`Some(false)`), or shown in the asking window to decide there (`None`).
     AgentProposal(u64, Option<bool>),
@@ -522,13 +515,8 @@ impl MailApp {
             Action::TryScript(p) => self.try_script(&p),
             Action::KeepPasted(f) => self.keep_pasted(&f),
             Action::OpenChat(chat) => self.open_chat(chat),
-            Action::OpenCard { chat, call } => {
-                self.ui.assistant.card_shown = Some((chat.clone(), call));
-                self.open_chat(chat);
-            }
-            Action::OpenLoop(id) => self.open_loop(id),
             Action::Review => self.open_review(),
-            Action::DecideTogether { chat, items, approve } => self.decide_together(chat, items, approve),
+            Action::Decision(to) => self.decision(to),
             Action::AgentProposal(ticket, Some(allow)) => self.ui.agents.answered.push((ticket, allow, false)),
             Action::AgentProposal(ticket, None) => self.proposal_show(ticket),
             Action::AnswerChrome(Some(chat)) => {

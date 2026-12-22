@@ -145,7 +145,7 @@ pub(super) fn tick(ui: &mut Ui, picked: &mut Picked, (chat, call): (&str, &str),
 }
 
 /// Approve selected (n) and Decline selected, while any change may be ticked: both send the set
-/// ticked as it's shown, by chat and call (`Action::DecideTogether`), never "everything".
+/// ticked as it's shown, by chat and call (`ToDecision::Together`), never "everything".
 pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, acts: &mut Vec<Action>) {
     let n = picked.ticked.len();
     ui.horizontal_wrapped(|ui| {
@@ -158,7 +158,7 @@ pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, acts: 
         }
         let items = picked.ticked();
         picked.ticked.clear();
-        acts.push(Action::DecideTogether { chat: None, items, approve });
+        acts.push(Action::Decision(super::ToDecision::Together { chat: None, items, approve }));
     });
     ui.add_space(crate::sizes::GAP_S);
 }

@@ -617,7 +617,7 @@ fn decide_all(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, chat: &Cha
         }
         if let Some(approve) = decided {
             let items = if approve { approving } else { declining };
-            acts.push(Action::DecideTogether { chat: Some(chat.id.clone()), items, approve });
+            acts.push(Action::Decision(super::waiting::ToDecision::Together { chat: Some(chat.id.clone()), items, approve }));
         }
     }
     together::summary(ui, s, t, &mut st.assistant.picked, Some(chat.id.as_str()), acts);

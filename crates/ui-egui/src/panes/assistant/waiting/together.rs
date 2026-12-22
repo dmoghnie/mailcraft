@@ -3,7 +3,7 @@
 //! all, and the review inbox's ticks, read the same list ([`set_of`]), and each says why a
 //! decision is left out ([`alone_said`]). Declining takes a loop's message with the rest;
 //! approving never does (owner decision 1). The set shown is the set sent, call by call
-//! (`Action::DecideTogether`), so a proposal that comes after it was shown never joins it.
+//! (`ToDecision::Together`), so a proposal that comes after it was shown never joins it.
 //! What came of a set is said where it was decided ([`Batch`], [`summary`]): how many were
 //! approved or declined, skipped (each with why) and still wait, with Undo for what Undo puts
 //! back.
@@ -77,13 +77,7 @@ pub(crate) struct Batch {
 impl Batch {
     /// `review.decide`'s answer `v` to the set `sent`, decided from chat `chat` (none: the review
     /// inbox); `what`, a decision's line as it was listed.
-    pub(crate) fn of(
-        chat: Option<String>,
-        approve: bool,
-        sent: Vec<(String, String)>,
-        v: &Value,
-        what: &dyn Fn(&str, &str) -> String,
-    ) -> Batch {
+    pub(crate) fn of(chat: Option<String>, approve: bool, sent: Vec<(String, String)>, v: &Value, what: &dyn Fn(&str, &str) -> String) -> Batch {
         let pair = |i: &Value| Some((i.get("chat")?.as_str()?.to_string(), i.get("call")?.as_str()?.to_string()));
         let list = |key: &str| v.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
         let skipped = list("skipped")

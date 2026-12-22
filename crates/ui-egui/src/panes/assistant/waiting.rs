@@ -36,10 +36,22 @@ pub(super) mod together;
 
 pub(crate) use listed::Review;
 pub(crate) use route::Route;
-pub(crate) use rows::{DecisionId, count};
 use rows::{By, Item, Ticket};
+pub(crate) use rows::{DecisionId, count};
 pub(crate) use selection::{Picked, Segment};
 pub(crate) use together::Batch;
+
+/// What a row of Waiting for you, or a set decided together, asks the window for.
+pub enum ToDecision {
+    /// The card of chat `chat`'s proposal `call` shown: the chat, scrolled to it.
+    Card { chat: String, call: String },
+    /// An open loop shown in Open loops.
+    Loop(String),
+    /// A set of what MailCraft's AI proposed decided together, exactly as it was shown: by chat
+    /// and call (`review.decide`), from chat `chat`'s Approve all or Decline all, or (none) the
+    /// review inbox's ticks. A proposal that came after the set was shown isn't in it.
+    Together { chat: Option<String>, items: Vec<(String, String)>, approve: bool },
+}
 
 /// The rail's width: the narrowest the assistant's pane is.
 pub(super) fn rail_width() -> f32 {
@@ -57,10 +69,12 @@ pub(super) fn agents_listed(st: &UiState) -> bool {
     !st.agents.asks.is_empty() || st.agents.proposals.ended().next().is_some()
 }
 
-/// The decisions listed now, in the order the list shows them (the chat shown's first): what
-/// Next decision steps through while the list isn't drawn.
+/// The decisions listed now, in the order the list shows them: what Next decision steps
+/// through while the list isn't drawn. The rail lists the chat shown's first; the banner
+/// leaves them to their cards, right under it.
 pub(crate) fn listed_now(s: &Session, st: &UiState) -> Vec<DecisionId> {
     let (here, elsewhere): (Vec<Item>, Vec<Item>) = rows::waiting(s, st, st.assistant.chat.as_deref()).into_iter().partition(Item::here);
+    let here = if st.assistant.rail { here } else { Vec::new() };
     here.into_iter().chain(elsewhere).map(|i| i.id).collect()
 }
 
@@ -82,9 +96,10 @@ fn shown_of(st: &mut UiState, items: Vec<Item>) -> (Vec<Item>, BTreeSet<Segment>
 }
 
 /// The list: its segments, Approve and Decline selected where any change may be ticked, what
-/// came of the last set decided here, the chat shown's decisions (each leading to its card),
+/// came of the last set decided here, the chat shown's decisions (each leading to its card;
+/// `compact`, the banner's: one line leading to the first, its card being right under it),
 /// a row for each of the others, and what was approved here lately.
-fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>, acts: &mut Vec<Action>) {
+fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>, compact: bool, acts: &mut Vec<Action>) {
     let (items, kinds) = shown_of(st, items);
     selection::segments(ui, t, &mut st.assistant.picked, &kinds);
     // Ticks only where there are two or more to decide together.
@@ -94,18 +109,34 @@ fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>
     }
     together::summary(ui, s, t, &mut st.assistant.picked, None, acts);
     let (here, elsewhere): (Vec<Item>, Vec<Item>) = items.into_iter().partition(Item::here);
-    let order: Vec<DecisionId> = here.iter().chain(&elsewhere).map(|i| i.id.clone()).collect();
+    let listed = if compact { &[][..] } else { &here[..] };
+    let order: Vec<DecisionId> = listed.iter().chain(&elsewhere).map(|i| i.id.clone()).collect();
     st.assistant.route.restore(&order);
-    if !here.is_empty() {
+    if compact {
+        in_this_chat(ui, t, &here, acts);
+    } else if !here.is_empty() {
         ui.label(RichText::new(tl!("In this chat")).small().color(t.dim));
         rows(ui, t, st, &here, false, acts);
     }
-    if elsewhere.is_empty() {
-        ui.label(RichText::new(tl!("No other requests")).color(t.dim));
-    } else {
+    if !elsewhere.is_empty() {
         rows(ui, t, st, &elsewhere, ticks, acts);
+    } else if !compact {
+        ui.label(RichText::new(tl!("No other requests")).color(t.dim));
     }
     selection::approved_lately(ui, s, t, &mut st.assistant.picked, acts);
+}
+
+/// The banner's line for what the chat shown itself proposes (`here`), counted over it: its
+/// cards are right under the banner, and Show in chat brings the first into view.
+fn in_this_chat(ui: &mut Ui, t: &Tokens, here: &[Item], acts: &mut Vec<Action>) {
+    let Some((Some((chat, _)), By::Card { call })) = here.first().map(|i| (&i.chat, &i.by)) else { return };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(tl!("In this chat")).small().color(t.dim));
+        if ui.small_button(tl!("Show in chat")).clicked() {
+            acts.push(Action::Decision(ToDecision::Card { chat: chat.clone(), call: call.clone() }));
+        }
+    });
+    ui.add_space(crate::sizes::GAP_S);
 }
 
 /// The heading over what waits: how many decisions, each counted once.
@@ -116,11 +147,13 @@ fn counted(items: &[Item]) -> String {
     }
 }
 
-/// The narrow pane's banner: what waits, the chat shown's too (its row leads to its card),
-/// when anything does.
+/// The narrow pane's banner: what waits elsewhere than the chat shown, when anything does,
+/// under how many decisions wait in all, the chat shown's counted with them (its cards are
+/// right under the banner, which leads to them in one line). With only the chat shown's
+/// waiting there's no banner: its cards say so themselves, and Activity counts them.
 pub(super) fn banner(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let items = rows::waiting(s, st, st.assistant.chat.as_deref());
-    if items.is_empty() {
+    if items.iter().all(Item::here) {
         st.assistant.route.restore(&[]);
         return;
     }
@@ -130,7 +163,7 @@ pub(super) fn banner(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<
         ui.set_width(ui.available_width());
         heading(ui, &t, &counted(&items));
         egui::ScrollArea::vertical().id_salt("assistant-waiting-banner").max_height(BANNER_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
-            list(ui, s, &t, st, items, acts);
+            list(ui, s, &t, st, items, true, acts);
         });
     });
     ui.add_space(4.0);
@@ -156,7 +189,7 @@ pub(super) fn rail(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
                 together::summary(ui, s, &t, &mut st.assistant.picked, None, acts);
                 selection::approved_lately(ui, s, &t, &mut st.assistant.picked, acts);
             } else {
-                list(ui, s, &t, st, items, acts);
+                list(ui, s, &t, st, items, false, acts);
             }
             if s.prefs.ai.profiles.is_empty() {
                 return;
@@ -197,7 +230,7 @@ fn rows(ui: &mut Ui, t: &Tokens, st: &mut UiState, items: &[Item], ticks: bool, 
             where_from(ui, t, item, acts);
         }
         last = from;
-        let own = egui::UiBuilder::new().scope_id(egui::Id::new(("assistant-waiting", &item.id)));
+        let own = egui::UiBuilder::new().scope_id(egui::Id::unique(("assistant-waiting", &item.id)));
         ui.scope_builder(own, |ui| row(ui, t, st, item, ticks, acts));
         ui.add_space(crate::sizes::GAP_S);
     }
@@ -247,12 +280,14 @@ fn row(ui: &mut Ui, t: &Tokens, st: &mut UiState, item: &Item, ticks: bool, acts
         let fill = egui::Shape::rect_filled(drawn.response.rect.expand(2.0), f32::from(crate::sizes::CONTROL_RADIUS), t.hover_row);
         ui.painter().set(lit, fill);
     }
-    // The keyboard in a row selects it; the selected row knows whether it's still there.
+    // The keyboard in a row selects it (but while it's on its way to the row just selected: the
+    // row it's leaving doesn't take the selection back); the selected row knows whether it's
+    // still there.
     let within = drawn.inner;
-    if within {
+    if within && !st.assistant.route.focus {
         st.assistant.route.selected = Some(item.id.clone());
     }
-    if within || selected {
+    if st.assistant.route.selected.as_ref() == Some(&item.id) {
         st.assistant.route.within = within;
     }
 }
@@ -265,7 +300,7 @@ fn where_from(ui: &mut Ui, t: &Tokens, item: &Item, acts: &mut Vec<Action>) {
         (_, By::Card { .. }) => {}
         (Some((id, title)), By::Call { call, .. }) => {
             if ui.link(RichText::new(title).small()).on_hover_text(tl!("Open the chat")).clicked() {
-                acts.push(Action::OpenCard { chat: id.clone(), call: call.clone() });
+                acts.push(Action::Decision(ToDecision::Card { chat: id.clone(), call: call.clone() }));
             }
         }
         // Its button opens it: one control for it, not two.
@@ -302,9 +337,11 @@ fn said_under(item: &Item, ticks: bool) -> Vec<String> {
 /// is made, never to an answer. An agent's plain ask is answered by its buttons.
 fn lead(st: &mut UiState, item: &Item, acts: &mut Vec<Action>) {
     match (&item.by, &item.chat) {
-        (By::Call { call, .. } | By::Card { call }, Some((chat, _))) => acts.push(Action::OpenCard { chat: chat.clone(), call: call.clone() }),
+        (By::Call { call, .. } | By::Card { call }, Some((chat, _))) => {
+            acts.push(Action::Decision(ToDecision::Card { chat: chat.clone(), call: call.clone() }))
+        }
         (By::Open, Some((chat, _))) => acts.push(Action::OpenChat(chat.clone())),
-        (By::Loop(id), _) => acts.push(Action::OpenLoop(id.clone())),
+        (By::Loop(id), _) => acts.push(Action::Decision(ToDecision::Loop(id.clone()))),
         (By::Ticket(Ticket { ticket, front: false, proposal, there, .. }), _) if *proposal || *there => st.agents.show_ask(*ticket),
         _ => {}
     }
@@ -335,7 +372,7 @@ fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) ->
         }
         (By::Card { call }, Some((chat, _))) => {
             if button(ui, tl!("Show in chat")) {
-                acts.push(Action::OpenCard { chat: chat.clone(), call: call.clone() });
+                acts.push(Action::Decision(ToDecision::Card { chat: chat.clone(), call: call.clone() }));
             }
         }
         (By::Open, Some((chat, _))) => {
@@ -345,7 +382,7 @@ fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) ->
         }
         (By::Loop(id), _) => {
             if button(ui, tl!("Show")) {
-                acts.push(Action::OpenLoop(id.clone()));
+                acts.push(Action::Decision(ToDecision::Loop(id.clone())));
             }
         }
         (By::Ticket(Ticket { front: true, .. }), _) => {}

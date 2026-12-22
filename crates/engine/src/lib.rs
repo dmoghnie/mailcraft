@@ -95,9 +95,9 @@ pub use session::{
     vips::{VIP_FOLDER, VIPS_MAX},
 };
 pub use session::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
+pub use session::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 /// Which decisions waiting for the person may be taken together, and what came of a set.
 pub use session::{DecidedAlone, DecidedTogether, DecisionSkipped};
-pub use session::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};
 pub use session::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]

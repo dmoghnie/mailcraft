@@ -42,7 +42,7 @@ pub(crate) use turns::run_line;
 #[cfg(test)]
 #[cfg(test)]
 pub(crate) use turns::step_said;
-pub(crate) use waiting::{Batch, Segment, count as decisions_count, listed_now as decisions_listed};
+pub(crate) use waiting::{Batch, Segment, ToDecision, count as decisions_count, listed_now as decisions_listed};
 
 #[derive(Default)]
 struct ChatDraft {

@@ -86,7 +86,7 @@ fn what_was_decided_since_a_set_was_shown_is_said_skipped() {
     let gone = listed_as(&a, &chats[0], "call_0");
     let set: Vec<(String, String)> = chats.iter().map(|c| (c.clone(), "call_0".to_string())).collect();
     a.run("assistant.decide", json!({"chat": chats[0], "call": "call_0", "approve": false}));
-    a.act(crate::Action::DecideTogether { chat: None, items: set.clone(), approve: true });
+    a.act(crate::Action::Decision(crate::panes::assistant::ToDecision::Together { chat: None, items: set.clone(), approve: true }));
     settle(&ctx, &mut a);
     let batch = a.ui.assistant.picked.batch.clone().expect("what came of it");
     assert_eq!(batch.sent, set);
@@ -130,13 +130,14 @@ fn what_waits_is_one_count_with_the_chat_showns_in_the_banner_the_rail_and_activ
     a.run("assistant.send", json!({"text": "Flag Zoe's mail"}));
     let first = a.ui.assistant.chat.clone().unwrap();
     answers(&mut a, &first, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
-    for (said, (t, named)) in ["docked", "expanded"].iter().zip(both(&ctx, &mut a)) {
+    for (expanded, (t, named)) in [false, true].into_iter().zip(both(&ctx, &mut a)) {
         for line in ["Waiting for you: 1", "In this chat", "No other requests"] {
-            assert!(has(&t, line), "{said}: {line}: {t:?}");
+            assert_eq!(has(&t, line), expanded, "expanded={expanded}: {line}: {t:?}");
         }
-        assert!(!has(&t, "Nothing waits for you"), "{said}: {t:?}");
-        let controls = [count(&named, "Approve"), count(&named, "Decline"), count(&named, "Allow"), count(&named, "Deny"), count(&named, "Show in chat")];
-        assert_eq!(controls, [1, 1, 0, 0, 1], "{said}: decided on its card alone, which its row leads to");
+        assert!(!has(&t, "Nothing waits for you"), "expanded={expanded}: {t:?}");
+        let controls =
+            [count(&named, "Approve"), count(&named, "Decline"), count(&named, "Allow"), count(&named, "Deny"), count(&named, "Show in chat")];
+        assert_eq!(controls, [1, 1, 0, 0, usize::from(expanded)], "expanded={expanded}: decided on its card alone, which the rail's row leads to");
     }
     assert_eq!(in_activity(&a).as_deref(), Some("Waiting for you: 1"));
     // And one in another chat.
@@ -145,6 +146,8 @@ fn what_waits_is_one_count_with_the_chat_showns_in_the_banner_the_rail_and_activ
     answers(&mut a, &second, "", &[("add_task", json!({"title": "Review the agenda"}))]);
     for (said, (t, named)) in ["docked", "expanded"].iter().zip(both(&ctx, &mut a)) {
         assert!(has(&t, "Waiting for you: 2") && has(&t, "In this chat") && !has(&t, "No other requests"), "{said}: {t:?}");
+        let task = |n: &&Named| n.role == egui::accesskit::Role::Button && n.label.as_deref() == Some("Add the task “Review the agenda”");
+        assert_eq!(named.iter().filter(task).count(), usize::from(*said == "expanded"), "{said}: a row in the rail, one line in the banner");
         let controls = [count(&named, "Approve"), count(&named, "Allow"), count(&named, "Deny"), count(&named, "Show in chat")];
         assert_eq!(controls, [1, 1, 1, 1], "{said}: each decided in one place");
     }
