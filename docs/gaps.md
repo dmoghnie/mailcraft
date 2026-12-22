@@ -869,13 +869,11 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   server offers them (many submission servers don't); a loop on a JMAP, Microsoft 365 or Exchange
   account never learns that a message was delivered, and a report wrapped inside another message
   isn't found. Read receipts are up to the recipient's mail program, so **Read** often stays
-  unknown. Reading mail for commitments, and how long the AI's messages wait in the Outbox, have
-  no switch in the window yet. On Windows, a loop's notification brings MailCraft forward but
-  doesn't open the loop. The daily counts of the agent's wakes and of commitment questions start
-  again when MailCraft restarts.
-- **Workaround:** Treat a delivery state of "No report yet" as unknown, not failed. Use
-  `options.commitments` and `options.agentSendHold` from `mailcraft-cli run`. Open Open loops
-  from the folder pane after a notification on Windows.
+  unknown. On Windows, a loop's notification brings MailCraft forward but doesn't open the loop.
+  The daily counts of the agent's wakes and of commitment questions start again when MailCraft
+  restarts.
+- **Workaround:** **Delivery unknown** on a loop means no report came, not that the message
+  failed. Open Open loops from the folder pane after a notification on Windows.
 - **Cause:** RFC 3461's parameters are SMTP's; JMAP's `EmailSubmission` delivery status, and
   Graph's and EWS's receipt flags, aren't wired in yet. Windows' toasts carry a link that names a
   message, not a loop, and no buttons ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)).

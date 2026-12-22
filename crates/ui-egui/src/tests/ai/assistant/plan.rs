@@ -60,3 +60,42 @@ fn the_plan_shows_above_its_reply_as_it_changes_in_light_dark_and_german() {
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
+
+/// A plan is the model's own writing (fork issue 189): a step it marks done with nothing seen
+/// to happen for it is said to be proposed, drawn as not done and counted as not done; once
+/// something happened in the chat, as many of its done steps count.
+#[test]
+fn a_step_the_model_marks_done_is_proposed_until_something_happened() {
+    let (mut a, ctx) = ready("assistant-plan-proposed");
+    let _dressed = windows::layout::Dressed::new(egui::vec2(1280.0, 1000.0), "");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Sort out this week's invoices"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    let steps = [("Find the invoices", "done"), ("Sum them up", "done"), ("File them in Receipts", "pending")];
+    let items: Vec<serde_json::Value> = steps.iter().map(|(text, state)| json!({"text": text, "state": state})).collect();
+    // It says two steps are done, having done nothing but write the plan.
+    answers(&mut a, &chat, "", &[("update_plan", json!({"items": items}))]);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    // Over the reply: none done yet, whatever the model's own update says in the trail.
+    assert!(t.iter().any(|x| x == "0 of 3 done") && !t.iter().any(|x| x == "2 of 3 done"), "nothing happened yet: {t:?}");
+    assert_eq!(t.iter().filter(|x| *x == "Proposed").count(), 2, "{t:?}");
+    assert_eq!(painted(&ctx, &mut a, "Find the invoices"), Some(a.ui.tokens.text), "not drawn as done");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let told: Vec<String> = named(&ctx, &mut a, size).iter().filter_map(|n| n.name().map(str::to_string)).collect();
+    for said in ["Proposed: Find the invoices", "Proposed: Sum them up", "Not started: File them in Receipts"] {
+        assert!(told.iter().any(|l| l == said), "{said}: {told:?}");
+    }
+    // A search ran: one step is borne out, the other still proposed.
+    answers(&mut a, &chat, "", &[("find_messages", json!({"query": "invoice"}))]);
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let t = texts(&ctx, &mut a);
+    assert!(t.iter().any(|x| x == "1 of 3 done"), "{t:?}");
+    assert_eq!(t.iter().filter(|x| *x == "Proposed").count(), 1, "{t:?}");
+    assert_eq!(painted(&ctx, &mut a, "Find the invoices"), Some(a.ui.tokens.dim), "done, as what happened says");
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+}

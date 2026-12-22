@@ -3,6 +3,7 @@
 //! waits for the person in a banner (the pane) or a rail (the assistant expanded).
 use super::*;
 use crate::AgentAnswer;
+use mailcraft_engine::loops::LoopState;
 
 /// The nodes a screen reader is told of in this frame.
 pub(super) fn nodes(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
@@ -365,8 +366,112 @@ fn a_proposed_open_loop_is_approved_on_its_card_with_its_follow_ups_and_days() {
     }
     assert!(!t.iter().any(|x| x.contains("Start an open loop:")), "not the engine's English line, with what was proposed: {t:?}");
     assert!(a.session.loop_items().is_empty(), "nothing started yet");
-    click_named(&ctx, &mut a, "Approve");
+    click_named(&ctx, &mut a, "Queue first message");
     let l = a.session.loop_items().first().cloned().expect("started");
     let approval = l.approval.expect("approved");
     assert_eq!((approval.sends_left, approval.expires_at - approval.approved_at), (2, 14 * 86_400));
+}
+
+/// A moment as the cards write it.
+fn when(a: &MailApp, at: i64) -> String {
+    crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &a.session.clock))
+}
+
+/// Two loops proposed in chat `chat`: one with a first message for Dana, Lee copied, and one
+/// that only follows the conversation of the Inbox's first message.
+fn two_starts(a: &mut MailApp, chat: &str) {
+    let m = a.session.list.iter().find(|m| !m.message_id.trim().is_empty()).cloned().expect("a sample message with a Message-ID");
+    let first = json!({"goal": "Get the storyboard signed off", "account": "sample", "to": ["dana@client.example"], "cc": ["lee@client.example"],
+        "subject": "Storyboard", "body": "Could you sign it off by Friday?", "follow_ups": 2, "days": 14});
+    let track = json!({"goal": "Hear back about the frames", "reply_to": m.key.to_id(), "follow_ups": 1});
+    answers(a, chat, "", &[("start_loop", first), ("start_loop", track)]);
+}
+
+/// A proposed loop's button says what approving does (fork issue 186): **Queue first message**
+/// where a message would go, with when it would leave the Outbox, whom it's from and to, each
+/// field on its own, and when what it allows ends; **Track this thread** where nothing is sent.
+/// Neither says Approve. The release time follows the hold AI settings give. Tracked, nothing
+/// is sent; queued, the message is.
+#[test]
+fn a_proposed_loops_button_says_what_approving_does_with_its_release_time() {
+    let (mut a, ctx) = ready("assistant-start-loop-says");
+    // Tall enough for both cards to be in sight at once.
+    let _tall = windows::layout::Dressed::new(egui::vec2(1280.0, 2400.0), "");
+    click_named(&ctx, &mut a, "Ask AI");
+    click_named(&ctx, &mut a, "What needs my attention today?");
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    two_starts(&mut a, &chat);
+    let from = a.session.account("sample").map(|x| x.config.email.to_lowercase()).unwrap_or_default();
+    let now = a.session.clock.now;
+    let t = texts(&ctx, &mut a);
+    for line in [
+        "Queue first message".to_string(),
+        "Track this thread".to_string(),
+        format!("From: {from}"),
+        "To: dana@client.example".to_string(),
+        "Cc: lee@client.example".to_string(),
+        format!("Held in the Outbox until {}, then sent unless you cancel it", when(&a, now + 5 * 60)),
+        format!("This allowance ends {}", when(&a, now + 14 * 86_400)),
+        "Nothing is sent now: the loop waits for a reply in this conversation".to_string(),
+    ] {
+        assert!(has(&t, &line), "{line}: {t:?}");
+    }
+    assert_eq!(t.iter().filter(|x| x.contains("Held in the Outbox until")).count(), 1, "only where a message goes: {t:?}");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let buttons: Vec<String> = named(&ctx, &mut a, size).into_iter().filter_map(|n| n.label).collect();
+    assert!(!buttons.iter().any(|b| b == "Approve"), "the button says what it does: {buttons:?}");
+    // The hold changed in AI settings: the card says the new time before the click.
+    a.run("options.agentSendHold", json!({"minutes": 20}));
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, &format!("Held in the Outbox until {}", when(&a, now + 20 * 60))), "{t:?}");
+    // The switch over every message: said where the allowance is.
+    a.run("options.agentSendingPaused", json!({"on": true}));
+    assert!(has(&texts(&ctx, &mut a), "Ask before every message is on"));
+    a.run("options.agentSendingPaused", json!({"on": false}));
+
+    click_named(&ctx, &mut a, "Track this thread");
+    let tracked = a.session.loop_items().first().cloned().expect("tracked");
+    assert_eq!((tracked.goal.as_str(), tracked.state.clone(), tracked.sends.len()), ("Hear back about the frames", LoopState::Waiting, 0));
+    click_named(&ctx, &mut a, "Queue first message");
+    let queued = a.session.loop_items().iter().find(|l| l.goal == "Get the storyboard signed off").cloned().expect("started");
+    assert_eq!(queued.sends.len(), 1, "its first message went to the Outbox: {:?}", queued.state);
+}
+
+/// The start cards in light, dark and German: both buttons and what they say before the click
+/// are drawn, nothing cut or over other text.
+#[test]
+fn a_proposed_loops_card_reads_in_dark_and_in_german() {
+    for (dark, lang) in [(false, "en"), (true, "en"), (false, "de")] {
+        let (mut a, ctx) = ready(&format!("assistant-start-loop-{lang}-{dark}"));
+        a.ui.dark = Some(dark);
+        let _dressed = windows::layout::Dressed::new(egui::vec2(1280.0, 2400.0), lang);
+        a.run("assistant.pane", json!({"on": true}));
+        a.run("assistant.send", json!({"text": "Chase the storyboard"}));
+        let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+        two_starts(&mut a, &chat);
+        for _ in 0..3 {
+            frame(&ctx, &mut a, vec![]);
+        }
+        let t = texts(&ctx, &mut a);
+        let said = if lang == "de" {
+            [
+                "Erste Nachricht einreihen",
+                "Diese Unterhaltung verfolgen",
+                "im Postausgang zurückgehalten",
+                "Jetzt wird nichts gesendet",
+                "Diese Erlaubnis endet",
+            ]
+        } else {
+            ["Queue first message", "Track this thread", "Held in the Outbox until", "Nothing is sent now", "This allowance ends"]
+        };
+        for line in said {
+            assert!(has(&t, line), "{lang} dark {dark}: {line}: {t:?}");
+        }
+        if lang == "de" {
+            assert!(!has(&t, "Queue first message") && !has(&t, "Held in the Outbox"), "{t:?}");
+        }
+        let findings: Vec<String> = layout_findings(&ctx, &mut a).into_iter().filter(|f| said.iter().any(|o| f.contains(o))).collect();
+        assert!(findings.is_empty(), "{lang} dark {dark}: {findings:?}");
+    }
+    crate::i18n::set_current(crate::i18n::Lang::EN);
 }

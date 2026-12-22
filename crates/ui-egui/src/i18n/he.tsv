@@ -3576,6 +3576,7 @@ count	occurrences	פעמים
 	Gave back: {size}	החזיר: {size}
 	Tools and your decisions: {n} s	כלים וההחלטות שלך: {n} ש׳
 	Open loop	מעקב פתוח
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	זה הזמן שהודעה שה-AI של MailCraft שולח ממתינה בדואר היוצא, שם אפשר לבטל אותה
 	A message waits for your approval	הודעה ממתינה לאישורכם
 	Add at least one address to send it to	הוסיפו לפחות כתובת אחת לשליחה
 	An open loop needs you	מעקב פתוח זקוק לכם
@@ -3583,6 +3584,7 @@ count	occurrences	פעמים
 	Approve and send	אשר ושלח
 	Approve the first message	אישור ההודעה הראשונה
 	Approve this message	אישור ההודעה הזו
+	Ask before every message is on: each later message is asked, whatever is allowed here	האפשרות לשאול לפני כל הודעה מופעלת: כל הודעה בהמשך תישאל, לא משנה מה מותר כאן
 	Ask before every message the AI sends	שאל לפני כל הודעה שה-AI שולח
 	Ask for read receipts	בקשת אישורי קריאה
 	Asked because {why}	נשאל כי {why}
@@ -3593,14 +3595,25 @@ count	occurrences	פעמים
 	Delivery delayed	המסירה מתעכבת
 	Delivery failed	המסירה נכשלה
 	Delivery failed: {why}	המסירה נכשלה: {why}
+	Delivery unknown: no report yet	המסירה אינה ידועה: עדיין אין דוח
+	Delivery unknown: the server sends no delivery reports	המסירה אינה ידועה: השרת אינו שולח דוחות מסירה
 	Due {day}	יעד: {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	כל הודעה שה-AI של MailCraft כותב ממתינה לאישור שלך, לא משנה מה מתיר האישור של שיחה
+	Files added: {names}	קבצים שנוספו: {names}
+	Find commitments in mail: {email}	חיפוש התחייבויות בדואר: {email}
 	Flagged to follow up, sent {when}	סומן למעקב, נשלח {when}
 	Follow-ups left without asking: {count}, until {when}	מעקבים שנותרו ללא שאלה: {count}, עד {when}
 	Follow-ups without asking	מעקבים ללא שאלה
 	For	למשך
+	Goes on with MailCraft closed: it checks mail and works on this in the background	ממשיך גם כש-MailCraft סגור: הוא בודק דואר ועובד על זה ברקע
 	Goes {when} unless you cancel it	נשלחת {when} אלא אם תבטלו
 	Held in the Outbox	מוחזקת בדואר היוצא
+	Held in the Outbox until {when}, then sent unless you cancel it	מוחזקת בדואר היוצא עד {when}, ואז תישלח אלא אם תבטלו
+	Held in the Outbox until {when}: a reminder waits for your work hours	מוחזקת בדואר היוצא עד {when}: תזכורת ממתינה לשעות העבודה שלך
+	Hold messages before they go	החזק הודעות לפני שהן נשלחות
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	איך ה-AI של MailCraft שולח דואר במעקבים פתוחים, והאם הוא מחפש התחייבויות בדואר שלך
 	Its approval is used up: its next message is asked	האישור נוצל: על ההודעה הבאה תישאלו
+	Its mail may not go to the model for quick decisions, so nothing is read	דואר החשבון אינו רשאי להגיע למודל להחלטות מהירות, ולכן שום דבר לא נקרא
 	Its message goes once you approve it	ההודעה תישלח לאחר שתאשרו
 	Last message, {when}	הודעה אחרונה, {when}
 	Last report: {what}, {when}	דוח אחרון: {what}, {when}
@@ -3611,14 +3624,20 @@ count	occurrences	פעמים
 	MailCraft's AI tries again {when}	ה-AI של MailCraft ינסה שוב {when}
 	MailCraft's AI worked on it	ה-AI של MailCraft עבד על זה
 	Mark done	סמן כבוצע
+	Needs MailCraft open: nothing is checked or sent while it's closed	נדרש ש-MailCraft יהיה פתוח: שום דבר לא נבדק או נשלח כשהוא סגור
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	נדרש ש-MailCraft יהיה פתוח: העבודה ברקע כבויה, תחת קובץ › אפשרויות › כללי
+	New to this conversation: {people}	חדשים בשיחה הזו: {people}
 	No answer yet, sent {when}	עדיין אין תשובה, נשלח {when}
-	No report yet	עדיין אין דוח
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	לא נוספה לתור: הבדיקות מצאו משהו חדש במה ששינית. קרא אותה בכרטיס שלה ואז אשר אותה
+	Nothing is sent now: the loop waits for a reply in this conversation	שום דבר לא נשלח כעת: המעקב ממתין לתשובה בשיחה הזו
 	Nothing more goes without asking: each later message is asked	שום דבר נוסף לא יישלח בלי לשאול: כל הודעה בהמשך תישאל
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	שום דבר לא ממתין לאף אחד. כאן מופיעים העבודה שה-AI של MailCraft עושה בדואר, ודואר שנשלח וממתין לתשובה.
 	Open MailCraft to see it.	פתחו את MailCraft כדי לראות.
 	Open loops	מעקבים פתוחים
 	Passed on: no report comes	הועבר הלאה: לא יגיע דוח
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	מושהה: שום דבר לא נשלח וה-AI של MailCraft לא עובד על זה
+	Proposed	מוצע
+	Queue first message	הוסף את ההודעה הראשונה לתור
 	Read by them	נקרא על ידי הנמען
 	Read receipt came back	התקבל אישור קריאה
 	Recently done	הושלמו לאחרונה
@@ -3626,23 +3645,37 @@ count	occurrences	פעמים
 	Reopened	נפתח מחדש
 	Reply came	התקבלה תשובה
 	Resumed	חודש
+	Show a loop in Open loops	הצג מעקב במעקבים פתוחים
 	Show in Inbox	הצג בדואר הנכנס
+	Show the open loop	הצג את המעקב הפתוח
 	Someone else wrote	מישהו אחר כתב
 	Started	התחיל
+	The message wasn't cancelled: {why}	ההודעה לא בוטלה: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	המודל להחלטות מהירות קורא את הדואר החדש של החשבון הזה כדי למצוא מי הבטיח מה למי, היכן שדואר החשבון רשאי להגיע אליו
 	The open loops are locked: their key isn't in this computer's keychain.	המעקבים הפתוחים נעולים: המפתח שלהם אינו במחזיק המפתחות של המחשב הזה.
 	The server sends no delivery reports	השרת אינו שולח דוחות מסירה
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	לאחר מכן מעקב אחד אל {people} בשיחה הזו יישלח בלי לשאול, למשך {days} ימים
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	לאחר מכן עד {count} מעקבים אל {people} בשיחה הזו יישלחו בלי לשאול, למשך {days} ימים
+	This allowance ends {when}	ההרשאה הזו מסתיימת {when}
 	Track as an open loop	עקוב כמעקב פתוח
+	Track this thread	עקוב אחר השיחה הזו
+	Waiting for its held message to go	ממתין לשליחת ההודעה המוחזקת
+	Waiting on MailCraft's AI	ממתין ל-AI של MailCraft
 	Waiting on others	ממתינים לאחרים
+	Waiting on the other side	ממתין לצד השני
+	Waiting on you	ממתין לך
+	Waiting on {names}	ממתין לתשובה מאת: {names}
 	Waits for a reply	ממתין לתשובה
 	Waits for a reply until {when}	ממתין לתשובה עד {when}
 	With {names}	עם {names}
 	Work MailCraft's AI does by mail, and mail you wait on	העבודה שה-AI של MailCraft עושה בדואר, ודואר שאתם ממתינים לו
 	Working	בעבודה
+	Write a subject and a message to send	כתוב נושא והודעה לשליחה
 	You approved it	אישרתם
 	You cancelled it	ביטלתם
+	You changed it: it's checked again before it's queued	שינית אותה: היא נבדקת שוב לפני שהיא נכנסת לתור
 	You declined it	דחיתם
+	{done} of {all} steps confirmed by what happened	שלבים שאושרו במה שקרה: {done} מתוך {all}
 	answered {when}	השיב {when}
 	read {when}	נקרא {when}
 	{names} and {n} more	{names} ועוד {n}

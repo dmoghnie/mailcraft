@@ -15,6 +15,14 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
             let open = s.loop_items().iter().filter(|l| !l.state.closed()).count();
             Ok(json!({"open": open, "needsYou": s.loops_need_you()}))
         }),
+        // One loop in that view, its card brought into sight (from where its mail is read).
+        CommandSpec::new("loop.show", "Show a loop in Open loops", WHERE, |s, v| {
+            let id = s.loop_show(v)?;
+            set_module(s, crate::Module::Mail)?;
+            s.open_view(View::Loops);
+            Ok(json!({"loop": id}))
+        })
+        .params(r#"{"loop": string}"#),
         CommandSpec::new("loop.list", "List open loops", WHERE, |s, v| s.loops_listed(v))
             .params(r#"{"state"?: "open" (default) | "closed" | "needsYou" | "all"}"#),
         CommandSpec::new("loop.get", "Show a loop", WHERE, |s, v| s.loop_shown(v)).params(r#"{"loop": string}"#),
@@ -28,7 +36,7 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("loop.reportToInbox", "Show a loop's report in the Inbox", WHERE, |s, v| s.loop_report_to_inbox(v))
             .params(r#"{"loop": string, "message": string (the Message-ID of a delivery or read report attached to it)}"#),
         CommandSpec::new("loop.approve", "Approve and send a loop's message", WHERE, |s, v| s.loop_approve(v)).params(
-            r#"{"loop": string (waiting for approval), "to"?: [string] | "a, b" (whom it goes to, changed), "cc"?: [string] | "a, b" (who's copied, changed), "followUps"?: 0-10 (3 unless given: how many more it may send in the conversation without asking), "days"?: 1-90 (30 unless given), "receipts"?: bool (ask for read receipts; false unless given)}"#,
+            r#"{"loop": string (waiting for approval), "to"?: [string] | "a, b" (whom it goes to, changed), "cc"?: [string] | "a, b" (who's copied, changed), "subject"?: string (its subject, revised), "body"?: string (its text, revised: checked again, and not queued if the checks find something new in it: gives {"queued": false, "checks", "revision"}), "revision"?: string (the message you read, as loop.list gives it: refused if it changed since), "followUps"?: 0-10 (3 unless given: how many more it may send in the conversation without asking), "days"?: 1-90 (30 unless given), "receipts"?: bool (ask for read receipts; false unless given)}"#,
         ),
         CommandSpec::new("loop.approveStart", "Approve an open loop MailCraft's AI proposed", WHERE, |s, v| s.loop_approve_start(v)).params(
             r#"{"chat": string, "call": string (its start_loop waiting for approval), "followUps"?: 0-10 (how many it may send after its first message without asking; as proposed unless given), "days"?: 1-90 (for how long; as proposed unless given)}"#,

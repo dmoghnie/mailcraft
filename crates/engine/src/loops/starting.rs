@@ -3,7 +3,9 @@
 //! that message, its recipients, and a count of follow-ups to them in its conversation for some
 //! days; with none, the conversation it follows, and the same count to whom it waits on. The
 //! first message is held in the Outbox as the agent's others are, and uses none of the count.
-//! The person may change the count and the days before approving (`loop.approveStart`).
+//! The person may change the count and the days before approving (`loop.approveStart`). What
+//! approving would do is worked out for its card first ([`StartAudience`]): whether a message is
+//! queued or the conversation only tracked, from whom, to whom, and who's new to it.
 
 use mailcraft_model::{MessageKey, SharedSummary};
 use serde_json::{Value, json};
@@ -17,6 +19,26 @@ use super::{
 use crate::{CmdError, CmdResult, Session, p};
 
 const DAY: i64 = 86_400;
+
+/// What approving a proposed loop would do, for its card to say before the person approves it:
+/// whether its first message is queued, and whom that message goes to as it would be written.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StartAudience {
+    /// Its first message is held in the Outbox, then sent; else nothing is sent, and the loop
+    /// only tracks the conversation it follows.
+    pub sends: bool,
+    /// The address it writes as.
+    pub from: String,
+    /// Whom the first message goes to, each field on its own, in lower case.
+    pub to: Vec<String>,
+    pub cc: Vec<String>,
+    pub bcc: Vec<String>,
+    /// Those of To and Cc the conversation it answers doesn't give: people the agent added.
+    /// None when it begins a conversation (everyone is new) or only tracks one.
+    pub new: Vec<String>,
+    /// Whom it waits on, when it only tracks: the conversation's other side.
+    pub waits_on: Vec<String>,
+}
 
 /// Param `name`, a whole number in `range`, if given.
 fn number(v: &Value, name: &str, range: std::ops::RangeInclusive<i64>) -> Result<Option<i64>, CmdError> {
@@ -77,6 +99,31 @@ impl Session {
             return Err(CmdError::Params(format!("at most {PEOPLE_MOST} people")));
         }
         Ok(all)
+    }
+
+    /// What approving the loop proposed as call `call` of chat `chat` would do ([`StartAudience`]);
+    /// none once it no longer waits, or where it couldn't be made as proposed (approving it says
+    /// why). Nothing changes: its message is written only to see whom it would go to.
+    pub fn loop_start_audience(&mut self, chat: &str, call: &str) -> Option<StartAudience> {
+        let start = self.loop_start_proposed(chat, call).ok()?;
+        let from = self.account(&start.account).map(|a| a.config.email.clone())?;
+        let Some(first) = &start.first else {
+            let waits_on = self.loop_start_recipients(&start).ok()?;
+            return Some(StartAudience { from: address(&from).unwrap_or_default(), waits_on, ..StartAudience::default() });
+        };
+        let new = LoopItem::new(String::new(), &start.goal, &start.account, &from, CreatedBy::Chat { id: start.chat.clone() }, self.clock.now);
+        let p = self.loop_prepare(&new, first, false).ok()?;
+        let lower = |list: &[String]| addresses(list.iter().map(String::as_str), PEOPLE_MOST);
+        let (to, cc, bcc) = (lower(&p.outgoing.to), lower(&p.outgoing.cc), lower(&p.outgoing.bcc));
+        let added = |a: &&String| p.outgoing.in_reply_to.is_some() && !p.inherited.contains(a);
+        let new = to.iter().chain(&cc).filter(added).cloned().collect();
+        Some(StartAudience { sends: true, from: address(&p.outgoing.from).unwrap_or_default(), to, cc, bcc, new, waits_on: Vec::new() })
+    }
+
+    /// When a first message approved now would leave the Outbox: after the hold AI settings
+    /// give. It's never a chaser, so work hours don't move it.
+    pub fn loop_start_release(&self) -> super::Release {
+        self.loop_release(&LoopItem::default())
     }
 
     /// `start`, approved: the loop made, its first message held in the Outbox, and what the person

@@ -105,7 +105,7 @@ pub(super) fn show(
     let runs = reply.runs(chat);
     // The model's plan, where this reply wrote it last: above it, as it changes.
     if let Some(p) = reply.turns.iter().find_map(|i| chat.plan_of(*i)) {
-        plan::show(ui, t, p);
+        plan::show(ui, t, p, chat.plan_confirmed());
     }
     // Working as the engine counts it: not once it waits on the person, stopped or failed.
     let live = last && s.assistant_busy(&chat.id);
@@ -195,17 +195,29 @@ fn loop_card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, a
     let Some(l) = s.loop_awaiting(&chat.id, &run.call) else { return false };
     let Some(asked) = &l.asked else { return false };
     ui.add_space(sizes::GAP_S / 2.0);
-    crate::panes::loops::approval::card(t, ui, l, &run.call, asked, acts);
+    crate::panes::loops::approval::card(s, t, ui, l, &run.call, asked, acts);
     true
 }
 
-/// An open loop the model proposes starting, `run` with `input`: its own card, where the
-/// follow-ups and the days approving it allows can be changed first. Whether it was shown.
-fn start_card(ui: &mut Ui, t: &Tokens, chat: &Chat, run: &ToolRun, input: &serde_json::Value, acts: &mut Vec<Action>) -> bool {
+/// An open loop the model proposes starting, `run` with `input`: its own card, which says what
+/// approving it does (`a` has what the engine resolved of it), and where the follow-ups and the
+/// days it allows can be changed first. Whether it was shown.
+#[allow(clippy::too_many_arguments)]
+fn start_card(
+    ui: &mut Ui,
+    s: &Session,
+    t: &Tokens,
+    a: &AssistantUi,
+    chat: &Chat,
+    run: &ToolRun,
+    input: &serde_json::Value,
+    acts: &mut Vec<Action>,
+) -> bool {
     if run.tool != START_LOOP || run.state != RunState::Proposed {
         return false;
     }
-    crate::panes::loops::start::card(ui, t, chat, run, input, acts);
+    let audience = a.loop_starts.of(&chat.id, &run.call);
+    crate::panes::loops::start::card(ui, s, t, audience, chat, run, input, acts);
     true
 }
 
@@ -218,7 +230,7 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
             turns::made::chips(ui, t, chat, part, acts);
         }
         let input = if run.input.is_null() { &call.input } else { &run.input };
-        if loop_card(ui, s, t, chat, run, acts) || start_card(ui, t, chat, run, input, acts) {
+        if loop_card(ui, s, t, chat, run, acts) || start_card(ui, s, t, a, chat, run, input, acts) {
             continue;
         }
         if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
@@ -230,7 +242,7 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
             }
         }
         for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str()) && !r.input.is_null()) {
-            if loop_card(ui, s, t, chat, part, acts) || start_card(ui, t, chat, part, &part.input, acts) {
+            if loop_card(ui, s, t, chat, part, acts) || start_card(ui, s, t, a, chat, part, &part.input, acts) {
                 continue;
             }
             if part.tool == WRITE && matches!(part.state, RunState::Proposed | RunState::Done) {

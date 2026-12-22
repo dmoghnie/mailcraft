@@ -71,7 +71,7 @@ impl Session {
 
     /// Whether `account`'s mail is read for commitments: the person turned it on, and its mail
     /// may go to the model for quick decisions.
-    pub(super) fn commitments_read_in(&self, account: &str) -> bool {
+    pub fn commitments_read_in(&self, account: &str) -> bool {
         self.prefs.ai.commitments.contains(account) && self.ai_route(AiTask::Decision, Some(account)).is_ok()
     }
 

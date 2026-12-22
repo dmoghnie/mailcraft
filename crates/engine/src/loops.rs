@@ -9,8 +9,9 @@
 //! the person's approving, declining and cancelling them (`approving.rs`), what the agent's tools
 //! that act at once do to them (`tools.rs`), a loop the agent proposed started once the person
 //! approves it, with its thread approval (`starting.rs`), and what the window is told of those
-//! that need the person (`attention.rs`). Beside them, the commitments the model finds in mail
-//! (`commitments.rs`). What outside AI agents read of them is `agents.rs`'s.
+//! that need the person (`attention.rs`), and what's kept of the conversation a message is in,
+//! for where its mail is read (`on_thread.rs`). Beside them, the commitments the model finds in
+//! mail (`commitments.rs`). What outside AI agents read of them is `agents.rs`'s.
 
 mod agents;
 mod approving;
@@ -18,6 +19,7 @@ mod attention;
 mod commands;
 mod commitments;
 mod keeping;
+mod on_thread;
 mod open;
 mod reports;
 mod sending;
@@ -29,8 +31,10 @@ mod waking;
 pub use attention::LoopAttention;
 pub use keeping::{CLOSED_KEPT_DAYS, KEPT_MOST, OPEN_MOST};
 pub use mailcraft_model::loops::*;
+pub use on_thread::OnThread;
 pub use open::{LoopsView, WaitingOn};
-pub use sending::{Asker, LoopSent};
+pub use sending::{Asker, LoopSent, Release};
+pub use starting::StartAudience;
 
 /// Every reason a loop gives in MailCraft's own words that's always the same, for the window to
 /// translate: the model's ([`reasons::fixed`]) and the session's own.

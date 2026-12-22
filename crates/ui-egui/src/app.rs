@@ -307,6 +307,7 @@ impl MailApp {
                         | "folder.unified"
                         | "folder.vip"
                         | "folder.outbox"
+                        | "loop.show"
                         | "searchFolder.open"
                         | "view.module"
                 ))
@@ -416,6 +417,14 @@ impl MailApp {
                     self.session.notice(crate::i18n::error(why), true);
                 }
             }
+            // A loop's message the person revised, held back: the checks before sending found
+            // something new in it, so it waits on its card to be read as it is now.
+            Ok(v) if id == "loop.approve" && v["queued"] == false => {
+                self.session.notice(
+                    tl!("Not queued: the checks found something new in what you changed. Read it on its card, then approve it").to_string(),
+                    true,
+                );
+            }
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
                 self.said_with_undo(tl!("Ignored words cleared").to_string());
@@ -442,6 +451,11 @@ impl MailApp {
                     && let Some(b) = self.session.compose_send_block() =>
             {
                 self.alert_over_this(reading::ComposeAlert::Blocked(b));
+            }
+            // A held message that could no longer be taken back (it went as Cancel send was
+            // pressed, or isn't the loop's to cancel now): said, never left to look cancelled.
+            Err(CmdError::Disabled(m)) if id == "loop.cancelSend" => {
+                self.session.notice(tf!("The message wasn't cancelled: {why}", why = crate::i18n::error(m)), true);
             }
             Err(CmdError::Disabled(_)) => {}
             // What went wrong with the message being written is said over it, in its own

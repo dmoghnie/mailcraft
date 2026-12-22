@@ -56,6 +56,18 @@ pub(crate) struct Prepared {
     /// The Message-IDs of the conversation it goes in: what it answers, and its References.
     pub(crate) answers: Vec<String>,
     pub(crate) subject_key: String,
+    /// Whom the conversation it answers gives it (in lower case): the sender it answers, or the
+    /// recipients of its own message it follows up. None when it begins a conversation.
+    pub(crate) inherited: Vec<String>,
+}
+
+/// When a loop's message asked for now would leave the Outbox.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Release {
+    /// When it goes, unless it's cancelled first (Unix seconds).
+    pub at: i64,
+    /// The hold alone would have ended sooner: a chaser, it waits on for the person's work hours.
+    pub work_hours: bool,
 }
 
 /// What a check before sending found, as the gate says it to the person and the agent.
@@ -199,6 +211,7 @@ impl Session {
         self.can_send(&item.account)?;
         let (to, cc) = (field(&out.to, "to")?, field(&out.cc, "cc")?);
         let answering = self.loop_answering(item, out)?;
+        let inherited = addresses(answering.to.iter().chain(&answering.cc).map(|a| a.email.as_str()), PEOPLE_MOST);
         let to = if to.is_empty() { answering.to } else { to };
         let cc = if out.to.is_empty() && out.cc.is_empty() { answering.cc } else { cc };
         if to.is_empty() && cc.is_empty() {
@@ -255,7 +268,7 @@ impl Session {
             attachments: d.attachments.len(),
             in_reply_to: Some(answering.in_reply_to).filter(|i| !i.is_empty()),
         };
-        Ok(Prepared { compose, outgoing, checks, answers, subject_key: subject_key(&subject) })
+        Ok(Prepared { compose, outgoing, checks, answers, subject_key: subject_key(&subject), inherited })
     }
 
     /// When a message of `item` asked for now goes: after the hold AI settings give; a chaser not
@@ -267,6 +280,14 @@ impl Session {
         }
         let spans = self.work_spans(at, at.saturating_add(WORK_AHEAD));
         spans.iter().find(|(_, end)| *end > at).map_or(at, |(start, _)| (*start).max(at))
+    }
+
+    /// When a message of `item` approved now would leave the Outbox, for its card to say before
+    /// the person approves it: what [`Session::loop_hold_until`] gives, and whether that's later
+    /// than the hold alone (a chaser waiting for work hours).
+    pub fn loop_release(&self, item: &LoopItem) -> Release {
+        let at = self.loop_hold_until(item);
+        Release { at, work_hours: at > self.clock.now.saturating_add(self.prefs.ai.agent_send_hold()) }
     }
 
     /// Whether a message of `item` still waits in the Outbox.
@@ -316,6 +337,7 @@ impl Session {
                     body: out.body.trim().to_string(),
                     why: said.clone(),
                     files: out.files.iter().map(|f| f.name.clone()).collect(),
+                    checks: prepared.checks.clone(),
                 }
                 .sound();
                 let asked = Trigger::Asked { chat: asker.chat.clone(), call: asker.call.clone() };

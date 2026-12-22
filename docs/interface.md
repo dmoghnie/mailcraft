@@ -128,6 +128,16 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (**Undo all**, under it). Waiting for you, the review inbox, ticks only what may go with others:
   a message sent, a loop's message and a delete are decided one by one, on their own cards
   (`panes/assistant/turns/always.rs`, `panes/assistant/waiting/`).
+- **A card that sends mail or starts work says which,** never Approve for both: an open loop
+  proposed is **Queue first message** or **Track this thread** (`panes/loops/start.rs`). What
+  the click does is on the card before it: whom the message goes to, each field on its own,
+  when it leaves the Outbox, and when what it allows ends. What changed since the person last
+  approved (someone new to the conversation, a file added) is in the warning colour, Semibold.
+- **Where a conversation's mail is read,** work on it is said over the mail, in the reading
+  pane's scroll, before what MailCraft's AI wrote about the message: a neutral card
+  (`Tokens::card`) with what it is in dim caption, its goal, who it waits on, when it's looked at
+  again, and its buttons in one wrapping row (`panes/loops/on_thread.rs`). What can be cancelled
+  has its button on the line that says when it happens.
 - **A helper** the assistant asks (`delegate`) has a card in its reply's trail: its title, its
   task, where it stands (waiting to start, working, answered, stopped, couldn't be done), the
   model it asks (local or cloud), its steps and cost, its answer folded, and **Open helper**.

@@ -3577,6 +3577,7 @@ count	occurrences	回
 	Gave back: {size}	返した量: {size}
 	Tools and your decisions: {n} s	ツールとあなたの判断: {n} 秒
 	Open loop	進行中のフォローアップ
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft の AI が送るメッセージは、この時間だけ送信トレイで待ち、その間に取り消せます
 	A message waits for your approval	メッセージが承認を待っています
 	Add at least one address to send it to	送信先のアドレスを 1 つ以上追加してください
 	An open loop needs you	進行中のループに対応が必要です
@@ -3584,6 +3585,7 @@ count	occurrences	回
 	Approve and send	承認して送信
 	Approve the first message	最初のメッセージを承認
 	Approve this message	このメッセージを承認
+	Ask before every message is on: each later message is asked, whatever is allowed here	「メッセージごとに確認する」がオンです: ここで何を許可しても、以降のメッセージはすべて確認されます
 	Ask before every message the AI sends	AI が送るメッセージごとに確認する
 	Ask for read receipts	開封確認を要求
 	Asked because {why}	確認の理由: {why}
@@ -3594,14 +3596,25 @@ count	occurrences	回
 	Delivery delayed	配信が遅れています
 	Delivery failed	配信に失敗しました
 	Delivery failed: {why}	配信に失敗しました: {why}
+	Delivery unknown: no report yet	配信状況は不明: 通知はまだありません
+	Delivery unknown: the server sends no delivery reports	配信状況は不明: サーバーは配信通知を送りません
 	Due {day}	期限 {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	会話の承認が何を許可していても、MailCraft の AI が書くメッセージはすべてあなたの承認を待ちます
+	Files added: {names}	追加されたファイル: {names}
+	Find commitments in mail: {email}	メールから約束を探す: {email}
 	Flagged to follow up, sent {when}	フラグ付き、送信 {when}
 	Follow-ups left without asking: {count}, until {when}	確認なしで送れる残りのフォローアップ: {count}、{when} まで
 	Follow-ups without asking	確認なしのフォローアップ
 	For	期間
+	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft を閉じても続きます: バックグラウンドでメールを確認し、この作業を進めます
 	Goes {when} unless you cancel it	{when} に送信されます (取り消さない限り)
 	Held in the Outbox	送信トレイで保留中
+	Held in the Outbox until {when}, then sent unless you cancel it	{when} まで送信トレイで保留し、取り消さない限りその後送信されます
+	Held in the Outbox until {when}: a reminder waits for your work hours	{when} まで送信トレイで保留: 催促は勤務時間を待ちます
+	Hold messages before they go	送信前にメッセージを保留する
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft の AI が進行中のループでメールを送る方法と、メールから約束を探すかどうか
 	Its approval is used up: its next message is asked	承認を使い切りました。次のメッセージは確認されます
+	Its mail may not go to the model for quick decisions, so nothing is read	このアカウントのメールは素早い判断用のモデルに送れないため、何も読まれません
 	Its message goes once you approve it	承認するとメッセージが送信されます
 	Last message, {when}	最後のメッセージ、{when}
 	Last report: {what}, {when}	最新の通知: {what}、{when}
@@ -3612,14 +3625,20 @@ count	occurrences	回
 	MailCraft's AI tries again {when}	MailCraft の AI が {when} に再試行します
 	MailCraft's AI worked on it	MailCraft の AI が作業しました
 	Mark done	完了にする
+	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft を開いておく必要があります: 閉じている間は確認も送信も行われません
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft を開いておく必要があります: バックグラウンドでの動作はオフです ([ファイル] › [オプション] › [全般])
+	New to this conversation: {people}	この会話に新しく加わる宛先: {people}
 	No answer yet, sent {when}	未回答、送信 {when}
-	No report yet	通知はまだありません
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	送信待ちにしませんでした: 変更した内容にチェックで新しい問題が見つかりました。カードで読み直してから承認してください
+	Nothing is sent now: the loop waits for a reply in this conversation	今は何も送信されません: ループはこの会話での返信を待ちます
 	Nothing more goes without asking: each later message is asked	これ以降は確認なしでは送信されません。後のメッセージはすべて確認されます
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	待っているものはありません。MailCraft の AI がメールで行う作業と、返信を待っている送信済みメールがここに表示されます。
 	Open MailCraft to see it.	MailCraft を開いて確認してください。
 	Open loops	進行中のループ
 	Passed on: no report comes	転送済み: 通知は届きません
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	一時停止中: 何も送信されず、MailCraft の AI も作業しません
+	Proposed	提案
+	Queue first message	最初のメッセージを送信待ちにする
 	Read by them	相手が開封しました
 	Read receipt came back	開封確認が届きました
 	Recently done	最近完了
@@ -3627,23 +3646,37 @@ count	occurrences	回
 	Reopened	再開しました
 	Reply came	返信が届きました
 	Resumed	再開しました
+	Show a loop in Open loops	ループを「進行中のループ」に表示
 	Show in Inbox	受信トレイに表示
+	Show the open loop	進行中のループを表示
 	Someone else wrote	別の人が書きました
 	Started	開始しました
+	The message wasn't cancelled: {why}	メッセージは取り消されませんでした: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	素早い判断用のモデルが、このアカウントのメールを送れる場合に、新着メールを読んで誰が誰に何を約束したかを探します
 	The open loops are locked: their key isn't in this computer's keychain.	進行中のループはロックされています。このコンピューターのキーチェーンに鍵がありません。
 	The server sends no delivery reports	サーバーは配信通知を送りません
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップ 1 通は確認なしで送信されます
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップを最大 {count} 通まで確認なしで送信します
+	This allowance ends {when}	この許可の期限: {when}
 	Track as an open loop	進行中のループとして追跡
+	Track this thread	このスレッドを追跡する
+	Waiting for its held message to go	保留中のメッセージの送信待ち
+	Waiting on MailCraft's AI	MailCraft の AI の対応待ち
 	Waiting on others	他の人の返事待ち
+	Waiting on the other side	相手の対応待ち
+	Waiting on you	あなたの対応待ち
+	Waiting on {names}	返信待ちの相手: {names}
 	Waits for a reply	返信を待っています
 	Waits for a reply until {when}	{when} まで返信を待ちます
 	With {names}	相手: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft の AI がメールで行う作業と、返事を待っているメール
 	Working	作業中
+	Write a subject and a message to send	送信する件名とメッセージを書いてください
 	You approved it	承認しました
 	You cancelled it	取り消しました
+	You changed it: it's checked again before it's queued	変更されました: 送信待ちにする前にもう一度チェックされます
 	You declined it	辞退しました
+	{done} of {all} steps confirmed by what happened	起きたことで確認されたステップ: {done} / {all}
 	answered {when}	{when} に返信
 	read {when}	{when} に開封
 	{names} and {n} more	{names} ほか {n} 人

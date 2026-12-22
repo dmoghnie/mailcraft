@@ -18,7 +18,7 @@ use crate::theme::{self, Tokens};
 const PEOPLE_SHOWN: usize = 3;
 
 /// Whom it's with, and when it's due: the row's second line.
-fn facts(s: &Session, c: &Commitment) -> String {
+pub(super) fn facts(s: &Session, c: &Commitment) -> String {
     let mut said = Vec::new();
     let named = c.person.clone().filter(|p| !p.trim().is_empty());
     let people = named.unwrap_or_else(|| c.people.iter().take(PEOPLE_SHOWN).map(String::as_str).collect::<Vec<_>>().join(", "));
@@ -40,7 +40,7 @@ fn facts(s: &Session, c: &Commitment) -> String {
 const WORDS_LEAST: f32 = 240.0;
 
 /// What can be done with `c`, owed by `who`: each button's words and command, as they read.
-fn actions(c: &Commitment, who: Owes) -> Vec<(&'static str, &'static str)> {
+pub(super) fn actions(c: &Commitment, who: Owes) -> Vec<(&'static str, &'static str)> {
     let mut out = Vec::new();
     if !c.confirmed {
         out.push((tl!("Keep"), "commitment.confirm"));
