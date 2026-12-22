@@ -228,6 +228,27 @@ fn it_goes_on_as_it_was_started() {
     );
 }
 
+/// Work begun in a test keeps its keys in memory: its passes, the first of which seals the
+/// agents' file with the chats' key, ask the system keychain for no key under MailCraft's own
+/// services. A newly built test binary asking for the person's chats' key had macOS ask them to
+/// allow it, and the tests here waited on their answer, for forty minutes once.
+#[test]
+fn work_begun_in_a_test_asks_the_keychain_for_no_key() {
+    use crate::platform::secrets;
+    let root = folder("keys");
+    with_mail(&root);
+    let mut w = working(&root);
+    w.pass();
+    w.pass();
+    let asked = secrets::ASKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+    let ours = [secrets::SERVICE, secrets::PORTABLE_SERVICE, secrets::SAMPLE_SERVICE];
+    let keys: Vec<_> = asked.iter().filter(|(service, entry)| ours.contains(&service.as_str()) && entry.starts_with("ai|")).collect();
+    assert!(keys.is_empty(), "asked of the system keychain: {keys:?}");
+    w.shut_down(Ended::Quit);
+    drop(w);
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// The next pass: as soon as asked, but never within a second of the last; asked for later, not
 /// sooner than five seconds; at the latest after twenty.
 #[test]
