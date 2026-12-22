@@ -4769,3 +4769,44 @@ which	{n} messages	{n} הודעות
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	שום דבר אחר לא הוענק: „עריכת סוכן” מעניקה תיקיות, סודות, שרתי MCP ואת האינטרנט
 	This agent's instructions changed {when}	ההוראות של הסוכן הזה השתנו: {when}
 	in agent “{name}”	בסוכן „{name}”
+	Every minute	כל דקה
+	Every hour	כל שעה
+	Every {n} hours	כל {n} שעות
+	At {times}	בשעה {times}
+	Every {n} minutes from {from} to {to}	כל {n} דקות מ-{from} עד {to}
+	Every hour from {from} to {to}	כל שעה מ-{from} עד {to}
+	At minute {minutes} of every hour	בדקה {minutes} של כל שעה
+	At minute {minutes} of hour {hours}	בדקה {minutes} של השעה {hours}
+	{when} on weekdays	{when}, בימים שני עד שישי
+	{when} on {days}	{when}, בימים {days}
+	{when} on day {days} of the month	{when}, ביום {days} בחודש
+	{when} on the weekday nearest day {day} of the month	{when}, ביום החול (שני עד שישי) הקרוב ביותר ליום {day} בחודש
+	{when} and every {weekdays}	{when}, וגם בכל {weekdays}
+	{when} in {months}	{when}, בחודשים {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	לוח זמנים מורכב מחמישה חלקים: דקה, שעה, יום בחודש, חודש ויום בשבוע
+	A schedule is at most {n} characters	לוח זמנים הוא לכל היותר {n} תווים
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}: בין {least} ל-{most}, כמספר אחד, טווח (1-5), צעדים (*/2) או רשימה (1,15). לא מתאים: {found}
+	This schedule never runs: no month it names has that day	לוח הזמנים הזה לעולם לא ירוץ: באף אחד מהחודשים שצוינו אין יום כזה
+	The minute	הדקה
+	The hour	השעה
+	The day of the month	היום בחודש
+	The month	החודש
+	The day of the week	היום בשבוע
+	Once	פעם אחת
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	חמישה חלקים, כפי ש-cron כותב אותם: דקה, שעה, יום בחודש, חודש, יום בשבוע
+	Next: {times}	הבאות: {times}
+	Give it a day and a time	ציין יום ושעה
+	That time has passed: give it one to come	המועד הזה חלף: ציין מועד עתידי
+	Runs in	מקום ההרצה
+	A new conversation	שיחה חדשה
+	Its standing conversation	השיחה הקבועה שלו
+	Only when this search finds mail	רק כשהחיפוש הזה מוצא דואר
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	כפי שמקלידים בתיבת החיפוש, בדואר שהגיע מאז ההרצה האחרונה. ריק: רץ תמיד
+	Once, {when}	פעם אחת, {when}
+	1 run was missed while MailCraft was closed	הרצה אחת הוחמצה בזמן ש-MailCraft היה סגור
+	{n} runs were missed while MailCraft was closed	הרצות שהוחמצו בזמן ש-MailCraft היה סגור: {n}
+	Skipped {when}: its conversation waited for your decision	דילוג ב-{when}: השיחה שלו חיכתה להחלטתך
+	Skipped {when}: no new mail matched its search	דילוג ב-{when}: שום דואר חדש לא התאים לחיפוש שלו
+	Skipped {when}: MailCraft was closed at its time	דילוג ב-{when}: MailCraft היה סגור באותו מועד
+	Last: skipped · {when}	אחרון: דילוג · {when}
+	It was for {when}	המועד שנקבע: {when}

@@ -4769,3 +4769,44 @@ which	{n} messages	{n} berichten
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Verder is niets verleend: ‘Agent bewerken’ verleent mappen, geheimen, MCP-servers en het web
 	This agent's instructions changed {when}	De instructies van deze agent zijn gewijzigd: {when}
 	in agent “{name}”	in agent ‘{name}’
+	Every minute	Elke minuut
+	Every hour	Elk uur
+	Every {n} hours	Elke {n} uur
+	At {times}	Om {times}
+	Every {n} minutes from {from} to {to}	Elke {n} minuten van {from} tot {to}
+	Every hour from {from} to {to}	Elk uur van {from} tot {to}
+	At minute {minutes} of every hour	Op minuut {minutes} van elk uur
+	At minute {minutes} of hour {hours}	Op minuut {minutes} van uur {hours}
+	{when} on weekdays	{when}, maandag tot en met vrijdag
+	{when} on {days}	{when} op {days}
+	{when} on day {days} of the month	{when} op dag {days} van de maand
+	{when} on the weekday nearest day {day} of the month	{when} op de werkdag (ma–vr) die het dichtst bij dag {day} van de maand ligt
+	{when} and every {weekdays}	{when} en ook elke {weekdays}
+	{when} in {months}	{when} in {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Een schema heeft vijf delen: minuut, uur, dag van de maand, maand en dag van de week
+	A schedule is at most {n} characters	Een schema is hoogstens {n} tekens
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} loopt van {least} tot {most}, als één getal, een bereik (1-5), stappen (*/2) of een lijst (1,15): {found} past niet
+	This schedule never runs: no month it names has that day	Dit schema loopt nooit: geen van de genoemde maanden heeft die dag
+	The minute	De minuut
+	The hour	Het uur
+	The day of the month	De dag van de maand
+	The month	De maand
+	The day of the week	De dag van de week
+	Once	Eenmalig
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Vijf delen, zoals cron ze schrijft: minuut, uur, dag van de maand, maand, dag van de week
+	Next: {times}	Volgende: {times}
+	Give it a day and a time	Geef een dag en een tijd op
+	That time has passed: give it one to come	Dat tijdstip is voorbij: geef een toekomstig tijdstip op
+	Runs in	Draait in
+	A new conversation	Een nieuw gesprek
+	Its standing conversation	Zijn vaste gesprek
+	Only when this search finds mail	Alleen als deze zoekopdracht mail vindt
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Zoals in het zoekvak getypt, in de mail die sinds de laatste keer is binnengekomen. Leeg: het draait altijd
+	Once, {when}	Eenmalig, {when}
+	1 run was missed while MailCraft was closed	1 keer is overgeslagen terwijl MailCraft gesloten was
+	{n} runs were missed while MailCraft was closed	{n} keer is overgeslagen terwijl MailCraft gesloten was
+	Skipped {when}: its conversation waited for your decision	Overgeslagen {when}: het gesprek wachtte op je beslissing
+	Skipped {when}: no new mail matched its search	Overgeslagen {when}: geen nieuwe mail kwam overeen met de zoekopdracht
+	Skipped {when}: MailCraft was closed at its time	Overgeslagen {when}: MailCraft was op dat moment gesloten
+	Last: skipped · {when}	Laatst: overgeslagen · {when}
+	It was for {when}	Het stond gepland voor {when}

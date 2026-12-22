@@ -1,12 +1,15 @@
 //! Automations: a job said once in words, which MailCraft's AI does by itself each day at a
-//! time, or as mail a search matches arrives in an Inbox. Each run is a chat of its own, begun
-//! with the job (and the mail that arrived, pointed at): the model works with its tools as it
-//! does when the person asks, and a change it calls for is proposed there, for the person to
-//! approve, never made by itself. As a run ends, the person is told ([`due`]). They're kept in
-//! the data folder (`ai-automations.json`); one turned off doesn't run.
+//! time, on a schedule written as cron's five fields, once at a moment, or as mail a search
+//! matches arrives in an Inbox ([`schedule`] says when one is due). Each run is a chat of its
+//! own, or said in its agent's standing conversation ([`place`]), begun with the job (and the
+//! mail that arrived, pointed at): the model works with its tools as it does when the person
+//! asks, and a change it calls for is proposed there, for the person to approve, never made by
+//! itself. As a run ends, the person is told ([`due`]). They're kept in the data folder
+//! (`ai-automations.json`); one turned off doesn't run.
 
 use std::collections::HashMap;
 
+use mailcraft_model::dates::cron::Cron as Schedule;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -14,6 +17,8 @@ use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 mod due;
 mod notice;
+mod place;
+mod schedule;
 
 pub use due::{AutomationReport, ReportSaid};
 pub use notice::{NOTICE_APPROVE_MOST, ReportProposal};
@@ -31,6 +36,8 @@ const DAY_MINUTES: u16 = 24 * 60;
 const EVERY_DAY: u8 = 0x7f;
 /// The time a new one runs at, when not said: 8 in the morning.
 const AT_FIRST: u16 = 8 * 60;
+/// The year 10000 (Unix seconds): a moment a one-time automation runs at comes before it.
+const MOMENT_MOST: i64 = 253_402_300_800;
 /// Where the commands are.
 const WHERE: &str = "AI assistant";
 
@@ -63,6 +70,32 @@ pub struct Automation {
     /// the first time agents are read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent: Option<String>,
+    /// Where a run on its schedule happens: a chat of its own, or its agent's standing
+    /// conversation. One that runs as mail arrives always has a chat of its own.
+    #[serde(skip_serializing_if = "RunsIn::is_new")]
+    pub runs_in: RunsIn,
+    /// A search, as typed in the search box: a run on its schedule is skipped, no model asked,
+    /// when it finds no mail that came to an Inbox since the last run. None: it always runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub only_when: Option<String>,
+}
+
+/// Where an automation's run happens.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunsIn {
+    /// A chat of its own each time.
+    #[default]
+    New,
+    /// Its agent's standing conversation: each run is said there, after what it's answering;
+    /// one that comes while it waits on the person is skipped.
+    Standing,
+}
+
+impl RunsIn {
+    fn is_new(&self) -> bool {
+        *self == RunsIn::New
+    }
 }
 
 impl Automation {
@@ -98,6 +131,29 @@ pub enum AutomationWhen {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         account: Option<String>,
     },
+    /// On a schedule written as cron's five fields (`0 9 * * 1-5`), where the person is
+    /// (`mailcraft_model::dates::cron`).
+    Cron {
+        #[serde(default)]
+        expr: String,
+    },
+    /// Once, at `at` (Unix seconds): it runs, however late, then turns itself off.
+    Once {
+        #[serde(default)]
+        at: i64,
+    },
+}
+
+impl AutomationWhen {
+    /// Whether it's a moment that came by `now`: one that runs once and has had its time.
+    pub fn passed(&self, now: i64) -> bool {
+        matches!(self, AutomationWhen::Once { at } if *at <= now)
+    }
+
+    /// Whether it runs on the clock (each day, on a schedule, once), not as mail arrives.
+    pub fn timed(&self) -> bool {
+        !matches!(self, AutomationWhen::Arrives { .. })
+    }
 }
 
 impl Default for AutomationWhen {
@@ -139,6 +195,53 @@ pub struct AutomationRun {
     /// kept before there were agents.
     #[serde(skip_serializing_if = "is_zero_rev")]
     pub rev: u32,
+    /// How it ended, kept with it once known, so its history outlasts its chat. Never what it
+    /// answered: that stays in the chat, which is sealed. None while it goes on, and in a run
+    /// kept before this was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ended: Option<RunEnd>,
+    /// What its replies cost, in millionths, where its model's prices are known.
+    #[serde(skip_serializing_if = "is_zero_cost")]
+    pub cost: u64,
+    /// How many times of its schedule passed unrun before this one (MailCraft was closed): it
+    /// ran once for all of them.
+    #[serde(skip_serializing_if = "is_zero_rev")]
+    pub missed: u32,
+}
+
+/// How a run ended.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum RunEnd {
+    Answered,
+    /// It proposed this many changes, for the person to approve.
+    Proposed {
+        n: usize,
+    },
+    /// It couldn't begin, or its model failed: why, in a line.
+    Failed {
+        why: String,
+    },
+    /// It didn't run.
+    Skipped {
+        why: RunSkip,
+    },
+}
+
+/// Why a run on its schedule didn't run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "because", rename_all = "camelCase")]
+pub enum RunSkip {
+    /// Its standing conversation waited on a decision of the person's, since then.
+    Waiting { since: i64 },
+    /// Its search found no mail since its last run.
+    NothingMatched,
+    /// MailCraft was closed at its time, and stayed so past how late it may still begin.
+    TooLate,
+}
+
+fn is_zero_cost(n: &u64) -> bool {
+    *n == 0
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -206,12 +309,30 @@ pub(super) fn checked(a: Automation) -> Result<Automation, String> {
             let account = account.map(|a| a.trim().to_string()).filter(|a| !a.is_empty());
             AutomationWhen::Arrives { query, account }
         }
+        AutomationWhen::Cron { expr } => {
+            Schedule::parse(&expr).map_err(|e| e.to_string())?;
+            AutomationWhen::Cron { expr: expr.split_ascii_whitespace().collect::<Vec<_>>().join(" ") }
+        }
+        AutomationWhen::Once { at } => {
+            if at <= 0 || at >= MOMENT_MOST {
+                return Err("its time is a date and a time of day".into());
+            }
+            AutomationWhen::Once { at }
+        }
     };
-    Ok(Automation { name, job, when, ..a })
+    // Mail that arrives starts a chat of its own, and is its own check.
+    let arrives = matches!(when, AutomationWhen::Arrives { .. });
+    let only_when = a.only_when.as_deref().map(str::trim).filter(|q| !q.is_empty() && !arrives).map(str::to_string);
+    if only_when.as_ref().is_some_and(|q| q.chars().count() > QUERY_MOST) {
+        return Err(format!("its search is at most {QUERY_MOST} characters"));
+    }
+    let runs_in = if arrives { RunsIn::New } else { a.runs_in };
+    Ok(Automation { name, job, when, runs_in, only_when, ..a })
 }
 
 /// What `when` says in params: `{"kind": "daily", "at": "08:00" or minutes, "days"?: [0-6] or
-/// a mask}`, or `{"kind": "arrives", "query"?, "account"?}`.
+/// a mask}`, `{"kind": "cron", "expr": "0 9 * * 1-5"}`, `{"kind": "once", "at": Unix seconds}`,
+/// or `{"kind": "arrives", "query"?, "account"?}`.
 fn when_of(v: Option<&Value>) -> Result<AutomationWhen, CmdError> {
     let Some(v) = v.filter(|v| !v.is_null()) else { return Ok(AutomationWhen::default()) };
     let s = |k: &str| v.get(k).and_then(Value::as_str);
@@ -234,7 +355,18 @@ fn when_of(v: Option<&Value>) -> Result<AutomationWhen, CmdError> {
         Some("arrives") => {
             Ok(AutomationWhen::Arrives { query: s("query").unwrap_or_default().to_string(), account: s("account").map(str::to_string) })
         }
-        _ => Err(CmdError::Params("`when` is {\"kind\": \"daily\", \"at\": \"08:00\"} or {\"kind\": \"arrives\", \"query\": …}".into())),
+        Some("cron") => {
+            let expr = s("expr").ok_or_else(|| CmdError::Params("`expr` is a schedule's five fields, as 0 9 * * 1-5".into()))?;
+            Ok(AutomationWhen::Cron { expr: expr.to_string() })
+        }
+        Some("once") => {
+            let at = p::i64(v, "at").ok_or_else(|| CmdError::Params("`at` is a moment, in Unix seconds".into()))?;
+            Ok(AutomationWhen::Once { at })
+        }
+        _ => Err(CmdError::Params(
+            "`when` is {\"kind\": \"daily\", \"at\": \"08:00\"}, {\"kind\": \"cron\", \"expr\": \"0 9 * * 1-5\"}, {\"kind\": \"once\", \"at\": …} or {\"kind\": \"arrives\", \"query\": …}"
+                .into(),
+        )),
     }
 }
 
@@ -318,6 +450,9 @@ impl Session {
         {
             return Err(CmdError::Params(format!("no account {id}")));
         }
+        if !a.off && a.when.passed(self.clock.now) {
+            return Err(CmdError::Params("its time has passed: give it a time to come".into()));
+        }
         self.automations_load();
         if let Some(was) = was {
             self.automation_named(was)?;
@@ -381,8 +516,11 @@ impl Session {
 
     /// The automation named `name` turned on (for times from now on) or off.
     fn automation_turn(&mut self, name: &str, on: bool) -> Result<(), CmdError> {
-        self.automation_named(name)?;
+        let a = self.automation_named(name)?;
         let now = self.clock.now;
+        if on && a.off && a.when.passed(now) {
+            return Err(CmdError::Disabled("its time has passed: change it to a time to come first".into()));
+        }
         let list = self
             .ai
             .assistant
@@ -407,7 +545,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"automations": s.ai.assistant.automations.list()}))
         }),
         CommandSpec::new("automation.save", "Keep an automation for MailCraft's AI", WHERE, save).params(
-            r#"{"name": string, "job": string (what to do, in words, as you'd ask MailCraft's AI), "when"?: {"kind": "daily", "at"?: "08:00", "days"?: [0-6] (Monday 0; every day when not given)} or {"kind": "arrives", "query"?: string (as typed in the search box; all mail when not given), "account"?: string}, "off"?: bool, "was"?: string (the name of the one it changes; none: a new one), "agent"?: string (the agent it's a trigger of, by id from agent.list; the person's alone to say. None: the one it had, or a new agent of its name)}"#,
+            r#"{"name": string, "job": string (what to do, in words, as you'd ask MailCraft's AI), "when"?: {"kind": "daily", "at"?: "08:00", "days"?: [0-6] (Monday 0; every day when not given)} or {"kind": "cron", "expr": string (cron's five fields: minute, hour, day of the month, month, day of the week, as "0 9 * * 1-5"; where the person is)} or {"kind": "once", "at": number (Unix seconds, still to come: it runs then and turns itself off)} or {"kind": "arrives", "query"?: string (as typed in the search box; all mail when not given), "account"?: string}, "runsIn"?: "new" (a chat of its own each run; when not given) or "standing" (its agent's standing conversation; not for one that runs as mail arrives), "onlyWhen"?: string (a search: a run on its schedule is skipped when it finds no mail that came to an Inbox since the last run), "off"?: bool, "was"?: string (the name of the one it changes; none: a new one), "agent"?: string (the agent it's a trigger of, by id from agent.list; the person's alone to say. None: the one it had, or a new agent of its name)}"#,
         ),
         CommandSpec::new("automation.turn", "Turn an automation on or off", WHERE, |s, v| {
             let name = p::req_str(v, "name")?.to_string();
@@ -434,7 +572,26 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
 fn save(s: &mut Session, v: &Value) -> CmdResult {
     let str_of = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     let when = when_of(v.get("when"))?;
-    let a = Automation { name: str_of("name"), job: str_of("job"), when, off: p::bool(v, "off").unwrap_or(false), ..Automation::default() };
+    let runs_in = match v.get("runsIn") {
+        None | Some(Value::Null) => RunsIn::New,
+        Some(Value::String(place)) if place == "new" => RunsIn::New,
+        Some(Value::String(place)) if place == "standing" => RunsIn::Standing,
+        Some(_) => return Err(CmdError::Params("`runsIn` is \"new\" or \"standing\"".into())),
+    };
+    let only_when = match v.get("onlyWhen") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(query)) => Some(query.clone()),
+        Some(_) => return Err(CmdError::Params("`onlyWhen` is a search, as typed in the search box".into())),
+    };
+    let a = Automation {
+        name: str_of("name"),
+        job: str_of("job"),
+        when,
+        off: p::bool(v, "off").unwrap_or(false),
+        runs_in,
+        only_when,
+        ..Automation::default()
+    };
     let was = v.get("was").and_then(Value::as_str).map(str::to_string);
     let agent = match v.get("agent") {
         None | Some(Value::Null) => None,

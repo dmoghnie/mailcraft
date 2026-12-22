@@ -240,7 +240,9 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 - **An agent's editor** (`dialogs/ai/agent.rs`) is a form saved whole, `DIALOG_L` wide: its
   fields under their labels (name, what it's for, instructions, model, tools as two segments,
   the accounts it reads as ticks), then its triggers (each with its switch and **Edit**, which
-  opens the automation's dialog over the form; the form comes back as that closes) and what
+  opens the automation's dialog over the form; the form comes back as that closes: there a
+  schedule typed as cron's five fields is said back under its box in plain words with its next
+  three runs, or, in red, which part can't be read) and what
   it's granted of what AI settings hold, a kind they hold none of left out. What's missing is
   said under its field once Save was tried. **Delete agent…** is red at the row's other end
   and asks first. A chat names its agent over it, a link to that agent's box, and says in a

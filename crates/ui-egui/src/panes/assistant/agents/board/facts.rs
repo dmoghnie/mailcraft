@@ -119,6 +119,7 @@ pub(in crate::panes::assistant::agents) fn last_said(s: &Session, run: &AgentRun
         }
         RunSaid::Failed => tf!("Last: failed · {when}", when = when),
         RunSaid::Gone => tf!("Last ran {when}", when = when),
+        RunSaid::Skipped(_) => tf!("Last: skipped · {when}", when = when),
     })
 }
 

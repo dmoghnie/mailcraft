@@ -4774,3 +4774,44 @@ which	{n} messages	{n} üzenet
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Más engedély nincs megadva: az „Ügynök szerkesztése” pontban adhatók meg mappák, titkok, MCP-kiszolgálók és a web
 	This agent's instructions changed {when}	Az ügynök utasításai módosultak: {when}
 	in agent “{name}”	a(z) „{name}” ügynökben
+	Every minute	Percenként
+	Every hour	Óránként
+	Every {n} hours	{n} óránként
+	At {times}	Ekkor: {times}
+	Every {n} minutes from {from} to {to}	{n} percenként, {from} és {to} között
+	Every hour from {from} to {to}	Óránként, {from} és {to} között
+	At minute {minutes} of every hour	Minden órában, perc: {minutes}
+	At minute {minutes} of hour {hours}	Óra: {hours}, perc: {minutes}
+	{when} on weekdays	{when}, hétfőtől péntekig
+	{when} on {days}	{when}, ezeken a napokon: {days}
+	{when} on day {days} of the month	{when}, a hónap napja: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, a hónap {day}. napjához legközelebbi hétköznapon
+	{when} and every {weekdays}	{when}, valamint ezeken a napokon: {weekdays}
+	{when} in {months}	{when}, ezekben a hónapokban: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Az ütemezés öt részből áll: perc, óra, a hónap napja, hónap és a hét napja
+	A schedule is at most {n} characters	Az ütemezés legfeljebb {n} karakter lehet
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} {least} és {most} közötti: egy szám, tartomány (1-5), lépésköz (*/2) vagy lista (1,15). Ez nem az: {found}
+	This schedule never runs: no month it names has that day	Ez az ütemezés soha nem fut le: a megadott hónapok egyikében sincs ilyen nap
+	The minute	A perc
+	The hour	Az óra
+	The day of the month	A hónap napja
+	The month	A hónap
+	The day of the week	A hét napja
+	Once	Egyszer
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Öt rész, ahogy a cron írja: perc, óra, a hónap napja, hónap, a hét napja
+	Next: {times}	Következő: {times}
+	Give it a day and a time	Adjon meg egy napot és egy időpontot
+	That time has passed: give it one to come	Ez az időpont már elmúlt: adjon meg egy későbbit
+	Runs in	Itt fut
+	A new conversation	Új beszélgetés
+	Its standing conversation	Az állandó beszélgetése
+	Only when this search finds mail	Csak ha ez a keresés talál levelet
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Ahogy a keresőmezőbe írná, a legutóbbi futás óta érkezett levelek között. Üres: mindig lefut
+	Once, {when}	Egyszer, {when}
+	1 run was missed while MailCraft was closed	1 futás kimaradt, amíg a MailCraft be volt zárva
+	{n} runs were missed while MailCraft was closed	{n} futás kimaradt, amíg a MailCraft be volt zárva
+	Skipped {when}: its conversation waited for your decision	Kihagyva ({when}): a beszélgetése az Ön döntésére várt
+	Skipped {when}: no new mail matched its search	Kihagyva ({when}): egyetlen új levél sem felelt meg a keresésének
+	Skipped {when}: MailCraft was closed at its time	Kihagyva ({when}): a MailCraft akkor be volt zárva
+	Last: skipped · {when}	Legutóbb: kihagyva · {when}
+	It was for {when}	Erre az időpontra szólt: {when}

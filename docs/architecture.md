@@ -517,6 +517,20 @@ and `cargo xtask sizes` enforces them.
   and never written over, and a chat naming an agent that couldn't be read is held to nothing
   granted. `agent.list` reads each agent as the Agents board shows it
   (`kept/agents/reading.rs`).
+- **Triggers on the clock** (`assistant/automations/schedule.rs`, `place.rs`): an automation
+  runs each day at a time, on a schedule written as cron's five fields, or once at a moment.
+  The schedule's reader is MailCraft's own, pure and in the model
+  (`model/src/dates/cron.rs`: its fields as bit sets, its next run in a time zone, itself said
+  as a `Phrase` the window translates), so the browser has it too; a daily time is one of
+  those schedules, so both come due the same way. A time the clocks skip runs at the next
+  minute once, one that happens twice runs the first time. Whatever came while MailCraft was
+  closed, a trigger runs **once**, for the latest of its times, and keeps how many were missed
+  (`AutomationRun::missed`); `Automation::after` moves to the time handled. A run is a chat of
+  its own, or said in its agent's standing conversation (`Agent::standing_chat`,
+  `kept/agents/standing.rs`): queued behind what that's answering, and skipped while it waits
+  on the person, since saying it there would decline what waits. How a run ended is kept with
+  it (`RunEnd`: answered, proposed, failed, skipped and why), never what it answered, which
+  stays in its sealed chat.
 - **An agent at work in its conversations** (`kept/agents/applying.rs`): instances pick up a
   change to their blueprint. What a reply goes by (the agent's instructions, model, tools and
   accounts) is read as the reply begins and kept for its steps, for this run of MailCraft: one

@@ -4787,3 +4787,44 @@ which	{n} messages	wiadomości ({n})
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nic więcej nie przyznano: „Edytuj agenta” przyznaje foldery, sekrety, serwery MCP i internet
 	This agent's instructions changed {when}	Instrukcje tego agenta zmieniono: {when}
 	in agent “{name}”	w agencie „{name}”
+	Every minute	Co minutę
+	Every hour	Co godzinę
+	Every {n} hours	Co {n} godz.
+	At {times}	O {times}
+	Every {n} minutes from {from} to {to}	Co {n} min od {from} do {to}
+	Every hour from {from} to {to}	Co godzinę od {from} do {to}
+	At minute {minutes} of every hour	W minucie {minutes} każdej godziny
+	At minute {minutes} of hour {hours}	W minucie {minutes} godziny {hours}
+	{when} on weekdays	{when}, od poniedziałku do piątku
+	{when} on {days}	{when}, w dni: {days}
+	{when} on day {days} of the month	{when}, dzień miesiąca: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, w dzień roboczy (pn–pt) najbliższy {day}. dniu miesiąca
+	{when} and every {weekdays}	{when}, a także w dni: {weekdays}
+	{when} in {months}	{when}, w miesiącach: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Harmonogram ma pięć części: minuta, godzina, dzień miesiąca, miesiąc i dzień tygodnia
+	A schedule is at most {n} characters	Harmonogram ma najwyżej {n} znaków
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} to wartość od {least} do {most}: jedna liczba, zakres (1-5), kroki (*/2) lub lista (1,15). Nie pasuje: {found}
+	This schedule never runs: no month it names has that day	Ten harmonogram nigdy się nie uruchomi: żaden z podanych miesięcy nie ma takiego dnia
+	The minute	Minuta
+	The hour	Godzina
+	The day of the month	Dzień miesiąca
+	The month	Miesiąc
+	The day of the week	Dzień tygodnia
+	Once	Raz
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Pięć części, tak jak zapisuje je cron: minuta, godzina, dzień miesiąca, miesiąc, dzień tygodnia
+	Next: {times}	Następne: {times}
+	Give it a day and a time	Podaj dzień i godzinę
+	That time has passed: give it one to come	Ten czas już minął: podaj przyszły
+	Runs in	Uruchamia się w
+	A new conversation	Nowa konwersacja
+	Its standing conversation	Jego stała konwersacja
+	Only when this search finds mail	Tylko gdy to wyszukiwanie znajdzie pocztę
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Tak jak w polu wyszukiwania, w poczcie, która przyszła od ostatniego uruchomienia. Puste: uruchamia się zawsze
+	Once, {when}	Raz, {when}
+	1 run was missed while MailCraft was closed	1 uruchomienie zostało pominięte, gdy MailCraft był zamknięty
+	{n} runs were missed while MailCraft was closed	Pominięte uruchomienia, gdy MailCraft był zamknięty: {n}
+	Skipped {when}: its conversation waited for your decision	Pominięto {when}: konwersacja czekała na Twoją decyzję
+	Skipped {when}: no new mail matched its search	Pominięto {when}: żadna nowa poczta nie pasowała do wyszukiwania
+	Skipped {when}: MailCraft was closed at its time	Pominięto {when}: MailCraft był wtedy zamknięty
+	Last: skipped · {when}	Ostatnio: pominięto · {when}
+	It was for {when}	Było zaplanowane na {when}

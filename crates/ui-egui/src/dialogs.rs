@@ -43,6 +43,8 @@ use accounts::{addresses, dav, trust};
 pub use addresses::AddressForm;
 #[cfg(test)]
 pub(crate) use ai::ElicitTyped;
+#[cfg(any(test, feature = "screens"))]
+pub(crate) use ai::WhenKind;
 pub(crate) use ai::secret_kind_said;
 pub(crate) use ai::{A_MONDAY, replies_listed, reply_with_helpers, skill_said, suggestion_said, time_shown};
 pub use ai::{

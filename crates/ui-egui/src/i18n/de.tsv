@@ -4774,3 +4774,44 @@ which	{n} messages	{n} Nachrichten
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Sonst ist nichts freigegeben: Unter „Agent bearbeiten“ lassen sich Ordner, Geheimnisse, MCP-Server und das Web freigeben
 	This agent's instructions changed {when}	Die Anweisungen dieses Agenten wurden geändert: {when}
 	in agent “{name}”	im Agenten „{name}“
+	Every minute	Jede Minute
+	Every hour	Jede Stunde
+	Every {n} hours	Alle {n} Stunden
+	At {times}	Um {times}
+	Every {n} minutes from {from} to {to}	Alle {n} Minuten von {from} bis {to}
+	Every hour from {from} to {to}	Jede Stunde von {from} bis {to}
+	At minute {minutes} of every hour	Zur Minute {minutes} jeder Stunde
+	At minute {minutes} of hour {hours}	Zur Minute {minutes} der Stunde {hours}
+	{when} on weekdays	{when}, montags bis freitags
+	{when} on {days}	{when}, jeweils {days}
+	{when} on day {days} of the month	{when} am Tag {days} des Monats
+	{when} on the weekday nearest day {day} of the month	{when} am Werktag (Mo–Fr), der dem {day}. des Monats am nächsten liegt
+	{when} and every {weekdays}	{when} sowie jeden {weekdays}
+	{when} in {months}	{when}, im {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Ein Zeitplan hat fünf Teile: Minute, Stunde, Tag des Monats, Monat und Wochentag
+	A schedule is at most {n} characters	Ein Zeitplan hat höchstens {n} Zeichen
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} reicht von {least} bis {most}, als Zahl, Bereich (1-5), Schritte (*/2) oder Liste (1,15): {found} passt nicht
+	This schedule never runs: no month it names has that day	Dieser Zeitplan läuft nie: Kein genannter Monat hat diesen Tag
+	The minute	Die Minute
+	The hour	Die Stunde
+	The day of the month	Der Tag des Monats
+	The month	Der Monat
+	The day of the week	Der Wochentag
+	Once	Einmal
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Fünf Teile, wie cron sie schreibt: Minute, Stunde, Tag des Monats, Monat, Wochentag
+	Next: {times}	Nächste: {times}
+	Give it a day and a time	Geben Sie einen Tag und eine Uhrzeit an
+	That time has passed: give it one to come	Diese Zeit ist vorbei: Geben Sie eine künftige an
+	Runs in	Läuft in
+	A new conversation	Eine neue Unterhaltung
+	Its standing conversation	Seine ständige Unterhaltung
+	Only when this search finds mail	Nur, wenn diese Suche E-Mails findet
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	So wie im Suchfeld eingegeben, über die E-Mails, die seit dem letzten Lauf angekommen sind. Leer: Sie läuft immer
+	Once, {when}	Einmal, {when}
+	1 run was missed while MailCraft was closed	1 Lauf wurde verpasst, während MailCraft geschlossen war
+	{n} runs were missed while MailCraft was closed	{n} Läufe wurden verpasst, während MailCraft geschlossen war
+	Skipped {when}: its conversation waited for your decision	{when} übersprungen: Die Unterhaltung wartete auf Ihre Entscheidung
+	Skipped {when}: no new mail matched its search	{when} übersprungen: Keine neue E-Mail passte zur Suche
+	Skipped {when}: MailCraft was closed at its time	{when} übersprungen: MailCraft war zu dieser Zeit geschlossen
+	Last: skipped · {when}	Zuletzt: übersprungen · {when}
+	It was for {when}	Geplant war sie für {when}
