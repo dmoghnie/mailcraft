@@ -5,19 +5,19 @@ use super::*;
 use crate::session::ai::assistant::changes::MadeBy;
 
 impl Session {
-    /// Approve or decline what chat `id` proposed: `calls`' (one, on its card; or a set shown
-    /// to be decided together), or, with none named, all of it that may be taken together
-    /// (`together.rs`: approving and declining alike, so neither reaches what the other leaves
-    /// to its own card). How many were decided. With `always`, approving one call also lets
-    /// MailCraft's AI make that kind of change in those accounts, from there, without asking
-    /// from now on (an Always allow rule): refused, and nothing decided, when Undo couldn't put
-    /// it back.
+    /// Approve or decline what chat `id` proposed: `call`'s, on its card, or, with none named,
+    /// all of it that may be taken together (`together.rs`: the same set approving and
+    /// declining, but that a loop's message and a proposed loop are declined with the rest).
+    /// How many were decided. With `always`, approving one call also lets MailCraft's AI make
+    /// that kind of change in those accounts, from there, without asking from now on (an Always
+    /// allow rule): refused, and nothing decided, when Undo couldn't put it back.
     pub(crate) fn assistant_decide(&mut self, id: &str, call: Option<&str>, approve: bool, always: bool) -> Result<usize, CmdError> {
         let one = call.map(|c| [c.to_string()]);
         self.assistant_decide_calls(id, one.as_ref().map(<[String; 1]>::as_slice), approve, always)
     }
 
-    /// [`Session::assistant_decide`], of the set `calls` (none: all that may be taken together).
+    /// [`Session::assistant_decide`], of the set `calls`, shown to be decided together (none:
+    /// all that may be).
     pub(super) fn assistant_decide_calls(&mut self, id: &str, calls: Option<&[String]>, approve: bool, always: bool) -> Result<usize, CmdError> {
         if always {
             let one = match calls {
@@ -26,12 +26,12 @@ impl Session {
             };
             self.always_from_decision(id, one, approve)?;
         }
-        // All of it: what may go together, as it stands now. A loop's message, a proposed
-        // loop's first one, a delete and the rest decided alone stay on their own cards (owner
-        // decision 1, fork issue 184).
+        // All of it: what may go together, as it stands now. A delete and the rest decided
+        // alone stay on their own cards; a loop's message, and a proposed loop's first one, is
+        // approved on its own card and declined with the rest (owner decision 1, fork issue 184).
         let all = match calls {
             Some(_) => None,
-            None => Some(self.together_in(id)),
+            None => Some(self.together_in(id, approve)),
         };
         let named = |c: &AiToolCall| calls.or(all.as_deref()).is_some_and(|set| set.contains(&c.id));
         let mut chat = self.take_chat(id)?;

@@ -3,12 +3,15 @@
 //! all, the review inbox's ticks, a notification's Approve). A surface may be stricter than
 //! this, never looser.
 //!
-//! What is decided on its own, on its card, approving and declining alike: a loop's message and
-//! a proposed loop (new standing authority: what may go after it without asking), anything that
-//! deletes or moves to Junk Email, a site's first use in Chrome (the chat uses it unasked from
-//! then on), a form submitted there, files saved into a folder set to ask, another copy of a
-//! document filed before, and whatever Undo can't put back from a run arriving mail started (a
-//! message written among them). Each says why ([`DecidedAlone`]).
+//! What is approved on its own, on its card: a loop's message and a proposed loop (new standing
+//! authority: what may go after it without asking), anything that deletes or moves to Junk
+//! Email, a site's first use in Chrome (the chat uses it unasked from then on), a form submitted
+//! there, files saved into a folder set to ask, another copy of a document filed before, and
+//! whatever Undo can't put back from a run arriving mail started (a message written among them).
+//! Each says why ([`DecidedAlone`]). Declining is the same set but for the loops' two: a loop's
+//! message, and a proposed loop, is declined with the others (owner decision 1: declining sends
+//! nothing and grants nothing), and the count of what Decline all takes includes it
+//! ([`ReviewItem::together`]).
 //!
 //! A set decided together is named call by call ([`Session::decide_together`]): what no longer
 //! waits, or may no longer go with others, is skipped and said, and a proposal that came after
@@ -54,6 +57,12 @@ impl DecidedAlone {
             DecidedAlone::FiledAgain => "filedAgain",
             DecidedAlone::MailStarted => "mailStarted",
         }
+    }
+
+    /// Whether it's declined with others, though approved only on its own: a loop's message and
+    /// a proposed loop (owner decision 1).
+    pub fn declined_with_others(self) -> bool {
+        matches!(self, DecidedAlone::LoopSend | DecidedAlone::LoopStart)
     }
 
     /// Why, in English, for an agent and the log (the window says it in its language).
@@ -120,11 +129,23 @@ impl DecidedTogether {
     }
 }
 
+impl ReviewItem {
+    /// Whether it may be approved (`approve`) or declined with others: the one answer every
+    /// surface that takes several at once goes by.
+    pub fn together(&self, approve: bool) -> bool {
+        match self.alone {
+            None => true,
+            Some(why) => !approve && why.declined_with_others(),
+        }
+    }
+}
+
 impl Session {
     /// The decisions waiting for the person, chat `scope`'s or (none) every chat's, automation's
     /// and open loop's, newest first: each with whether it may be taken with others
-    /// ([`ReviewItem::alone`]: none, it may; else why not). The one place that's worked out: a
-    /// chat's Approve all, the review inbox's ticks and a notification's Approve all read it.
+    /// ([`ReviewItem::together`]; [`ReviewItem::alone`] says why not). The one place that's
+    /// worked out: a chat's Approve all and Decline all, the review inbox's ticks and a
+    /// notification's Approve read it.
     pub fn decisions_waiting(&mut self, scope: Option<&str>) -> Vec<ReviewItem> {
         self.review_items(scope)
     }
@@ -162,23 +183,24 @@ impl Session {
         (!reversible && chat.started_by_mail).then_some(DecidedAlone::MailStarted)
     }
 
-    /// Whether `call` of chat `chat` may be taken with others as things are now: checked itself,
-    /// not looked up in what the list gives (that stops at its most, and one past it would go
-    /// with the others unchecked).
-    fn together_now(&mut self, chat: &str, call: &str) -> Result<(), DecisionSkipped> {
+    /// Whether `call` of chat `chat` may be approved (`approve`) or declined with others as
+    /// things are now: checked itself, not looked up in what the list gives (that stops at its
+    /// most, and one past it would go with the others unchecked).
+    fn together_now(&mut self, chat: &str, call: &str, approve: bool) -> Result<(), DecisionSkipped> {
         let chat = self.assistant_chat(chat).map_err(|_| DecisionSkipped::NotWaiting)?.clone();
         let proposed = chat.proposals().into_iter().find(|c| c.id == call).ok_or(DecisionSkipped::NotWaiting)?;
         let planned = self.folders_proposed(&chat);
-        match self.review_item(&chat, &proposed, &planned, chat.updated).alone {
-            Some(why) => Err(DecisionSkipped::Alone(why)),
-            None => Ok(()),
+        let item = self.review_item(&chat, &proposed, &planned, chat.updated);
+        match item.alone {
+            Some(why) if !item.together(approve) => Err(DecisionSkipped::Alone(why)),
+            _ => Ok(()),
         }
     }
 
-    /// The calls of chat `chat` that may be taken together now: what deciding all of a chat
-    /// decides, approving and declining alike.
-    pub(super) fn together_in(&mut self, chat: &str) -> Vec<String> {
-        self.review_items(Some(chat)).into_iter().filter(|i| i.alone.is_none()).map(|i| i.call).collect()
+    /// The calls of chat `chat` that may be approved (`approve`) or declined together now: what
+    /// deciding all of a chat decides.
+    pub(super) fn together_in(&mut self, chat: &str, approve: bool) -> Vec<String> {
+        self.review_items(Some(chat)).into_iter().filter(|i| i.together(approve)).map(|i| i.call).collect()
     }
 
     /// The set `wanted` (chat and call, each once) approved (`approve`) or declined together,
@@ -196,7 +218,7 @@ impl Session {
         for chat in chats {
             let mut calls: Vec<String> = Vec::new();
             for (_, call) in wanted.iter().filter(|(c, _)| c == chat) {
-                match self.together_now(chat, call) {
+                match self.together_now(chat, call, approve) {
                     Ok(()) => calls.push(call.clone()),
                     Err(why) => out.skipped.push((chat.to_string(), call.clone(), why)),
                 }

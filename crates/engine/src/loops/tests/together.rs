@@ -1,7 +1,7 @@
 //! Which decisions may be taken together (fork issue 184), with a loop among them: a chat's own
 //! Approve all and Decline all and the review inbox take the same set, the one the engine works
-//! out; a set is decided call by call, so what changed since it was shown is skipped and said,
-//! and what came after it never joins.
+//! out (to decline, the loop with it: owner decision 1); a set is decided call by call, so what
+//! changed since it was shown is skipped and said, and what came after it never joins.
 
 use mailcraft_model::AiToolCall;
 use serde_json::Value;
@@ -56,9 +56,10 @@ fn states(s: &Session, c: &str, n: usize) -> Vec<RunState> {
 }
 
 /// One chat with two moves, a delete and a loop: the engine says once which may be taken
-/// together (the moves) and why each of the others is left out; deciding all of the chat and
-/// deciding the set from the review inbox take exactly that set, approving and declining alike.
-/// Approve all took the delete too, and Decline all the loop its count left out.
+/// together and why each of the others is left out: to approve, the moves; to decline, the moves
+/// and the loop (owner decision 1). Deciding all of the chat and deciding the set from the
+/// review inbox take exactly that set. Approve all took the delete too, and Decline all a loop
+/// no count told of.
 #[test]
 fn a_chat_and_the_review_inbox_take_the_same_set_approving_and_declining() {
     use RunState::{Declined, Done, Proposed};
@@ -75,15 +76,17 @@ fn a_chat_and_the_review_inbox_take_the_same_set_approving_and_declining() {
                 [None, None, Some(DecidedAlone::Deletes), Some(DecidedAlone::LoopStart)],
                 "the moves together; the delete and the loop each on its own, with why"
             );
-            let set: Vec<Value> = of_chat.iter().filter(|i| i.alone.is_none()).map(|i| json!({"chat": i.chat, "call": i.call})).collect();
+            let set: Vec<Value> = of_chat.iter().filter(|i| i.together(approve)).map(|i| json!({"chat": i.chat, "call": i.call})).collect();
+            let n = if approve { 2 } else { 3 };
+            assert_eq!(set.len(), n, "approve={approve}: the loop is declined with the moves, never approved with them");
             let decided = if from_chat {
                 s.run("assistant.decide", &json!({"chat": c, "approve": approve})).unwrap()
             } else {
                 s.run("review.decide", &json!({"items": set, "approve": approve})).unwrap()
             };
-            assert_eq!(decided["decided"], 2, "approve={approve} from_chat={from_chat}: {decided}");
-            let moved = if approve { Done } else { Declined };
-            assert_eq!(states(&s, &c, 4), [moved, moved, Proposed, Proposed], "approve={approve} from_chat={from_chat}");
+            assert_eq!(decided["decided"], n, "approve={approve} from_chat={from_chat}: {decided}");
+            let (moved, started) = if approve { (Done, Proposed) } else { (Declined, Declined) };
+            assert_eq!(states(&s, &c, 4), [moved, moved, Proposed, started], "approve={approve} from_chat={from_chat}");
             assert!(s.loop_items().is_empty(), "no loop started");
         }
     }

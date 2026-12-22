@@ -281,7 +281,7 @@ fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() 
 
 /// A proposed loop sends its first message and approves the conversation (owner decision 1), so
 /// it's approved on its own card alone: never with Approve all, nor with others from Waiting for
-/// you (named in a set there, it's skipped and said). Nor declined with them: on its card.
+/// you (named in a set there, it's skipped and said). Declined with them, it is.
 #[test]
 fn a_proposed_loop_is_never_approved_with_others() {
     let (mut s, account) = studio("loops-tools-start-alone");
@@ -305,11 +305,10 @@ fn a_proposed_loop_is_never_approved_with_others() {
     s.prefs.agents_run = true;
     let refused = s.agent_may_run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap_err();
     assert!(refused.contains("Only the person"), "{refused}");
-    // Decline all leaves them too: each is declined on its card.
-    assert!(s.run("assistant.decide", &json!({"chat": c, "approve": false})).is_err());
-    for call in ["call_0", "call_1"] {
-        s.run("assistant.decide", &json!({"chat": c, "call": call, "approve": false})).unwrap();
-    }
+    // Declined together, from Waiting for you, they are.
+    let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": false});
+    let decided = s.run("review.decide", &both).unwrap();
+    assert_eq!((decided["decided"].as_u64(), decided["skipped"].as_array().map(Vec::len)), (Some(2), Some(0)), "{decided}");
     let declined = chat(&mut s, &c)["chat"]["runs"].as_array().cloned().unwrap_or_default();
     assert!(declined.iter().all(|r| r["state"] == "declined"), "{declined:?}");
 }
@@ -335,7 +334,7 @@ fn a_loop_started_on_a_conversation_waits_for_its_reply() {
 
 /// A loop's first message, proposed by starting it, is approved on its own card: never with the
 /// others the chat proposed (Approve all, or several at once in the review inbox, where it's
-/// skipped and said), nor offered "Always allow this". It's declined on its card too.
+/// skipped and said), nor offered "Always allow this". Declined with them, it is.
 #[test]
 fn starting_a_loop_is_never_approved_with_others() {
     let (mut s, account) = studio("loops-tools-start-alone");
@@ -358,12 +357,10 @@ fn starting_a_loop_is_never_approved_with_others() {
     let state = |call: &str| shown["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call)).map(|r| r["state"].clone());
     assert_eq!((state("call_0"), state("call_1")), (Some(json!("proposed")), Some(json!("done"))), "{shown}");
     assert!(s.loop_items().is_empty(), "nothing started");
-    // Neither Approve all nor Decline all reaches it: declined on its card.
-    for approve in [true, false] {
-        assert!(s.run("assistant.decide", &json!({"chat": c, "approve": approve})).is_err(), "approve={approve}");
-        assert_eq!(s.review_waiting().len(), 1, "approve={approve}");
-    }
-    s.run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": false})).unwrap();
+    // Approve all doesn't reach it; Decline all does.
+    assert!(s.run("assistant.decide", &json!({"chat": c, "approve": true})).is_err());
+    assert_eq!(s.review_waiting().len(), 1);
+    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
     assert!(s.review_waiting().is_empty(), "declined");
 }
 

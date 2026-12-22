@@ -72,10 +72,12 @@ pub struct ReviewItem {
     /// notification's messages) or moves to Junk Email: decided on its own, never with others.
     #[serde(skip)]
     pub deletes: bool,
-    /// Why it's decided on its own, never with others (`together.rs`); none: it may go with
+    /// Why it's approved on its own, never with others (`together.rs`); none: it may go with
     /// others (`bulk`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alone: Option<DecidedAlone>,
+    /// It may be declined with others: what `bulk` may, and a loop's message or a proposed loop.
+    pub decline_bulk: bool,
 }
 
 /// What a proposal's chat was started by, as the list says it.
@@ -173,6 +175,7 @@ impl Session {
             offer,
             deletes,
             alone,
+            decline_bulk: alone.is_none_or(DecidedAlone::declined_with_others),
         }
     }
 
@@ -214,10 +217,18 @@ impl Session {
 pub(in crate::session::ai::assistant) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("review.list", "What MailCraft's AI proposed that waits for you", WHERE, |s, v| Ok(json!({"items": s.review_items(p::str(v, "chat"))})))
-            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be decided with others, "alone"?: why not: "loopSend"|"loopStart"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
+            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "alone"?: why not: "loopSend"|"loopStart"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "declineBulk": may be declined with others (what's "bulk", and a loop's message or a proposed loop), "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
             .reads(),
+        // The window's: which decision is selected is its own to keep.
+        CommandSpec::new("review.next", "Next decision", WHERE, |s, v| {
+            let back = p::bool(v, "back").unwrap_or(false);
+            s.ai.review_step = Some(back);
+            Ok(json!({"back": back}))
+        })
+        .key("Mod+Shift+D")
+        .params(r#"{"back"?: bool (the one before)} (the window selects the next decision waiting for you, round to the first, and its row takes the keyboard)"#),
         CommandSpec::new("review.decide", "Approve or decline what MailCraft's AI proposed", WHERE, |s, v| s.review_decide(v)).params(
-            r#"{"items": [{"chat": string, "call": string}], "approve": bool, "always"?: bool (one item, approved: that kind of change is made without asking from now on)} (one item is decided whatever it is; several are decided together, approved or declined, only where each is "bulk" as it stands now: one that isn't, or no longer waits, is skipped and said; gives {"decided", "applied": [{"chat", "call"}], "skipped": [{"chat", "call", "code", "why"}], "failed": [{"chat", "call", "why"}], "pending": how many still wait in those chats}; the person's alone)"#,
+            r#"{"items": [{"chat": string, "call": string}], "approve": bool, "always"?: bool (one item, approved: that kind of change is made without asking from now on)} (one item is decided whatever it is; several are decided together only where each may be as it stands now, "bulk" to approve and "declineBulk" to decline: one that isn't, or no longer waits, is skipped and said; gives {"decided", "applied": [{"chat", "call"}], "skipped": [{"chat", "call", "code", "why"}], "failed": [{"chat", "call", "why"}], "pending": how many still wait in those chats}; the person's alone)"#,
         ),
     ]
 }

@@ -86,10 +86,11 @@ fn the_list_gathers_every_chat_and_automation_and_decides_them() {
 }
 
 /// From a run arriving mail started, a message sent and a change Undo can't put back are
-/// decided on their own, never with others: named in a set, approved or declined, each is
-/// skipped with why and only what may go together is decided. Alone, they are.
+/// approved on their own, never with others: named in a set, each is skipped with why and only
+/// what may go together is made. Declined together, the loop's message goes with the rest
+/// (owner decision 1); the delete is still decided on its own.
 #[test]
-fn a_send_from_a_mail_started_run_is_never_decided_in_bulk() {
+fn a_send_from_a_mail_started_run_is_never_approved_in_bulk() {
     let mut s = ready("review-bulk");
     let story = id_of(&mut s, STORYBOARD);
     s.run("automation.save", &json!({"name": "Bills", "job": "File the bills", "when": {"kind": "arrives"}})).unwrap();
@@ -113,19 +114,20 @@ fn a_send_from_a_mail_started_run_is_never_decided_in_bulk() {
     assert!(!bulk("call_9"), "a message sent: {items:?}");
     let why = |call: &str| items.iter().find(|i| i["call"] == call).map(|i| i["alone"].clone()).unwrap();
     assert_eq!((why("call_1"), why("call_9")), (json!("deletes"), json!("loopSend")), "{items:?}");
-    // Declined together, and then approved together: the two decided alone are skipped each
-    // time, with why, and stay waiting.
+    let decline = |call: &str| items.iter().find(|i| i["call"] == call).and_then(|i| i["declineBulk"].as_bool()).unwrap();
+    assert_eq!((decline("call_0"), decline("call_1"), decline("call_9")), (true, false, true), "{items:?}");
     let all = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}, {"chat": c, "call": "call_9"}]);
-    for approve in [false, true] {
-        let decided = s.run("review.decide", &json!({"items": all, "approve": approve})).unwrap();
-        let skipped: Vec<&str> = decided["skipped"].as_array().unwrap().iter().filter_map(|k| k["code"].as_str()).collect();
-        let (first, rest) = if approve { (0, ["notWaiting", "deletes", "loopSend"].as_slice()) } else { (1, ["deletes", "loopSend"].as_slice()) };
-        assert_eq!((decided["decided"].as_u64(), skipped.as_slice()), (Some(first), rest), "approve={approve}: {decided}");
-        assert!(decided["skipped"].as_array().unwrap().iter().any(|k| k["why"].as_str().is_some_and(|w| w.contains("on its own"))), "{decided}");
-        assert_eq!((state(&mut s, &c, "call_1"), state(&mut s, &c, "call_9")), ("proposed".to_string(), "proposed".to_string()));
-    }
-    assert_eq!(state(&mut s, &c, "call_0"), "declined");
-    // Each alone is decided.
+    let codes = |v: &Value| v["skipped"].as_array().unwrap().iter().filter_map(|k| k["code"].as_str().map(str::to_string)).collect::<Vec<_>>();
+    // Approved together: the flag is made; the delete and the loop's message are skipped.
+    let approved = s.run("review.decide", &json!({"items": all, "approve": true})).unwrap();
+    assert_eq!((approved["decided"].as_u64(), codes(&approved)), (Some(1), vec!["deletes".to_string(), "loopSend".to_string()]), "{approved}");
+    assert!(approved["skipped"].as_array().unwrap().iter().all(|k| k["why"].as_str().is_some_and(|w| w.contains("on its own"))), "{approved}");
+    assert_eq!((state(&mut s, &c, "call_1"), state(&mut s, &c, "call_9")), ("proposed".to_string(), "proposed".to_string()));
+    // Declined together: the loop's message with the rest, the delete left to its own card.
+    let declined = s.run("review.decide", &json!({"items": all, "approve": false})).unwrap();
+    assert_eq!((declined["decided"].as_u64(), codes(&declined)), (Some(1), vec!["notWaiting".to_string(), "deletes".to_string()]), "{declined}");
+    assert_eq!((state(&mut s, &c, "call_1"), state(&mut s, &c, "call_9")), ("proposed".to_string(), "declined".to_string()));
+    // Alone, the delete is decided.
     let one = s.run("review.decide", &json!({"items": [{"chat": c, "call": "call_1"}], "approve": false})).unwrap();
     assert_eq!(one["decided"], 1, "{one}");
 }

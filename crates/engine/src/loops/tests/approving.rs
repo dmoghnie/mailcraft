@@ -322,20 +322,22 @@ fn a_readdressed_message_that_didnt_go_shows_whom_it_goes_to() {
 }
 
 /// Approving all a chat proposed at once leaves a loop's message waiting for its own card: it
-/// never goes without the person seeing it and choosing what more may follow it. Declining all
-/// leaves it too (fork issue 184: Decline all reached a loop that Approve all's count left
-/// out): it's declined on its card.
+/// never goes without the person seeing it and choosing what more may follow it (said so, since
+/// nothing else waits there). Declined with the rest, it is (owner decision 1), and the list
+/// says so: what Decline all counts includes it.
 #[test]
-fn deciding_all_at_once_leaves_a_loops_message_to_its_card() {
+fn approving_all_at_once_leaves_a_loops_message_to_its_card() {
     let (mut s, account, l) = proposed("loops-approve-all");
-    for approve in [true, false] {
-        let all = s.run("assistant.decide", &json!({"chat": "c1", "approve": approve}));
-        assert!(all.is_err_and(|e| e.to_string().contains("one at a time")), "approve={approve}");
-        assert_eq!(card(&mut s), json!("proposed"), "approve={approve}");
-        assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }), "approve={approve}");
-    }
+    let all = s.run("assistant.decide", &json!({"chat": "c1", "approve": true}));
+    assert!(all.is_err_and(|e| e.to_string().contains("one at a time")));
+    assert_eq!(card(&mut s), json!("proposed"));
+    assert!(matches!(s.loop_item(&l.id).unwrap().state, LoopState::AwaitingApproval { .. }));
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
-    s.run("assistant.decide", &json!({"chat": "c1", "call": "k1", "approve": false})).unwrap();
+    let listed = s.decisions_waiting(Some("c1"));
+    assert!(matches!(&listed[..], [i] if !i.together(true) && i.together(false) && !i.bulk && i.decline_bulk), "{listed:?}");
+    // Declined with the rest, it is.
+    let declined = s.run("assistant.decide", &json!({"chat": "c1", "approve": false})).unwrap();
+    assert_eq!(declined["decided"], 1, "{declined}");
     assert_eq!(s.loop_item(&l.id).unwrap().state, LoopState::Drafting);
 }
 
