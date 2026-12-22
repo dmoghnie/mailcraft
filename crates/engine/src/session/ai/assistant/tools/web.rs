@@ -227,6 +227,11 @@ impl Session {
         if !on {
             return Some("the person turned this off in AI settings › Assistant › Web".into());
         }
+        // Its agent's grant, as it is now (`kept/agents/granting.rs`).
+        let what = if call.name == WEB_SEARCH { "searching the web" } else { "reading a page" };
+        if let Some(why) = self.web_ungranted(chat, what) {
+            return Some(why);
+        }
         if !chat.accounts.is_empty() && ai.local_only {
             return Some("this chat holds mail, and only models on this computer or its network may be asked: the web isn't used in it. The person can ask in a new chat".into());
         }

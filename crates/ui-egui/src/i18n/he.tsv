@@ -4729,5 +4729,75 @@ which	{n} messages	{n} הודעות
 	{n} of {most} steps	{n} מתוך {most} שלבים
 	Waiting for Chrome…	ממתין ל-Chrome…
 	Jump to latest	מעבר לאחרון
+	{running} running · {waiting} waiting · {done} done	{running} פועלות · {waiting} ממתינות · {done} הסתיימו
+	Sessions: {n} at work · {m} ended	הפעלות: {n} פעילות · {m} הסתיימו
+	Decisions waiting: {n}	החלטות ממתינות: {n}
+	Your own chats	הצ׳אטים שלך
+	No trigger on	אין מפעיל פעיל
+	Its plugin is turned off	התוסף שלו כבוי
+	Last: answered · {when}	אחרון: ענה · {when}
+	Last: changes proposed ({n}) · {when}	אחרון: הוצעו שינויים ({n}) · {when}
+	Last: failed · {when}	אחרון: נכשל · {when}
+	local	מקומי
+	Mail: {names}	דואר: {names}
+	Mail: all accounts	דואר: כל החשבונות
+	Mail: none	דואר: אין
+	Secrets: {n}	סודות: {n}
+	Last active {when}	פעילות אחרונה: {when}
+	Triggers	מפעילים
+	Grants	הרשאות שניתנו
+	No conversations yet	אין עדיין שיחות
+	Agents' settings couldn't be read: their grants were reset	לא ניתן היה לקרוא את הגדרות הסוכנים: ההרשאות שלהם אופסו
+	List the agents of MailCraft's AI	הצגת הסוכנים של הבינה המלאכותית של MailCraft
+	Rename an agent, or say what it's for	שינוי שם של סוכן, או ציון ייעודו
 	Delete {n}	מחק {n}
 	Ran {name}	הריץ את {name}
+	Make or change an agent of MailCraft's AI	יצירה או שינוי של סוכן של הבינה המלאכותית של MailCraft
+	Delete an agent of MailCraft's AI	מחיקת סוכן של הבינה המלאכותית של MailCraft
+	Pause or resume an agent of MailCraft's AI	השהיה או המשך של סוכן של הבינה המלאכותית של MailCraft
+	Grant an agent of MailCraft's AI something	מתן הרשאה לסוכן של הבינה המלאכותית של MailCraft
+	Take a grant away from an agent of MailCraft's AI	ביטול הרשאה של סוכן של הבינה המלאכותית של MailCraft
+	Give the agent a name	תן שם לסוכן
+	Choose at least one account	בחר לפחות חשבון אחד
+	Edit agent	עריכת סוכן
+	New agent	סוכן חדש
+	What it's for	למה הוא מיועד
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	נמסרות למודל שלו בכל שיחה, אחרי ההוראות הקבועות שלך. שיחה מקבלת שינוי בתשובה הבאה שלה
+	Tools	כלים
+	All tools	כל הכלים
+	It finds and reads: it proposes no change	הוא מחפש וקורא: הוא לא מציע שום שינוי
+	The changes it proposes wait for your approval	השינויים שהוא מציע ממתינים לאישורך
+	Every account, also those added later	כל החשבונות, גם אלה שיתווספו בהמשך
+	Delete agent…	מחק סוכן…
+	The chat model	מודל הצ׳אט
+	Delete the agent {name}?	למחוק את הסוכן {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	המפעילים שלו ומה שמותר לו תמיד נמחקים איתו. השיחות שלו נשמרות, כשיחות של העוזר. אי אפשר לבטל את זה.
+	Delete agent	מחק סוכן
+	Folders it may save files into	תיקיות שמותר לו לשמור בהן קבצים
+	Every folder, also those added later	כל התיקיות, גם אלה שיתווספו בהמשך
+	Secrets its scripts may use	סודות שמותר לסקריפטים שלו להשתמש בהם
+	Every secret, also those added later	כל הסודות, גם אלה שיתווספו בהמשך
+	MCP servers it may call	שרתי MCP שמותר לו לקרוא להם
+	Every server, also those added later	כל השרתים, גם אלה שיתווספו בהמשך
+	The web	האינטרנט
+	Searching, reading pages and its scripts' requests	חיפוש, קריאת דפים והבקשות של הסקריפטים שלו
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	בהגדרות הבינה המלאכותית אין עדיין מה להעניק: תיקיות לשמירה, סודות, שרתי MCP והאינטרנט מתווספים שם
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	תמיד נשאל: שליחה, מחיקה, כללים, הגדרות וכל מה שהרצה שדואר נכנס התחיל הייתה משנה
+	Save the agent, then add what starts it: a time each day, or mail arriving	שמור את הסוכן, ואז הוסף את מה שמפעיל אותו: שעה בכל יום, או דואר שמגיע
+	No trigger yet: it works when you write to it	אין עדיין מפעיל: הוא עובד כשכותבים לו
+	Add trigger	הוספת מפעיל
+	Change a trigger	שינוי מפעיל
+	Add a trigger	הוספת מפעיל
+	A new conversation of {agent}	שיחה חדשה של {agent}
+	Agent:	סוכן:
+	Agent: {name}	סוכן: {name}
+	Folder: {name}	תיקייה: {name}
+	Secret: {name}	סוד: {name}
+	MCP server: {name}	שרת MCP: {name}
+	No longer always allowed: {change}	כבר לא מותר תמיד: {change}
+	Grant revoked: {grant}	ההרשאה בוטלה: {grant}
+	Always allowed in {trigger}: {change}	מותר תמיד ב-{trigger}: {change}
+	Always allowed: {change}	מותר תמיד: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	שום דבר אחר לא הוענק: „עריכת סוכן” מעניקה תיקיות, סודות, שרתי MCP ואת האינטרנט
+	This agent's instructions changed {when}	ההוראות של הסוכן הזה השתנו: {when}
+	in agent “{name}”	בסוכן „{name}”

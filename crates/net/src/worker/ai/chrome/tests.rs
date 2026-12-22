@@ -6,6 +6,10 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 
+/// How long a wait here goes on before it fails its test: never a measure, only what ends a
+/// test that would hang (five seconds ran out on a busy computer).
+const WAIT: Duration = crate::fakes::waiting::DEADLINE;
+
 /// What the sink says, each with the account it was for.
 type Events = mpsc::Receiver<(Event, Option<crate::worker::lives::Life>)>;
 
@@ -16,7 +20,7 @@ fn sink() -> (Sink, Events) {
 
 /// The next of `rx`'s Chrome events.
 fn next(rx: &Events) -> AiDone {
-    match rx.recv_timeout(Duration::from_secs(5)).unwrap().0 {
+    match rx.recv_timeout(WAIT).unwrap().0 {
         Event::Ai { done } => done,
         other => panic!("not Chrome's: {other:?}"),
     }
@@ -28,7 +32,7 @@ fn host(tabs: &ChromeTabs, sink: &Sink) -> (UnixStream, BufReader<UnixStream>) {
     lock(&tabs.state).open += 1;
     let (state, sink) = (Arc::downgrade(&tabs.state), sink.clone());
     std::thread::spawn(move || conn::serve(ours, state, sink));
-    theirs.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    theirs.set_read_timeout(Some(WAIT)).unwrap();
     let reader = BufReader::new(theirs.try_clone().unwrap());
     (theirs, reader)
 }
@@ -108,7 +112,7 @@ fn the_door_opens_in_the_data_folder_and_its_socket_goes_with_it() {
     let path = data.join(door::FOLDER).join(door::SOCKET);
     assert_eq!(path, super::super::chrome_socket(&data), "where the host looks");
     let mut stranger = UnixStream::connect(&path).unwrap();
-    stranger.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    stranger.set_read_timeout(Some(WAIT)).unwrap();
     let _ = writeln!(stranger, "{}", json!({"type":"hello"}));
     assert_eq!(std::io::Read::read(&mut stranger, &mut [0; 1]).unwrap_or(0), 0, "not MailCraft's host: closed unread");
     assert!(lock(&tabs.state).asking.is_none());
@@ -209,6 +213,29 @@ fn denied_replaced_and_expired_requests_end_with_why() {
     let (_third, mut third_reader, third) = hello(&tabs, &sink, &rx);
     assert_eq!(heard(&mut third_reader), json!({"type":"ended","reason":"expired"}));
     assert_eq!(next(&rx), AiDone::ChromeAskEnded { request: third });
+}
+
+/// Whoever ends a connection says why while the requests are still locked, so the connection's
+/// own thread, finding it no longer wanted and reaching its end first, tells the host that
+/// reason. With another project's tests running beside these, a denied request's host was
+/// closed on with no word, a moment before "denied" would have been written.
+#[test]
+fn a_connection_reaching_its_end_first_still_says_why() {
+    let (ours, theirs) = UnixStream::pair().unwrap();
+    theirs.set_read_timeout(Some(WAIT)).unwrap();
+    let mut reader = BufReader::new(theirs);
+    let conn = Conn::new(&ours).unwrap();
+    conn.leaving("denied");
+    // Its own thread first, then the one who ended it.
+    conn.finish();
+    conn.end("denied");
+    assert_eq!(heard(&mut reader), json!({"type":"ended","reason":"denied"}));
+    assert_eq!(heard(&mut reader), Value::Null, "said once, then closed");
+    // One that ended by itself is closed, with nothing said.
+    let (ours, theirs) = UnixStream::pair().unwrap();
+    theirs.set_read_timeout(Some(WAIT)).unwrap();
+    Conn::new(&ours).unwrap().finish();
+    assert_eq!(heard(&mut BufReader::new(theirs)), Value::Null);
 }
 
 #[test]

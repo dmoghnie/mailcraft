@@ -216,8 +216,11 @@ impl Session {
         }
         let (scope, by_mail, origin, automation) =
             (parent.plugin_scope.clone(), parent.started_by_mail, parent.automation_origin, parent.automation.clone());
+        // A helper is part of its parent's instance: its agent is its parent's.
+        let agent = self.agent_to_keep(&ask.parent);
         let id = self.assistant_new(&ask.title, None);
         if let Some(c) = self.ai.assistant.chats.get_mut(&id) {
+            c.agent = agent;
             c.helper = Some(ask.helper);
             c.accounts = ask.holds;
             c.plugin_scope = scope;

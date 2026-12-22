@@ -161,6 +161,12 @@ fn doing(s: &Session, chat: &Chat) -> Option<String> {
 }
 
 pub(super) fn show(s: &mut Session, a: &mut AssistantUi, ui: &mut Ui) {
+    // The expanded assistant's Agents tab lists the conversations inside their agents: a
+    // "Conversations" heading over its tabs said the same again (issue #235).
+    if a.expanded && a.agents_open {
+        a.switcher.open = false;
+        return;
+    }
     // Keep the toolbar height when another chat starts so the transcript retains its scroll anchor.
     let count = s.assistant_history().listed().count();
     let multiple = count > 1;

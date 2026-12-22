@@ -86,6 +86,9 @@ impl Session {
     /// `secret(name)`, called by a script in chat `chat`: its placeholder, or why it can't be read.
     pub(super) fn script_secret(&self, chat: &Chat, input: &Value) -> Answer {
         let name = input.get("name").and_then(Value::as_str).unwrap_or_default();
+        if let Some(why) = self.secret_ungranted(chat, name).filter(|_| !chat.started_by_mail) {
+            return Answer::Failed(why);
+        }
         match self.secret_for_script(chat.started_by_mail, name) {
             Ok(k) => Answer::Gave(Value::String(ScriptSecret::placeholder(&k.name))),
             Err(why) => Answer::Failed(why),
@@ -105,6 +108,11 @@ impl Session {
             for (_, name) in ScriptSecret::names_in(text) {
                 if out.iter().any(|s| s.name == name) {
                     continue;
+                }
+                // Its agent's secrets alone (`kept/agents/granting.rs`): checked as the request is
+                // made, so one taken away since the script read its placeholder goes nowhere.
+                if let Some(why) = self.secret_ungranted(chat, name).filter(|_| !chat.started_by_mail) {
+                    return Err(why);
                 }
                 let kept = self.secret_for_script(chat.started_by_mail, name)?;
                 if !kept.hosts.contains(&host) {

@@ -93,14 +93,16 @@ impl Allowable {
     }
 }
 
-/// Where a rule applies: the assistant's chats, one automation by its name, or AI agents outside
-/// MailCraft (one scope for them all: the name a client gives is its own say).
+/// Where a rule applies: the Assistant's chats, one automation by its name, one of MailCraft's
+/// own agents by its id (every conversation of it, issue #236), or AI agents outside MailCraft
+/// (one scope for them all: the name a client gives is its own say).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum AllowSource {
     Chats,
     Automation { name: String },
     OutsideAgents,
+    Agent { id: String },
 }
 
 impl AllowSource {
@@ -110,6 +112,7 @@ impl AllowSource {
             AllowSource::Chats => "in chats".into(),
             AllowSource::Automation { name } => format!("in automation {name}"),
             AllowSource::OutsideAgents => "for outside AI agents".into(),
+            AllowSource::Agent { id } => format!("in agent {id}"),
         }
     }
 
@@ -117,6 +120,8 @@ impl AllowSource {
         match self {
             AllowSource::Chats | AllowSource::OutsideAgents => true,
             AllowSource::Automation { name } => named(name),
+            // An id, as a name is: checked against the agents kept where the rule is made.
+            AllowSource::Agent { id } => named(id),
         }
     }
 }
@@ -219,8 +224,9 @@ pub struct Asked<'a> {
     pub actions: &'a [Allowable],
     /// The accounts it touches.
     pub accounts: &'a BTreeSet<String>,
-    /// Where it comes from.
-    pub source: &'a AllowSource,
+    /// Where it comes from: a rule of any of these covers it (an agent's conversation that is
+    /// also a run of an automation has both scopes).
+    pub sources: &'a [AllowSource],
     /// The plugin it came from (if any) still permits it.
     pub plugin_permits: bool,
     /// The chat's model may still read every one of `accounts`.
@@ -254,7 +260,8 @@ pub fn verdict(rules: &[AllowRule], asked: &Asked<'_>) -> Verdict {
     if changes > AUTO_CHANGES_MOST || messages > AUTO_MESSAGES_MOST {
         return Verdict::Ask(Why::OverRunCap);
     }
-    let covered: Option<Vec<usize>> = asked.actions.iter().map(|a| covering(rules, a, asked.accounts, asked.source)).collect();
+    let covered: Option<Vec<usize>> =
+        asked.actions.iter().map(|a| asked.sources.iter().find_map(|source| covering(rules, a, asked.accounts, source))).collect();
     match covered {
         Some(rules) => Verdict::Run { rules },
         None => Verdict::Ask(Why::NoRule),
@@ -354,6 +361,11 @@ pub fn with_automation_renamed(rules: &[AllowRule], was: &str, now: &str) -> Vec
 pub fn rules_read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<AllowRule>, D::Error> {
     let serde_json::Value::Array(given) = serde_json::Value::deserialize(d)? else { return Ok(Vec::new()) };
     Ok(given.into_iter().filter_map(|v| serde_json::from_value(v).ok()).take(RULES_MOST).collect())
+}
+
+/// `rules` without agent `id`'s (deleted).
+pub fn without_agent(rules: &[AllowRule], id: &str) -> Vec<AllowRule> {
+    rules.iter().filter(|r| !matches!(&r.source, AllowSource::Agent { id: of } if of == id)).cloned().collect()
 }
 
 /// `rules` without automation `name`'s (deleted).

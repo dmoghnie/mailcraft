@@ -370,6 +370,24 @@ pub fn number(n: u64) -> String {
     out
 }
 
+/// An amount of money (`millionths` of the currency the person's prices are in) as the
+/// language writes one: two places, rounded to the nearest hundredth, its thousands grouped
+/// and its decimal mark the language's ("0.93", "1,234.50"; "0,93" in German). Something that
+/// rounds to nothing says it's under a hundredth ("<0.01") rather than that it cost nothing.
+/// No currency's sign: MailCraft doesn't know which the prices are in.
+pub fn money(millionths: u64) -> String {
+    const HUNDREDTH: u64 = 10_000;
+    let mark = match current().code() {
+        "ar" | "en" | "he" | "ja" | "ko" | "zh-hans" | "zh-hant" => ".",
+        _ => ",",
+    };
+    let hundredths = millionths.saturating_add(HUNDREDTH / 2) / HUNDREDTH;
+    if hundredths == 0 && millionths > 0 {
+        return format!("<0{mark}01");
+    }
+    format!("{}{mark}{:02}", number(hundredths / 100), hundredths % 100)
+}
+
 pub fn current() -> Lang {
     CURRENT.get()
 }

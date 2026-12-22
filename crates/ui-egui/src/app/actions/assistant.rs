@@ -79,6 +79,20 @@ impl MailApp {
         self.ui.assistant.agents_open = true;
     }
 
+    /// Agent `id` (its id, or its name) of the Agents tab shown as a click on it shows it
+    /// (`--cmd 'ui.agents={"agent":"assistant"}'`, to look at it): on the board, its box
+    /// expanded. `edit`: its editor open over it, as Edit agent opens it.
+    pub fn open_agent(&mut self, id: &str, edit: bool) {
+        let agent = self.session.agents().into_iter().find(|a| a.id == id || a.name == id);
+        let key = crate::panes::assistant::agents::Key::Agent(agent.as_ref().map_or_else(|| id.to_string(), |a| a.id.clone()));
+        let agents = &mut self.ui.assistant.agents;
+        agents.pick(&key);
+        agents.board.open = Some(key);
+        if let Some(a) = agent.filter(|a| edit && !a.built_in()) {
+            self.ui.dialog = Some(Dialog::Agent(Box::new(crate::dialogs::AgentForm::of(&self.session, &a))));
+        }
+    }
+
     /// The script being written, run as it is now, and what it gave shown in its dialog.
     pub(super) fn try_script(&mut self, p: &Value) {
         let ran = self.session.run("script.run", p).map_err(|e| e.to_string().trim_start_matches("bad parameters: ").to_string());

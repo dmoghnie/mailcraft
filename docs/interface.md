@@ -222,11 +222,39 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   away, and a click outside it once nothing is under way.
 - **The Agents board** (`panes/assistant/agents/board.rs`): where the assistant has room for
   two boxes side by side, its agents are boxes (`SURFACE_RADIUS`, `GAP_M` apart) in a grid, the
-  list's search and filters over them; narrower, the list. A box is one Tab stop, named as the
-  list's row and described by the rest; arrow keys go from box to box. Click or Enter expands it
-  in place, Collapse or Esc puts the board back as it was, the keyboard on that box. Nothing
-  moves the keyboard by itself, whatever moves the boxes. What an agent is doing is said in
-  words, as the chat's lines say it, never by a tool's own name (`turns::step_said`).
+  list's search and filters over them; narrower, the list. **A box is an agent, never a chat:**
+  agents are the blueprints and chats are agents in operation, so a chat is inside its agent's
+  box, the Assistant's where it was begun by hand, and an outside client's sessions are inside
+  one box by the client's name. A box's lines are body and caption only, in this order: its
+  name with its state in words at the line's end, what it's for, the decisions waiting, its
+  conversations counted (running, waiting, done), what it's doing in the chat's own words while
+  it works (never a tool's raw name: `turns::step_said`), else its next run and how its last
+  went, its model named once with where it runs and what it cost today (only where the model
+  has prices), and what
+  it's granted, in short. A box is one Tab stop, named by its name and state and described by
+  the rest; arrow keys go from box to box. Click or Enter expands it in place
+  (`agents/blueprint.rs`): one row of its name, state and what can be done to it (a toolbar
+  fitted to the row: **Run now**, a menu of its triggers, **Pause** or **Resume**, **Edit
+  agent**, and ⋯ for **Delete agent…**; the Assistant, built in, has none), then two
+  columns with one line between them, the agent's summary at the start (what needs the person,
+  its conversations by how each stands with the earlier ones folded under their count, its
+  triggers, what it's granted, each grant with **Revoke** and each change it's always allowed
+  with **Forget**, done at once with Undo in the notice) and the chat of the conversation
+  picked beside it, whose box begins a new conversation of the agent where none is picked;
+  without room
+  for both, the summary alone, a conversation picked shown in its place under a **Back to**
+  line. The conversation shown is the one that needs the person, else the one at work, else the
+  newest, and never changes by itself once shown. Collapse or Esc puts the board back as it
+  was, the keyboard on that box. Nothing moves the keyboard by itself, whatever moves the boxes.
+  **New agent**, at the end of the search's row, is the view's one accent button.
+- **An agent's editor** (`dialogs/ai/agent.rs`) is a form saved whole, `DIALOG_L` wide: its
+  fields under their labels (name, what it's for, instructions, model, tools as two segments,
+  the accounts it reads as ticks), then its triggers (each with its switch and **Edit**, which
+  opens the automation's dialog over the form; the form comes back as that closes) and what
+  it's granted of what AI settings hold, a kind they hold none of left out. What's missing is
+  said under its field once Save was tried. **Delete agent…** is red at the row's other end
+  and asks first. A chat names its agent over it, a link to that agent's box, and says in a
+  quiet line where its agent's instructions changed. Money is written through `i18n::money`.
 - What a list holds is said under its name, quietly ("1,234 items · 12 unread", or "3 selected"
   while several are; after the name in the single-line list), and a folder's on hover in the
   folder pane (`list/counts.rs`): what the status bar's counts were for. The folder pane's own

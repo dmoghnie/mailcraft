@@ -4734,5 +4734,75 @@ which	{n} messages	{n} ileti
 	{n} of {most} steps	{n}/{most} adım
 	Waiting for Chrome…	Chrome bekleniyor…
 	Jump to latest	En yeniye git
+	{running} running · {waiting} waiting · {done} done	{running} sürüyor · {waiting} bekliyor · {done} bitti
+	Sessions: {n} at work · {m} ended	Oturumlar: {n} çalışıyor · {m} sona erdi
+	Decisions waiting: {n}	Bekleyen kararlar: {n}
+	Your own chats	Kendi sohbetleriniz
+	No trigger on	Açık tetikleyici yok
+	Its plugin is turned off	Eklentisi kapalı
+	Last: answered · {when}	Son: yanıtladı · {when}
+	Last: changes proposed ({n}) · {when}	Son: değişiklik önerdi ({n}) · {when}
+	Last: failed · {when}	Son: başarısız · {when}
+	local	yerel
+	Mail: {names}	Posta: {names}
+	Mail: all accounts	Posta: tüm hesaplar
+	Mail: none	Posta: yok
+	Secrets: {n}	Gizli bilgiler: {n}
+	Last active {when}	Son etkinlik: {when}
+	Triggers	Tetikleyiciler
+	Grants	Verilen izinler
+	No conversations yet	Henüz konuşma yok
+	Agents' settings couldn't be read: their grants were reset	Aracıların ayarları okunamadı: izinleri sıfırlandı
+	List the agents of MailCraft's AI	MailCraft yapay zekâsının aracılarını listele
+	Rename an agent, or say what it's for	Bir aracıyı yeniden adlandır veya ne işe yaradığını belirt
 	Delete {n}	{n} öğeyi sil
 	Ran {name}	{name} çalıştırıldı
+	Make or change an agent of MailCraft's AI	MailCraft yapay zekâsının bir aracısını oluştur veya değiştir
+	Delete an agent of MailCraft's AI	MailCraft yapay zekâsının bir aracısını sil
+	Pause or resume an agent of MailCraft's AI	MailCraft yapay zekâsının bir aracısını duraklat veya sürdür
+	Grant an agent of MailCraft's AI something	MailCraft yapay zekâsının bir aracısına izin ver
+	Take a grant away from an agent of MailCraft's AI	MailCraft yapay zekâsının bir aracısından bir izni geri al
+	Give the agent a name	Aracıya bir ad verin
+	Choose at least one account	En az bir hesap seçin
+	Edit agent	Aracıyı düzenle
+	New agent	Yeni aracı
+	What it's for	Ne işe yaradığı
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Kalıcı talimatlarınızdan sonra, her konuşmada modeline söylenir. Bir konuşma, değişikliği bir sonraki yanıtında alır
+	Tools	Araçlar
+	All tools	Tüm araçlar
+	It finds and reads: it proposes no change	Bulur ve okur: hiçbir değişiklik önermez
+	The changes it proposes wait for your approval	Önerdiği değişiklikler onayınızı bekler
+	Every account, also those added later	Tüm hesaplar, sonradan eklenenler de
+	Delete agent…	Aracıyı sil…
+	The chat model	Sohbet modeli
+	Delete the agent {name}?	{name} aracısı silinsin mi?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Tetikleyicileri ve her zaman izinli olanları onunla birlikte silinir. Konuşmaları, Asistan'ın konuşmaları olarak saklanır. Bu işlem geri alınamaz.
+	Delete agent	Aracıyı sil
+	Folders it may save files into	Dosya kaydedebileceği klasörler
+	Every folder, also those added later	Tüm klasörler, sonradan eklenenler de
+	Secrets its scripts may use	Betiklerinin kullanabileceği gizli bilgiler
+	Every secret, also those added later	Tüm gizli bilgiler, sonradan eklenenler de
+	MCP servers it may call	Çağırabileceği MCP sunucuları
+	Every server, also those added later	Tüm sunucular, sonradan eklenenler de
+	The web	Web
+	Searching, reading pages and its scripts' requests	Arama, sayfa okuma ve betiklerinin istekleri
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	Yapay zekâ ayarlarında henüz verilecek bir şey yok: kaydedilecek klasörler, gizli bilgiler, MCP sunucuları ve web oraya eklenir
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Her zaman sorulur: gönderme, silme, kurallar, ayarlar ve gelen postanın başlattığı bir çalıştırmanın değiştireceği her şey
+	Save the agent, then add what starts it: a time each day, or mail arriving	Aracıyı kaydedin, sonra onu başlatanı ekleyin: her gün belirli bir saat ya da posta gelmesi
+	No trigger yet: it works when you write to it	Henüz tetikleyici yok: ona yazdığınızda çalışır
+	Add trigger	Tetikleyici ekle
+	Change a trigger	Tetikleyiciyi değiştir
+	Add a trigger	Tetikleyici ekle
+	A new conversation of {agent}	{agent} aracısının yeni bir konuşması
+	Agent:	Aracı:
+	Agent: {name}	Aracı: {name}
+	Folder: {name}	Klasör: {name}
+	Secret: {name}	Gizli bilgi: {name}
+	MCP server: {name}	MCP sunucusu: {name}
+	No longer always allowed: {change}	Artık her zaman izinli değil: {change}
+	Grant revoked: {grant}	İzin geri alındı: {grant}
+	Always allowed in {trigger}: {change}	{trigger} içinde her zaman izinli: {change}
+	Always allowed: {change}	Her zaman izinli: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Başka hiçbir şeye izin verilmedi: “Aracıyı düzenle” klasörlere, gizli bilgilere, MCP sunucularına ve web'e izin verir
+	This agent's instructions changed {when}	Bu aracının talimatları değişti: {when}
+	in agent “{name}”	“{name}” aracısında

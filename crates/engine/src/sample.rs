@@ -7,6 +7,8 @@ use mailcraft_model::{AccountConfig, EmailAddress, Flags, Folder, FolderRole, Me
 use mailcraft_store::{FolderState, Store, StoreError};
 
 mod attachments;
+#[cfg(test)]
+mod bench;
 #[cfg(any(test, feature = "test-fixtures"))]
 pub mod big;
 mod pim;

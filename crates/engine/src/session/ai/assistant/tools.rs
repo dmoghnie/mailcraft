@@ -386,6 +386,10 @@ impl Session {
         if let Some(why) = self.mail_started_refuses(chat, &call.name) {
             return Outcome::failed(Phrase::plain(&call.name), why);
         }
+        // An agent that only reads calls nothing else, whatever it names (`kept/agents/applying.rs`).
+        if let Some(why) = self.agent_refuses(chat, &call.name) {
+            return Outcome::failed(Phrase::plain(&call.name), why);
+        }
         let outcome = self.tool_made(chat, profile, call);
         exchange::mail_started::mail_started_capped(chat, outcome)
     }
@@ -454,7 +458,7 @@ impl Session {
             name if mailcraft_model::loops::is_loop_tool(name) => self.tool_loop(chat, call),
             // Memory's writes are made at once, unasked (owner decision 3), with Undo.
             name if memory::is_memory_tool(name) => {
-                let reads_only = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);
+                let reads_only = self.reads_only(chat);
                 match self.memory_tool(chat, profile, call, reads_only) {
                     memory::MemoryOutcome::Ran { what, result, data, messages, found } => Outcome::Ran { what, messages, found, result, data },
                     memory::MemoryOutcome::Failed { what, result } => Outcome::Failed { what, result },

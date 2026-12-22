@@ -44,6 +44,12 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
                 trail::Stretch::Said(i) => {
                     if let Some(turn) = chat.turns.get(i) {
                         said(ui, &t, &mut st.assistant, chat, (i, turn), acts);
+                        // The reply this began is the first under its agent's newer definition.
+                        if let Some(at) = turn.agent_changed {
+                            let when = crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &s.clock));
+                            let line = tf!("This agent's instructions changed {when}", when = when);
+                            ui.label(RichText::new(line).font(crate::theme::regular(sizes::CAPTION)).color(t.dim));
+                        }
                     }
                 }
                 trail::Stretch::Reply(reply) => {

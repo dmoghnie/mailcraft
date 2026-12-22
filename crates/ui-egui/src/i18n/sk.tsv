@@ -4748,5 +4748,75 @@ which	{n} messages	správy ({n})
 	{n} of {most} steps	Kroky: {n} z {most}
 	Waiting for Chrome…	Čaká sa na Chrome…
 	Jump to latest	Prejsť na najnovšie
+	{running} running · {waiting} waiting · {done} done	{running} prebieha · {waiting} čaká · {done} dokončené
+	Sessions: {n} at work · {m} ended	Relácie: {n} pracuje · {m} ukončené
+	Decisions waiting: {n}	Čakajúce rozhodnutia: {n}
+	Your own chats	Vaše vlastné konverzácie
+	No trigger on	Žiadny spúšťač nie je zapnutý
+	Its plugin is turned off	Jeho doplnok je vypnutý
+	Last: answered · {when}	Naposledy: odpovedal · {when}
+	Last: changes proposed ({n}) · {when}	Naposledy: navrhnuté zmeny ({n}) · {when}
+	Last: failed · {when}	Naposledy: zlyhalo · {when}
+	local	lokálne
+	Mail: {names}	Pošta: {names}
+	Mail: all accounts	Pošta: všetky kontá
+	Mail: none	Pošta: žiadna
+	Secrets: {n}	Tajomstvá: {n}
+	Last active {when}	Naposledy aktívny: {when}
+	Triggers	Spúšťače
+	Grants	Udelené povolenia
+	No conversations yet	Zatiaľ žiadne konverzácie
+	Agents' settings couldn't be read: their grants were reset	Nastavenia agentov sa nepodarilo prečítať: ich povolenia boli obnovené
+	List the agents of MailCraft's AI	Zobraziť agentov AI MailCraftu
+	Rename an agent, or say what it's for	Premenovať agenta alebo uviesť, na čo slúži
 	Delete {n}	Odstrániť {n}
 	Ran {name}	Spustil {name}
+	Make or change an agent of MailCraft's AI	Vytvoriť alebo zmeniť agenta AI MailCraftu
+	Delete an agent of MailCraft's AI	Odstrániť agenta AI MailCraftu
+	Pause or resume an agent of MailCraft's AI	Pozastaviť alebo znova spustiť agenta AI MailCraftu
+	Grant an agent of MailCraft's AI something	Udeliť agentovi AI MailCraftu povolenie
+	Take a grant away from an agent of MailCraft's AI	Odobrať agentovi AI MailCraftu povolenie
+	Give the agent a name	Pomenujte agenta
+	Choose at least one account	Vyberte aspoň jedno konto
+	Edit agent	Upraviť agenta
+	New agent	Nový agent
+	What it's for	Na čo slúži
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Oznamujú sa jeho modelu v každej konverzácii, po vašich trvalých pokynoch. Konverzácia prevezme zmenu pri svojej ďalšej odpovedi
+	Tools	Nástroje
+	All tools	Všetky nástroje
+	It finds and reads: it proposes no change	Hľadá a číta: nenavrhuje žiadnu zmenu
+	The changes it proposes wait for your approval	Zmeny, ktoré navrhne, čakajú na vaše schválenie
+	Every account, also those added later	Všetky kontá, aj tie pridané neskôr
+	Delete agent…	Odstrániť agenta…
+	The chat model	Model konverzácie
+	Delete the agent {name}?	Odstrániť agenta {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Jeho spúšťače a to, čo má vždy povolené, sa odstránia s ním. Jeho konverzácie sa zachovajú ako konverzácie Asistenta. Túto akciu nemožno vrátiť späť.
+	Delete agent	Odstrániť agenta
+	Folders it may save files into	Priečinky, do ktorých môže ukladať súbory
+	Every folder, also those added later	Všetky priečinky, aj tie pridané neskôr
+	Secrets its scripts may use	Tajomstvá, ktoré môžu používať jeho skripty
+	Every secret, also those added later	Všetky tajomstvá, aj tie pridané neskôr
+	MCP servers it may call	Servery MCP, ktoré môže volať
+	Every server, also those added later	Všetky servery, aj tie pridané neskôr
+	The web	Web
+	Searching, reading pages and its scripts' requests	Hľadanie, čítanie stránok a požiadavky jeho skriptov
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	V Nastaveniach AI zatiaľ nie je čo udeliť: priečinky na ukladanie, tajomstvá, servery MCP a web sa pridávajú tam
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Vždy sa pýta: odosielanie, odstraňovanie, pravidlá, nastavenia a všetko, čo by zmenil beh spustený prichádzajúcou poštou
+	Save the agent, then add what starts it: a time each day, or mail arriving	Uložte agenta a potom pridajte, čo ho spúšťa: čas každý deň alebo prichádzajúcu poštu
+	No trigger yet: it works when you write to it	Zatiaľ žiadny spúšťač: pracuje, keď mu napíšete
+	Add trigger	Pridať spúšťač
+	Change a trigger	Zmeniť spúšťač
+	Add a trigger	Pridať spúšťač
+	A new conversation of {agent}	Nová konverzácia agenta {agent}
+	Agent:	Agent:
+	Agent: {name}	Agent: {name}
+	Folder: {name}	Priečinok: {name}
+	Secret: {name}	Tajomstvo: {name}
+	MCP server: {name}	Server MCP: {name}
+	No longer always allowed: {change}	Už nie je vždy povolené: {change}
+	Grant revoked: {grant}	Povolenie odvolané: {grant}
+	Always allowed in {trigger}: {change}	Vždy povolené v spúšťači {trigger}: {change}
+	Always allowed: {change}	Vždy povolené: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nič iné nie je udelené: „Upraviť agenta“ udeľuje priečinky, tajomstvá, servery MCP a web
+	This agent's instructions changed {when}	Pokyny tohto agenta sa zmenili: {when}
+	in agent “{name}”	v agentovi „{name}“

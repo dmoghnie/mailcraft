@@ -25,8 +25,8 @@ use sha2::{Digest, Sha256};
 
 use super::new_folder::{folder_part, folder_shown, short};
 use super::*;
+use crate::AiLogEntry;
 use crate::session::Undo;
-use crate::{AiLogEntry, SkillTools};
 
 mod ledger;
 #[cfg(test)]
@@ -151,15 +151,15 @@ fn one_line(text: &str, most: usize) -> String {
 impl Session {
     /// Why `chat` may not file documents as messages; none when it may.
     fn filing_refused(&self, chat: &Chat) -> Option<String> {
-        let reads_only = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);
         if chat.started_by_mail {
             return Some("a run arriving mail started files nothing into the mailbox".into());
         }
         if chat.helper.is_some() {
             return Some("a helper files nothing: its chat holds no files".into());
         }
-        if reads_only {
-            return Some("this chat's skill only reads: nothing is filed under it".into());
+        // Its skill's say, or its agent's (`kept/agents/applying.rs`).
+        if let Some(whose) = self.reads_only_whose(chat) {
+            return Some(format!("{whose}: nothing is filed under it"));
         }
         None
     }

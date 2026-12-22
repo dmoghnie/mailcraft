@@ -34,13 +34,15 @@ pub(crate) fn action_said(s: &Session, action: &Allowable) -> String {
     }
 }
 
-/// Where a rule applies, as it ends its line: in chats, in one automation, or for AI agents outside
-/// MailCraft.
-pub(crate) fn source_said(source: &AllowSource) -> String {
+/// Where a rule applies, as it ends its line: in chats, in one automation, in every conversation
+/// of one of MailCraft's own agents (by its name; its id where it's gone), or for AI agents
+/// outside MailCraft.
+pub(crate) fn source_said(s: &Session, source: &AllowSource) -> String {
     match source {
         AllowSource::Chats => tl!("in chats").to_string(),
         AllowSource::Automation { name } => tf!("in automation “{name}”", name = name),
         AllowSource::OutsideAgents => tl!("for outside AI agents").to_string(),
+        AllowSource::Agent { id } => tf!("in agent “{name}”", name = s.agent(id).map_or_else(|| id.clone(), |a| a.name)),
     }
 }
 
@@ -65,7 +67,7 @@ pub(crate) fn offer_said(s: &Session, offer: &Offer) -> String {
         "{change} in {accounts}, {where}",
         change = action_said(s, &offer.action),
         accounts = accounts_said(s, &offer.accounts),
-        where = source_said(&offer.source)
+        where = source_said(s, &offer.source)
     )
 }
 

@@ -91,6 +91,11 @@ fn one_at_a_time() -> std::sync::MutexGuard<'static, ()> {
     ONE_AT_A_TIME.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+/// What the tests asked the system keychain to read (the service, the entry), so one of them can
+/// check that no session of theirs asks for a key of the person's.
+#[cfg(test)]
+pub(crate) static ASKED: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+
 /// Keep `secret` under `user`.
 pub fn store(service: &str, user: &str, secret: &str) -> Result<(), String> {
     let _turn = one_at_a_time();
@@ -137,6 +142,8 @@ pub fn store(service: &str, user: &str, secret: &str) -> Result<(), String> {
 /// logged: a portable copy that remembered a password and asked for it again said nothing of why
 /// (issue #260).
 pub fn load(service: &str, user: &str) -> Option<String> {
+    #[cfg(test)]
+    ASKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push((service.to_string(), user.to_string()));
     let _turn = one_at_a_time();
     #[cfg(windows)]
     {
@@ -220,6 +227,25 @@ impl Keychain {
     /// the installed copy's.
     pub const fn of(sample: bool) -> Keychain {
         if sample { Keychain::SAMPLE } else { Keychain::INSTALLED }
+    }
+}
+
+/// Where a copy that isn't portable keeps its keys: the system keychain, under the sample
+/// mailbox's service or the installed copy's.
+///
+/// The tests' sessions keep theirs in memory instead. A test binary is new to macOS each time
+/// it's built, so one asking for the person's own keys (the background's first pass seals the
+/// agents' file with the chats' key) had macOS ask the person to allow it, and waited for their
+/// answer: no test reads a key of theirs, or leaves one of its own.
+pub fn kept(sample: bool) -> std::sync::Arc<dyn Credentials> {
+    #[cfg(test)]
+    {
+        let _ = sample;
+        std::sync::Arc::new(mailcraft_net::worker::MemoryCredentials::default())
+    }
+    #[cfg(not(test))]
+    {
+        std::sync::Arc::new(Keychain::of(sample))
     }
 }
 

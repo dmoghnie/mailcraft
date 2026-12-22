@@ -103,6 +103,11 @@ fn keeps(u: &mut Undo, id: &str) -> bool {
         Undo::Favorite(crate::session::Favorite::Folder { folder, .. }) => folder.account != id,
         Undo::Rule { was, .. } => was.account.as_deref() != Some(id),
         // Found by its uid in whichever account has it, or in no one account's mail.
-        Undo::EventMove { .. } | Undo::Favorite(_) | Undo::Deal { .. } | Undo::IgnoredWords { .. } | Undo::Memory { .. } => true,
+        Undo::EventMove { .. }
+        | Undo::Favorite(_)
+        | Undo::Deal { .. }
+        | Undo::IgnoredWords { .. }
+        | Undo::Memory { .. }
+        | Undo::AgentGrant { .. } => true,
     }
 }

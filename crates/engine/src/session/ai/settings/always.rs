@@ -51,6 +51,11 @@ impl Session {
         self.prefs.ai.always = allowing::without_automation(&self.prefs.ai.always, name);
     }
 
+    /// Agent `id`, deleted, with its rules.
+    pub(crate) fn always_forget_agent(&mut self, id: &str) {
+        self.prefs.ai.always = allowing::without_agent(&self.prefs.ai.always, id);
+    }
+
     /// The accounts `v` names in `accounts`: a list of ids, or `"all"` for every account there is
     /// now (an account added later isn't covered). With `known`, each must be an account.
     fn always_accounts(&self, v: &Value, known: bool) -> Result<BTreeSet<String>, CmdError> {
@@ -73,10 +78,19 @@ impl Session {
             None | Some(Value::Null) => AllowSource::Chats,
             Some(s) => serde_json::from_value(s.clone()).map_err(|_| {
                 CmdError::Params(
-                    "`source` is {\"kind\": \"chats\"}, {\"kind\": \"automation\", \"name\": string} or {\"kind\": \"outsideAgents\"}".into(),
+                    "`source` is {\"kind\": \"chats\"}, {\"kind\": \"automation\", \"name\": string}, {\"kind\": \"agent\", \"id\": string} or {\"kind\": \"outsideAgents\"}".into(),
                 )
             })?,
         };
+        if let (true, AllowSource::Agent { id }) = (known, &source) {
+            self.agents_load();
+            if self.agent(id).is_none_or(|a| a.built_in()) {
+                return Err(CmdError::Params(format!(
+                    "no agent {}: the Assistant's rules are those of chats",
+                    id.chars().take(40).collect::<String>()
+                )));
+            }
+        }
         if let (true, AllowSource::Automation { name }) = (known, &source) {
             self.automations_load();
             if !self.ai.assistant.automations().iter().any(|a| a.name == *name) {
@@ -133,7 +147,7 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("assistant.allow", "Always allow a change by MailCraft's AI", WHERE, allow).params(
-            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"fileDocuments"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} or {"kind": "outsideAgents"} (AI agents outside MailCraft; none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
+            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"fileDocuments"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} or {"kind": "agent", "id": string} (every conversation of that agent) or {"kind": "outsideAgents"} (AI agents outside MailCraft; none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
         ),
         CommandSpec::new("assistant.allowed", "Show what MailCraft's AI may do without asking", WHERE, |s, _| Ok(s.always_shown())),
         CommandSpec::new("assistant.allowPause", "Pause Always allow", WHERE, |s, v| {

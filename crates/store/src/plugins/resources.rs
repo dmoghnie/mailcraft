@@ -205,7 +205,9 @@ impl Resources {
                 // A script's id isn't what it does: a plugin's is made, never written, whatever
                 // its file said (the agent session it's kept under is the plugin's own).
                 Self::Scripts => &["id", "lastDirectUse", "lastNestedUse", "directRuns", "nestedRuns", "observedHelpers"],
-                Self::Automations => &["after", "last", "pendingReports"],
+                // Which agent an automation is a trigger of isn't what it does either: naming
+                // one (the first time agents are read) makes no new revision of a plugin.
+                Self::Automations => &["after", "last", "pendingReports", "agent"],
                 Self::Skills | Self::Servers => &[],
             };
             for row in &mut rows {

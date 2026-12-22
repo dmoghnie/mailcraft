@@ -149,6 +149,13 @@ impl Session {
         if self.account(account).is_none() {
             return Some(format!("there's no account {account}"));
         }
+        // Its agent doesn't read it (`kept/agents/applying.rs`): said of the agent, whose say it is.
+        if let Some(b) = profile.blueprint.as_ref().filter(|b| b.accounts.as_ref().is_some_and(|ids| !ids.contains(account))) {
+            return Some(format!(
+                "the agent {} may not read account {account}: the person ticks the accounts it reads in its settings (the Agents board)",
+                b.agent
+            ));
+        }
         (!self.prefs.ai.allows(profile, Some(account)))
             .then(|| format!("account {account}'s mail may not go to {}: the person decides that in AI settings", profile.name))
     }

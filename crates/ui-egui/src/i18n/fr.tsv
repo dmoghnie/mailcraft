@@ -4734,5 +4734,75 @@ which	{n} messages	{n} messages
 	{n} of {most} steps	{n} étapes sur {most}
 	Waiting for Chrome…	En attente de Chrome…
 	Jump to latest	Aller au plus récent
+	{running} running · {waiting} waiting · {done} done	{running} en cours · {waiting} en attente · {done} terminées
+	Sessions: {n} at work · {m} ended	Sessions : {n} en cours · {m} terminées
+	Decisions waiting: {n}	Décisions en attente : {n}
+	Your own chats	Vos propres discussions
+	No trigger on	Aucun déclencheur activé
+	Its plugin is turned off	Son extension est désactivée
+	Last: answered · {when}	Dernier : a répondu · {when}
+	Last: changes proposed ({n}) · {when}	Dernier : modifications proposées ({n}) · {when}
+	Last: failed · {when}	Dernier : échec · {when}
+	local	local
+	Mail: {names}	Courrier : {names}
+	Mail: all accounts	Courrier : tous les comptes
+	Mail: none	Courrier : aucun
+	Secrets: {n}	Secrets : {n}
+	Last active {when}	Dernière activité : {when}
+	Triggers	Déclencheurs
+	Grants	Autorisations accordées
+	No conversations yet	Aucune conversation pour l’instant
+	Agents' settings couldn't be read: their grants were reset	Les réglages des agents n’ont pas pu être lus : leurs autorisations ont été réinitialisées
+	List the agents of MailCraft's AI	Lister les agents de l’IA de MailCraft
+	Rename an agent, or say what it's for	Renommer un agent, ou dire à quoi il sert
 	Delete {n}	Supprimer {n}
 	Ran {name}	A exécuté {name}
+	Make or change an agent of MailCraft's AI	Créer ou modifier un agent de l’IA de MailCraft
+	Delete an agent of MailCraft's AI	Supprimer un agent de l’IA de MailCraft
+	Pause or resume an agent of MailCraft's AI	Mettre en pause ou reprendre un agent de l’IA de MailCraft
+	Grant an agent of MailCraft's AI something	Accorder une autorisation à un agent de l’IA de MailCraft
+	Take a grant away from an agent of MailCraft's AI	Retirer une autorisation à un agent de l’IA de MailCraft
+	Give the agent a name	Donnez un nom à l’agent
+	Choose at least one account	Choisissez au moins un compte
+	Edit agent	Modifier l’agent
+	New agent	Nouvel agent
+	What it's for	À quoi il sert
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Communiquées à son modèle dans chaque conversation, après vos instructions permanentes. Une conversation prend en compte une modification à sa prochaine réponse
+	Tools	Outils
+	All tools	Tous les outils
+	It finds and reads: it proposes no change	Il cherche et lit : il ne propose aucune modification
+	The changes it proposes wait for your approval	Les modifications qu’il propose attendent votre approbation
+	Every account, also those added later	Tous les comptes, y compris ceux ajoutés plus tard
+	Delete agent…	Supprimer l’agent…
+	The chat model	Le modèle de discussion
+	Delete the agent {name}?	Supprimer l’agent {name} ?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Ses déclencheurs et ce qui lui est toujours autorisé disparaissent avec lui. Ses conversations sont conservées, comme celles de l’Assistant. Cette action est irréversible.
+	Delete agent	Supprimer l’agent
+	Folders it may save files into	Dossiers où il peut enregistrer des fichiers
+	Every folder, also those added later	Tous les dossiers, y compris ceux ajoutés plus tard
+	Secrets its scripts may use	Secrets que ses scripts peuvent utiliser
+	Every secret, also those added later	Tous les secrets, y compris ceux ajoutés plus tard
+	MCP servers it may call	Serveurs MCP qu’il peut appeler
+	Every server, also those added later	Tous les serveurs, y compris ceux ajoutés plus tard
+	The web	Le web
+	Searching, reading pages and its scripts' requests	Recherche, lecture de pages et requêtes de ses scripts
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	Les paramètres de l’IA n’ont encore rien à accorder : les dossiers où enregistrer, les secrets, les serveurs MCP et le web s’y ajoutent
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Toujours demandé : envoyer, supprimer, les règles, les paramètres, et tout ce que modifierait une exécution lancée par du courrier entrant
+	Save the agent, then add what starts it: a time each day, or mail arriving	Enregistrez l’agent, puis ajoutez ce qui le lance : une heure chaque jour, ou l’arrivée de courrier
+	No trigger yet: it works when you write to it	Aucun déclencheur pour l’instant : il travaille quand vous lui écrivez
+	Add trigger	Ajouter un déclencheur
+	Change a trigger	Modifier un déclencheur
+	Add a trigger	Ajouter un déclencheur
+	A new conversation of {agent}	Une nouvelle conversation de l’agent {agent}
+	Agent:	Agent :
+	Agent: {name}	Agent : {name}
+	Folder: {name}	Dossier : {name}
+	Secret: {name}	Secret : {name}
+	MCP server: {name}	Serveur MCP : {name}
+	No longer always allowed: {change}	N’est plus toujours autorisé : {change}
+	Grant revoked: {grant}	Autorisation révoquée : {grant}
+	Always allowed in {trigger}: {change}	Toujours autorisé dans {trigger} : {change}
+	Always allowed: {change}	Toujours autorisé : {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Rien d’autre n’est accordé : « Modifier l’agent » accorde des dossiers, des secrets, des serveurs MCP et le web
+	This agent's instructions changed {when}	Les instructions de cet agent ont changé : {when}
+	in agent “{name}”	dans l’agent « {name} »

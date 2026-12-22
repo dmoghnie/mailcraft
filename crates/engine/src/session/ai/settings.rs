@@ -206,6 +206,22 @@ pub struct AiProfile {
     /// more than the chat's own model's.
     #[serde(skip)]
     pub(crate) only_accounts: Option<BTreeSet<String>>,
+    /// Applies only to the transient profile a conversation of one of MailCraft's own agents asks
+    /// (`assistant/kept/agents/applying.rs`): what that agent may read and call.
+    #[serde(skip)]
+    pub(crate) blueprint: Option<BlueprintScope>,
+}
+
+/// What an agent lets the model its conversation asks read and call, where it's less than the
+/// settings allow.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct BlueprintScope {
+    /// The agent's name, for a refusal to say whose grant is missing.
+    pub(crate) agent: String,
+    /// The accounts whose mail it may read; none: whatever the settings allow.
+    pub(crate) accounts: Option<BTreeSet<String>>,
+    /// The MCP servers it may call, by name; none: whatever the settings allow.
+    pub(crate) mcp: Option<BTreeSet<String>>,
 }
 
 impl AiProfile {
@@ -373,6 +389,11 @@ pub struct AiPrefs {
     /// may go to. Their values are in the keychain alone.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub secrets: Vec<NamedSecret>,
+    /// Each automation kept before there were agents was given one (`crate::blueprints`): set
+    /// once the agents' file and the automations are both kept, so an agents' file missing
+    /// after that is one lost, not one never made.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub agents_migrated: bool,
 }
 
 impl AiPrefs {
@@ -474,6 +495,11 @@ impl AiPrefs {
             return false;
         }
         if profile.plugin_accounts.as_ref().is_some_and(|ids| account.is_none_or(|id| !ids.contains(id))) {
+            return false;
+        }
+        // An agent's conversation reads no account beyond those the person ticked for it.
+        let ticked = profile.blueprint.as_ref().and_then(|b| b.accounts.as_ref());
+        if ticked.is_some_and(|ids| account.is_some_and(|id| !ids.contains(id))) {
             return false;
         }
         if profile.agent {

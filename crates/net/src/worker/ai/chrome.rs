@@ -91,13 +91,19 @@ impl ChromeTabs {
         if state.asking.as_ref().is_some_and(|(r, _, _)| *r == request)
             && let Some((_, conn, _)) = state.asking.take()
         {
+            conn.leaving("denied");
             drop(state);
             conn.end("denied");
         }
     }
 
     pub(super) fn disconnect(&self, binding: u64) {
-        let conn = lock(&self.state).links.remove(&binding);
+        let mut state = lock(&self.state);
+        let conn = state.links.remove(&binding);
+        if let Some(conn) = &conn {
+            conn.leaving("disconnected");
+        }
+        drop(state);
         if let Some(conn) = conn {
             conn.end("disconnected");
         }
@@ -175,6 +181,9 @@ impl Drop for ChromeTabs {
         let mut state = lock(&self.state);
         let asking = state.asking.take().map(|(_, c, _)| c);
         let conns: Vec<Arc<Conn>> = state.links.drain().map(|(_, c)| c).chain(asking).collect();
+        for conn in &conns {
+            conn.leaving("closed");
+        }
         drop(state);
         for conn in conns {
             conn.end("closed");
@@ -211,6 +220,9 @@ fn asking(state: &Mutex<State>, sink: &Sink, conn: &Arc<Conn>, profile: String) 
     s.requests = s.requests.checked_add(1)?;
     let request = s.requests;
     let before = s.asking.replace((request, conn.clone(), Instant::now()));
+    if let Some((_, replaced, _)) = &before {
+        replaced.leaving("replaced");
+    }
     drop(s);
     if let Some((old, replaced, _)) = before {
         replaced.end("replaced");

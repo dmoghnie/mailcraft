@@ -35,6 +35,9 @@ pub struct AutomationForm {
     pub account: Option<String>,
     /// Kept turned off.
     pub off: bool,
+    /// The agent it's a trigger of, by id, where it's made or changed from that agent's editor;
+    /// none (AI settings): the one it had, or, new, an agent of its own name.
+    pub agent: Option<String>,
     pub error: Option<String>,
 }
 
@@ -50,6 +53,7 @@ impl Default for AutomationForm {
             query: String::new(),
             account: None,
             off: false,
+            agent: None,
             error: None,
         }
     }
@@ -84,6 +88,9 @@ impl AutomationForm {
         if let Some(was) = &self.was {
             p["was"] = json!(was);
         }
+        if let Some(agent) = &self.agent {
+            p["agent"] = json!(agent);
+        }
         p
     }
 }
@@ -95,7 +102,16 @@ pub(crate) fn time_shown(s: &Session, minutes: u16) -> String {
 
 pub(crate) fn draw(ui: &mut Ui, f: &mut AutomationForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     ui.set_width(560.0);
-    title(ui, t, if f.was.is_some() { "Change an automation" } else { "Add an automation" });
+    title(
+        ui,
+        t,
+        match (f.agent.is_some(), f.was.is_some()) {
+            (true, true) => "Change a trigger",
+            (true, false) => "Add a trigger",
+            (false, true) => "Change an automation",
+            (false, false) => "Add an automation",
+        },
+    );
     let w = ui.available_width();
     let field = |ui: &mut Ui, label: &str| {
         ui.add_space(6.0);

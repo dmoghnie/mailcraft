@@ -111,13 +111,21 @@ impl Session {
             .any(|bin| path == bin.path || delimiter.is_some_and(|d| path.strip_prefix(bin.path.as_str()).is_some_and(|rest| rest.starts_with(d))))
     }
 
-    /// Where `chat`'s changes come from, for a rule: chats, or the automation it runs; none for
-    /// an automation's chat that doesn't say which (kept before it was said), which no rule covers.
-    pub(in crate::session::ai::assistant) fn allow_source(chat: &Chat) -> Option<AllowSource> {
+    /// Where `chat`'s changes come from, for a rule (design 5.5): the first is the scope a rule
+    /// made from one of its cards takes, and a rule of any of them covers a change.
+    ///
+    /// - A run of an automation: that automation by name, as before there were agents, and
+    ///   its agent where that isn't the Assistant.
+    /// - A chat begun by hand: the Assistant's chats, or its agent.
+    /// - None for a chat something else started that names no automation (a loop's, or an
+    ///   automation's kept before it was said): no rule covers it.
+    pub(in crate::session::ai::assistant) fn allow_sources(&self, chat: &Chat) -> Vec<AllowSource> {
+        let agent = self.agent_now(chat);
+        let its = (!agent.built_in()).then(|| AllowSource::Agent { id: agent.id.clone() });
         match (&chat.automation, chat.automation_origin) {
-            (Some(name), _) => Some(AllowSource::Automation { name: name.clone() }),
-            (None, Some(_)) => None,
-            (None, None) => Some(AllowSource::Chats),
+            (Some(name), _) => std::iter::once(AllowSource::Automation { name: name.clone() }).chain(its).collect(),
+            (None, Some(_)) => Vec::new(),
+            (None, None) => vec![its.unwrap_or(AllowSource::Chats)],
         }
     }
 
@@ -135,13 +143,16 @@ impl Session {
             Ok(a) => a,
             Err(why) => return Verdict::Ask(why),
         };
-        let Some(source) = Self::allow_source(chat) else { return Verdict::Ask(Why::NoRule) };
+        let sources = self.allow_sources(chat);
+        if sources.is_empty() {
+            return Verdict::Ask(Why::NoRule);
+        }
         let asked = Asked {
             paused,
             started_by_mail: chat.started_by_mail,
             actions: &actions,
             accounts: &accounts,
-            source: &source,
+            sources: &sources,
             plugin_permits: self.proposal_permitted(chat, call),
             model_reads: accounts.iter().all(|a| self.readable_by(chat, a).is_ok()),
             run: chat.made_unasked(),
@@ -203,7 +214,8 @@ impl Session {
         }
         let planned = self.folders_proposed(chat);
         let change = self.change_to_make(chat, &call.name, &call.input, &planned).map_err(|_| Why::NotReversible)?;
-        offer_of(chat, &call.name, self.allowable(&change))
+        let source = self.allow_sources(chat).into_iter().next();
+        offer_of(chat, &call.name, self.allowable(&change), source)
     }
 }
 
@@ -214,6 +226,7 @@ pub(in crate::session::ai::assistant) fn offer_of(
     chat: &Chat,
     tool: &str,
     allowable: Result<(Vec<Allowable>, BTreeSet<String>), Why>,
+    source: Option<AllowSource>,
 ) -> Result<Offer, Why> {
     if chat.started_by_mail {
         return Err(Why::StartedByMail);
@@ -222,7 +235,7 @@ pub(in crate::session::ai::assistant) fn offer_of(
         return Err(Why::NotReversible);
     }
     let (actions, accounts) = allowable?;
-    let source = Session::allow_source(chat).ok_or(Why::NoRule)?;
+    let source = source.ok_or(Why::NoRule)?;
     // A mark of both read and flagged would need two rules: offered for one kind alone.
     match actions.as_slice() {
         [one] => Ok(Offer { action: one.clone(), accounts, source }),

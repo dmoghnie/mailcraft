@@ -23,7 +23,7 @@ fn asked<'a>(actions: &'a [Allowable], accounts: &'a BTreeSet<String>, source: &
         started_by_mail: false,
         actions,
         accounts,
-        source,
+        sources: std::slice::from_ref(source),
         plugin_permits: true,
         model_reads: true,
         run: RunSoFar::default(),

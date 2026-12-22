@@ -9,7 +9,6 @@
 use mailcraft_model::{AiTool, AiToolCall};
 
 use super::*;
-use crate::SkillTools;
 
 /// The tool that calls an MCP server's tool.
 pub(in crate::session::ai::assistant) const CALL_MCP_TOOL: &str = "call_mcp_tool";
@@ -67,8 +66,8 @@ impl Session {
             self.ai.assistant.mcp_reads.insert(id, (chat.id.clone(), call.id.clone()));
             return Outcome::Scripting { what };
         }
-        if chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads) {
-            return Outcome::failed(&what, format!("{tool} may change something, and this chat's skill only reads"));
+        if let Some(whose) = self.reads_only_whose(chat) {
+            return Outcome::failed(&what, format!("{tool} may change something, and {whose}"));
         }
         if chat.started_by_mail {
             return Outcome::failed(&what, format!("{tool} may change something, and a run arriving mail started only reads from MCP servers"));

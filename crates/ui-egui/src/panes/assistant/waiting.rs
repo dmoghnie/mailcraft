@@ -344,11 +344,13 @@ fn mail_it_reads(s: &Session, p: &AiProfile) -> Vec<String> {
 /// started by arriving mail) those always allowed made at once, with Undo.
 fn changes_asked(s: &Session, chat: &Chat) -> &'static str {
     let ai = &s.prefs.ai;
-    let source = match &chat.automation {
-        Some(name) => AllowSource::Automation { name: name.clone() },
-        None => AllowSource::Chats,
+    // The automation it runs, and its agent; a chat begun by hand: its agent, or chats.
+    let agent = Some(s.agent_of_chat(&chat.id)).filter(|id| id != mailcraft_engine::blueprints::ASSISTANT_ID).map(|id| AllowSource::Agent { id });
+    let sources: Vec<AllowSource> = match &chat.automation {
+        Some(name) => std::iter::once(AllowSource::Automation { name: name.clone() }).chain(agent).collect(),
+        None => vec![agent.unwrap_or(AllowSource::Chats)],
     };
-    if chat.started_by_mail || ai.always_paused || !ai.always.iter().any(|r| r.source == source) {
+    if chat.started_by_mail || ai.always_paused || !ai.always.iter().any(|r| sources.contains(&r.source)) {
         tl!("Each change waits for your approval")
     } else {
         tl!("What you always allow is done at once, with Undo; the rest waits for your approval")
