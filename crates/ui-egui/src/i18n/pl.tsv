@@ -3594,6 +3594,7 @@ count	occurrences	wystąpieniach
 	Gave back: {size}	Zwróciło: {size}
 	Tools and your decisions: {n} s	Narzędzia i Twoje decyzje: {n} s
 	Open loop	Otwarta sprawa
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	Tyle wiadomość wysyłana przez AI MailCraft czeka w skrzynce nadawczej, gdzie możesz ją anulować
 	A message waits for your approval	Wiadomość czeka na twoje zatwierdzenie
 	Add at least one address to send it to	Dodaj co najmniej jeden adres odbiorcy
 	An open loop needs you	Otwarta sprawa wymaga twojej uwagi
@@ -3601,6 +3602,7 @@ count	occurrences	wystąpieniach
 	Approve and send	Zatwierdź i wyślij
 	Approve the first message	Zatwierdź pierwszą wiadomość
 	Approve this message	Zatwierdź tę wiadomość
+	Ask before every message is on: each later message is asked, whatever is allowed here	Pytanie przed każdą wiadomością jest włączone: o każdą kolejną wiadomość padnie pytanie, cokolwiek jest tu dozwolone
 	Ask before every message the AI sends	Pytaj przed każdą wiadomością wysyłaną przez AI
 	Ask for read receipts	Proś o potwierdzenia przeczytania
 	Asked because {why}	Pytanie, ponieważ {why}
@@ -3611,14 +3613,25 @@ count	occurrences	wystąpieniach
 	Delivery delayed	Dostarczenie opóźnione
 	Delivery failed	Dostarczenie nie powiodło się
 	Delivery failed: {why}	Dostarczenie nie powiodło się: {why}
+	Delivery unknown: no report yet	Doręczenie nieznane: brak raportu
+	Delivery unknown: the server sends no delivery reports	Doręczenie nieznane: serwer nie wysyła raportów doręczenia
 	Due {day}	Termin {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	Każda wiadomość napisana przez AI MailCraft czeka na Twoje zatwierdzenie, cokolwiek dopuszcza zatwierdzenie rozmowy
+	Files added: {names}	Dodane pliki: {names}
+	Find commitments in mail: {email}	Szukaj zobowiązań w poczcie: {email}
 	Flagged to follow up, sent {when}	Oznaczono do monitorowania, wysłano {when}
 	Follow-ups left without asking: {count}, until {when}	Pozostałe ponaglenia bez pytania: {count}, do {when}
 	Follow-ups without asking	Ponaglenia bez pytania
 	For	Przez
+	Goes on with MailCraft closed: it checks mail and works on this in the background	Działa dalej po zamknięciu MailCraft: sprawdza pocztę i pracuje nad tym w tle
 	Goes {when} unless you cancel it	Zostanie wysłana {when}, chyba że anulujesz
 	Held in the Outbox	Wstrzymana w skrzynce nadawczej
+	Held in the Outbox until {when}, then sent unless you cancel it	Wstrzymana w skrzynce nadawczej do {when}, potem zostanie wysłana, chyba że anulujesz
+	Held in the Outbox until {when}: a reminder waits for your work hours	Wstrzymana w skrzynce nadawczej do {when}: ponaglenie czeka na Twoje godziny pracy
+	Hold messages before they go	Wstrzymuj wiadomości przed wysłaniem
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Jak AI MailCraft wysyła pocztę w otwartych sprawach i czy szuka zobowiązań w Twojej poczcie
 	Its approval is used up: its next message is asked	Zatwierdzenie się wyczerpało: o następną wiadomość zapytamy
+	Its mail may not go to the model for quick decisions, so nothing is read	Poczta tego konta nie może trafiać do modelu do szybkich decyzji, więc nic nie jest czytane
 	Its message goes once you approve it	Wiadomość wyjdzie po twoim zatwierdzeniu
 	Last message, {when}	Ostatnia wiadomość, {when}
 	Last report: {what}, {when}	Ostatni raport: {what}, {when}
@@ -3629,14 +3642,20 @@ count	occurrences	wystąpieniach
 	MailCraft's AI tries again {when}	AI MailCraft spróbuje ponownie {when}
 	MailCraft's AI worked on it	AI MailCraft się tym zajęła
 	Mark done	Oznacz jako zrobione
+	Needs MailCraft open: nothing is checked or sent while it's closed	Wymaga otwartego MailCraft: gdy jest zamknięty, nic nie jest sprawdzane ani wysyłane
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	Wymaga otwartego MailCraft: praca w tle jest wyłączona, w Plik › Opcje › Ogólne
+	New to this conversation: {people}	Nowe osoby w tej rozmowie: {people}
 	No answer yet, sent {when}	Brak odpowiedzi, wysłano {when}
-	No report yet	Brak raportu
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nie dodano do kolejki: sprawdzenia znalazły coś nowego w tym, co zmieniono. Przeczytaj wiadomość na jej karcie, a potem ją zatwierdź
+	Nothing is sent now: the loop waits for a reply in this conversation	Teraz nic nie jest wysyłane: sprawa czeka na odpowiedź w tej rozmowie
 	Nothing more goes without asking: each later message is asked	Nic więcej nie wyjdzie bez pytania: o każdą kolejną wiadomość zapytamy
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nic na nikogo nie czeka. Tutaj pojawia się praca, którą AI MailCraft wykonuje przez pocztę, i wysłane wiadomości czekające na odpowiedź.
 	Open MailCraft to see it.	Otwórz MailCraft, aby to zobaczyć.
 	Open loops	Otwarte sprawy
 	Passed on: no report comes	Przekazano dalej: raport nie przyjdzie
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Wstrzymane: nic nie jest wysyłane, a AI MailCraft się tym nie zajmuje
+	Proposed	Proponowane
+	Queue first message	Dodaj pierwszą wiadomość do kolejki
 	Read by them	Przeczytane przez odbiorcę
 	Read receipt came back	Przyszło potwierdzenie przeczytania
 	Recently done	Ostatnio zakończone
@@ -3645,22 +3664,35 @@ count	occurrences	wystąpieniach
 	Reply came	Przyszła odpowiedź
 	Resumed	Wznowiono
 	Show in Inbox	Pokaż w skrzynce odbiorczej
+	Show the open loop	Pokaż otwartą sprawę
 	Someone else wrote	Napisał ktoś inny
 	Started	Rozpoczęto
+	The message wasn't cancelled: {why}	Wiadomość nie została anulowana: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Model do szybkich decyzji czyta nową pocztę tego konta, aby ustalić, kto co komu obiecał, tam gdzie poczta konta może trafić
 	The open loops are locked: their key isn't in this computer's keychain.	Otwarte sprawy są zablokowane: ich klucza nie ma w pęku kluczy tego komputera.
 	The server sends no delivery reports	Serwer nie wysyła raportów doręczenia
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Potem jedno ponaglenie do {people} w tej rozmowie wyjdzie bez pytania, przez {days} dni
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Potem do {count} ponagleń do {people} w tej rozmowie wyjdzie bez pytania, przez {days} dni
+	This allowance ends {when}	To zezwolenie kończy się {when}
 	Track as an open loop	Śledź jako otwartą sprawę
+	Track this thread	Śledź tę rozmowę
+	Waiting for its held message to go	Czeka na wysłanie wstrzymanej wiadomości
+	Waiting on MailCraft's AI	Czeka na AI MailCraft
 	Waiting on others	Czeka na innych
+	Waiting on the other side	Czeka na drugą stronę
+	Waiting on you	Czeka na Ciebie
+	Waiting on {names}	Czeka na odpowiedź od: {names}
 	Waits for a reply	Czeka na odpowiedź
 	Waits for a reply until {when}	Czeka na odpowiedź do {when}
 	With {names}	Z: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	Praca, którą AI MailCraft wykonuje przez pocztę, i wiadomości, na które czekasz
 	Working	W toku
+	Write a subject and a message to send	Wpisz temat i wiadomość do wysłania
 	You approved it	Zatwierdzono
 	You cancelled it	Anulowano
+	You changed it: it's checked again before it's queued	Zmieniono ją: zostanie ponownie sprawdzona przed dodaniem do kolejki
 	You declined it	Odrzucono
+	{done} of {all} steps confirmed by what happened	Kroki potwierdzone przez to, co się wydarzyło: {done} z {all}
 	answered {when}	odpowiedź {when}
 	read {when}	przeczytano {when}
 	{names} and {n} more	{names} i jeszcze {n}

@@ -3581,6 +3581,7 @@ count	occurrences	kez
 	Gave back: {size}	Döndürdü: {size}
 	Tools and your decisions: {n} s	Araçlar ve kararlarınız: {n} sn
 	Open loop	Açık takip
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft yapay zekâsının gönderdiği bir ileti, iptal edebileceğiniz Giden Kutusunda bu kadar bekler
 	A message waits for your approval	Bir ileti onayınızı bekliyor
 	Add at least one address to send it to	Göndermek için en az bir adres ekleyin
 	An open loop needs you	Açık bir döngü sizi bekliyor
@@ -3588,6 +3589,7 @@ count	occurrences	kez
 	Approve and send	Onayla ve gönder
 	Approve the first message	İlk iletiyi onayla
 	Approve this message	Bu iletiyi onayla
+	Ask before every message is on: each later message is asked, whatever is allowed here	Her iletiden önce sorma açık: burada ne izin verilirse verilsin sonraki her ileti sorulur
 	Ask before every message the AI sends	Yapay zekânın gönderdiği her iletiden önce sor
 	Ask for read receipts	Okundu bilgisi iste
 	Asked because {why}	Sorulma nedeni: {why}
@@ -3598,14 +3600,25 @@ count	occurrences	kez
 	Delivery delayed	Teslim gecikti
 	Delivery failed	Teslim başarısız
 	Delivery failed: {why}	Teslim başarısız: {why}
+	Delivery unknown: no report yet	Teslim bilinmiyor: henüz rapor yok
+	Delivery unknown: the server sends no delivery reports	Teslim bilinmiyor: sunucu teslim raporu göndermiyor
 	Due {day}	Son tarih {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	MailCraft yapay zekâsının yazdığı her ileti, bir yazışmanın onayı neye izin verirse versin onayınızı bekler
+	Files added: {names}	Eklenen dosyalar: {names}
+	Find commitments in mail: {email}	Postada taahhütleri bul: {email}
 	Flagged to follow up, sent {when}	Takip için işaretlendi, gönderildi: {when}
 	Follow-ups left without asking: {count}, until {when}	Sormadan kalan takip iletileri: {count}, şu tarihe kadar: {when}
 	Follow-ups without asking	Sormadan takip iletileri
 	For	Süre
+	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft kapalıyken de sürer: postayı denetler ve bunun üzerinde arka planda çalışır
 	Goes {when} unless you cancel it	İptal etmezseniz gönderim: {when}
 	Held in the Outbox	Giden Kutusunda bekletiliyor
+	Held in the Outbox until {when}, then sent unless you cancel it	{when} zamanına kadar Giden Kutusunda bekletilir, iptal etmezseniz sonra gönderilir
+	Held in the Outbox until {when}: a reminder waits for your work hours	{when} zamanına kadar Giden Kutusunda bekletilir: hatırlatma çalışma saatlerinizi bekler
+	Hold messages before they go	İletileri gitmeden önce beklet
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft yapay zekâsının açık döngülerde nasıl posta gönderdiği ve postanızda taahhüt arayıp aramadığı
 	Its approval is used up: its next message is asked	Onay tükendi: sonraki ileti için sorulacak
+	Its mail may not go to the model for quick decisions, so nothing is read	Bu hesabın postası hızlı kararlar modeline gidemez, bu yüzden hiçbir şey okunmaz
 	Its message goes once you approve it	Onayladığınızda ileti gönderilir
 	Last message, {when}	Son ileti, {when}
 	Last report: {what}, {when}	Son rapor: {what}, {when}
@@ -3616,14 +3629,20 @@ count	occurrences	kez
 	MailCraft's AI tries again {when}	MailCraft yapay zekâsı yeniden deneyecek: {when}
 	MailCraft's AI worked on it	MailCraft yapay zekâsı üzerinde çalıştı
 	Mark done	Bitti olarak işaretle
+	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft açık olmalı: kapalıyken hiçbir şey denetlenmez veya gönderilmez
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft açık olmalı: arka planda çalışma kapalı, Dosya › Seçenekler › Genel altında
+	New to this conversation: {people}	Bu yazışmada yeni: {people}
 	No answer yet, sent {when}	Henüz yanıt yok, gönderildi: {when}
-	No report yet	Henüz rapor yok
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Sıraya alınmadı: denetimler değiştirdiğiniz yerde yeni bir şey buldu. Kartında okuyun, sonra onaylayın
+	Nothing is sent now: the loop waits for a reply in this conversation	Şimdi hiçbir şey gönderilmez: döngü bu yazışmada bir yanıt bekler
 	Nothing more goes without asking: each later message is asked	Başka hiçbir şey sormadan gitmez: sonraki her ileti için sorulur
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Bekleyen bir şey yok. MailCraft yapay zekâsının e-postayla yaptığı işler ve yanıt bekleyen gönderilmiş postalar burada görünür.
 	Open MailCraft to see it.	Görmek için MailCraft’ı açın.
 	Open loops	Açık döngüler
 	Passed on: no report comes	İletildi: rapor gelmeyecek
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Duraklatıldı: hiçbir şey gönderilmez ve MailCraft yapay zekâsı üzerinde çalışmaz
+	Proposed	Önerildi
+	Queue first message	İlk iletiyi sıraya al
 	Read by them	Alıcı okudu
 	Read receipt came back	Okundu bilgisi geldi
 	Recently done	Son tamamlananlar
@@ -3632,22 +3651,35 @@ count	occurrences	kez
 	Reply came	Yanıt geldi
 	Resumed	Sürdürüldü
 	Show in Inbox	Gelen Kutusunda göster
+	Show the open loop	Açık döngüyü göster
 	Someone else wrote	Başka biri yazdı
 	Started	Başlatıldı
+	The message wasn't cancelled: {why}	İleti iptal edilmedi: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Hızlı kararlar modeli, hesabın postasının gidebildiği yerde, kimin kime ne söz verdiğini bulmak için bu hesabın yeni postasını okur
 	The open loops are locked: their key isn't in this computer's keychain.	Açık döngüler kilitli: anahtarları bu bilgisayarın anahtar zincirinde yok.
 	The server sends no delivery reports	Sunucu teslim raporu göndermiyor
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
+	This allowance ends {when}	Bu izin şu zaman biter: {when}
 	Track as an open loop	Açık döngü olarak izle
+	Track this thread	Bu yazışmayı izle
+	Waiting for its held message to go	Bekletilen iletinin gitmesini bekliyor
+	Waiting on MailCraft's AI	MailCraft yapay zekâsını bekliyor
 	Waiting on others	Başkalarını bekliyor
+	Waiting on the other side	Karşı tarafı bekliyor
+	Waiting on you	Sizi bekliyor
+	Waiting on {names}	Yanıtı beklenenler: {names}
 	Waits for a reply	Yanıt bekliyor
 	Waits for a reply until {when}	Şu tarihe kadar yanıt bekliyor: {when}
 	With {names}	Kişiler: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft yapay zekâsının e-postayla yaptığı işler ve beklediğiniz postalar
 	Working	Üzerinde çalışılıyor
+	Write a subject and a message to send	Göndermek için bir konu ve bir ileti yazın
 	You approved it	Onayladınız
 	You cancelled it	İptal ettiniz
+	You changed it: it's checked again before it's queued	Değiştirdiniz: sıraya alınmadan önce yeniden denetlenir
 	You declined it	Reddettiniz
+	{done} of {all} steps confirmed by what happened	Olanlarla doğrulanan adımlar: {done} / {all}
 	answered {when}	yanıtladı: {when}
 	read {when}	okudu: {when}
 	{names} and {n} more	{names} ve {n} kişi daha

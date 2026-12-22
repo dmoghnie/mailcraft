@@ -2,9 +2,13 @@
 //! why it's asked or needs the person, and what the delivery reports said of its mail, in the
 //! window's language.
 
+use mailcraft_engine::Session;
 use mailcraft_engine::loops::reasons::{CHECKS, TEMPLATES, filled_by};
-use mailcraft_engine::loops::{Delivery, EventKind, LoopItem, LoopState, RcptState, WakeWhy};
+use mailcraft_engine::loops::{Delivery, DeliveryKnown, EventKind, LoopItem, LoopState, NextActor, RcptState, Release, WakeWhy};
 use mailcraft_engine::model::dates::{self, Clock};
+
+/// The people named in a line, at most; the rest are counted.
+pub(super) const PEOPLE_SHOWN: usize = 3;
 
 /// A moment as the list writes it.
 pub(super) fn when(at: i64, clock: &Clock) -> String {
@@ -49,6 +53,70 @@ pub(super) fn next_step(l: &LoopItem, clock: &Clock) -> String {
             Some(w) => tf!("MailCraft's AI looks at it again {when}", when = when(w.at, clock)),
             None => tl!("Waits for a reply").to_string(),
         },
+    }
+}
+
+/// The first few of `people`, the rest counted.
+pub(super) fn named(people: &[String]) -> String {
+    let named = people.iter().take(PEOPLE_SHOWN).map(String::as_str).collect::<Vec<_>>().join(", ");
+    let more = people.len().saturating_sub(PEOPLE_SHOWN);
+    if more > 0 { tf!("{names} and {n} more", names = named, n = more) } else { named }
+}
+
+/// Who `l` waits on next: the person, MailCraft's AI, its held message, or the other side.
+/// Nothing once it's closed.
+pub(super) fn next_actor(l: &LoopItem) -> Option<String> {
+    match l.next_actor() {
+        NextActor::You => Some(tl!("Waiting on you").to_string()),
+        NextActor::Ai => Some(tl!("Waiting on MailCraft's AI").to_string()),
+        NextActor::Outbox => Some(tl!("Waiting for its held message to go").to_string()),
+        NextActor::Them if l.people.is_empty() => Some(tl!("Waiting on the other side").to_string()),
+        NextActor::Them => Some(tf!("Waiting on {names}", names = named(&l.people))),
+        NextActor::Nobody => None,
+    }
+}
+
+/// What's known of the delivery of `l`'s last message, where no report settles it: said to be
+/// unknown, never taken as arrived. Nothing while nothing has gone, or where a report says (the
+/// loop's state and its last report say that).
+pub(super) fn delivery(l: &LoopItem) -> Option<&'static str> {
+    match l.delivery() {
+        DeliveryKnown::Unknown => Some(tl!("Delivery unknown: no report yet")),
+        DeliveryKnown::NoReports => Some(tl!("Delivery unknown: the server sends no delivery reports")),
+        DeliveryKnown::Relayed => Some(tl!("Passed on: no report comes")),
+        DeliveryKnown::NotSent | DeliveryKnown::Delivered | DeliveryKnown::Delayed | DeliveryKnown::Failed => None,
+    }
+}
+
+/// When a message approved now would leave the Outbox, said before the click: after its hold,
+/// or later where a reminder waits for the person's work hours.
+pub(super) fn release(r: Release, clock: &Clock) -> String {
+    if r.work_hours {
+        return tf!("Held in the Outbox until {when}: a reminder waits for your work hours", when = when(r.at, clock));
+    }
+    tf!("Held in the Outbox until {when}, then sent unless you cancel it", when = when(r.at, clock))
+}
+
+/// What's left of what the person approved `l` to send without asking.
+pub(super) fn approval_left(s: &Session, l: &LoopItem) -> Option<String> {
+    let a = l.approval.as_ref().filter(|_| !l.state.closed())?;
+    if a.spent(s.clock.now) {
+        return Some(tl!("Its approval is used up: its next message is asked").to_string());
+    }
+    Some(tf!("Follow-ups left without asking: {count}, until {when}", count = a.sends_left, when = when(a.expires_at, &s.clock)))
+}
+
+/// Whether the work on a loop goes on with MailCraft closed, as this copy has work in the
+/// background (`at`: on, off, turned off in the system's own settings; none: not offered here).
+/// Nothing while the system is still being asked.
+pub(crate) fn background(at: Option<crate::AtSignIn>) -> Option<&'static str> {
+    match at {
+        Some(crate::AtSignIn::On) => Some(tl!("Goes on with MailCraft closed: it checks mail and works on this in the background")),
+        Some(crate::AtSignIn::Off | crate::AtSignIn::NotAllowed) => {
+            Some(tl!("Needs MailCraft open: work in the background is turned off, under File › Options › General"))
+        }
+        Some(crate::AtSignIn::Checking) => None,
+        None => Some(tl!("Needs MailCraft open: nothing is checked or sent while it's closed")),
     }
 }
 
@@ -114,7 +182,7 @@ pub(super) fn is_report(kind: EventKind) -> bool {
 /// What's known of a message to one recipient: delivered, read, answered.
 pub(super) fn recipient(r: &RcptState, clock: &Clock) -> String {
     let delivery = match &r.delivery {
-        Delivery::Unknown => tl!("No report yet").to_string(),
+        Delivery::Unknown => tl!("Delivery unknown: no report yet").to_string(),
         Delivery::Delivered => tl!("Delivered").to_string(),
         Delivery::Relayed => tl!("Passed on: no report comes").to_string(),
         Delivery::Delayed => tl!("Delivery delayed").to_string(),
@@ -159,6 +227,33 @@ mod tests {
         assert_eq!(reason("550 mailbox unavailable"), "550 mailbox unavailable");
         set_current(Lang::EN);
         assert_eq!(reason(&new), new);
+    }
+
+    /// When a message would leave the Outbox is said before the click: after its hold, and
+    /// where work hours move a reminder on, that they do. Delivery with no report is said to be
+    /// unknown; one a report settles isn't said twice.
+    #[test]
+    fn a_release_time_and_an_unknown_delivery_are_said_plainly() {
+        use mailcraft_engine::loops::{CreatedBy, LoopItem, LoopSend, RcptState};
+        let clock = Clock::new(1_780_000_000, 0);
+        let at = clock.now + 300;
+        let held = release(Release { at, work_hours: false }, &clock);
+        assert_eq!(held, format!("Held in the Outbox until {}, then sent unless you cancel it", when(at, &clock)));
+        let moved = release(Release { at, work_hours: true }, &clock);
+        assert_eq!(moved, format!("Held in the Outbox until {}: a reminder waits for your work hours", when(at, &clock)));
+        let new = LoopItem::new("l1".into(), "Get the proof approved", "sample", "me@sample.example", CreatedBy::Person, clock.now);
+        assert_eq!(delivery(&new), None, "nothing sent: nothing to say");
+        let rcpt = |delivery| RcptState { addr: "dana@client.example".into(), delivery, ..RcptState::default() };
+        let sent = |d| LoopItem { state: LoopState::Sent, sends: vec![LoopSend { recipients: vec![rcpt(d)], ..LoopSend::default() }], ..new.clone() };
+        assert_eq!(delivery(&sent(Delivery::Unknown)), Some("Delivery unknown: no report yet"));
+        assert_eq!(delivery(&sent(Delivery::Delivered)), None, "its state and its report say so");
+        assert_eq!(recipient(&rcpt(Delivery::Unknown), &clock), "Delivery unknown: no report yet");
+        assert_eq!(next_actor(&sent(Delivery::Unknown)).as_deref(), Some("Waiting on the other side"));
+        let with = LoopItem { people: vec!["dana@client.example".into()], ..sent(Delivery::Unknown) };
+        assert_eq!(next_actor(&with).as_deref(), Some("Waiting on dana@client.example"));
+        assert_eq!(background(None), Some("Needs MailCraft open: nothing is checked or sent while it's closed"));
+        assert!(background(Some(crate::AtSignIn::On)).is_some_and(|said| said.starts_with("Goes on with MailCraft closed")));
+        assert_eq!(background(Some(crate::AtSignIn::Checking)), None, "not said while the system is still asked");
     }
 
     /// Why a loop needs the person, or failed, is a line of its own on its card: it starts as a

@@ -103,6 +103,8 @@ pub(crate) struct AssistantUi {
     /// What the things pointed at are called, by [`key`], as they were first found (none: a
     /// message no longer here).
     names: HashMap<String, Option<String>>,
+    /// What approving each open loop proposed in the chat shown would do, for its card.
+    loop_starts: crate::panes::loops::start::Audiences,
 }
 
 impl AssistantUi {
@@ -354,6 +356,7 @@ fn conversation(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<A
         st.assistant.forget_chat(&id);
     }
     find_names(s, st);
+    st.assistant.loop_starts.keep_up(s, st.assistant.chat.clone().as_deref());
     let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
     pickers::notices(s, st, ui, chat, acts);
     ui.add_space(4.0);

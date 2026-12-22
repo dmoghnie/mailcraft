@@ -22,19 +22,44 @@ every account's loops:
 - **Recently done**: loops done or failed in the last week.
 
 Each loop's card says where it stands, what comes next, whom it writes to, the last delivery
-report or read receipt, and what's left of your approval. **Details** shows what each recipient's
+report or read receipt, and what's left of your approval. A message that went with no report
+since says **Delivery unknown**: sent isn't delivered. **Details** shows what each recipient's
 copy did (delivered, read, answered) and the loop's history. From the card you can open the chat
-MailCraft's AI worked in, cancel a held message, pause or resume the loop, mark it done, or reopen
-it.
+MailCraft's AI worked in, pause or resume the loop, mark it done, or reopen it; **Cancel send**
+is beside a held message, on the line that says when it goes. A message already on its way can't
+be taken back: MailCraft says it wasn't cancelled, and why.
+
+## On the conversation
+
+Where a conversation's mail is read, the loop that follows it is said over it: its goal, where it
+stands, who it waits on (you, MailCraft's AI, its held message, or the other side), its next
+check or deadline, and whether the work goes on with MailCraft closed. It does where **Work in
+the background** is on (**File › Options › General**, a Mac); elsewhere MailCraft has to stay
+open. **Show the open loop**, **Open the chat**, **Pause**, **Mark done** and **Cancel send** are
+there, and a commitment found in the conversation has its buttons there too.
+
+The plan the loop's chat wrote is listed under it. A plan is the model's own writing, so each step
+says **Proposed**; one the model marked done counts as done only while as many of that reply's
+tool calls were seen to happen (one that ran, a change approved and made). The plan over a reply
+in the chat counts its steps the same way.
 
 ## Starting one
 
 - **Yourself**: **Track as an open loop** on mail you're waiting on. The loop waits for a reply,
   and asks you if none comes by its deadline. Nothing is sent.
 - **From a chat with MailCraft's AI**: ask it to get something done by mail. It proposes the loop
-  on a **Start an open loop** card: the goal, the first message and whom it goes to, and how many
-  follow-ups may go after it without asking, for how many days. Change the count and the days
-  there, then **Approve** or **Decline**. Nothing starts until you approve.
+  on a **Start an open loop** card: the goal, the first message with whom it's from and to, who
+  the AI added to the conversation it answers, when the message would leave the Outbox, and how
+  many follow-ups may go after it without asking, for how many days and until when. Change the
+  count and the days there. The button says what it does: **Queue first message** holds the
+  message in the Outbox, then sends it; **Track this thread** sends nothing and waits for a
+  reply. Nothing starts until you press it, or **Decline**.
+
+A later message that waits for you has a card of its own: its subject and text are boxes you can
+change, beside whom it goes to; anyone new to the conversation and any file added are said so
+they stand out. A message you changed is checked again before it's queued. If the checks find
+something new in it, it isn't sent: the card shows what was found, and you approve that version.
+An approval for a message that changed since you read it is refused.
 
 ## What MailCraft's AI may send without asking
 
@@ -48,8 +73,9 @@ to one person, across all loops.
 
 A reply that woke MailCraft's AI sends without asking only if it read nothing outside that
 conversation; otherwise its message waits for you. Everything it sends waits in the Outbox for 5
-minutes first, so **Cancel send** can stop it. **Ask before every message the AI sends**, the
-switch at the top of Open loops, makes every message wait for your approval.
+minutes first, so **Cancel send** can stop it; **AI settings › Automations › Open loops** sets
+that hold, 1 to 60 minutes. **Ask before every message the AI sends**, the switch at the top of
+Open loops and in those settings, makes every message wait for your approval.
 
 ## What moves a loop
 
@@ -76,9 +102,8 @@ say the loop's goal.
 
 For an account you turn it on for, MailCraft's AI reads new mail in its Inbox and Sent for who
 promised what to whom, and by when. It uses the model for quick decisions, and only where that
-account's mail may go to it. It's off for every account until you turn it on; there's no switch
-in the window yet, so turn it on with
-`mailcraft-cli run options.commitments '{"account": "<id>", "on": true}'`.
+account's mail may go to it. It's off for every account until you turn it on, in **AI settings ›
+Automations › Open loops** (`options.commitments`).
 
 Each commitment shows whom it's with and when it's due; a click shows the message it was found
 in. **Keep** confirms it, **Mark done** closes it, and **Not a commitment** dismisses it. For
@@ -99,8 +124,10 @@ are refused to them, and so is approving either through `assistant.decide`.
 
 ## Commands
 
-`loops.open`, `loop.list`, `loop.get`, `loop.track`, `loop.approve`, `loop.approveStart`,
-`loop.decline`, `loop.cancelSend`, `loop.pause`, `loop.resume`, `loop.done`, `loop.reopen`,
-`loop.delete`, `loop.revokeApproval`, `loop.reportToInbox`, `options.agentSendHold` (1 to 60
-minutes), `options.agentSendingPaused`, and the `commitment.*` commands. `mailcraft-cli commands`
-lists each with its parameters.
+`loops.open`, `loop.list`, `loop.get`, `loop.show`, `loop.track`, `loop.approve`,
+`loop.approveStart`, `loop.decline`, `loop.cancelSend`, `loop.pause`, `loop.resume`, `loop.done`,
+`loop.reopen`, `loop.delete`, `loop.revokeApproval`, `loop.reportToInbox`,
+`options.agentSendHold` (1 to 60 minutes), `options.agentSendingPaused`, and the `commitment.*`
+commands. `mailcraft-cli commands` lists each with its parameters. `loop.approve` takes the
+message's `subject` and `body` as you revised them, and the `revision` you read (`loop.list`
+gives it): an approval for another revision is refused.

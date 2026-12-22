@@ -10,6 +10,10 @@
 use super::*;
 use mailcraft_engine::loops::{Asked, CreatedBy, Delivery, EventKind, LoopEvent, LoopItem, LoopSend, LoopState, RcptState, Wake, WakeWhy};
 
+mod cards;
+mod on_thread;
+mod settings;
+
 const TALL: egui::Vec2 = egui::vec2(1400.0, 2400.0);
 const DANA: &str = "dana@client.example";
 
@@ -92,9 +96,10 @@ fn open_loops_shows_each_loop_and_a_message_to_approve() {
         "Get the storyboard signed off",
         "Approve the first message",
         "Asked because the first message of a conversation is always approved by the person",
-        "Subject: Storyboard sign-off",
+        // Its subject and its text, each in a box to read and revise, all of it.
+        "Storyboard sign-off",
         "Thanks, and see you then.",
-        "frames.pdf, budget.xlsx",
+        "Files added: frames.pdf, budget.xlsx",
         "Then up to 3 follow-ups to dana@client.example in this conversation go without asking, for 30 days",
         "30 days",
         "Ask for read receipts",
