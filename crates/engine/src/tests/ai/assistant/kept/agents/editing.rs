@@ -265,9 +265,18 @@ fn agents_and_scripts_cant_make_change_widen_or_delete_an_agent() {
     }
     let chat = send(&mut s, None, "Give the filer the web");
     let (q, _) = question(&mut s);
-    calls(&mut s, q, "", &[("run_command", json!({"id": "agent.grant", "params": {"id": id, "kind": "web"}}))]);
+    calls(&mut s, q, "", &[("run_command", json!({"command": "agent.grant", "params": {"id": id, "kind": "web"}}))]);
     let run = &chat_shown(&mut s, &chat)["chat"]["runs"][0];
     assert_eq!(run["state"], "failed", "{run}");
+    assert!(run["result"].as_str().unwrap().contains("agent.grant isn't for MailCraft's AI"), "{run}");
+    // A script it writes reaches no further.
+    crate::tests::ai::assistant::script::scripts_on(&mut s);
+    let (q, _) = question(&mut s);
+    let script = format!(r#"run_command(#{{command: "agent.grant", params: #{{id: "{id}", kind: "web"}}}})"#);
+    calls(&mut s, q, "", &[("run_script", json!({"script": script}))]);
+    let (_, back) = question(&mut s);
+    let told = &back.turns.last().unwrap().results[0].content;
+    assert!(!told.contains("proposed"), "nothing of it is even proposed: {told}");
     assert!(!kept(&mut s, &id).grants.web);
     assert_eq!(s.agents().len(), 2);
 }

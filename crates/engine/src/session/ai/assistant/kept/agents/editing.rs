@@ -63,18 +63,24 @@ impl Grant {
     }
 }
 
+/// Why `name` can't be granted: AI settings hold no such thing (`what`: its kind, in words).
+fn not_held(what: &str, name: &str) -> String {
+    format!("no {what} {name}: AI settings hold the ones there are")
+}
+
 fn no_agent(id: &str) -> CmdError {
     CmdError::Params(format!("no agent {}", id.chars().take(40).collect::<String>()))
 }
 
 impl Session {
-    /// The names `only` holds, each one of `known` (what the settings hold), or which isn't.
-    fn grant_known(only: Only<String>, known: &BTreeSet<String>, what: &str) -> Result<Only<String>, CmdError> {
+    /// The names `only` holds, each one of `known` (the accounts there are, or what the settings
+    /// hold of a kind), or which isn't: said as `missing` says it of that name.
+    fn grant_known(only: Only<String>, known: &BTreeSet<String>, missing: impl Fn(&str) -> String) -> Result<Only<String>, CmdError> {
         let only = blueprints::checked_names(only).map_err(CmdError::Params)?;
         if let Only::These(names) = &only
             && let Some(stray) = names.iter().find(|n| !known.contains(*n))
         {
-            return Err(CmdError::Params(format!("no {what} {}: AI settings hold the ones there are", stray.chars().take(40).collect::<String>())));
+            return Err(CmdError::Params(missing(&stray.chars().take(40).collect::<String>())));
         }
         Ok(only)
     }
@@ -110,17 +116,22 @@ impl Session {
         let accounts = match edit.accounts {
             Some(only) => {
                 let known: BTreeSet<String> = self.accounts.iter().map(|a| a.config.id.clone()).collect();
-                Self::grant_known(only, &known, "account")?
+                Self::grant_known(only, &known, |id| format!("no account {id}"))?
             }
             None => old.accounts.clone(),
         };
         let (folders, secrets, servers) = self.grantable();
         let grants = Grants {
-            folders: edit
-                .folders
-                .map_or_else(|| Ok(old.grants.folders.clone()), |only| Self::grant_known(only, &folders, "folder granted with id"))?,
-            secrets: edit.secrets.map_or_else(|| Ok(old.grants.secrets.clone()), |only| Self::grant_known(only, &secrets, "secret named"))?,
-            mcp: edit.mcp.map_or_else(|| Ok(old.grants.mcp.clone()), |only| Self::grant_known(only, &servers, "MCP server named"))?,
+            folders: edit.folders.map_or_else(
+                || Ok(old.grants.folders.clone()),
+                |only| Self::grant_known(only, &folders, |id| not_held("folder granted with id", id)),
+            )?,
+            secrets: edit
+                .secrets
+                .map_or_else(|| Ok(old.grants.secrets.clone()), |only| Self::grant_known(only, &secrets, |name| not_held("secret named", name)))?,
+            mcp: edit
+                .mcp
+                .map_or_else(|| Ok(old.grants.mcp.clone()), |only| Self::grant_known(only, &servers, |name| not_held("MCP server named", name)))?,
             web: edit.web.unwrap_or(old.grants.web),
             ..old.grants.clone()
         };
@@ -232,7 +243,7 @@ impl Session {
         self.agents_put(list, next)?;
         if on {
             // No time passed while it was paused is run for.
-            let resumed = |a: &Automation| if a.agent.as_deref() == Some(id) { a.clone().from_now(now) } else { a.clone() };
+            let resumed = |a: &Automation| if a.agent.as_deref() == Some(id) { a.clone().running_after(now) } else { a.clone() };
             let automations = self.ai.assistant.automations.list().iter().map(resumed).collect();
             if let Err(e) = self.automations_put(automations) {
                 log::warn!("a resumed agent's triggers keep their earlier times: {e}");

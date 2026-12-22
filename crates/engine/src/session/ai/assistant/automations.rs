@@ -73,7 +73,7 @@ impl Automation {
 
     /// It, running for times after `now` only: no time passed while its agent was paused is
     /// run for.
-    pub(super) fn from_now(self, now: i64) -> Automation {
+    pub(super) fn running_after(self, now: i64) -> Automation {
         Automation { after: self.after.max(now), ..self }
     }
 }

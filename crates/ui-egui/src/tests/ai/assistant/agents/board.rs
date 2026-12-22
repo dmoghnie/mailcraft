@@ -570,7 +570,7 @@ fn the_agents_tab_opens_from_the_command_line() {
     assert!(a.ui.assistant.agents_open && a.ui.assistant.expanded);
     box_named(&ctx, &mut a, "Morning digest, Idle");
     // One agent named: its box expanded, as a click expands it.
-    a.open_agent("assistant");
+    a.open_agent("assistant", false);
     settle(&ctx, &mut a);
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "Collapse") && has(&t, "Earlier (1)") && !has(&t, "Morning digest"), "{t:?}");

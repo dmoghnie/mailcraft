@@ -120,7 +120,8 @@ impl AllowSource {
         match self {
             AllowSource::Chats | AllowSource::OutsideAgents => true,
             AllowSource::Automation { name } => named(name),
-            AllowSource::Agent { id } => crate::blueprints::id_ok(id),
+            // An id, as a name is: checked against the agents kept where the rule is made.
+            AllowSource::Agent { id } => named(id),
         }
     }
 }

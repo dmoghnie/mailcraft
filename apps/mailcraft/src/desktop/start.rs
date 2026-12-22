@@ -130,11 +130,12 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             // What MailCraft's AI proposed that waits for the person: the review inbox.
             "ui.review" => app.open_review(),
             // The assistant's Agents tab: expanded, its board; `{"docked": true}`, its list.
-            // `{"agent": "assistant"}`: that agent shown, its box expanded.
+            // `{"agent": "assistant"}`: that agent (by its id or its name) shown, its box
+            // expanded; with `"edit": true`, its editor open over it.
             "ui.agents" => {
                 app.open_agents(!p.get("docked").and_then(serde_json::Value::as_bool).unwrap_or(false));
                 if let Some(id) = p.get("agent").and_then(serde_json::Value::as_str) {
-                    app.open_agent(id);
+                    app.open_agent(id, p.get("edit").and_then(serde_json::Value::as_bool).unwrap_or(false));
                 }
             }
             "ui.nameKeyword" => {

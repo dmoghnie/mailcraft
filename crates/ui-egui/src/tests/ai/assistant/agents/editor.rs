@@ -303,3 +303,19 @@ fn the_editor_and_the_box_read_in_german_and_in_the_dark() {
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
+
+/// An agent is shown from the command line by its name as by its id, its editor open over it
+/// when asked (`--cmd 'ui.agents={"agent":"PostScan filer","edit":true}'`); the Assistant,
+/// built in, has no editor.
+#[test]
+fn an_agents_editor_opens_from_the_command_line() {
+    let (mut a, _ctx) = ready_agents("agents-editor-cmd");
+    let id = made(&mut a, "PostScan filer", json!({}));
+    a.open_agents(true);
+    a.open_agent("PostScan filer", true);
+    assert_eq!(a.ui.assistant.agents.board.open, Some(crate::panes::assistant::agents::Key::Agent(id.clone())));
+    assert_eq!(form(&mut a).id.as_deref(), Some(id.as_str()));
+    a.ui.dialog = None;
+    a.open_agent("assistant", true);
+    assert!(a.ui.dialog.is_none());
+}
