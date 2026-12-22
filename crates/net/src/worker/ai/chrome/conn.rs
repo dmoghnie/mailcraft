@@ -6,7 +6,7 @@ use super::wire::{Lines, Read, write_line};
 use super::*;
 use std::os::unix::net::UnixStream;
 use std::sync::Weak;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// Said of a page's answer past the most MailCraft takes of one.
 const TOO_LARGE: &str = "Chrome's answer was larger than MailCraft takes from a page: narrow it (a page map `within` one part).";
@@ -19,6 +19,13 @@ const PROFILE_MOST: usize = 60;
 
 pub(in crate::worker::ai) struct Conn {
     writer: Mutex<UnixStream>,
+    /// Why it's leaving, said by whoever took it out of the requests and connections, with
+    /// those still locked: its own thread, finding it no longer wanted and reaching its end
+    /// first, then tells the host that, rather than closing on it a moment before the reason is
+    /// written (a denied request's host was closed on with no word, on a busy computer).
+    leaving: Mutex<Option<&'static str>>,
+    /// Whether the host was told it ended: it's told once.
+    told: AtomicBool,
     /// The action waiting for Chrome's reply, where it goes, and the most its result may take.
     waiting: Mutex<Option<(u64, mpsc::SyncSender<Result<Value, String>>, usize)>>,
     actions: AtomicU64,
@@ -26,21 +33,48 @@ pub(in crate::worker::ai) struct Conn {
 
 impl Conn {
     pub(super) fn new(stream: &UnixStream) -> std::io::Result<Conn> {
-        Ok(Conn { writer: Mutex::new(stream.try_clone()?), waiting: Mutex::new(None), actions: AtomicU64::new(0) })
+        Ok(Conn {
+            writer: Mutex::new(stream.try_clone()?),
+            leaving: Mutex::new(None),
+            told: AtomicBool::new(false),
+            waiting: Mutex::new(None),
+            actions: AtomicU64::new(0),
+        })
     }
 
     pub(super) fn send(&self, value: &Value) -> std::io::Result<()> {
         write_line(&lock(&self.writer), value)
     }
 
+    /// It's being ended for `reason`: said while what it was taken out of is still locked,
+    /// before [`Conn::end`], so its own thread can't find it unwanted without knowing why.
+    pub(super) fn leaving(&self, reason: &'static str) {
+        lock(&self.leaving).get_or_insert(reason);
+    }
+
     /// The connection ended, the host told why (`denied`, `expired`, `replaced`,
-    /// `disconnected`, `closed`) when it still listens.
+    /// `disconnected`, `closed`) when it still listens, and once.
     pub(super) fn end(&self, reason: &str) {
         let writer = lock(&self.writer);
-        let _ = write_line(&writer, &json!({"type":"ended","reason":reason}));
+        if !self.told.swap(true, Ordering::AcqRel) {
+            let _ = write_line(&writer, &json!({"type":"ended","reason":reason}));
+        }
         let _ = writer.shutdown(std::net::Shutdown::Both);
         drop(writer);
         self.closed();
+    }
+
+    /// Its own thread is done with it: ended by someone, the host is told why, whoever of the
+    /// two gets here first; ended by itself (Chrome closed it, or it broke), it's closed.
+    pub(super) fn finish(&self) {
+        let why = *lock(&self.leaving);
+        match why {
+            Some(reason) => self.end(reason),
+            None => {
+                lock(&self.writer).shutdown(std::net::Shutdown::Both).ok();
+                self.closed();
+            }
+        }
     }
 
     /// The connection is over: the action waiting, if any, learns so at once.
@@ -118,8 +152,7 @@ pub(super) fn serve(stream: UnixStream, state: Weak<Mutex<State>>, sink: Sink) {
     let _ = lock(&conn.writer).set_write_timeout(Some(Duration::from_secs(10)));
     let mut lines = Lines::new(stream, wire::LINE_MOST);
     talk(&mut lines, &state, &sink, &conn);
-    lock(&conn.writer).shutdown(std::net::Shutdown::Both).ok();
-    conn.closed();
+    conn.finish();
     if let Some(state) = state.upgrade() {
         ended(&state, &sink, &conn);
     }
