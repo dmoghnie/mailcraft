@@ -4761,7 +4761,7 @@ which	{n} messages	{n} messages
 	Add trigger	Ajouter un déclencheur
 	Change a trigger	Modifier un déclencheur
 	Add a trigger	Ajouter un déclencheur
-	A new conversation of {agent}	Une nouvelle conversation de {agent}
+	A new conversation of {agent}	Une nouvelle conversation de l’agent {agent}
 	Agent:	Agent :
 	Agent: {name}	Agent : {name}
 	Folder: {name}	Dossier : {name}
