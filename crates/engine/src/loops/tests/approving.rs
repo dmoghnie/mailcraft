@@ -40,6 +40,7 @@ fn proposed_in(s: &mut Session, account: &str, input: Value) {
         stopped: false,
         at: NOW,
         sources: Vec::new(),
+        agent_changed: None,
     };
     let call = AiToolCall { id: "k1".into(), name: SEND_IN_LOOP.into(), input };
     let asked = AiTurn { role: AiRole::User, ..AiTurn::assistant("Ask Dana to sign") };

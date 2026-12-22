@@ -340,7 +340,8 @@ impl Session {
                 | Undo::TaskWas { .. }
                 | Undo::DraftSaved { .. }
                 | Undo::Filed { .. }
-                | Undo::Memory { .. } => {}
+                | Undo::Memory { .. }
+                | Undo::AgentGrant { .. } => {}
             }
         }
         // In the list kept in memory until its folder is read again.

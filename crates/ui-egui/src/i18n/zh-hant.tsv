@@ -4710,6 +4710,27 @@ which	{n} messages	{n} 封郵件
 	{n} of {most} steps	第 {n} 步，共 {most} 步
 	Waiting for Chrome…	正在等待 Chrome…
 	Jump to latest	跳到最新
+	{running} running · {waiting} waiting · {done} done	進行中 {running} · 等待中 {waiting} · 已完成 {done}
+	Sessions: {n} at work · {m} ended	工作階段: 工作中 {n} · 已結束 {m}
+	Decisions waiting: {n}	待決定: {n}
+	Your own chats	您自己的對話
+	No trigger on	沒有已開啟的觸發程序
+	Its plugin is turned off	其外掛程式已關閉
+	Last: answered · {when}	上次: 已回答 · {when}
+	Last: changes proposed ({n}) · {when}	上次: 提議了變更 ({n}) · {when}
+	Last: failed · {when}	上次: 失敗 · {when}
+	local	本機
+	Mail: {names}	郵件: {names}
+	Mail: all accounts	郵件: 所有帳戶
+	Mail: none	郵件: 無
+	Secrets: {n}	機密: {n}
+	Last active {when}	上次活動: {when}
+	Triggers	觸發程序
+	Grants	已授與的權限
+	No conversations yet	還沒有交談
+	Agents' settings couldn't be read: their grants were reset	無法讀取代理程式的設定: 其權限已重設
+	List the agents of MailCraft's AI	列出 MailCraft AI 的代理程式
+	Rename an agent, or say what it's for	重新命名代理程式，或說明其用途
 	Delete {n}	刪除 {n} 項
 	Ran {name}	執行了 {name}
 	Sends a message: approved on its own	傳送郵件：需個別核准
@@ -4740,3 +4761,52 @@ which	{n} messages	{n} 封郵件
 	Decline all {n}	全部拒絕 ({n})
 	It stays listed with what waits for you	它仍列在等待你處理的事項中
 	Next decision	下一項決定
+	Make or change an agent of MailCraft's AI	建立或變更 MailCraft AI 的代理程式
+	Delete an agent of MailCraft's AI	刪除 MailCraft AI 的代理程式
+	Pause or resume an agent of MailCraft's AI	暫停或繼續 MailCraft AI 的代理程式
+	Grant an agent of MailCraft's AI something	向 MailCraft AI 的代理程式授與權限
+	Take a grant away from an agent of MailCraft's AI	撤銷 MailCraft AI 的代理程式的權限
+	Give the agent a name	請為代理程式命名
+	Choose at least one account	請至少選擇一個帳戶
+	Edit agent	編輯代理程式
+	New agent	新代理程式
+	What it's for	用途
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	在每次對話中，於你的常駐指示之後告知它的模型。對話會在下一次回覆時採用變更
+	Tools	工具
+	All tools	所有工具
+	It finds and reads: it proposes no change	它只尋找和讀取：不提議任何變更
+	The changes it proposes wait for your approval	它提議的變更等待你核准
+	Every account, also those added later	所有帳戶，包括以後新增的
+	Delete agent…	刪除代理程式…
+	The chat model	對話模型
+	Delete the agent {name}?	要刪除代理程式 {name} 嗎？
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	它的觸發程序和一律允許的內容會一併刪除。它的對話會保留，歸為助理的對話。此動作無法復原。
+	Delete agent	刪除代理程式
+	Folders it may save files into	可儲存檔案的資料夾
+	Every folder, also those added later	所有資料夾，包括以後新增的
+	Secrets its scripts may use	其指令碼可使用的機密
+	Every secret, also those added later	所有機密，包括以後新增的
+	MCP servers it may call	可呼叫的 MCP 伺服器
+	Every server, also those added later	所有伺服器，包括以後新增的
+	The web	網路
+	Searching, reading pages and its scripts' requests	搜尋、閱讀網頁及其指令碼的要求
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	AI 設定中還沒有可授與的內容：可儲存到的資料夾、機密、MCP 伺服器和網路都在那裡新增
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	一律詢問：傳送、刪除、規則、設定，以及由收到的郵件啟動的執行要變更的一切
+	Save the agent, then add what starts it: a time each day, or mail arriving	儲存代理程式，然後新增啟動它的條件：每天的某個時間，或收到郵件時
+	No trigger yet: it works when you write to it	還沒有觸發程序：你寫訊息給它時它才工作
+	Add trigger	新增觸發程序
+	Change a trigger	變更觸發程序
+	Add a trigger	新增觸發程序
+	A new conversation of {agent}	{agent} 的新對話
+	Agent:	代理程式：
+	Agent: {name}	代理程式：{name}
+	Folder: {name}	資料夾：{name}
+	Secret: {name}	機密：{name}
+	MCP server: {name}	MCP 伺服器：{name}
+	No longer always allowed: {change}	不再一律允許：{change}
+	Grant revoked: {grant}	已撤銷權限：{grant}
+	Always allowed in {trigger}: {change}	在 {trigger} 中一律允許：{change}
+	Always allowed: {change}	一律允許：{change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	沒有授與其他權限：可在「編輯代理程式」中授與資料夾、機密、MCP 伺服器和網路
+	This agent's instructions changed {when}	此代理程式的指示已變更：{when}
+	in agent “{name}”	在代理程式「{name}」中

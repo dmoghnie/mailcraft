@@ -146,6 +146,11 @@ pub struct LoopItem {
     pub deal: Option<i64>,
     /// The task it belongs to (the one task system).
     pub task: Option<String>,
+    /// The agent it's work of, by id, where the chat that started it was one's: none for a
+    /// loop kept before there were agents (found from who made it) and one the person tracks
+    /// alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
     /// The message waiting for the person's approval, as it would go: while the loop is
     /// [`LoopState::AwaitingApproval`], for the window to show without the chat it's in.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -553,6 +558,7 @@ impl LoopItem {
             failed_wakes: self.failed_wakes.min(FAILED_WAKES_MOST),
             replies_waiting,
             task: self.task.filter(|t| !t.is_empty() && t.len() <= ID_MOST),
+            agent: self.agent.filter(|a| !a.is_empty() && a.len() <= ID_MOST),
             asked: self.asked.map(Asked::sound),
             ..self
         })

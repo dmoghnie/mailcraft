@@ -38,6 +38,8 @@ pub enum ReviewOrigin {
 #[serde(rename_all = "camelCase")]
 pub struct ReviewItem {
     pub chat: String,
+    /// The agent its chat is an instance of, by id, so the inbox can group and its box count.
+    pub agent: String,
     pub title: String,
     pub origin: ReviewOrigin,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -149,7 +151,8 @@ impl Session {
                 _ => false,
             };
         let allowable = change.as_ref().map(|change| self.allowable(change));
-        let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a).ok());
+        let source = self.allow_sources(chat).into_iter().next();
+        let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a, source).ok());
         let (reversible, accounts) = match allowable {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),
@@ -158,6 +161,7 @@ impl Session {
         let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);
         ReviewItem {
             chat: chat.id.clone(),
+            agent: self.agent_of_chat(&chat.id),
             title: chat.title.clone(),
             origin: origin(chat),
             automation: chat.automation.clone(),

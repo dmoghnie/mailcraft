@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use super::super::*;
 use super::Outcome;
-use crate::{AiReach, Session, SkillTools};
+use crate::{AiReach, Session};
 
 mod came;
 mod files;
@@ -177,7 +177,7 @@ impl Session {
     /// arriving mail started, not a helper, under no skill that only reads and no plugin that
     /// keeps them from it.
     fn chrome_fits(&self, chat: &Chat) -> bool {
-        let reads_only = chat.skill.as_deref().and_then(|s| self.skill_on(s)).is_some_and(|s| s.tools == SkillTools::Reads);
+        let reads_only = self.reads_only(chat);
         !chat.started_by_mail
             && chat.helper.is_none()
             && !reads_only

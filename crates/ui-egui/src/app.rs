@@ -369,8 +369,11 @@ impl MailApp {
             Ok(_) if id == "assistant.deleteAll" => self.ui.assistant.forget_saved_chats(),
             // An automation run now (AI settings): its chat shown as it goes.
             Ok(v) if id == "automation.run" => {
-                if let Some(chat) = v.get("chat").and_then(Value::as_str) {
-                    self.open_chat(chat.to_string());
+                match v.get("chat").and_then(Value::as_str) {
+                    // Run from its agent on the Agents view: its run is shown there, in its agent.
+                    Some(chat) if self.ui.assistant.agents_open => self.ui.assistant.agents.show_conversation(chat),
+                    Some(chat) => self.open_chat(chat.to_string()),
+                    None => {}
                 }
             }
             // Done at once (Delete All, a folder deleted, into Deleted Items), with Undo where
@@ -389,6 +392,13 @@ impl MailApp {
                 let name = self.session.folder(account, at).map(crate::i18n::folder).unwrap_or_default();
                 self.said_with_undo(tf!("“{folder}” moved to Deleted Items", folder = name));
             }
+            // A grant taken from an agent, or a change it's no longer always allowed (the Agents
+            // board): done at once, and put back by Undo.
+            Ok(v) if id == "agent.revoke" && v["revoked"] == true => {
+                self.said_with_undo(crate::panes::assistant::agents::revoked_said(&self.session, params));
+            }
+            // An agent deleted: its box is gone, the board again.
+            Ok(_) if id == "agent.delete" => self.ui.assistant.agents.collapse(),
             // A memory deleted at once (AI settings › Memory): Undo puts it back.
             Ok(_) if id == "memory.delete" || (id == "memory.review" && params.get("keep").and_then(Value::as_bool) == Some(false)) => {
                 self.said_with_undo(tl!("Memory deleted").to_string());

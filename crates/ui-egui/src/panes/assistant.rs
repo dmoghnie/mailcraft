@@ -31,6 +31,7 @@ mod trail;
 mod turns;
 mod waiting;
 
+pub(crate) use agents::account_said as agent_account_said;
 pub(crate) use browser::ready as browser_ready;
 #[cfg(test)]
 pub(crate) use composer::short_tokens;
@@ -38,6 +39,7 @@ pub(crate) use pickers::where_it_is;
 pub(crate) use turns::always::offer_said as allowed_offer_said;
 pub(crate) use turns::always::{accounts_said as allowed_accounts_said, action_said as allowed_action_said, source_said as allowed_source_said};
 pub(crate) use turns::run_line;
+#[cfg(test)]
 #[cfg(test)]
 pub(crate) use turns::step_said;
 pub(crate) use waiting::{Batch, Segment, count as decisions_count, listed_now as decisions_listed};
@@ -367,6 +369,7 @@ fn conversation(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<A
     }
     find_names(s, st);
     let chat = st.assistant.chat.as_deref().and_then(|id| s.ai.assistant.chat(id));
+    agents::of_chat(s, st, ui, chat);
     pickers::notices(s, st, ui, chat, acts);
     ui.add_space(4.0);
     // A helper's chat is read-only: the way back to the chat that started it, and no box.

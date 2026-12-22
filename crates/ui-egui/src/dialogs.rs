@@ -46,8 +46,8 @@ pub(crate) use ai::ElicitTyped;
 pub(crate) use ai::secret_kind_said;
 pub(crate) use ai::{A_MONDAY, replies_listed, reply_with_helpers, skill_said, suggestion_said, time_shown};
 pub use ai::{
-    AiModelForm, AutomationForm, ElicitForm, MemoryForm, ScriptForm, SecretFor, SecretForm, ServerForm, SkillForm, SpamCheckForm, SpamFoundForm,
-    SuggestionsForm,
+    AgentForm, AiModelForm, AutomationForm, ElicitForm, MemoryForm, ScriptForm, SecretFor, SecretForm, ServerForm, SkillForm, SpamCheckForm,
+    SpamFoundForm, SuggestionsForm,
 };
 pub(crate) use ai::{elicit_closed, follow_forms};
 pub(crate) use ai::{memory_account_said, memory_kind_said};
@@ -375,8 +375,15 @@ pub enum Dialog {
     Server(Box<ServerForm>),
     /// A form an MCP server asks the person to fill in while its tool runs for a chat.
     Elicit(Box<ElicitForm>),
-    /// AI settings: an automation, added or changed.
+    /// AI settings: an automation, added or changed; or, from an agent's editor, a trigger of it.
     Automation(Box<AutomationForm>),
+    /// The Agents board: an agent made or changed (issue #236).
+    Agent(Box<AgentForm>),
+    /// Asked before agent `id` (called `name`) is deleted: that can't be undone.
+    DeleteAgent {
+        id: String,
+        name: String,
+    },
     /// What MailCraft's AI suggests for arriving mail, to look over.
     Suggestions(Box<SuggestionsForm>),
     /// What the spam check took for spam, to move to Junk or say isn't.
@@ -569,6 +576,8 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         Dialog::Script(f) => ai::draw_script(ui, f, t, acts),
         Dialog::Skill(f) => ai::draw_skill(ui, f, s, t, acts),
         Dialog::Automation(f) => ai::draw_automation(ui, f, s, t, acts),
+        Dialog::Agent(f) => ai::draw_agent(ui, f, s, t, acts),
+        Dialog::DeleteAgent { id, name } => ai::draw_delete_agent(ui, id, name, t, acts),
         Dialog::Suggestions(f) => ai::draw_suggestions(ui, f, s, t, acts),
         Dialog::SpamFound(f) => ai::draw_spam_found(ui, f, s, t, acts),
         Dialog::SpamCheck(f) => ai::draw_spam_start(ui, f, s, t, acts),

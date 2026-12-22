@@ -59,6 +59,23 @@ pub struct Automation {
     /// Earlier runs whose outcome still needs to reach the window.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pending_reports: Vec<AutomationRun>,
+    /// The agent it's a trigger of, by id (`crate::blueprints`): none until it's given one,
+    /// the first time agents are read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+}
+
+impl Automation {
+    /// It, a trigger of agent `agent` where one is named; of the one it had where none is.
+    pub(super) fn of_agent(self, agent: Option<String>) -> Automation {
+        Automation { agent: agent.or(self.agent.clone()), ..self }
+    }
+
+    /// It, running for times after `now` only: no time passed while its agent was paused is
+    /// run for.
+    pub(super) fn running_after(self, now: i64) -> Automation {
+        Automation { after: self.after.max(now), ..self }
+    }
 }
 
 /// When an automation runs.
@@ -118,10 +135,18 @@ pub struct AutomationRun {
     /// It ended, and the person was told.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub told: bool,
+    /// The `rev` its agent had as it began: which definition it ran under. None (0) in a run
+    /// kept before there were agents.
+    #[serde(skip_serializing_if = "is_zero_rev")]
+    pub rev: u32,
 }
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
+}
+
+fn is_zero_rev(rev: &u32) -> bool {
+    *rev == 0
 }
 
 /// The automations as they run: those kept, once read, and what's to be told of them.
@@ -144,6 +169,12 @@ impl Automations {
     /// The automations kept, once read (the window's tick reads them).
     pub fn list(&self) -> &[Automation] {
         self.list.as_deref().unwrap_or_default()
+    }
+
+    /// Whether their file couldn't be read: nothing is saved over it, and no agent is made
+    /// for what it may hold.
+    pub(super) fn unread(&self) -> bool {
+        self.unread
     }
 }
 
@@ -244,7 +275,7 @@ impl Session {
     }
 
     /// The automations as they are now, kept in the data folder.
-    fn automations_put(&mut self, list: Vec<Automation>) -> Result<(), CmdError> {
+    pub(super) fn automations_put(&mut self, list: Vec<Automation>) -> Result<(), CmdError> {
         if self.ai.assistant.automations.unread {
             return Err(CmdError::Failed(
                 "the automations kept couldn't be read, so they aren't saved over: try again once MailCraft starts again".into(),
@@ -268,9 +299,20 @@ impl Session {
     }
 
     /// `a` kept, in place of the one named `was` (none: a new one), checked first: it runs for
-    /// times from now on, and keeps its last run.
-    fn automation_save(&mut self, a: Automation, was: Option<&str>) -> Result<Automation, CmdError> {
+    /// times from now on, and keeps its last run. `agent`: the agent it's a trigger of from now
+    /// on, by id (one the person made or changed, never the Assistant); none: the one it had,
+    /// or, new, an agent of its own name.
+    fn automation_save(&mut self, a: Automation, was: Option<&str>, agent: Option<&str>) -> Result<Automation, CmdError> {
         let a = checked(a).map_err(CmdError::Params)?;
+        if let Some(id) = agent {
+            self.agents_load();
+            if self.agent(id).is_none_or(|x| x.built_in()) {
+                return Err(CmdError::Params(format!(
+                    "no agent {} to be a trigger of: the Assistant has none",
+                    id.chars().take(40).collect::<String>()
+                )));
+            }
+        }
         if let AutomationWhen::Arrives { account: Some(id), .. } = &a.when
             && self.account(id).is_none()
         {
@@ -294,16 +336,24 @@ impl Session {
             last: old.and_then(|o| o.last.clone()),
             history: old.map(|o| o.history.clone()).unwrap_or_default(),
             pending_reports: old.map(|o| o.pending_reports.clone()).unwrap_or_default(),
+            agent: agent.map(str::to_string).or_else(|| old.and_then(|o| o.agent.clone())),
             ..a
         };
         // In its old place, renamed or changed; a new one last.
         let at = list.iter().position(|k| Some(k.name.as_str()) == was).unwrap_or(others.len());
         let mut kept = others;
         kept.insert(at.min(kept.len()), a.clone());
+        // A new one is given an agent of its name, as those kept before there were agents
+        // were; a renamed one's agent follows its name.
+        let kept = self.agents_adopting(kept);
+        let a = kept.iter().find(|k| k.name == a.name).cloned().unwrap_or(a);
         self.automations_put(kept)?;
         // Renamed, it keeps what it's always allowed to do.
         if let Some(was) = was {
             self.always_rename_automation(was, &a.name);
+            if was != a.name {
+                self.agent_follows_automation(was, &a.name);
+            }
         }
         Ok(a)
     }
@@ -314,13 +364,18 @@ impl Session {
         self.automation(name).cloned().ok_or_else(|| CmdError::Params(format!("no automation named {name}")))
     }
 
-    /// The automation named `name` deleted.
-    fn automation_delete(&mut self, name: &str) -> Result<(), CmdError> {
+    /// The automation named `name` deleted. `keep_agent`: it's taken off its agent as one of
+    /// its triggers (the agent's editor), and the agent stays.
+    fn automation_delete(&mut self, name: &str, keep_agent: bool) -> Result<(), CmdError> {
         self.automation_named(name)?;
         let list = self.ai.assistant.automations.list().iter().filter(|a| a.name != name).cloned().collect();
         self.automations_put(list)?;
         // Deleted, so is what it was always allowed to do: one made later under its name starts with none.
         self.always_forget_automation(name);
+        // And the agent made for it, once it has no other trigger: its chats are the Assistant's.
+        if !keep_agent {
+            self.agent_forgets_automation(name);
+        }
         Ok(())
     }
 
@@ -352,7 +407,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"automations": s.ai.assistant.automations.list()}))
         }),
         CommandSpec::new("automation.save", "Keep an automation for MailCraft's AI", WHERE, save).params(
-            r#"{"name": string, "job": string (what to do, in words, as you'd ask MailCraft's AI), "when"?: {"kind": "daily", "at"?: "08:00", "days"?: [0-6] (Monday 0; every day when not given)} or {"kind": "arrives", "query"?: string (as typed in the search box; all mail when not given), "account"?: string}, "off"?: bool, "was"?: string (the name of the one it changes; none: a new one)}"#,
+            r#"{"name": string, "job": string (what to do, in words, as you'd ask MailCraft's AI), "when"?: {"kind": "daily", "at"?: "08:00", "days"?: [0-6] (Monday 0; every day when not given)} or {"kind": "arrives", "query"?: string (as typed in the search box; all mail when not given), "account"?: string}, "off"?: bool, "was"?: string (the name of the one it changes; none: a new one), "agent"?: string (the agent it's a trigger of, by id from agent.list; the person's alone to say. None: the one it had, or a new agent of its name)}"#,
         ),
         CommandSpec::new("automation.turn", "Turn an automation on or off", WHERE, |s, v| {
             let name = p::req_str(v, "name")?.to_string();
@@ -363,10 +418,10 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"name": string, "on": bool}"#),
         CommandSpec::new("automation.delete", "Delete an automation", WHERE, |s, v| {
             let name = p::req_str(v, "name")?.to_string();
-            s.automation_delete(&name)?;
+            s.automation_delete(&name, p::bool(v, "keepAgent").unwrap_or(false))?;
             Ok(json!({"deleted": name}))
         })
-        .params(r#"{"name": string}"#),
+        .params(r#"{"name": string, "keepAgent"?: bool (true: its agent stays, without this trigger; else an agent made for it goes with it)}"#),
         CommandSpec::new("automation.run", "Run an automation now", WHERE, |s, v| {
             let name = p::req_str(v, "name")?.to_string();
             let chat = s.automation_run(&name)?;
@@ -381,6 +436,11 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
     let when = when_of(v.get("when"))?;
     let a = Automation { name: str_of("name"), job: str_of("job"), when, off: p::bool(v, "off").unwrap_or(false), ..Automation::default() };
     let was = v.get("was").and_then(Value::as_str).map(str::to_string);
-    let kept = s.automation_save(a, was.as_deref())?;
-    Ok(json!({"name": kept.name}))
+    let agent = match v.get("agent") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(id)) => Some(id.clone()),
+        Some(_) => return Err(CmdError::Params("`agent` is an agent's id".into())),
+    };
+    let kept = s.automation_save(a, was.as_deref(), agent.as_deref())?;
+    Ok(json!({"name": kept.name, "agent": kept.agent}))
 }

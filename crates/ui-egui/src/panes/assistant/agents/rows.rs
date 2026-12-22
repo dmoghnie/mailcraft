@@ -1,12 +1,16 @@
-//! What the Agents view lists: every chat with MailCraft's AI, each automation, and the agents'
-//! store's sessions (a kept script's, or an agent's connected over MCP), each with its name, what
-//! it's doing now, its kind, its state and when it last did something. A chat's state is the
-//! conversations' switcher's reading of it (`switcher::Standing`), not one of its own. Made again
-//! each frame from what the window holds; nothing here asks anything.
+//! What the Agents view lists: MailCraft's own agents (issue #236), each a blueprint with the
+//! chats that are it in operation inside it, the Assistant first; then the outside agents
+//! connected over MCP, one for each client's name, with that client's sessions of the agents'
+//! store inside it. A chat is never listed as an agent, and neither is a kept script's session
+//! of the store (a script's storage, not an agent: File › Info lists those).
+//!
+//! An agent's state and counts are the engine's reading (`Session::agent_boxes`); what one of
+//! its chats is doing is the conversations' switcher's (`switcher::Standing`). Made again each
+//! frame from what the window holds; nothing here asks anything.
 
 use std::collections::HashSet;
 
-use mailcraft_engine::{Automation, AutomationOrigin, ChatHead, Session};
+use mailcraft_engine::{AgentBox, AgentState, ChatHead, InstanceStanding, Session};
 
 use super::super::switcher::{self, Standing};
 use super::store::StoreSession;
@@ -17,78 +21,58 @@ const SCRIPT_AGENT: &str = "script";
 /// How long after its last activity a session of the store still counts as running, in seconds.
 const RUNNING_FOR: i64 = 120;
 
-/// What an agent is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Kind {
-    Chat,
-    Automation,
-    /// A chat an open loop woke the agent in.
-    Loop,
-    /// A helper the assistant asked (`delegate`): on the board, under the chat that started it.
-    Helper,
-    /// A kept script acting in the agents' store.
-    Script,
-    /// An agent connected over MCP, acting in the agents' store.
-    Connected,
-}
-
-impl Kind {
-    /// One of them, in words.
-    pub(crate) fn one(self) -> &'static str {
-        match self {
-            Kind::Chat => tl!("Chat"),
-            Kind::Automation => tl!("Automation"),
-            Kind::Loop => tl!("Open loop"),
-            Kind::Helper => tl!("Helper"),
-            Kind::Script => tl!("Kept script"),
-            Kind::Connected => tl!("Connected agent"),
-        }
-    }
-}
-
 /// Where an agent is, in the order the list puts them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum State {
     /// A change waits for the person's approval, or a page for them to finish on.
     NeedsYou,
-    Running,
+    Working,
     Failed,
     Idle,
-    Done,
+    Paused,
 }
 
 impl State {
     /// The filters over the list, in order.
-    pub(crate) const ALL: [State; 5] = [State::NeedsYou, State::Running, State::Idle, State::Done, State::Failed];
+    pub(crate) const ALL: [State; 5] = [State::NeedsYou, State::Working, State::Idle, State::Paused, State::Failed];
 
     pub(crate) fn label(self) -> &'static str {
         match self {
             State::NeedsYou => tl!("Needs you"),
-            State::Running => tl!("Running"),
+            State::Working => tl!("Working"),
             State::Idle => tl!("Idle"),
-            State::Done => tl!("Done"),
+            State::Paused => tl!("Paused"),
             State::Failed => tl!("Failed"),
         }
     }
 
-    /// A chat's state, from how the switcher says it stands.
-    fn of(standing: Standing) -> State {
-        match standing {
-            Standing::Approval | Standing::Handoff => State::NeedsYou,
-            Standing::Running => State::Running,
-            Standing::Failed => State::Failed,
-            Standing::Completed => State::Done,
-            Standing::Stopped | Standing::NotFinished | Standing::Quiet => State::Idle,
+    /// An agent's state, as the engine reads it.
+    fn of(state: AgentState) -> State {
+        match state {
+            AgentState::NeedsYou => State::NeedsYou,
+            AgentState::Working => State::Working,
+            AgentState::Failed => State::Failed,
+            AgentState::Idle => State::Idle,
+            AgentState::Paused => State::Paused,
         }
     }
 }
 
-/// Which agent a row is.
+/// Which agent a row is: one of MailCraft's own, by id, or an outside client, by the name it
+/// gave.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Key {
-    Chat(String),
-    Automation(String),
-    Session(i64),
+    Agent(String),
+    Client(String),
+}
+
+/// What a row holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum What {
+    /// One of MailCraft's own agents, as the engine reads it.
+    Agent(Box<AgentBox>),
+    /// An outside client's sessions of the agents' store, the newest first.
+    Client(Vec<StoreSession>),
 }
 
 /// An agent as listed.
@@ -96,33 +80,62 @@ pub(crate) enum Key {
 pub(crate) struct Row {
     pub key: Key,
     pub name: String,
-    /// What it's doing now, in a line (empty: nothing to say).
+    /// What it's doing now, what it asks or why it failed, in a line (empty: nothing to say).
     pub doing: String,
-    pub kind: Kind,
     pub state: State,
     /// When it last did something (Unix seconds).
     pub when: i64,
-    /// A chat sealed with a key this computer's keychain hasn't (gap 41): its name and dates
-    /// can't be read here, and it doesn't open.
-    pub locked: bool,
-    /// A helper's: the chat that started it, by id.
-    pub parent: Option<String>,
+    pub what: What,
 }
 
-/// Every agent, those needing the person first, then those running, the newest first in each.
+impl Row {
+    /// One of MailCraft's own agents: what the engine reads of it.
+    pub(crate) fn agent(&self) -> Option<&AgentBox> {
+        match &self.what {
+            What::Agent(b) => Some(b),
+            What::Client(_) => None,
+        }
+    }
+
+    /// An outside client's sessions.
+    pub(crate) fn sessions(&self) -> &[StoreSession] {
+        match &self.what {
+            What::Client(sessions) => sessions,
+            What::Agent(_) => &[],
+        }
+    }
+
+    /// Its instances, in a line: an agent's conversations by how each stands, a client's
+    /// sessions at work and ended.
+    pub(crate) fn counts(&self) -> String {
+        let n = |n: usize| crate::i18n::number(u64::try_from(n).unwrap_or(u64::MAX));
+        match &self.what {
+            What::Agent(b) => {
+                tf!("{running} running · {waiting} waiting · {done} done", running = n(b.running), waiting = n(b.waiting), done = n(b.done))
+            }
+            What::Client(sessions) => {
+                let ended = sessions.iter().filter(|x| x.ended.is_some()).count();
+                tf!("Sessions: {n} at work · {m} ended", n = n(sessions.len() - ended), m = n(ended))
+            }
+        }
+    }
+}
+
+/// What the Assistant is called in the window's language; another agent, as the person named it.
+pub(crate) fn agent_name(b: &AgentBox) -> String {
+    if b.agent.built_in() { tl!("Assistant").to_string() } else { b.agent.name.clone() }
+}
+
+/// Every agent: the Assistant, then MailCraft's other agents as the engine orders them (those
+/// needing the person first, then those at work), then the outside clients, the same way.
 /// `store`: the agents' store's sessions, where there's one; `asking`: the sessions whose
 /// requests wait in the asking window.
-pub(crate) fn gather(s: &Session, store: &[StoreSession], asking: &[i64]) -> Vec<Row> {
+pub(crate) fn gather(s: &Session, boxes: Vec<AgentBox>, store: &[StoreSession], asking: &[i64]) -> Vec<Row> {
     let handoffs: HashSet<&str> = s.browser_handoff_chats().collect();
-    let automations = s.ai.assistant.automations();
-    // An automation's last run is its own row's: its chat isn't listed again.
-    let last_runs: HashSet<&str> = automations.iter().filter_map(|a| a.last.as_ref()?.chat.as_deref()).collect();
-    let chats = s.ai.assistant.heads().filter(|h| !last_runs.contains(h.id.as_str())).map(|h| chat_row(s, h, &handoffs));
-    let autos = automations.iter().map(|a| automation_row(s, a, &handoffs));
-    let sessions = store.iter().map(|x| session_row(s, x, asking));
-    let mut rows: Vec<Row> = chats.chain(autos).chain(sessions).collect();
-    rows.sort_by(|a, b| a.state.cmp(&b.state).then(b.when.cmp(&a.when)));
-    rows
+    let agents = boxes.into_iter().map(|b| agent_row(s, b, &handoffs));
+    let mut clients = client_rows(s, store, asking);
+    clients.sort_by_key(|r| (r.state, std::cmp::Reverse(r.when)));
+    agents.chain(clients).collect()
 }
 
 /// How chat `head` stands, as the switcher says it.
@@ -134,17 +147,9 @@ fn standing(s: &Session, head: &ChatHead, handoffs: &HashSet<&str>) -> Standing 
 /// words for it, else how it stands where that says something the state doesn't.
 fn doing(s: &Session, head: &ChatHead, standing: Standing) -> String {
     let said = switcher::said_of(s, head, standing).map(|(said, _)| said);
-    let state = State::of(standing);
-    let standing_said = || matches!(state, State::NeedsYou | State::Running).then(|| standing.said()).flatten().map(str::to_string);
+    let waits_or_works = matches!(standing, Standing::Approval | Standing::Handoff | Standing::Running);
+    let standing_said = || waits_or_works.then(|| standing.said()).flatten().map(str::to_string);
     said.or_else(standing_said).unwrap_or_default()
-}
-
-/// Why chat `chat`'s model failed (empty: it didn't say), where it did.
-pub(super) fn chat_failure(s: &Session, chat: &str) -> Option<String> {
-    let head = s.ai.assistant.heads().find(|h| h.id == chat)?;
-    let handoffs: HashSet<&str> = s.browser_handoff_chats().collect();
-    let standing = standing(s, head, &handoffs);
-    (standing == Standing::Failed).then(|| doing(s, head, standing))
 }
 
 /// The chats whose model failed, an automation's last run's among them: their reason is in their
@@ -154,75 +159,85 @@ pub(super) fn failed_chats(s: &Session) -> Vec<String> {
     s.ai.assistant.heads().filter(|h| standing(s, h, &handoffs) == Standing::Failed).map(|h| h.id.clone()).collect()
 }
 
-fn chat_row(s: &Session, head: &ChatHead, handoffs: &HashSet<&str>) -> Row {
-    let standing = standing(s, head, handoffs);
-    let name = switcher::chat_name(head);
+/// What chat `chat` is doing, asks or failed of, in the chat's own words.
+pub(super) fn chat_doing(s: &Session, chat: &str, handoffs: &HashSet<&str>) -> String {
+    let Some(head) = s.ai.assistant.heads().find(|h| h.id == chat) else { return String::new() };
     // A locked one: why it can't be read, in place of what it's doing.
-    let doing = if head.locked { switcher::locked_why().to_string() } else { doing(s, head, standing) };
-    let kind = match (&head.parent, head.automation_origin) {
-        (Some(_), _) => Kind::Helper,
-        (None, Some(AutomationOrigin::Loop)) => Kind::Loop,
-        (None, _) => Kind::Chat,
-    };
-    let (key, state, when, locked, parent) = (Key::Chat(head.id.clone()), State::of(standing), head.updated, head.locked, head.parent.clone());
-    Row { key, name, doing, kind, state, when, locked, parent }
+    if head.locked { switcher::locked_why().to_string() } else { doing(s, head, standing(s, head, handoffs)) }
 }
 
-/// The first line of `text`, as a row shows it.
-fn first_line(text: &str) -> String {
-    text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default().to_string()
+/// What agent `b` is doing now: the conversation of it that needs the person (what it asks),
+/// else the one at work (its step), else, failed, why its newest one failed or its run couldn't
+/// begin.
+fn agent_doing(s: &Session, b: &AgentBox, handoffs: &HashSet<&str>) -> String {
+    let first = |standing: InstanceStanding| b.counted().find(|i| i.standing == standing).map(|i| chat_doing(s, &i.chat, handoffs));
+    match b.state {
+        AgentState::NeedsYou => first(InstanceStanding::Waiting).unwrap_or_default(),
+        AgentState::Working => first(InstanceStanding::Running).unwrap_or_default(),
+        AgentState::Failed => {
+            let run = b.last.as_ref().filter(|run| !run.why.is_empty()).map(|run| run.why.clone());
+            let newest = b.counted().next().filter(|i| i.standing == InstanceStanding::Failed).map(|i| chat_doing(s, &i.chat, handoffs));
+            newest.filter(|why| !why.is_empty()).or(run).unwrap_or_default()
+        }
+        AgentState::Idle | AgentState::Paused => String::new(),
+    }
 }
 
-fn automation_row(s: &Session, a: &Automation, handoffs: &HashSet<&str>) -> Row {
-    let last = a.last.as_ref();
-    let head = last.and_then(|r| r.chat.as_deref()).and_then(|c| s.ai.assistant.heads().find(|h| h.id == c));
-    let standing = head.map(|h| standing(s, h, handoffs));
-    let state = match (last, standing) {
-        // Its run couldn't begin.
-        (Some(r), None) if r.error.is_some() => State::Failed,
-        // An automation that answered waits for its next time.
-        (_, Some(x)) if State::of(x) == State::Done => State::Idle,
-        (_, Some(x)) => State::of(x),
-        _ => State::Idle,
-    };
-    let said = match (head, standing) {
-        (Some(h), Some(x)) => doing(s, h, x),
-        _ => String::new(),
-    };
-    let doing = match state {
-        // Why it couldn't begin, or why its chat's model failed.
-        State::Failed => last.and_then(|r| r.error.as_deref()).map(first_line).unwrap_or(said),
-        State::NeedsYou | State::Running => said,
-        State::Idle | State::Done if a.off => tl!("Paused").to_string(),
-        State::Idle | State::Done => crate::backstage::when_said(s, &a.when),
-    };
-    let when = last.map_or(a.after, |r| r.at);
-    Row { key: Key::Automation(a.name.clone()), name: a.name.clone(), doing, kind: Kind::Automation, state, when, locked: false, parent: None }
+fn agent_row(s: &Session, b: AgentBox, handoffs: &HashSet<&str>) -> Row {
+    Row {
+        key: Key::Agent(b.agent.id.clone()),
+        name: agent_name(&b),
+        doing: agent_doing(s, &b, handoffs),
+        state: State::of(b.state),
+        when: b.updated,
+        what: What::Agent(Box::new(b)),
+    }
 }
 
-fn session_row(s: &Session, x: &StoreSession, asking: &[i64]) -> Row {
-    let script = x.agent == SCRIPT_AGENT;
-    let state = if x.ended.is_some() {
-        State::Done
+/// How a session of the store stands: one whose request waits in the asking window needs the
+/// person, one active lately is at work.
+pub(super) fn session_state(s: &Session, x: &StoreSession, asking: &[i64]) -> State {
+    if x.ended.is_some() {
+        State::Idle
     } else if asking.contains(&x.id) {
         State::NeedsYou
     } else if s.clock.now.saturating_sub(x.at) < RUNNING_FOR {
-        State::Running
+        State::Working
     } else {
         State::Idle
-    };
-    let doing = match state {
-        State::Done => tl!("Ended").to_string(),
-        State::NeedsYou => tl!("Waiting for your approval").to_string(),
-        State::Running if script => tl!("Working in agent storage").to_string(),
-        // An idle script's name is its run's: nothing more to say of it.
-        _ if script => String::new(),
-        _ => x.run.trim().to_string(),
-    };
-    let (name, kind) = if script && !x.run.trim().is_empty() {
-        (x.run.trim().to_string(), Kind::Script)
-    } else {
-        (crate::app::agent_who(x.id, &x.agent), if script { Kind::Script } else { Kind::Connected })
-    };
-    Row { key: Key::Session(x.id), name, doing, kind, state, when: x.ended.unwrap_or(x.at), locked: false, parent: None }
+    }
+}
+
+/// The outside clients: the store's sessions that aren't a kept script's, by the name each
+/// one's client gave, the newest session first in each.
+fn client_rows(s: &Session, store: &[StoreSession], asking: &[i64]) -> Vec<Row> {
+    let mut rows: Vec<Row> = Vec::new();
+    for x in store.iter().filter(|x| x.agent != SCRIPT_AGENT) {
+        let name = crate::app::agent_who(x.id, &x.agent);
+        let key = Key::Client(name.clone());
+        let state = session_state(s, x, asking);
+        let when = x.ended.unwrap_or(x.at);
+        match rows.iter_mut().find(|r| r.key == key) {
+            Some(r) => {
+                r.state = r.state.min(state);
+                r.when = r.when.max(when);
+                if let What::Client(sessions) = &mut r.what {
+                    sessions.push(x.clone());
+                }
+            }
+            None => rows.push(Row { key, name, doing: String::new(), state, when, what: What::Client(vec![x.clone()]) }),
+        }
+    }
+    for r in &mut rows {
+        if let What::Client(sessions) = &mut r.what {
+            sessions.sort_by_key(|x| (x.ended.is_some(), std::cmp::Reverse(x.ended.unwrap_or(x.at))));
+        }
+        // What its session at work says it's doing: its run's name.
+        let at_work = r.sessions().iter().find(|x| x.ended.is_none());
+        r.doing = match r.state {
+            State::NeedsYou => tl!("Waiting for your approval").to_string(),
+            _ => at_work.map(|x| x.run.trim().to_string()).unwrap_or_default(),
+        };
+    }
+    rows
 }

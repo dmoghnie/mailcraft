@@ -4703,6 +4703,27 @@ which	{n} messages	{n} meddelelser
 	{n} of {most} steps	{n} af {most} trin
 	Waiting for Chrome…	Venter på Chrome…
 	Jump to latest	Gå til det nyeste
+	{running} running · {waiting} waiting · {done} done	{running} kører · {waiting} venter · {done} færdige
+	Sessions: {n} at work · {m} ended	Sessioner: {n} i gang · {m} afsluttet
+	Decisions waiting: {n}	Beslutninger venter: {n}
+	Your own chats	Dine egne chats
+	No trigger on	Ingen udløser er slået til
+	Its plugin is turned off	Dens plugin er slået fra
+	Last: answered · {when}	Sidst: svarede · {when}
+	Last: changes proposed ({n}) · {when}	Sidst: foreslog ændringer ({n}) · {when}
+	Last: failed · {when}	Sidst: mislykkedes · {when}
+	local	lokal
+	Mail: {names}	Mail: {names}
+	Mail: all accounts	Mail: alle konti
+	Mail: none	Mail: ingen
+	Secrets: {n}	Hemmeligheder: {n}
+	Last active {when}	Sidst aktiv {when}
+	Triggers	Udløsere
+	Grants	Tilladelser
+	No conversations yet	Ingen samtaler endnu
+	Agents' settings couldn't be read: their grants were reset	Agenternes indstillinger kunne ikke læses: deres tilladelser blev nulstillet
+	List the agents of MailCraft's AI	Vis agenterne i MailCrafts AI
+	Rename an agent, or say what it's for	Omdøb en agent, eller sig, hvad den er til
 	Delete {n}	Slet {n}
 	Ran {name}	Kørte {name}
 	Sends a message: approved on its own	Sender en meddelelse: godkendes for sig
@@ -4733,3 +4754,52 @@ which	{n} messages	{n} meddelelser
 	Decline all {n}	Afslå alle {n}
 	It stays listed with what waits for you	Det bliver stående sammen med det, der venter på dig
 	Next decision	Næste afgørelse
+	Make or change an agent of MailCraft's AI	Opret eller redigér en agent i MailCrafts AI
+	Delete an agent of MailCraft's AI	Slet en agent i MailCrafts AI
+	Pause or resume an agent of MailCraft's AI	Sæt en agent i MailCrafts AI på pause, eller genoptag den
+	Grant an agent of MailCraft's AI something	Giv en agent i MailCrafts AI en tilladelse
+	Take a grant away from an agent of MailCraft's AI	Tilbagekald en tilladelse fra en agent i MailCrafts AI
+	Give the agent a name	Giv agenten et navn
+	Choose at least one account	Vælg mindst én konto
+	Edit agent	Redigér agent
+	New agent	Ny agent
+	What it's for	Hvad den er til
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Fortælles til dens model i hver samtale, efter dine faste instruktioner. En samtale får en ændring med ved sit næste svar
+	Tools	Værktøjer
+	All tools	Alle værktøjer
+	It finds and reads: it proposes no change	Den finder og læser: Den foreslår ingen ændringer
+	The changes it proposes wait for your approval	De ændringer, den foreslår, venter på din godkendelse
+	Every account, also those added later	Alle konti, også dem, der tilføjes senere
+	Delete agent…	Slet agent…
+	The chat model	Chatmodellen
+	Delete the agent {name}?	Slet agenten {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Dens udløsere og det, den altid har lov til, forsvinder med den. Dens samtaler bevares som Assistentens. Det kan ikke fortrydes.
+	Delete agent	Slet agent
+	Folders it may save files into	Mapper, den må gemme filer i
+	Every folder, also those added later	Alle mapper, også dem, der tilføjes senere
+	Secrets its scripts may use	Hemmeligheder, dens scripts må bruge
+	Every secret, also those added later	Alle hemmeligheder, også dem, der tilføjes senere
+	MCP servers it may call	MCP-servere, den må kalde
+	Every server, also those added later	Alle servere, også dem, der tilføjes senere
+	The web	Nettet
+	Searching, reading pages and its scripts' requests	Søgning, læsning af sider og dens scripts' forespørgsler
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	AI-indstillingerne har endnu intet at give tilladelse til: Mapper at gemme i, hemmeligheder, MCP-servere og nettet tilføjes dér
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Spørger altid: afsendelse, sletning, regler, indstillinger og alt, hvad en kørsel startet af indgående mail ville ændre
+	Save the agent, then add what starts it: a time each day, or mail arriving	Gem agenten, og tilføj så det, der starter den: et tidspunkt hver dag, eller når der kommer mail
+	No trigger yet: it works when you write to it	Ingen udløser endnu: Den arbejder, når du skriver til den
+	Add trigger	Tilføj udløser
+	Change a trigger	Redigér en udløser
+	Add a trigger	Tilføj en udløser
+	A new conversation of {agent}	En ny samtale med {agent}
+	Agent:	Agent:
+	Agent: {name}	Agent: {name}
+	Folder: {name}	Mappe: {name}
+	Secret: {name}	Hemmelighed: {name}
+	MCP server: {name}	MCP-server: {name}
+	No longer always allowed: {change}	Ikke længere altid tilladt: {change}
+	Grant revoked: {grant}	Tilladelse tilbagekaldt: {grant}
+	Always allowed in {trigger}: {change}	Altid tilladt i {trigger}: {change}
+	Always allowed: {change}	Altid tilladt: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Intet andet er tilladt: ”Redigér agent” giver tilladelse til mapper, hemmeligheder, MCP-servere og nettet
+	This agent's instructions changed {when}	Denne agents instruktioner er ændret: {when}
+	in agent “{name}”	i agenten ”{name}”

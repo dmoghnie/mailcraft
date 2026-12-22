@@ -4698,6 +4698,27 @@ which	{n} messages	{n} 件のメッセージ
 	{n} of {most} steps	{n} / {most} ステップ
 	Waiting for Chrome…	Chrome を待っています…
 	Jump to latest	最新へ移動
+	{running} running · {waiting} waiting · {done} done	実行中 {running} · 待機中 {waiting} · 完了 {done}
+	Sessions: {n} at work · {m} ended	セッション: 作業中 {n} · 終了 {m}
+	Decisions waiting: {n}	判断待ち: {n}
+	Your own chats	自分で始めたチャット
+	No trigger on	有効なトリガーなし
+	Its plugin is turned off	プラグインがオフです
+	Last: answered · {when}	前回: 回答済み · {when}
+	Last: changes proposed ({n}) · {when}	前回: 変更を提案 ({n}) · {when}
+	Last: failed · {when}	前回: 失敗 · {when}
+	local	ローカル
+	Mail: {names}	メール: {names}
+	Mail: all accounts	メール: すべてのアカウント
+	Mail: none	メール: なし
+	Secrets: {n}	シークレット: {n}
+	Last active {when}	最終アクティビティ: {when}
+	Triggers	トリガー
+	Grants	付与した権限
+	No conversations yet	会話はまだありません
+	Agents' settings couldn't be read: their grants were reset	エージェントの設定を読み込めませんでした: 付与した権限はリセットされました
+	List the agents of MailCraft's AI	MailCraft の AI のエージェントを一覧表示
+	Rename an agent, or say what it's for	エージェントの名前を変更、または用途を記述
 	Delete {n}	{n} 件を削除
 	Ran {name}	{name} を実行しました
 	Sends a message: approved on its own	メッセージを送信します: 個別に承認します
@@ -4728,3 +4749,52 @@ which	{n} messages	{n} 件のメッセージ
 	Decline all {n}	すべて拒否 ({n})
 	It stays listed with what waits for you	対応待ちの一覧に残ります
 	Next decision	次の判断
+	Make or change an agent of MailCraft's AI	MailCraft の AI のエージェントを作成または変更
+	Delete an agent of MailCraft's AI	MailCraft の AI のエージェントを削除
+	Pause or resume an agent of MailCraft's AI	MailCraft の AI のエージェントを一時停止または再開
+	Grant an agent of MailCraft's AI something	MailCraft の AI のエージェントに権限を付与
+	Take a grant away from an agent of MailCraft's AI	MailCraft の AI のエージェントから権限を取り消す
+	Give the agent a name	エージェントに名前を付けてください
+	Choose at least one account	アカウントを 1 つ以上選んでください
+	Edit agent	エージェントを編集
+	New agent	新しいエージェント
+	What it's for	用途
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	あなたの常設の指示の後に、すべての会話でモデルに伝えられます。変更は、会話の次の返信から反映されます
+	Tools	ツール
+	All tools	すべてのツール
+	It finds and reads: it proposes no change	検索と読み取りのみ: 変更は提案しません
+	The changes it proposes wait for your approval	提案された変更はあなたの承認を待ちます
+	Every account, also those added later	すべてのアカウント (後から追加したものも含む)
+	Delete agent…	エージェントを削除…
+	The chat model	チャットのモデル
+	Delete the agent {name}?	エージェント {name} を削除しますか?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	トリガーと、常に許可されている内容も一緒に削除されます。会話はアシスタントの会話として残ります。元に戻すことはできません。
+	Delete agent	エージェントを削除
+	Folders it may save files into	ファイルを保存できるフォルダー
+	Every folder, also those added later	すべてのフォルダー (後から追加したものも含む)
+	Secrets its scripts may use	スクリプトが使えるシークレット
+	Every secret, also those added later	すべてのシークレット (後から追加したものも含む)
+	MCP servers it may call	呼び出せる MCP サーバー
+	Every server, also those added later	すべてのサーバー (後から追加したものも含む)
+	The web	Web
+	Searching, reading pages and its scripts' requests	検索、ページの読み取り、スクリプトからのリクエスト
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	AI 設定には付与できるものがまだありません: 保存先のフォルダー、シークレット、MCP サーバー、Web はそこで追加します
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	常に確認: 送信、削除、ルール、設定、および受信メールで開始された実行が変更するもの
+	Save the agent, then add what starts it: a time each day, or mail arriving	エージェントを保存してから、開始するきっかけを追加します: 毎日の時刻、またはメールの受信
+	No trigger yet: it works when you write to it	トリガーはまだありません: メッセージを書くと動作します
+	Add trigger	トリガーを追加
+	Change a trigger	トリガーを変更
+	Add a trigger	トリガーを追加
+	A new conversation of {agent}	{agent} の新しい会話
+	Agent:	エージェント:
+	Agent: {name}	エージェント: {name}
+	Folder: {name}	フォルダー: {name}
+	Secret: {name}	シークレット: {name}
+	MCP server: {name}	MCP サーバー: {name}
+	No longer always allowed: {change}	常に許可ではなくなりました: {change}
+	Grant revoked: {grant}	権限を取り消しました: {grant}
+	Always allowed in {trigger}: {change}	{trigger} で常に許可: {change}
+	Always allowed: {change}	常に許可: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	ほかに付与されているものはありません: 「エージェントを編集」でフォルダー、シークレット、MCP サーバー、Web を付与できます
+	This agent's instructions changed {when}	このエージェントの指示が変更されました: {when}
+	in agent “{name}”	エージェント「{name}」で

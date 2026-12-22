@@ -11,6 +11,7 @@ use serde::Serialize;
 use super::super::looking::said;
 use super::super::{CONTEXT_ITEMS_MOST, ContextItem, RunState};
 use super::{Automation, AutomationRun, AutomationWhen};
+use crate::blueprints::Only;
 use crate::{CmdError, Session};
 
 /// How late a run on schedule may still begin (MailCraft was closed at its time).
@@ -98,7 +99,8 @@ fn first_line(text: &str) -> String {
 impl Session {
     /// The automations due on their schedule run, and the runs that ended told of.
     pub(crate) fn automations_due(&mut self) {
-        self.automations_load();
+        // Each automation has its agent before it runs (the first time: the migration).
+        self.agents_load();
         let now = self.clock.now;
         let today = self.clock.local_day(now);
         let due: Vec<(String, i64)> = self
@@ -107,7 +109,7 @@ impl Session {
             .automations
             .list()
             .iter()
-            .filter(|a| !a.off)
+            .filter(|a| !a.off && !self.agent_paused(a))
             .filter_map(|a| {
                 let AutomationWhen::Daily { at, days } = a.when else { return None };
                 // Yesterday's time too: one late past midnight.
@@ -133,24 +135,26 @@ impl Session {
         if arrived.is_empty() {
             return;
         }
-        self.automations_load();
-        let on: Vec<(String, String, Option<String>)> = self
+        self.agents_load();
+        let on: Vec<(String, String, Option<String>, Only<String>)> = self
             .ai
             .assistant
             .automations
             .list()
             .iter()
-            .filter(|a| !a.off)
+            .filter(|a| !a.off && !self.agent_paused(a))
             .filter_map(|a| match &a.when {
-                AutomationWhen::Arrives { query, account } => Some((a.name.clone(), query.clone(), account.clone())),
+                AutomationWhen::Arrives { query, account } => Some((a.name.clone(), query.clone(), account.clone(), self.agent_reads(a))),
                 AutomationWhen::Daily { .. } => None,
             })
             .collect();
-        for (name, query, account) in on {
+        for (name, query, account, reads) in on {
             let Ok(scope) = self.plugin_scope(mailcraft_store::plugins::Resources::Automations, &name) else { continue };
             let theirs: Vec<Summary> = arrived
                 .iter()
                 .filter(|m| scope.as_ref().is_none_or(|s| s.permits_account(&m.key.account)))
+                // Mail of an account its agent doesn't read starts no run of it.
+                .filter(|m| reads.has(&m.key.account))
                 .filter(|m| account.as_ref().is_none_or(|a| *a == m.key.account))
                 .cloned()
                 .collect();
@@ -168,6 +172,17 @@ impl Session {
                 log::info!("an automation couldn't run as mail arrived: {e}");
             }
         }
+    }
+
+    /// Whether the agent automation `a` is a trigger of is paused: none of its triggers run by
+    /// themselves then (Run now still does, by the person's hand).
+    fn agent_paused(&self, a: &Automation) -> bool {
+        a.agent.as_deref().and_then(|id| self.agent(id)).is_some_and(|agent| agent.off)
+    }
+
+    /// The accounts whose mail the agent of automation `a` reads.
+    fn agent_reads(&self, a: &Automation) -> Only<String> {
+        a.agent.as_deref().and_then(|id| self.agent(id)).map_or(Only::All, |agent| agent.accounts)
     }
 
     /// Whether automation `name` may run once more as mail arrives today: counted if so.
@@ -193,7 +208,11 @@ impl Session {
     /// for the time `slot` of its schedule: the chat's id, or why it couldn't begin (kept as its
     /// last run, and told of).
     fn automation_begin(&mut self, name: &str, arrived: &[MessageKey], slot: Option<i64>) -> Result<String, CmdError> {
+        self.agents_load();
         let a = self.automation_named(name)?;
+        // Its run is an instance of its agent, under the definition that agent has now.
+        let agent = a.agent.clone().filter(|id| self.agent(id).is_some());
+        let rev = agent.as_deref().and_then(|id| self.agent(id)).map_or(0, |x| x.rev);
         let context: Vec<ContextItem> = arrived.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect();
         let text = said_for(&a, slot.is_some(), !context.is_empty());
         let mut kept_chat = None;
@@ -203,6 +222,7 @@ impl Session {
             let c = self.assistant_chat(&chat)?;
             c.plugin_scope = scope;
             c.automation = Some(a.name.clone());
+            c.agent.clone_from(&agent);
             c.started_by_mail = !arrived.is_empty();
             c.automation_origin = Some(if c.started_by_mail {
                 crate::AutomationOrigin::MailArrival
@@ -228,6 +248,7 @@ impl Session {
             error: sent.as_ref().err().map(said),
             messages: context.len(),
             told: false,
+            rev,
         };
         self.automation_change(name, |a| {
             let mut next = a.clone();

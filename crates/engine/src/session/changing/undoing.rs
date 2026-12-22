@@ -66,6 +66,10 @@ pub enum Undo {
     Memory { change: u64 },
     /// Something taken off Favorites (issue #408).
     Favorite(Favorite),
+    /// A grant taken away from one of MailCraft's own agents (`agent.revoke`, issue #236): the
+    /// agent, by id, and that kind of grant as it was. Putting it back widens what the agent
+    /// may use, so only the person's Undo does: never an AI agent's.
+    AgentGrant { agent: String, was: crate::blueprints::GrantPart },
 }
 
 /// What's in Favorites: All Inboxes, All Sent, or a folder and its place there. Tagged in its
@@ -108,6 +112,10 @@ impl Session {
             && self.undo_accounts(u).iter().any(|a| !self.reaches(a))
         {
             return Err(CmdError::Disabled("the last change is in an account kept from AI agents".into()));
+        }
+        // A grant given back to one of MailCraft's own agents is the person's alone to give.
+        if self.for_agent.get() && matches!(self.undo.last(), Some(Undo::AgentGrant { .. })) {
+            return Err(CmdError::Disabled("the last change took a grant from one of MailCraft's agents: only the person gives it back".into()));
         }
         let u = self.undo.pop().ok_or_else(|| CmdError::Disabled("nothing to undo".into()))?;
         let (done, again) = self.undo_apply(u.clone());
@@ -195,6 +203,7 @@ impl Session {
             Undo::DraftSaved { account, message_id, at } => self.draft_saved_back(&account, &message_id, at).map_err(|(e, _)| e),
             Undo::Filed { account, folder, message_ids, at } => self.filed_back(&account, &folder, &message_ids, at).map_err(|(e, _)| e),
             Undo::Favorite(what) => self.favorite_back(what),
+            Undo::AgentGrant { agent, was } => self.agent_grant_back(&agent, was),
         }
     }
 
@@ -215,7 +224,7 @@ impl Session {
             Undo::Favorite(Favorite::Folder { folder, .. }) => one(&folder.account),
             Undo::EventMove { uid, .. } => self.find_event(uid).map(|(a, _)| one(a)).unwrap_or_default(),
             Undo::Rule { was, now, .. } => was.account.iter().chain(now.as_ref().and_then(|n| n.account.as_ref())).cloned().collect(),
-            Undo::Favorite(_) | Undo::Deal { .. } | Undo::IgnoredWords { .. } | Undo::Memory { .. } => Vec::new(),
+            Undo::Favorite(_) | Undo::Deal { .. } | Undo::IgnoredWords { .. } | Undo::Memory { .. } | Undo::AgentGrant { .. } => Vec::new(),
         }
     }
 

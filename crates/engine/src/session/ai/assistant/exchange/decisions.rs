@@ -159,6 +159,7 @@ impl Session {
                     stopped: true,
                     at,
                     sources,
+                    agent_changed: None,
                 });
             }
         }
@@ -176,6 +177,7 @@ impl Session {
                 stopped: false,
                 at,
                 sources: Vec::new(),
+                agent_changed: None,
             });
         }
         self.close_browser_pane(id);
@@ -208,6 +210,7 @@ impl Session {
         if let Some(c) = a.chats.get(id) {
             a.traces.begin(c, now);
         }
+        self.agent_rev_noted(id);
         self.assistant_ask(id)
     }
 }

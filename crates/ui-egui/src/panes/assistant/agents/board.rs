@@ -1,14 +1,14 @@
-//! The Agents tab as a board (issue #217), where the pane has room for two boxes side by side:
-//! a box for each agent, in a grid as wide as the pane allows (`grid.rs`), saying what it is,
-//! where it stands, what it's doing, what waits for the person, its model and what it cost today
-//! (`facts.rs`). A helper is in the box of the chat that started it, not one of its own. The
-//! list's search and filters are over it, counting its boxes.
+//! The Agents tab as a board (issues #217, #236), where the pane has room for two boxes side by
+//! side: one box for each agent, in a grid as wide as the pane allows (`grid.rs`), saying what
+//! it's for, where it stands, its conversations counted, what waits for the person, what it's
+//! doing, its model and what it cost today (`facts.rs`). A chat is never a box: it's inside its
+//! agent's. The list's search and filters are over the board, counting its boxes.
 //!
-//! A box expands in place to its chat (the chat's own view: its turns, cards and box to write
-//! in), or to its details for an automation, a session of the agents' store or a locked chat
-//! (`open.rs`); Collapse, or Esc, puts the board back as it was, scrolled where it was, the
-//! keyboard on that box. Arrow keys go from box to box. Nothing on the board takes the keyboard
-//! by itself: a box keeps it by its agent, wherever a new agent or a change of state moves it.
+//! A box expands in place (`open.rs`): to the agent's summary and its conversations, the chat
+//! of the one picked beside them, or to an outside client's sessions and their details.
+//! Collapse, or Esc, puts the board back as it was, scrolled where it was, the keyboard on that
+//! box. Arrow keys go from box to box. Nothing on the board takes the keyboard by itself: a box
+//! keeps it by its agent, wherever a change of state moves it.
 
 use mailcraft_engine::Session;
 
@@ -17,7 +17,7 @@ use super::{Key, Row};
 use crate::sizes::GAP_M;
 use crate::{Action, UiState};
 
-mod facts;
+pub(super) mod facts;
 mod grid;
 mod open;
 
@@ -44,8 +44,8 @@ pub(crate) struct Board {
     /// The frame (egui's pass) the board was last drawn in.
     pub(super) drawn: Option<u64>,
     /// The channels each session of the agents' store was in when its details were last read:
-    /// its box says them after it collapses.
-    channels: std::collections::HashMap<i64, Vec<String>>,
+    /// its client's box says them after it collapses.
+    pub(super) channels: std::collections::HashMap<i64, Vec<String>>,
 }
 
 impl Board {
@@ -80,26 +80,20 @@ pub(super) fn show(s: &mut Session, st: &mut UiState, ui: &mut egui::Ui, rows: &
     match open {
         Some(r) => open::show(s, st, ui, &r, acts),
         None => {
-            // One expanded that's gone (a chat deleted): the board again.
+            // One expanded that's gone (its automation deleted, its client's sessions): the board again.
             if st.assistant.agents.board.open.is_some() {
                 st.assistant.agents.collapse();
             }
             st.assistant.agents.board.typing = false;
-            grid::show(s, st, ui, rows);
+            grid::show(s, st, ui, rows, acts);
         }
     }
 }
 
-/// Box `r` expanded: a chat shown in it (one that can be read), and the details of the rest.
+/// Box `r` expanded: its agent shown in place of the board.
 fn expand(st: &mut UiState, r: &Row) {
     let a = &mut st.assistant;
     a.agents.board.open = Some(r.key.clone());
     a.agents.board.focus_collapse = true;
-    a.agents.picked = Some(r.key.clone());
-    a.agents.ending = None;
-    if let Key::Chat(id) = &r.key
-        && !r.locked
-    {
-        a.select_chat(Some(id.clone()));
-    }
+    a.agents.pick(&r.key);
 }

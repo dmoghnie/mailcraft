@@ -4715,6 +4715,27 @@ which	{n} messages	письма ({n})
 	{n} of {most} steps	Шагов: {n} из {most}
 	Waiting for Chrome…	Ожидание Chrome…
 	Jump to latest	К последнему
+	{running} running · {waiting} waiting · {done} done	{running} выполняется · {waiting} ожидает · {done} завершено
+	Sessions: {n} at work · {m} ended	Сеансы: {n} в работе · {m} завершено
+	Decisions waiting: {n}	Ожидают решения: {n}
+	Your own chats	Ваши собственные чаты
+	No trigger on	Нет включённых триггеров
+	Its plugin is turned off	Его плагин отключён
+	Last: answered · {when}	Последний: ответил · {when}
+	Last: changes proposed ({n}) · {when}	Последний: предложены изменения ({n}) · {when}
+	Last: failed · {when}	Последний: ошибка · {when}
+	local	локально
+	Mail: {names}	Почта: {names}
+	Mail: all accounts	Почта: все учётные записи
+	Mail: none	Почта: нет
+	Secrets: {n}	Секреты: {n}
+	Last active {when}	Последняя активность: {when}
+	Triggers	Триггеры
+	Grants	Выданные разрешения
+	No conversations yet	Бесед пока нет
+	Agents' settings couldn't be read: their grants were reset	Не удалось прочитать настройки агентов: их разрешения сброшены
+	List the agents of MailCraft's AI	Показать агентов ИИ MailCraft
+	Rename an agent, or say what it's for	Переименовать агента или указать, для чего он нужен
 	Delete {n}	Удалить {n}
 	Ran {name}	Запустил {name}
 	Sends a message: approved on its own	Отправляет сообщение: одобряется отдельно
@@ -4745,3 +4766,52 @@ which	{n} messages	письма ({n})
 	Decline all {n}	Отклонить все ({n})
 	It stays listed with what waits for you	Остаётся в списке того, что ждёт вас
 	Next decision	Следующее решение
+	Make or change an agent of MailCraft's AI	Создать или изменить агента ИИ MailCraft
+	Delete an agent of MailCraft's AI	Удалить агента ИИ MailCraft
+	Pause or resume an agent of MailCraft's AI	Приостановить или возобновить агента ИИ MailCraft
+	Grant an agent of MailCraft's AI something	Выдать разрешение агенту ИИ MailCraft
+	Take a grant away from an agent of MailCraft's AI	Отозвать разрешение у агента ИИ MailCraft
+	Give the agent a name	Дайте агенту имя
+	Choose at least one account	Выберите хотя бы одну учётную запись
+	Edit agent	Изменить агента
+	New agent	Новый агент
+	What it's for	Для чего он нужен
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Сообщаются его модели в каждой беседе, после ваших постоянных инструкций. Беседа учитывает изменение со следующего ответа
+	Tools	Инструменты
+	All tools	Все инструменты
+	It finds and reads: it proposes no change	Он ищет и читает: изменений не предлагает
+	The changes it proposes wait for your approval	Предложенные им изменения ждут вашего одобрения
+	Every account, also those added later	Все учётные записи, включая добавленные позже
+	Delete agent…	Удалить агента…
+	The chat model	Модель чата
+	Delete the agent {name}?	Удалить агента {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Его триггеры и то, что ему всегда разрешено, удаляются вместе с ним. Его беседы сохраняются как беседы Ассистента. Это нельзя отменить.
+	Delete agent	Удалить агента
+	Folders it may save files into	Папки, куда он может сохранять файлы
+	Every folder, also those added later	Все папки, включая добавленные позже
+	Secrets its scripts may use	Секреты, которые могут использовать его скрипты
+	Every secret, also those added later	Все секреты, включая добавленные позже
+	MCP servers it may call	Серверы MCP, которые он может вызывать
+	Every server, also those added later	Все серверы, включая добавленные позже
+	The web	Интернет
+	Searching, reading pages and its scripts' requests	Поиск, чтение страниц и запросы его скриптов
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	В настройках ИИ пока нечего выдавать: папки для сохранения, секреты, серверы MCP и интернет добавляются там
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Всегда спрашивается: отправка, удаление, правила, настройки и всё, что изменил бы запуск, начатый входящей почтой
+	Save the agent, then add what starts it: a time each day, or mail arriving	Сохраните агента, затем добавьте то, что его запускает: время каждый день или приход почты
+	No trigger yet: it works when you write to it	Триггеров пока нет: он работает, когда вы ему пишете
+	Add trigger	Добавить триггер
+	Change a trigger	Изменить триггер
+	Add a trigger	Добавить триггер
+	A new conversation of {agent}	Новая беседа агента {agent}
+	Agent:	Агент:
+	Agent: {name}	Агент: {name}
+	Folder: {name}	Папка: {name}
+	Secret: {name}	Секрет: {name}
+	MCP server: {name}	Сервер MCP: {name}
+	No longer always allowed: {change}	Больше не разрешено всегда: {change}
+	Grant revoked: {grant}	Разрешение отозвано: {grant}
+	Always allowed in {trigger}: {change}	Всегда разрешено в триггере {trigger}: {change}
+	Always allowed: {change}	Всегда разрешено: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Больше ничего не выдано: «Изменить агента» выдаёт папки, секреты, серверы MCP и интернет
+	This agent's instructions changed {when}	Инструкции этого агента изменены: {when}
+	in agent “{name}”	в агенте «{name}»

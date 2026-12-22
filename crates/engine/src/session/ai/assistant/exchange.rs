@@ -42,6 +42,8 @@ pub use together::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub(crate) struct SendOptions {
     pub(super) queue: bool,
     pub(super) browser: Option<mailcraft_model::job::BrowserTarget>,
+    /// The agent a new chat is an instance of, by id; none: the Assistant's.
+    pub(super) agent: Option<String>,
 }
 
 /// What a question of the assistant is recorded as being for.
@@ -106,7 +108,11 @@ impl Session {
             }
             return if ai.allows_all(p, &chat.accounts) { Ok(p.clone()) } else { Err(off(p)) };
         }
-        let first = ai.uses.get(&AiTask::Chat).and_then(|id| ai.profile(id)).or_else(|| ai.profiles.first());
+        // Its agent's model, where the chat chose none of its own and that one is still set
+        // up; else the one chat work goes to. Along its fallbacks either way.
+        let agents = self.agent_told(chat).profile;
+        let first = agents.as_deref().and_then(|id| ai.profile(id));
+        let first = first.or_else(|| ai.uses.get(&AiTask::Chat).and_then(|id| ai.profile(id))).or_else(|| ai.profiles.first());
         let first = first.ok_or_else(|| CmdError::Disabled("no model is set up: add one in AI settings".into()))?;
         let spent = self.ai_spent();
         ai.allowed_for_all(first, &chat.accounts, &spent).cloned().ok_or_else(|| {
@@ -191,6 +197,21 @@ impl Session {
             return Err(CmdError::Params(format!("no model profile {p}")));
         }
         let new = id.is_none();
+        // An agent begins a chat too: one of its conversations. The Assistant's names none.
+        let agent = match options.agent.as_deref() {
+            None => None,
+            Some(agent) => {
+                self.agents_load();
+                let known = self.agent(agent).ok_or_else(|| CmdError::Params(format!("no agent {}", agent.chars().take(40).collect::<String>())))?;
+                if let Some(id) = id
+                    && self.assistant_chat(id).is_ok()
+                    && self.agent_of_chat(id) != known.id
+                {
+                    return Err(CmdError::Params("a chat's agent is chosen as it begins".into()));
+                }
+                (!known.built_in()).then_some(known.id)
+            }
+        };
         let id = match id {
             Some(id) => {
                 self.assistant_chat(id)?;
@@ -209,6 +230,7 @@ impl Session {
                 let id = self.assistant_new(text, profile.clone().flatten());
                 if let Some(c) = self.ai.assistant.chats.get_mut(&id) {
                     c.plugin_scope = scope;
+                    c.agent = agent;
                     c.skill = skill.map(|s| s.name);
                     c.alternate_browser = options.browser.is_some();
                     c.browser_override = options.browser;
@@ -216,6 +238,8 @@ impl Session {
                 id
             }
         };
+        // What's pointed at is read by the definition this reply goes by.
+        self.agent_defined(&id);
         let mut chat = self.take_chat(&id)?;
         let said = self.assistant_said(&mut chat, text, context, profile);
         if said.is_ok() {
@@ -230,6 +254,7 @@ impl Session {
             return Err(e);
         }
         self.ai.assistant.steps_anew(&id);
+        self.agent_rev_noted(&id);
         self.assistant_ask(&id)?;
         Ok(id)
     }
@@ -274,6 +299,7 @@ impl Session {
                     stopped: false,
                     at,
                     sources: Vec::new(),
+                    agent_changed: None,
                 });
             }
         }
@@ -289,6 +315,7 @@ impl Session {
         }
         self.kept_load();
         self.skills_load();
+        self.agents_load();
         self.standing_load();
         self.memory_load();
         let asked = self.assistant_profile(&chat).map_err(|e| (e, TraceEnd::Failed)).and_then(|p| {
@@ -400,7 +427,9 @@ impl Session {
         let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
         let who = if chat.helper.is_some() { self.helper_system(chat, profile) } else { self.assistant_system(profile, self.steps_most(chat)) };
-        let mut system = format!("{who}{fence}{memory}{told}");
+        // Its agent's instructions, as they were when this reply began (`kept/agents/applying.rs`).
+        let agent = self.agent_said(chat);
+        let mut system = format!("{who}{fence}{memory}{agent}{told}");
         if let Some(mailcraft_model::job::BrowserTarget::Mcp(name)) = chat.browser_override.clone().or_else(|| self.prefs.ai.browser_for_chat(chat)) {
             if self.prefs.ai.script_browser_on && self.browser_mcp_error(&name).is_none() && self.mcp_server_names(profile).contains(&name) {
                 system.push_str(&format!("\nFor browser tasks the person selected the MCP server {name}. Discover its tools with find_tools and call them on this server with call_mcp_tool (in a script, mcp()). Its tools use their own browser session. It does not provide a private MailCraft pane or browser() actions."));
@@ -418,27 +447,28 @@ impl Session {
         (system, tools)
     }
 
-    /// Every tool `profile` may have in `chat`: only its skill's, and only what a plugin lets it.
+    /// Every tool `profile` may have in `chat`: only its skill's and its agent's, and only what
+    /// a plugin lets it.
     pub(super) fn offered_tools(&self, chat: &Chat, profile: &AiProfile) -> Vec<AiTool> {
-        let skill = chat.skill.as_deref().and_then(|name| self.skill_on(name));
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
         let mut all =
             tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile), in_loop);
-        script::tell_secrets(&mut all, &self.prefs.ai.secrets, reach.http && !chat.started_by_mail);
+        script::tell_secrets(&mut all, &self.secrets_granted(chat), reach.http && self.web_granted(chat) && !chat.started_by_mail);
         // Told once loaded, so the start of each question stays as it was (`helpers/tool.rs`).
         if self.delegate_offered(chat) {
             all.extend(helpers::delegate_tool(&self.prefs.ai));
         }
-        // The web's, once the person turns them on (`tools/web.rs`).
-        all.extend(super::tools::web_tools(self.prefs.ai.web_search.is_some(), self.prefs.ai.web_fetch));
+        // The web's, once the person turns them on (`tools/web.rs`), where its agent is granted it.
+        let web = self.web_granted(chat);
+        all.extend(super::tools::web_tools(web && self.prefs.ai.web_search.is_some(), web && self.prefs.ai.web_fetch));
         // Chrome's, while the chat holds a connection Chrome took (`tools/chrome.rs`): never
         // under a skill that only reads, which the next line sees to.
         all.extend(self.chrome_offered(chat));
         // Saving into the folders granted (`tools/saving.rs`): never under a skill that only
         // reads, which the next line sees to too.
         all.extend(self.saving_offered(chat));
-        let mut tools = skills::tools_of(skill, all);
+        let mut tools = skills::tools_of(self.reads_only(chat), all);
         if chat.plugin_scope.is_none() {
             tools.extend(skills::use_tool(self.skills(), chat.skill.as_deref()));
         }
@@ -516,6 +546,7 @@ impl Session {
                     stopped: false,
                     at,
                     sources,
+                    agent_changed: None,
                 });
                 // It ends here unless it goes on with what its tools give back; summed up at a
                 // limit, it ends at that limit.
@@ -656,7 +687,17 @@ impl Session {
         let (text, context, context_text) = if stopped { Default::default() } else { self.steer_take(&mut chat) };
         let turn = AiTurn { role: AiRole::User, text, calls: Vec::new(), results, images: Vec::new(), thoughts: Vec::new() };
         let at = self.clock.now;
-        chat.turns.push(ChatTurn { turn, thinking: String::new(), context, context_text, cut: false, stopped: false, at, sources: Vec::new() });
+        chat.turns.push(ChatTurn {
+            turn,
+            thinking: String::new(),
+            context,
+            context_text,
+            cut: false,
+            stopped: false,
+            at,
+            sources: Vec::new(),
+            agent_changed: None,
+        });
         self.put_chat(chat);
         if !stopped {
             // Why not is kept with the chat.

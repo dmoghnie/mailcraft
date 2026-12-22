@@ -15,6 +15,7 @@ mod agent_catalog;
 pub mod agents;
 pub mod allowing;
 pub mod backup;
+pub mod blueprints;
 pub mod chat_seal;
 pub mod cmd;
 mod deals;
@@ -96,6 +97,7 @@ pub use session::{
 pub use session::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 /// Which decisions waiting for the person may be taken together, and what came of a set.
 pub use session::{DecidedAlone, DecidedTogether, DecisionSkipped};
+pub use session::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};
 pub use session::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
@@ -418,7 +420,5 @@ pub mod p {
     }
 }
 
-#[cfg(test)]
-mod bench;
 #[cfg(test)]
 mod tests;

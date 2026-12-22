@@ -70,7 +70,7 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
             // Portable: passwords and sign-ins in memory, and in this computer's keychain
             // only for the accounts the user asked to have kept here (issue #260).
             let creds: Arc<dyn Credentials> =
-                if app_portable { Arc::new(secrets::Remembering::new(Arc::new(Keychain::PORTABLE))) } else { Arc::new(Keychain::of(app_sample)) };
+                if app_portable { Arc::new(secrets::Remembering::new(Arc::new(Keychain::PORTABLE))) } else { secrets::kept(app_sample) };
             // The assistant's chats sealed with a key in the keychain (gap 41); a
             // portable copy keeps no keys, so its chats stay plain.
             if !app_portable {

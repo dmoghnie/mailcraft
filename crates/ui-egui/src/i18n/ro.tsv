@@ -4704,6 +4704,27 @@ which	{n} messages	mesajele ({n})
 	{n} of {most} steps	Pași: {n} din {most}
 	Waiting for Chrome…	Se așteaptă Chrome…
 	Jump to latest	Salt la cele mai recente
+	{running} running · {waiting} waiting · {done} done	{running} în curs · {waiting} în așteptare · {done} încheiate
+	Sessions: {n} at work · {m} ended	Sesiuni: {n} la lucru · {m} încheiate
+	Decisions waiting: {n}	Decizii în așteptare: {n}
+	Your own chats	Conversațiile dvs.
+	No trigger on	Niciun declanșator activ
+	Its plugin is turned off	Pluginul său este dezactivat
+	Last: answered · {when}	Ultima: a răspuns · {when}
+	Last: changes proposed ({n}) · {when}	Ultima: modificări propuse ({n}) · {when}
+	Last: failed · {when}	Ultima: eșuată · {when}
+	local	local
+	Mail: {names}	E-mail: {names}
+	Mail: all accounts	E-mail: toate conturile
+	Mail: none	E-mail: niciunul
+	Secrets: {n}	Secrete: {n}
+	Last active {when}	Ultima activitate: {when}
+	Triggers	Declanșatoare
+	Grants	Permisiuni acordate
+	No conversations yet	Încă nicio conversație
+	Agents' settings couldn't be read: their grants were reset	Setările agenților nu au putut fi citite: permisiunile lor au fost resetate
+	List the agents of MailCraft's AI	Listează agenții IA-ului MailCraft
+	Rename an agent, or say what it's for	Redenumește un agent sau spune la ce servește
 	Delete {n}	Șterge {n}
 	Ran {name}	A rulat {name}
 	Sends a message: approved on its own	Trimite un mesaj: se aprobă separat
@@ -4734,3 +4755,52 @@ which	{n} messages	mesajele ({n})
 	Decline all {n}	Refuză toate cele {n}
 	It stays listed with what waits for you	Rămâne în lista cu ce te așteaptă
 	Next decision	Decizia următoare
+	Make or change an agent of MailCraft's AI	Creează sau modifică un agent al IA-ului MailCraft
+	Delete an agent of MailCraft's AI	Șterge un agent al IA-ului MailCraft
+	Pause or resume an agent of MailCraft's AI	Pune pe pauză sau reia un agent al IA-ului MailCraft
+	Grant an agent of MailCraft's AI something	Acordă o permisiune unui agent al IA-ului MailCraft
+	Take a grant away from an agent of MailCraft's AI	Retrage o permisiune unui agent al IA-ului MailCraft
+	Give the agent a name	Dă un nume agentului
+	Choose at least one account	Alege cel puțin un cont
+	Edit agent	Modifică agentul
+	New agent	Agent nou
+	What it's for	La ce servește
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Spuse modelului său în fiecare conversație, după instrucțiunile tale permanente. O conversație preia o modificare la următorul ei răspuns
+	Tools	Instrumente
+	All tools	Toate instrumentele
+	It finds and reads: it proposes no change	Caută și citește: nu propune nicio modificare
+	The changes it proposes wait for your approval	Modificările pe care le propune așteaptă aprobarea ta
+	Every account, also those added later	Toate conturile, și cele adăugate ulterior
+	Delete agent…	Șterge agentul…
+	The chat model	Modelul de conversație
+	Delete the agent {name}?	Ștergi agentul {name}?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Declanșatoarele lui și ce îi este permis întotdeauna dispar odată cu el. Conversațiile lui sunt păstrate, ca ale Asistentului. Acțiunea nu poate fi anulată.
+	Delete agent	Șterge agentul
+	Folders it may save files into	Foldere în care poate salva fișiere
+	Every folder, also those added later	Toate folderele, și cele adăugate ulterior
+	Secrets its scripts may use	Secrete pe care le pot folosi scripturile lui
+	Every secret, also those added later	Toate secretele, și cele adăugate ulterior
+	MCP servers it may call	Servere MCP pe care le poate apela
+	Every server, also those added later	Toate serverele, și cele adăugate ulterior
+	The web	Webul
+	Searching, reading pages and its scripts' requests	Căutarea, citirea paginilor și cererile scripturilor lui
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	Setările IA nu au încă nimic de acordat: folderele în care se salvează, secretele, serverele MCP și webul se adaugă acolo
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Întotdeauna cerut: trimiterea, ștergerea, regulile, setările și tot ce ar schimba o rulare pornită de un mesaj sosit
+	Save the agent, then add what starts it: a time each day, or mail arriving	Salvează agentul, apoi adaugă ce îl pornește: o oră în fiecare zi sau sosirea unui e-mail
+	No trigger yet: it works when you write to it	Încă niciun declanșator: lucrează când îi scrii
+	Add trigger	Adaugă declanșator
+	Change a trigger	Modifică un declanșator
+	Add a trigger	Adaugă un declanșator
+	A new conversation of {agent}	O conversație nouă a agentului {agent}
+	Agent:	Agent:
+	Agent: {name}	Agent: {name}
+	Folder: {name}	Folder: {name}
+	Secret: {name}	Secret: {name}
+	MCP server: {name}	Server MCP: {name}
+	No longer always allowed: {change}	Nu mai este permis întotdeauna: {change}
+	Grant revoked: {grant}	Permisiune revocată: {grant}
+	Always allowed in {trigger}: {change}	Permis întotdeauna în {trigger}: {change}
+	Always allowed: {change}	Permis întotdeauna: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nimic altceva nu este acordat: „Modifică agentul” acordă foldere, secrete, servere MCP și webul
+	This agent's instructions changed {when}	Instrucțiunile acestui agent s-au schimbat: {when}
+	in agent “{name}”	în agentul „{name}”

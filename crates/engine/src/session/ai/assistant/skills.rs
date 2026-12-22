@@ -112,12 +112,10 @@ pub(super) fn told(skill: &Skill, switched: bool) -> String {
     format!("\n\n{how} “{}”. Do as it says:\n{}", skill.name, skill.instructions)
 }
 
-/// `all`, as `skill` lets the model have them.
-pub(super) fn tools_of(skill: Option<&Skill>, all: Vec<AiTool>) -> Vec<AiTool> {
-    match skill.map(|s| s.tools) {
-        Some(SkillTools::Reads) => all.into_iter().filter(|t| reads(&t.name)).collect(),
-        _ => all,
-    }
+/// `all`, as a chat that may only read (`reads_only`: its skill's say, or its agent's) has
+/// them.
+pub(super) fn tools_of(reads_only: bool, all: Vec<AiTool>) -> Vec<AiTool> {
+    if reads_only { all.into_iter().filter(|t| reads(&t.name)).collect() } else { all }
 }
 
 impl Session {

@@ -1,12 +1,17 @@
 //! AI settings's dialogs: a model added or changed, a script or a skill MailCraft's AI
 //! keeps, an MCP server, an automation, the suggestions it made for arriving mail, a memory
-//! it keeps, a form an MCP server asks the person to fill in, and a secret its scripts use.
+//! it keeps, a form an MCP server asks the person to fill in, a secret its scripts use, and an
+//! agent made or changed.
 
 use super::*;
 
+mod agent;
 mod automation;
 mod model;
 mod script;
+
+pub use agent::AgentForm;
+pub(super) use agent::{draw as draw_agent, draw_delete as draw_delete_agent};
 
 pub use automation::AutomationForm;
 pub(super) use automation::draw as draw_automation;

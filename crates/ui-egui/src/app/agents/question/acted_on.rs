@@ -195,6 +195,7 @@ impl MailApp {
             Undo::DraftSaved { .. } => vec![tl!("Draft").to_string()],
             Undo::Filed { .. } => vec![tl!("Filed documents").to_string()],
             Undo::Memory { .. } => vec![tl!("Memory").to_string()],
+            Undo::AgentGrant { .. } => vec![tl!("Agents").to_string()],
         }
     }
 }

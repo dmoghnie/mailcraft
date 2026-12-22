@@ -109,6 +109,9 @@ fn run_command_refuses_what_isnt_its_to_run() {
     let mut s = ready("run-command-refused");
     let story = id_of(&mut s, STORYBOARD);
     s.run("list.select", &json!({"key": story})).unwrap();
+    // The agents are read first, as the window's tick reads them: reading them the first time
+    // notes in the settings that it was done, which is no command's doing.
+    s.agents();
     let (stack, prefs) = (s.undo_given, serde_json::to_value(&s.prefs).unwrap());
     let refused = [
         ("assistant.allow", json!({"action": "moveMessages", "accounts": ["sample"]})),

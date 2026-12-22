@@ -4697,6 +4697,27 @@ which	{n} messages	{n} berichten
 	{n} of {most} steps	{n} van {most} stappen
 	Waiting for Chrome…	Wacht op Chrome…
 	Jump to latest	Naar het nieuwste
+	{running} running · {waiting} waiting · {done} done	{running} bezig · {waiting} wachten · {done} klaar
+	Sessions: {n} at work · {m} ended	Sessies: {n} aan het werk · {m} beëindigd
+	Decisions waiting: {n}	Beslissingen in afwachting: {n}
+	Your own chats	Uw eigen chats
+	No trigger on	Geen trigger ingeschakeld
+	Its plugin is turned off	De plug-in ervan is uitgeschakeld
+	Last: answered · {when}	Laatst: beantwoord · {when}
+	Last: changes proposed ({n}) · {when}	Laatst: wijzigingen voorgesteld ({n}) · {when}
+	Last: failed · {when}	Laatst: mislukt · {when}
+	local	lokaal
+	Mail: {names}	E-mail: {names}
+	Mail: all accounts	E-mail: alle accounts
+	Mail: none	E-mail: geen
+	Secrets: {n}	Geheimen: {n}
+	Last active {when}	Laatst actief: {when}
+	Triggers	Triggers
+	Grants	Verleende toestemmingen
+	No conversations yet	Nog geen gesprekken
+	Agents' settings couldn't be read: their grants were reset	De instellingen van de agents konden niet worden gelezen: hun toestemmingen zijn teruggezet
+	List the agents of MailCraft's AI	De agents van MailCrafts AI weergeven
+	Rename an agent, or say what it's for	Een agent hernoemen, of aangeven waarvoor die dient
 	Delete {n}	{n} verwijderen
 	Ran {name}	{name} uitgevoerd
 	Sends a message: approved on its own	Verstuurt een bericht: apart goedgekeurd
@@ -4727,3 +4748,52 @@ which	{n} messages	{n} berichten
 	Decline all {n}	Alle {n} afwijzen
 	It stays listed with what waits for you	Het blijft staan bij wat op je wacht
 	Next decision	Volgende beslissing
+	Make or change an agent of MailCraft's AI	Een agent van de AI van MailCraft maken of wijzigen
+	Delete an agent of MailCraft's AI	Een agent van de AI van MailCraft verwijderen
+	Pause or resume an agent of MailCraft's AI	Een agent van de AI van MailCraft pauzeren of hervatten
+	Grant an agent of MailCraft's AI something	Een agent van de AI van MailCraft een toestemming verlenen
+	Take a grant away from an agent of MailCraft's AI	Een toestemming van een agent van de AI van MailCraft intrekken
+	Give the agent a name	Geef de agent een naam
+	Choose at least one account	Kies minstens één account
+	Edit agent	Agent bewerken
+	New agent	Nieuwe agent
+	What it's for	Waarvoor die dient
+	Told to its model in every conversation, after your standing instructions. A conversation picks up a change at its next reply	Wordt in elk gesprek aan zijn model verteld, na je vaste instructies. Een gesprek neemt een wijziging over bij het volgende antwoord
+	Tools	Hulpmiddelen
+	All tools	Alle hulpmiddelen
+	It finds and reads: it proposes no change	Hij zoekt en leest: hij stelt geen wijzigingen voor
+	The changes it proposes wait for your approval	De wijzigingen die hij voorstelt, wachten op je goedkeuring
+	Every account, also those added later	Alle accounts, ook die later worden toegevoegd
+	Delete agent…	Agent verwijderen…
+	The chat model	Het chatmodel
+	Delete the agent {name}?	Agent {name} verwijderen?
+	Its triggers and what it's always allowed go with it. Its conversations are kept, as the Assistant's. This can't be undone.	Zijn triggers en wat hem altijd is toegestaan, verdwijnen mee. Zijn gesprekken blijven bewaard, als die van de Assistent. Dit kan niet ongedaan worden gemaakt.
+	Delete agent	Agent verwijderen
+	Folders it may save files into	Mappen waarin hij bestanden mag opslaan
+	Every folder, also those added later	Alle mappen, ook die later worden toegevoegd
+	Secrets its scripts may use	Geheimen die zijn scripts mogen gebruiken
+	Every secret, also those added later	Alle geheimen, ook die later worden toegevoegd
+	MCP servers it may call	MCP-servers die hij mag aanroepen
+	Every server, also those added later	Alle servers, ook die later worden toegevoegd
+	The web	Het web
+	Searching, reading pages and its scripts' requests	Zoeken, pagina's lezen en de verzoeken van zijn scripts
+	AI settings hold nothing to grant yet: folders to save into, secrets, MCP servers and the web are added there	In AI-instellingen valt nog niets te verlenen: mappen om in op te slaan, geheimen, MCP-servers en het web worden daar toegevoegd
+	Always asked: sending, deleting, rules, settings, and anything a run started by arriving mail would change	Altijd gevraagd: verzenden, verwijderen, regels, instellingen, en alles wat een door binnenkomende e-mail gestarte uitvoering zou wijzigen
+	Save the agent, then add what starts it: a time each day, or mail arriving	Sla de agent op en voeg dan toe wat hem start: een tijd elke dag, of binnenkomende mail
+	No trigger yet: it works when you write to it	Nog geen trigger: hij werkt als je hem schrijft
+	Add trigger	Trigger toevoegen
+	Change a trigger	Trigger wijzigen
+	Add a trigger	Trigger toevoegen
+	A new conversation of {agent}	Een nieuw gesprek van {agent}
+	Agent:	Agent:
+	Agent: {name}	Agent: {name}
+	Folder: {name}	Map: {name}
+	Secret: {name}	Geheim: {name}
+	MCP server: {name}	MCP-server: {name}
+	No longer always allowed: {change}	Niet meer altijd toegestaan: {change}
+	Grant revoked: {grant}	Toestemming ingetrokken: {grant}
+	Always allowed in {trigger}: {change}	Altijd toegestaan in {trigger}: {change}
+	Always allowed: {change}	Altijd toegestaan: {change}
+	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Verder is niets verleend: ‘Agent bewerken’ verleent mappen, geheimen, MCP-servers en het web
+	This agent's instructions changed {when}	De instructies van deze agent zijn gewijzigd: {when}
+	in agent “{name}”	in agent ‘{name}’

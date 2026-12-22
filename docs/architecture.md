@@ -500,6 +500,54 @@ and `cargo xtask sizes` enforces them.
   keeping the chat's model. From a skill that only reads, a switch to one that may propose
   changes is proposed, for the person to approve as a change is; a plugin's chat keeps its own.
   `skill.*` lists, changes, turns off and deletes them, as Options' Skills card does.
+- **Agents are the blueprints, chats are agents in operation** (`engine/src/blueprints.rs`, the
+  record alone, with no session: `Agent`, what one read back from its file may hold, and which
+  agents the automations are given; the session's part is `assistant/kept/agents.rs`, which
+  depends on it and never the reverse). An agent is a named, standing definition (what it's
+  for, its instructions, model, tools, the accounts it may read, its grants); one is built in,
+  the Assistant, made from code each time. The others are kept in `ai-agents.json`, sealed as
+  the chats are, read when first wanted. That first read is the migration: each automation is
+  given an agent of its name and names it (`Automation::agent`), and nothing else is written.
+  Conversations point at their agent, never the reverse: a chat names it (`Chat::agent`) or,
+  kept before there were agents, has it found each time (`kept/agents/resolving.rs`: a chat
+  naming none is the Assistant's, a run its automation's, a helper its parent's, a loop's chat
+  its loop's). A run and a chat keep the `rev` their agent had (`AutomationRun::rev`,
+  `Chat::agent_rev`). A damaged file is set aside and the agents made again with nothing
+  granted, which the person is told; one locked or unreadable is shown from the automations
+  and never written over, and a chat naming an agent that couldn't be read is held to nothing
+  granted. `agent.list` reads each agent as the Agents board shows it
+  (`kept/agents/reading.rs`).
+- **An agent at work in its conversations** (`kept/agents/applying.rs`): instances pick up a
+  change to their blueprint. What a reply goes by (the agent's instructions, model, tools and
+  accounts) is read as the reply begins and kept for its steps, for this run of MailCraft: one
+  reply stays one thing, and what its model is sent first doesn't change between its steps. An
+  edit that changes any of it raises the agent's `rev` and applies at each conversation's next
+  reply, whose first turn is marked (`ChatTurn::agent_changed`) for the chat to say so. The
+  accounts and the MCP servers go on the transient profile a chat asks
+  (`AiProfile::blueprint`, set in `exchange/scope.rs`), which every read and every call to a
+  server already goes through; an agent that only reads is refused any other tool as it's
+  called. A conversation holding mail of an account its agent no longer reads takes no more
+  replies. Nothing of an agent is copied into a chat.
+- **Grants per agent** (`kept/agents/granting.rs`): settings say what exists, an agent's grants
+  say which of it that agent may use, and both must allow a use, so a grant never widens a
+  setting. They're read as they are at every use, so one taken away stops the next tool call:
+  the folders to save into (`tools/saving.rs`), the secrets a script names and the network
+  layer is handed (`script/secrets.rs`), the web's search and pages (`tools/web.rs`) and a
+  script's request (`script/web.rs`), the MCP servers (`script/mcp.rs`), and Always allow,
+  whose rules have an agent for a scope (`AllowSource::Agent`; a run of a trigger keeps its
+  automation's rules too, `changes/allowing.rs`). A refusal names the agent and what it
+  lacks. The Assistant and an agent made for an automation are granted whatever the settings
+  allow, so nothing runs differently for them; one the person makes starts with nothing.
+  Chrome and standing grants to send aren't per agent yet.
+- **Only the person makes or widens an agent** (`kept/agents/editing.rs`): `agent.save`
+  (made, or changed whole), `agent.grant`, `agent.delete` and resuming with `agent.turn` are
+  refused to outside agents (`agents::PERSON_ONLY`, and by their params in
+  `Session::agent_may_run`, as making an automation a trigger of an agent is) and never
+  offered to MailCraft's own assistant or its scripts (`allowing/reach.rs`). What only
+  narrows or stops isn't: `agent.revoke`, and pausing. A grant taken away is on Undo's list
+  (`Undo::AgentGrant`), put back as it was by the person's Undo alone. Deleting an agent
+  takes its triggers and its rules; its chats name an agent there no longer is, so they're
+  the Assistant's.
 - **Chats stay on this computer**: `assistant.json` lists them, each in `assistant-<id>.json`
   (read when first wanted, its file removed when it's deleted); never in the record or the log.
   Where the app gives the session the system keychain (`Session::lock_chats_with`), each file is
