@@ -287,6 +287,19 @@ fn a_proposed_loops_audience_is_resolved_before_its_approved() {
     s.run("loop.approveStart", &json!({"chat": c, "call": "call_3"})).unwrap();
     assert_eq!(s.loop_start_audience(&c, "call_3"), None, "approved: it waits no more");
     assert_eq!(s.loop_start_audience(&c, "no-such-call"), None);
+    // What the card said is what goes: queued with no follow-ups after it, the message held in
+    // the Outbox is to those people, until the time said, and nothing more may go unasked.
+    let (told, release) = (said(&mut s, "call_0"), s.loop_start_release());
+    s.run("loop.approveStart", &json!({"chat": c, "call": "call_0", "followUps": 0})).unwrap();
+    let started = s.loop_items().iter().find(|l| l.goal == "Get the contract back").cloned().expect("started");
+    assert!(matches!(started.state, LoopState::Sending { until, .. } if until == release.at), "{:?} against {release:?}", started.state);
+    let approved = started.approval.clone().expect("approved");
+    assert_eq!(approved.sends_left, 0, "a first message with no automatic follow-ups");
+    assert_eq!(approved.recipients.iter().cloned().collect::<Vec<_>>(), told.to.iter().chain(&told.cc).cloned().collect::<Vec<_>>());
+    let store = s.store.clone().unwrap();
+    let held = store.outbox(&account).iter().map(|i| i.id).max().and_then(|id| store.outbox_raw(&account, id)).expect("held in the Outbox");
+    let raw = String::from_utf8_lossy(&held).to_lowercase();
+    assert!(raw.contains("to: <dana@client.example>") && raw.contains("cc: <lee@client.example>"), "{raw}");
 }
 
 /// The person changes the follow-ups and the days a proposed loop would have before approving it

@@ -712,6 +712,8 @@ pub(crate) struct LoopsKept {
     pub(crate) attention: Vec<String>,
     /// The commitments found in mail, and the questions about them (`loops/commitments.rs`).
     pub(crate) commitments: mailcraft_model::loops::Ledger,
+    /// The loop the window's Open loops is asked to bring into sight (`loop.show`), until it has.
+    pub(crate) shown: Option<String>,
 }
 
 const NOTICE_MAX: usize = 50;

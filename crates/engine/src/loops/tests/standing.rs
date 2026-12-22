@@ -107,3 +107,21 @@ fn the_loop_and_commitments_of_a_conversation_are_found_by_its_message() {
     s.set_clock(NOW + 8 * DAY, 0);
     assert!(s.loop_on_thread(&key).item.is_none());
 }
+
+/// From where its mail is read, a loop is shown in Open loops (`loop.show`): the view opens,
+/// and the window is told once which card to bring into sight. A loop that isn't kept is
+/// refused, and nothing is opened.
+#[test]
+fn a_loop_is_shown_in_open_loops_from_its_conversation() {
+    let (mut s, account) = studio("loops-show");
+    let l = dana_loop(1, &account, true);
+    s.loop_add(l.clone()).unwrap();
+    assert!(matches!(s.run("loop.show", &json!({"loop": "l00000000ff"})), Err(CmdError::Params(_))));
+    assert!(matches!(s.run("loop.show", &json!({})), Err(CmdError::Params(_))));
+    assert_ne!(s.view, crate::View::Loops);
+    assert_eq!(s.take_loop_shown(), None);
+    assert_eq!(s.run("loop.show", &json!({"loop": l.id})).unwrap()["loop"], json!(l.id));
+    assert_eq!(s.view, crate::View::Loops);
+    assert_eq!(s.take_loop_shown(), Some(l.id));
+    assert_eq!(s.take_loop_shown(), None, "told once");
+}

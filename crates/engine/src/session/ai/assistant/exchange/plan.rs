@@ -83,13 +83,19 @@ impl Chat {
 
 impl Chat {
     /// How many of its plan's steps the model marked done are borne out by what happened in the
-    /// chat: a step counts only while as many of the chat's tool calls were seen to happen (one
-    /// that ran, a change approved and made; never the plan's own updates, a failed call, one
-    /// still proposed, declined or undone). The plan is the model's own writing, so the rest of
-    /// it, done or not, is what it proposes and nothing more.
+    /// reply the plan belongs to (from what the person last said before it): a step counts only
+    /// while as many of that reply's tool calls were seen to happen (one that ran, a change
+    /// approved and made; never the plan's own updates, a failed call, one still proposed,
+    /// declined or undone). The plan is the model's own writing, so the rest of it, done or not,
+    /// is what it proposes and nothing more.
     pub fn plan_confirmed(&self) -> usize {
         let Some(plan) = &self.plan else { return 0 };
-        let happened = |r: &&ToolRun| matches!(r.state, RunState::Ran | RunState::Done) && r.tool != PLAN_TOOL && !r.undone;
+        let upto = self.turns.get(..plan.at.saturating_add(1)).unwrap_or(&self.turns);
+        let from = upto.iter().rposition(|t| t.turn.role == AiRole::User && !t.turn.text.trim().is_empty()).unwrap_or(0);
+        let calls: std::collections::HashSet<&str> = self.turns.iter().skip(from).flat_map(|t| t.turn.calls.iter().map(|c| c.id.as_str())).collect();
+        let happened = |r: &&ToolRun| {
+            calls.contains(r.call.as_str()) && matches!(r.state, RunState::Ran | RunState::Done) && r.tool != PLAN_TOOL && !r.undone
+        };
         plan.done().min(self.runs.iter().filter(happened).count())
     }
 }
