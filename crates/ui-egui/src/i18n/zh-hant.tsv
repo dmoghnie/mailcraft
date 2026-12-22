@@ -4712,3 +4712,31 @@ which	{n} messages	{n} 封郵件
 	Jump to latest	跳到最新
 	Delete {n}	刪除 {n} 項
 	Ran {name}	執行了 {name}
+	Sends a message: approved on its own	傳送郵件：需個別核准
+	Starts an open loop: approved on its own	開始進行中的跟進：需個別核准
+	Deletes: decided on its own	刪除：需個別決定
+	Approves a site in Chrome: decided on its own	在 Chrome 中核准網站：需個別決定
+	Submits a form: decided on its own	提交表單：需個別決定
+	Saves into a folder that asks: decided on its own	儲存到需要詢問的資料夾：需個別決定
+	Files another copy: decided on its own	再歸檔一份副本：需個別決定
+	Undo can't put it back: decided on its own	復原無法還原：需個別決定
+	No longer waiting	已不再等待
+	Approved: {n}	已核准：{n}
+	Declined: {n}	已拒絕：{n}
+	Skipped: {n}	已略過：{n}
+	Couldn't be done: {n}	無法完成：{n}
+	Still waiting: {n}	仍在等待：{n}
+	Allow or deny it here	在此允許或拒絕
+	Decide it in this chat	在此對話中決定
+	Open the chat to decide it	開啟對話以決定
+	Open the loop to decide it	開啟跟進以決定
+	Answer it in the window that asks	在詢問視窗中回答
+	Show it to answer it	顯示後回答
+	Withdrawn: nothing ran	已撤回：未執行任何操作
+	Expired: nothing ran	已過期：未執行任何操作
+	In this chat	此對話中
+	No other requests	沒有其他請求
+	Show in chat	在對話中顯示
+	Decline all {n}	全部拒絕 ({n})
+	It stays listed with what waits for you	它仍列在等待你處理的事項中
+	Next decision	下一項決定

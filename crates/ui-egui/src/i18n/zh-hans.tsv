@@ -4709,3 +4709,31 @@ which	{n} messages	{n} 封邮件
 	Jump to latest	跳到最新
 	Delete {n}	删除 {n} 项
 	Ran {name}	运行了 {name}
+	Sends a message: approved on its own	发送邮件：需单独批准
+	Starts an open loop: approved on its own	开始进行中的跟进：需单独批准
+	Deletes: decided on its own	删除：需单独决定
+	Approves a site in Chrome: decided on its own	在 Chrome 中批准网站：需单独决定
+	Submits a form: decided on its own	提交表单：需单独决定
+	Saves into a folder that asks: decided on its own	保存到需要询问的文件夹：需单独决定
+	Files another copy: decided on its own	再归档一份副本：需单独决定
+	Undo can't put it back: decided on its own	撤消无法恢复：需单独决定
+	No longer waiting	已不再等待
+	Approved: {n}	已批准：{n}
+	Declined: {n}	已拒绝：{n}
+	Skipped: {n}	已跳过：{n}
+	Couldn't be done: {n}	无法完成：{n}
+	Still waiting: {n}	仍在等待：{n}
+	Allow or deny it here	在此允许或拒绝
+	Decide it in this chat	在此对话中决定
+	Open the chat to decide it	打开对话以决定
+	Open the loop to decide it	打开跟进以决定
+	Answer it in the window that asks	在询问窗口中回答
+	Show it to answer it	显示后回答
+	Withdrawn: nothing ran	已撤回：未执行任何操作
+	Expired: nothing ran	已过期：未执行任何操作
+	In this chat	此对话中
+	No other requests	没有其他请求
+	Show in chat	在对话中显示
+	Decline all {n}	全部拒绝 ({n})
+	It stays listed with what waits for you	它仍列在等待你处理的事项中
+	Next decision	下一项决定

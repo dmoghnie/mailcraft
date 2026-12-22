@@ -67,6 +67,49 @@ impl MailApp {
         self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
     }
 
+    /// Next decision (`review.next`, Ctrl+Shift+D): the decision listed after the one selected
+    /// in Waiting for you (`back`: before it) is selected and its row takes the keyboard, the
+    /// assistant's pane shown for it. With nothing waiting, said so.
+    pub(crate) fn next_decision(&mut self, back: bool) {
+        self.ui.assistant.review.refresh(&mut self.session);
+        let listed = crate::panes::assistant::decisions_listed(&self.session, &self.ui);
+        self.ui.assistant.route.restore(&listed);
+        if self.ui.assistant.route.step(back).is_none() {
+            self.session.notice(tl!("Nothing waits for you").to_string(), false);
+            return;
+        }
+        self.ui.backstage = None;
+        if !self.session.prefs.assistant_pane.shown {
+            self.run("assistant.pane", json!({"on": true}));
+        }
+        self.ui.assistant.dismiss_history();
+        self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
+    }
+
+    /// The set `items` (by chat and call) approved or declined together, as it was shown in
+    /// chat `chat` (its Approve all or Decline all) or (none) the review inbox: sent call by
+    /// call, so nothing that came since joins it. What came of it is kept to say there: how
+    /// many were decided, skipped (with why) and still wait, and what Undo can put back.
+    pub(crate) fn decide_together(&mut self, chat: Option<String>, items: Vec<(String, String)>, approve: bool) {
+        if items.is_empty() {
+            return;
+        }
+        // Each one's line as it's listed now: decided, it's listed no more.
+        let review = &self.ui.assistant.review;
+        let lines: Vec<String> =
+            items.iter().map(|(c, k)| review.item(c, k).map(|i| crate::i18n::line(i.line.as_ref(), &i.what)).unwrap_or_default()).collect();
+        let what = |c: &str, k: &str| items.iter().position(|(ic, ik)| ic == c && ik == k).and_then(|n| lines.get(n)).cloned().unwrap_or_default();
+        let sent: Vec<Value> = items.iter().map(|(c, k)| json!({"chat": c, "call": k})).collect();
+        let Ok(v) = self.ran("review.decide", &json!({"items": sent, "approve": approve})) else { return };
+        let batch = crate::panes::assistant::Batch::of(chat, approve, items.clone(), &v, &what);
+        if approve {
+            for (c, k) in &batch.applied {
+                self.ui.assistant.picked.approved(c, k, &what(c, k));
+            }
+        }
+        self.ui.assistant.picked.batch = Some(batch);
+    }
+
     /// The assistant's Agents tab shown (`--cmd ui.agents`, to look at it): the assistant
     /// expanded, its board where there's room, or docked (`expanded` false), its list.
     pub fn open_agents(&mut self, expanded: bool) {

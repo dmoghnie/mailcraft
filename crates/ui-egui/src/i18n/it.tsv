@@ -4703,3 +4703,31 @@ which	{n} messages	{n} messaggi
 	Jump to latest	Vai al più recente
 	Delete {n}	Elimina {n}
 	Ran {name}	Ha eseguito {name}
+	Sends a message: approved on its own	Invia un messaggio: si approva da sola
+	Starts an open loop: approved on its own	Avvia una pratica aperta: si approva da sola
+	Deletes: decided on its own	Elimina: si decide da sola
+	Approves a site in Chrome: decided on its own	Approva un sito in Chrome: si decide da sola
+	Submits a form: decided on its own	Invia un modulo: si decide da sola
+	Saves into a folder that asks: decided on its own	Salva in una cartella che chiede: si decide da sola
+	Files another copy: decided on its own	Archivia un'altra copia: si decide da sola
+	Undo can't put it back: decided on its own	Annulla non può ripristinarla: si decide da sola
+	No longer waiting	Non è più in attesa
+	Approved: {n}	Approvate: {n}
+	Declined: {n}	Rifiutate: {n}
+	Skipped: {n}	Saltate: {n}
+	Couldn't be done: {n}	Non riuscite: {n}
+	Still waiting: {n}	Ancora in attesa: {n}
+	Allow or deny it here	Consenti o nega qui
+	Decide it in this chat	Decidi in questa chat
+	Open the chat to decide it	Apri la chat per decidere
+	Open the loop to decide it	Apri la pratica per decidere
+	Answer it in the window that asks	Rispondi nella finestra della richiesta
+	Show it to answer it	Mostrala per rispondere
+	Withdrawn: nothing ran	Ritirata: non è stato eseguito nulla
+	Expired: nothing ran	Scaduta: non è stato eseguito nulla
+	In this chat	In questa chat
+	No other requests	Nessun'altra richiesta
+	Show in chat	Mostra nella chat
+	Decline all {n}	Rifiuta tutte ({n})
+	It stays listed with what waits for you	Resta nell'elenco di ciò che ti aspetta
+	Next decision	Decisione successiva

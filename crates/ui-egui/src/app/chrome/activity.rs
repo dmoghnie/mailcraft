@@ -152,9 +152,8 @@ pub(crate) enum Do {
     StopBackup,
     BackupNow,
     BackupOptions,
-    /// Open loops shown: some wait for the person.
-    OpenLoops,
-    /// What MailCraft's AI proposed, waiting for the person: the review inbox shown.
+    /// What waits for the person (changes MailCraft's AI proposed, open loops, what AI agents
+    /// ask): the review inbox shown.
     Review,
 }
 
@@ -172,7 +171,6 @@ impl Do {
             Do::StopBackup => Action::FolderBackup(BackupAction::Stop),
             Do::BackupNow => Action::FolderBackup(BackupAction::Now),
             Do::BackupOptions => Action::FolderBackup(BackupAction::Options),
-            Do::OpenLoops => Action::Run("folder.loops", json!({})),
             Do::Review => Action::Review,
         }
     }
@@ -290,19 +288,6 @@ impl Activity {
             {
                 self.needs.push(replies::problem(a, v, &s.clock));
             }
-        }
-        // Open loops waiting for the person (a message to approve, one escalated): the button's
-        // dot, not the bar over the panes; a notification told of each as it came.
-        let loops = s.loops_need_you();
-        if loops > 0 {
-            self.needs.push(Problem {
-                key: "loops".into(),
-                icon: Icon::Task,
-                title: tl!("Open loops").into(),
-                detail: tf!("Waiting for you: {n}", n = loops),
-                severity: Severity::Info,
-                action: Some(("Show", Do::OpenLoops)),
-            });
         }
         if s.send_receive.unseen_error {
             let first = s.send_receive.open().find(|r| r.transfer.state == TransferState::Failed);
@@ -606,14 +591,17 @@ pub(crate) fn account_words(s: &Session, a: &mailcraft_engine::AccountState) -> 
     }
 }
 
-/// Changes MailCraft's AI proposed, `n` of them, waiting for the person (an open loop's own aside:
-/// Open loops says those): the button's dot, not the bar over the panes, as the loops'.
-fn changes_waiting(n: usize) -> Option<Problem> {
+/// The decisions waiting for the person, `n` of them, each counted once (a change MailCraft's AI
+/// proposed in any chat, an open loop handed to them, what an AI agent asks or proposed, one
+/// put off too), and what the first is: one line, whose Show brings the list of them all, each
+/// leading to where it's decided. The button's dot, not the bar over the panes; a
+/// notification told of each as it came.
+fn decisions_waiting((n, first): (usize, Option<String>)) -> Option<Problem> {
     (n > 0).then(|| Problem {
         key: "review".into(),
         icon: Icon::Sparkle,
-        title: tl!("Changes wait for you").into(),
-        detail: if n == 1 { tl!("1 change proposed by MailCraft's AI").to_string() } else { tf!("{n} changes proposed by MailCraft's AI", n = n) },
+        title: tf!("Waiting for you: {n}", n = n),
+        detail: first.unwrap_or_default(),
         severity: Severity::Info,
         action: Some(("Show", Do::Review)),
     })
@@ -630,9 +618,10 @@ impl MailApp {
     pub(crate) fn note_activity(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
         let mut a = Activity::of(&self.session, &self.ui.update, &self.ui.compact, &self.ui.backups, now);
-        // What MailCraft's AI proposed that waits: listed again when a chat that waits changed.
+        // What waits for the person, counted once: what MailCraft's AI proposed (listed again
+        // when a chat that waits changed), the open loops handed to them, and what AI agents ask.
         self.ui.assistant.review.refresh(&mut self.session);
-        a.needs.extend(changes_waiting(self.ui.assistant.review.changes()));
+        a.needs.extend(decisions_waiting(crate::panes::assistant::decisions_count(&self.session, &self.ui)));
         a.needs.sort_by_key(|p| p.severity);
         a.work = self.ui.activity.settle(now, a.work);
         // Drawn again when work comes to show, or as it fades once done.

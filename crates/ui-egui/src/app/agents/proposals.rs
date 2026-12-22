@@ -8,7 +8,8 @@
 //! it, and a result is withheld while an account is kept from agents, as for a command. Each is
 //! said in a notification as it comes, with Approve only where Undo puts the change back (owner
 //! decision 7); it waits in the asking window, or, put off with Later, in File › Options › AI
-//! agents, never in the review inbox.
+//! agents and as a row of Waiting for you that leads back to that window (fork issue 185: no
+//! way to allow it from the row), where one that ended unanswered meanwhile is said so.
 
 use super::*;
 
@@ -87,6 +88,9 @@ pub struct Proposals {
     denied: Vec<u64>,
     /// Proposals not said in a notification yet.
     unsaid: Vec<u64>,
+    /// The proposals the person put off with Later, by id: one that ends unanswered (expired,
+    /// or taken back by its agent) is said so in Waiting for you until it's put away.
+    put_off: Vec<String>,
 }
 
 impl Proposals {
@@ -101,10 +105,42 @@ impl Proposals {
     }
 
     fn keep(&mut self, d: Decided) {
+        // Answered after all: nothing more to tell of its having been put off.
+        if !matches!(d.state, ProposalState::Expired | ProposalState::Withdrawn) {
+            self.put_off.retain(|id| *id != d.id);
+        }
         self.decided.push_back(d);
         while self.decided.len() > DECIDED_MOST {
             self.decided.pop_front();
         }
+    }
+
+    /// The proposal under `ticket` was put off with Later.
+    pub(crate) fn put_off(&mut self, ticket: u64) {
+        let Some(id) = self.open.iter().find(|o| o.ticket == ticket).map(|o| o.id.clone()) else { return };
+        if !self.put_off.contains(&id) {
+            self.put_off.push(id);
+        }
+        let over = self.put_off.len().saturating_sub(PROPOSALS_MOST);
+        self.put_off.drain(..over);
+    }
+
+    /// The proposals put off that ended unanswered, while there's a record of them: each one's
+    /// id, its command, and whether its agent took it back (else it expired).
+    pub(crate) fn ended(&self) -> impl Iterator<Item = (&str, &str, bool)> + '_ {
+        self.put_off.iter().filter_map(|id| {
+            let d = self.decided.iter().rev().find(|d| d.id == *id)?;
+            match d.state {
+                ProposalState::Expired => Some((d.id.as_str(), d.command.as_str(), false)),
+                ProposalState::Withdrawn => Some((d.id.as_str(), d.command.as_str(), true)),
+                _ => None,
+            }
+        })
+    }
+
+    /// The ended proposal `id` put away: told of no more.
+    pub(crate) fn put_away(&mut self, id: &str) {
+        self.put_off.retain(|p| p != id);
     }
 }
 
@@ -251,6 +287,10 @@ impl MailApp {
             }
         }
         self.ui.agents.proposals.decided.retain(|d| now.saturating_sub(d.at) < KEPT_SECONDS);
+        // One put off whose record is gone, and that no longer waits, is told of no more.
+        let p = &mut self.ui.agents.proposals;
+        let known: Vec<String> = p.open.iter().map(|o| o.id.clone()).chain(p.decided.iter().map(|d| d.id.clone())).collect();
+        p.put_off.retain(|id| known.contains(id));
         for ticket in std::mem::take(&mut self.ui.agents.proposals.unsaid) {
             let Some(ask) = self.ui.agents.asks.iter().find(|a| a.ticket == ticket).cloned() else { continue };
             self.proposal_notify(ctx, &ask);
@@ -300,9 +340,6 @@ impl MailApp {
     /// The proposal under `ticket` shown in the asking window, first (a notification's Open, or
     /// File › Options › AI agents).
     pub(crate) fn proposal_show(&mut self, ticket: u64) {
-        if let Some(a) = self.ui.agents.asks.iter_mut().find(|a| a.ticket == ticket) {
-            a.later = false;
-        }
-        self.ui.agents.bring_forward(ticket);
+        self.ui.agents.show_ask(ticket);
     }
 }

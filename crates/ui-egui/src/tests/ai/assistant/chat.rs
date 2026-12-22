@@ -237,9 +237,9 @@ fn the_box_says_its_working_and_queues_steers_and_stops() {
 }
 
 /// Every chat's changes and every agent's command waiting are listed: in a banner over the
-/// narrow pane (the chat shown left out: its cards are in view), and in the expanded
-/// assistant's rail with the chat's model, mail, browser and changes. Allow, Always allow and
-/// Deny answer as the cards and the asking window do. Light, dark and German; narrow and wide.
+/// narrow pane, and in the expanded assistant's rail with the chat's model, mail, browser and
+/// changes. Allow and Deny answer another chat's change as its card does; an agent's ask in
+/// front is answered in the asking window. Light, dark and German; narrow and wide.
 #[test]
 fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
     let (mut a, ctx) = ready("assistant-141-waiting");
@@ -293,6 +293,12 @@ fn what_waits_is_in_a_banner_and_in_the_expanded_rail() {
     }
     assert_eq!(painted(&ctx, &mut a, "Waiting for you"), Some(a.ui.tokens.text), "dark: the heading in the text's colour");
     assert!(nodes(&ctx, &mut a).iter().any(|n| n.name() == Some("Always allow")), "a view changes no data: always allowed if asked");
+    // The ask in front is answered in its window alone (its row in the rail says so), where
+    // Allow waits a moment as a question comes to the front (a frame is a 60th of a second).
+    assert!(has(&texts(&ctx, &mut a), "Answer it in the window that asks"));
+    for _ in 0..70 {
+        frame(&ctx, &mut a, vec![]);
+    }
     click_top(&ctx, &mut a, "Allow");
     frame(&ctx, &mut a, vec![]);
     assert_eq!(a.session.module, mailcraft_engine::Module::Calendar, "allowed: run");

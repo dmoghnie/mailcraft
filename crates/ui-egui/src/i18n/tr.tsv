@@ -4704,3 +4704,31 @@ which	{n} messages	{n} ileti
 	Jump to latest	En yeniye git
 	Delete {n}	{n} öğeyi sil
 	Ran {name}	{name} çalıştırıldı
+	Sends a message: approved on its own	İleti gönderir: ayrı onaylanır
+	Starts an open loop: approved on its own	Açık takip başlatır: ayrı onaylanır
+	Deletes: decided on its own	Siler: ayrı karar verilir
+	Approves a site in Chrome: decided on its own	Chrome'da bir siteyi onaylar: ayrı karar verilir
+	Submits a form: decided on its own	Form gönderir: ayrı karar verilir
+	Saves into a folder that asks: decided on its own	Soran bir klasöre kaydeder: ayrı karar verilir
+	Files another copy: decided on its own	Bir kopya daha dosyalar: ayrı karar verilir
+	Undo can't put it back: decided on its own	Geri al bunu eski hâline getiremez: ayrı karar verilir
+	No longer waiting	Artık beklemiyor
+	Approved: {n}	Onaylanan: {n}
+	Declined: {n}	Reddedilen: {n}
+	Skipped: {n}	Atlanan: {n}
+	Couldn't be done: {n}	Yapılamayan: {n}
+	Still waiting: {n}	Hâlâ bekleyen: {n}
+	Allow or deny it here	Burada izin verin veya reddedin
+	Decide it in this chat	Bu sohbette karar verin
+	Open the chat to decide it	Karar vermek için sohbeti açın
+	Open the loop to decide it	Karar vermek için takibi açın
+	Answer it in the window that asks	Soran pencerede yanıtlayın
+	Show it to answer it	Yanıtlamak için gösterin
+	Withdrawn: nothing ran	Geri çekildi: hiçbir şey çalıştırılmadı
+	Expired: nothing ran	Süresi doldu: hiçbir şey çalıştırılmadı
+	In this chat	Bu sohbette
+	No other requests	Başka istek yok
+	Show in chat	Sohbette göster
+	Decline all {n}	Tümünü reddet ({n})
+	It stays listed with what waits for you	Sizi bekleyenlerin listesinde kalır
+	Next decision	Sonraki karar

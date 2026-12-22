@@ -4703,3 +4703,31 @@ which	{n} messages	메시지 {n}개
 	Jump to latest	최신으로 이동
 	Delete {n}	{n}개 삭제
 	Ran {name}	{name} 실행함
+	Sends a message: approved on its own	메시지를 보냄: 따로 승인
+	Starts an open loop: approved on its own	진행 중인 후속 조치를 시작함: 따로 승인
+	Deletes: decided on its own	삭제함: 따로 결정
+	Approves a site in Chrome: decided on its own	Chrome에서 사이트를 승인함: 따로 결정
+	Submits a form: decided on its own	양식을 제출함: 따로 결정
+	Saves into a folder that asks: decided on its own	확인을 요청하는 폴더에 저장함: 따로 결정
+	Files another copy: decided on its own	사본을 하나 더 보관함: 따로 결정
+	Undo can't put it back: decided on its own	취소로 되돌릴 수 없음: 따로 결정
+	No longer waiting	더 이상 대기하지 않음
+	Approved: {n}	승인됨: {n}
+	Declined: {n}	거절됨: {n}
+	Skipped: {n}	건너뜀: {n}
+	Couldn't be done: {n}	실행할 수 없음: {n}
+	Still waiting: {n}	아직 대기 중: {n}
+	Allow or deny it here	여기서 허용 또는 거부
+	Decide it in this chat	이 채팅에서 결정
+	Open the chat to decide it	채팅을 열어 결정
+	Open the loop to decide it	후속 조치를 열어 결정
+	Answer it in the window that asks	요청 창에서 응답
+	Show it to answer it	표시하여 응답
+	Withdrawn: nothing ran	철회됨: 실행된 것 없음
+	Expired: nothing ran	만료됨: 실행된 것 없음
+	In this chat	이 채팅
+	No other requests	다른 요청 없음
+	Show in chat	채팅에서 보기
+	Decline all {n}	모두 거절({n})
+	It stays listed with what waits for you	확인 대기 목록에 남아 있음
+	Next decision	다음 결정

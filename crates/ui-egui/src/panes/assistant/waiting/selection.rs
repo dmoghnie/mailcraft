@@ -1,7 +1,6 @@
 //! The review inbox's own controls: which items it shows (All, Automations, Chats, Agents), the
-//! changes ticked to approve or decline together (only those that may go with others: never a
-//! message sent, a loop's message, a delete, nor what a run arriving mail started can't undo),
-//! and what was approved from it lately, each undone from there.
+//! changes ticked to approve or decline together (only those the engine says may go with
+//! others, `together.rs`), and what was approved from it lately, each undone from there.
 
 use std::collections::BTreeSet;
 
@@ -52,6 +51,9 @@ pub(crate) struct Picked {
     /// The changes ticked, by chat and call.
     ticked: BTreeSet<(String, String)>,
     approved: Vec<Approved>,
+    /// What came of the last set decided together, said where it was decided until it's put
+    /// away or another set is decided.
+    pub(crate) batch: Option<super::together::Batch>,
 }
 
 impl Picked {
@@ -61,11 +63,22 @@ impl Picked {
     }
 
     /// Approved from the review inbox: kept to undo.
-    pub(super) fn approved(&mut self, chat: &str, call: &str, what: &str) {
+    pub(crate) fn approved(&mut self, chat: &str, call: &str, what: &str) {
         self.approved.retain(|a| !(a.chat == chat && a.call == call));
         self.approved.push(Approved { chat: chat.to_string(), call: call.to_string(), what: what.to_string() });
         let over = self.approved.len().saturating_sub(APPROVED_KEPT);
         self.approved.drain(..over);
+    }
+
+    /// What's ticked now, in order: the set Approve selected and Decline selected send.
+    pub(crate) fn ticked(&self) -> Vec<(String, String)> {
+        self.ticked.iter().cloned().collect()
+    }
+
+    /// Those of `calls` (by chat and call) Undo can still put back.
+    pub(super) fn undoable_of(&self, s: &Session, calls: &[(String, String)]) -> Vec<(String, String)> {
+        let lately = |chat: &str, call: &str| self.approved.iter().find(|a| a.chat == chat && a.call == call);
+        calls.iter().filter(|(chat, call)| lately(chat, call).is_some_and(|a| undoable(s, a))).cloned().collect()
     }
 
     /// Those approved that are still made and not undone (one that failed, or was undone since,
@@ -131,9 +144,9 @@ pub(super) fn tick(ui: &mut Ui, picked: &mut Picked, (chat, call): (&str, &str),
     }
 }
 
-/// Approve selected (n) and Decline selected, while any change may be ticked (`tickable`): what
-/// it does, as each item's line (`what`), kept to undo once approved.
-pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, what: &dyn Fn(&str, &str) -> String, acts: &mut Vec<Action>) {
+/// Approve selected (n) and Decline selected, while any change may be ticked: both send the set
+/// ticked as it's shown, by chat and call (`Action::DecideTogether`), never "everything".
+pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, acts: &mut Vec<Action>) {
     let n = picked.ticked.len();
     ui.horizontal_wrapped(|ui| {
         let approve = widgets::primary_button(ui, &tf!("Approve selected ({n})", n = n), t, n > 0).clicked();
@@ -143,14 +156,9 @@ pub(super) fn decide_ticked(ui: &mut Ui, t: &Tokens, picked: &mut Picked, what: 
         if !(approve || decline) || n == 0 {
             return;
         }
-        let ticked = std::mem::take(&mut picked.ticked);
-        let items: Vec<serde_json::Value> = ticked.iter().map(|(chat, call)| json!({"chat": chat, "call": call})).collect();
-        acts.push(Action::Run("review.decide", json!({"items": items, "approve": approve})));
-        if approve {
-            for (chat, call) in &ticked {
-                picked.approved(chat, call, &what(chat, call));
-            }
-        }
+        let items = picked.ticked();
+        picked.ticked.clear();
+        acts.push(Action::DecideTogether { chat: None, items, approve });
     });
     ui.add_space(crate::sizes::GAP_S);
 }

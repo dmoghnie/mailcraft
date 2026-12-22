@@ -4706,3 +4706,31 @@ which	{n} messages	mesajele ({n})
 	Jump to latest	Salt la cele mai recente
 	Delete {n}	Șterge {n}
 	Ran {name}	A rulat {name}
+	Sends a message: approved on its own	Trimite un mesaj: se aprobă separat
+	Starts an open loop: approved on its own	Pornește o urmărire deschisă: se aprobă separat
+	Deletes: decided on its own	Șterge: se decide separat
+	Approves a site in Chrome: decided on its own	Aprobă un site în Chrome: se decide separat
+	Submits a form: decided on its own	Trimite un formular: se decide separat
+	Saves into a folder that asks: decided on its own	Salvează într-un folder care întreabă: se decide separat
+	Files another copy: decided on its own	Arhivează încă o copie: se decide separat
+	Undo can't put it back: decided on its own	Anularea nu o poate restabili: se decide separat
+	No longer waiting	Nu mai așteaptă
+	Approved: {n}	Aprobate: {n}
+	Declined: {n}	Refuzate: {n}
+	Skipped: {n}	Omise: {n}
+	Couldn't be done: {n}	Nu s-au putut face: {n}
+	Still waiting: {n}	Încă în așteptare: {n}
+	Allow or deny it here	Permite sau refuză aici
+	Decide it in this chat	Decide în această conversație
+	Open the chat to decide it	Deschide conversația pentru a decide
+	Open the loop to decide it	Deschide urmărirea pentru a decide
+	Answer it in the window that asks	Răspunde în fereastra care întreabă
+	Show it to answer it	Afișează pentru a răspunde
+	Withdrawn: nothing ran	Retrasă: nu s-a executat nimic
+	Expired: nothing ran	Expirată: nu s-a executat nimic
+	In this chat	În această conversație
+	No other requests	Nicio altă solicitare
+	Show in chat	Afișează în conversație
+	Decline all {n}	Refuză toate cele {n}
+	It stays listed with what waits for you	Rămâne în lista cu ce te așteaptă
+	Next decision	Decizia următoare
