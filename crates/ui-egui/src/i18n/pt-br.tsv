@@ -4758,6 +4758,34 @@ which	{n} messages	{n} mensagens
 	Rename an agent, or say what it's for	Renomear um agente ou dizer para que ele serve
 	Delete {n}	Excluir {n}
 	Ran {name}	Executou {name}
+	Sends a message: approved on its own	Envia uma mensagem: aprovada separadamente
+	Starts an open loop: approved on its own	Inicia um acompanhamento aberto: aprovado separadamente
+	Deletes: decided on its own	Exclui: decidida separadamente
+	Approves a site in Chrome: decided on its own	Aprova um site no Chrome: decidida separadamente
+	Submits a form: decided on its own	Envia um formulário: decidida separadamente
+	Saves into a folder that asks: decided on its own	Salva em uma pasta que pergunta: decidida separadamente
+	Files another copy: decided on its own	Arquiva outra cópia: decidida separadamente
+	Undo can't put it back: decided on its own	Desfazer não consegue restaurar: decidida separadamente
+	No longer waiting	Não aguarda mais
+	Approved: {n}	Aprovadas: {n}
+	Declined: {n}	Recusadas: {n}
+	Skipped: {n}	Ignoradas: {n}
+	Couldn't be done: {n}	Não foi possível: {n}
+	Still waiting: {n}	Ainda aguardando: {n}
+	Allow or deny it here	Permitir ou negar aqui
+	Decide it in this chat	Decidir nesta conversa
+	Open the chat to decide it	Abrir a conversa para decidir
+	Open the loop to decide it	Abrir o acompanhamento para decidir
+	Answer it in the window that asks	Responder na janela que pergunta
+	Show it to answer it	Mostrar para responder
+	Withdrawn: nothing ran	Retirada: nada foi executado
+	Expired: nothing ran	Expirada: nada foi executado
+	In this chat	Nesta conversa
+	No other requests	Nenhuma outra solicitação
+	Show in chat	Mostrar na conversa
+	Decline all {n}	Recusar todas ({n})
+	It stays listed with what waits for you	Continua na lista do que aguarda você
+	Next decision	Próxima decisão
 	Make or change an agent of MailCraft's AI	Criar ou alterar um agente da IA do MailCraft
 	Delete an agent of MailCraft's AI	Excluir um agente da IA do MailCraft
 	Pause or resume an agent of MailCraft's AI	Pausar ou retomar um agente da IA do MailCraft

@@ -42,7 +42,7 @@ pub(crate) use turns::run_line;
 #[cfg(test)]
 #[cfg(test)]
 pub(crate) use turns::step_said;
-pub(crate) use waiting::Segment;
+pub(crate) use waiting::{Batch, Segment, ToDecision, count as decisions_count, listed_now as decisions_listed};
 
 #[derive(Default)]
 struct ChatDraft {
@@ -87,6 +87,11 @@ pub(crate) struct AssistantUi {
     /// allow this", Activity), and what the review inbox shows and has ticked.
     pub(crate) review: waiting::Review,
     pub(crate) picked: waiting::Picked,
+    /// Which decision is selected in Waiting for you, and whether its row takes the keyboard.
+    pub(crate) route: waiting::Route,
+    /// The proposal's card Waiting for you led to, by chat and call: its chat scrolls to it,
+    /// once.
+    pub(crate) card_shown: Option<(String, String)>,
     /// Delete all chats was pressed once: pressed again, they go.
     delete_all: bool,
     new_chat_alternate_browser: bool,
@@ -251,7 +256,10 @@ pub(crate) fn workspace(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &m
     s.watch_browser_chat(if st.assistant.history_open { None } else { st.assistant.chat.as_deref() });
     // Expanded with room to spare: what waits for the person, from every chat, in a rail beside
     // the chat (at its end, its left in a right-to-left interface).
-    st.assistant.rail = st.assistant.expanded && !s.prefs.ai.profiles.is_empty() && ui.available_width() >= waiting::rail_room();
+    // With no model set up, where an outside AI agent asks: its requests are answered from
+    // here all the same.
+    let listed = !s.prefs.ai.profiles.is_empty() || waiting::agents_listed(st);
+    st.assistant.rail = st.assistant.expanded && listed && ui.available_width() >= waiting::rail_room();
     if st.assistant.rail {
         let side = if crate::i18n::current().rtl() { egui::Panel::left("assistant-rail") } else { egui::Panel::right("assistant-rail") };
         let t = st.tokens;
@@ -285,6 +293,10 @@ fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             return;
         }
         if s.prefs.ai.profiles.is_empty() {
+            // What outside AI agents ask is answered here though no model is set up.
+            if !st.assistant.rail {
+                waiting::banner(s, st, ui, acts);
+            }
             set_up(ui, &t, acts);
             return;
         }

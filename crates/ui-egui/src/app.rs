@@ -296,7 +296,8 @@ impl MailApp {
         let writing = self.session.compose.as_ref().map(|c| c.id);
         let ran = self.session.run(id, params);
         // A message the assistant wrote, opened as it's approved, is shown to be checked.
-        let draft_opened = id == "assistant.decide" && self.session.compose.as_ref().is_some_and(|c| Some(c.id) != writing);
+        let decides = matches!(id, "assistant.decide" | "review.decide");
+        let draft_opened = decides && self.session.compose.as_ref().is_some_and(|c| Some(c.id) != writing);
         if ran.is_ok()
             && (draft_opened
                 || matches!(
@@ -411,7 +412,8 @@ impl MailApp {
             Ok(_) if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) => {
                 self.session.notice(tl!("Always allowed from now on: AI settings › Always allowed lists it").to_string(), false);
             }
-            // Decided together from the review inbox: what couldn't be, said.
+            // Decided together (a chat's Approve all, the review inbox): what couldn't be made,
+            // said; what was skipped is said where the set was decided (`Batch`).
             Ok(v) if id == "review.decide" => {
                 if let Some(why) = v["failed"].as_array().and_then(|f| f.first()).and_then(|f| f["why"].as_str()) {
                     self.session.notice(crate::i18n::error(why), true);

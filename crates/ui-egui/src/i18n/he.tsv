@@ -4753,6 +4753,34 @@ which	{n} messages	{n} הודעות
 	Rename an agent, or say what it's for	שינוי שם של סוכן, או ציון ייעודו
 	Delete {n}	מחק {n}
 	Ran {name}	הריץ את {name}
+	Sends a message: approved on its own	שולח הודעה: מאושר בנפרד
+	Starts an open loop: approved on its own	מתחיל מעקב פתוח: מאושר בנפרד
+	Deletes: decided on its own	מוחק: מוחלט בנפרד
+	Approves a site in Chrome: decided on its own	מאשר אתר ב־Chrome: מוחלט בנפרד
+	Submits a form: decided on its own	שולח טופס: מוחלט בנפרד
+	Saves into a folder that asks: decided on its own	שומר בתיקייה ששואלת: מוחלט בנפרד
+	Files another copy: decided on its own	מתייק עותק נוסף: מוחלט בנפרד
+	Undo can't put it back: decided on its own	ביטול לא יכול לשחזר: מוחלט בנפרד
+	No longer waiting	כבר לא ממתין
+	Approved: {n}	אושרו: {n}
+	Declined: {n}	נדחו: {n}
+	Skipped: {n}	דולגו: {n}
+	Couldn't be done: {n}	לא ניתן היה לבצע: {n}
+	Still waiting: {n}	עדיין ממתינים: {n}
+	Allow or deny it here	אפשר או דחה כאן
+	Decide it in this chat	החלט בשיחה הזו
+	Open the chat to decide it	פתח את השיחה כדי להחליט
+	Open the loop to decide it	פתח את המעקב כדי להחליט
+	Answer it in the window that asks	ענה בחלון השואל
+	Show it to answer it	הצג כדי לענות
+	Withdrawn: nothing ran	נמשך: דבר לא הופעל
+	Expired: nothing ran	פג תוקף: דבר לא הופעל
+	In this chat	בשיחה הזו
+	No other requests	אין בקשות נוספות
+	Show in chat	הצג בשיחה
+	Decline all {n}	דחיית הכול ({n})
+	It stays listed with what waits for you	נשאר ברשימת מה שממתין לך
+	Next decision	ההחלטה הבאה
 	Make or change an agent of MailCraft's AI	יצירה או שינוי של סוכן של הבינה המלאכותית של MailCraft
 	Delete an agent of MailCraft's AI	מחיקת סוכן של הבינה המלאכותית של MailCraft
 	Pause or resume an agent of MailCraft's AI	השהיה או המשך של סוכן של הבינה המלאכותית של MailCraft

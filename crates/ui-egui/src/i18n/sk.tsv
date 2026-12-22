@@ -4772,6 +4772,34 @@ which	{n} messages	správy ({n})
 	Rename an agent, or say what it's for	Premenovať agenta alebo uviesť, na čo slúži
 	Delete {n}	Odstrániť {n}
 	Ran {name}	Spustil {name}
+	Sends a message: approved on its own	Odošle správu: schvaľuje sa samostatne
+	Starts an open loop: approved on its own	Spustí otvorené sledovanie: schvaľuje sa samostatne
+	Deletes: decided on its own	Odstraňuje: rozhoduje sa samostatne
+	Approves a site in Chrome: decided on its own	Schváli lokalitu v Chrome: rozhoduje sa samostatne
+	Submits a form: decided on its own	Odošle formulár: rozhoduje sa samostatne
+	Saves into a folder that asks: decided on its own	Ukladá do priečinka, ktorý sa pýta: rozhoduje sa samostatne
+	Files another copy: decided on its own	Uloží ďalšiu kópiu: rozhoduje sa samostatne
+	Undo can't put it back: decided on its own	Zrušenie to nevráti späť: rozhoduje sa samostatne
+	No longer waiting	Už nečaká
+	Approved: {n}	Schválené: {n}
+	Declined: {n}	Odmietnuté: {n}
+	Skipped: {n}	Preskočené: {n}
+	Couldn't be done: {n}	Nepodarilo sa: {n}
+	Still waiting: {n}	Stále čaká: {n}
+	Allow or deny it here	Povoliť alebo zamietnuť tu
+	Decide it in this chat	Rozhodnúť v tejto konverzácii
+	Open the chat to decide it	Otvoriť konverzáciu a rozhodnúť
+	Open the loop to decide it	Otvoriť sledovanie a rozhodnúť
+	Answer it in the window that asks	Odpovedať v okne s otázkou
+	Show it to answer it	Zobraziť a odpovedať
+	Withdrawn: nothing ran	Stiahnuté: nič sa nevykonalo
+	Expired: nothing ran	Vypršalo: nič sa nevykonalo
+	In this chat	V tejto konverzácii
+	No other requests	Žiadne ďalšie žiadosti
+	Show in chat	Zobraziť v konverzácii
+	Decline all {n}	Odmietnuť všetky ({n})
+	It stays listed with what waits for you	Zostáva v zozname toho, čo na vás čaká
+	Next decision	Ďalšie rozhodnutie
 	Make or change an agent of MailCraft's AI	Vytvoriť alebo zmeniť agenta AI MailCraftu
 	Delete an agent of MailCraft's AI	Odstrániť agenta AI MailCraftu
 	Pause or resume an agent of MailCraft's AI	Pozastaviť alebo znova spustiť agenta AI MailCraftu

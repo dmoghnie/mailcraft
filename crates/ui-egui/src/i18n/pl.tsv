@@ -4771,6 +4771,34 @@ which	{n} messages	wiadomości ({n})
 	Rename an agent, or say what it's for	Zmień nazwę agenta lub podaj, do czego służy
 	Delete {n}	Usuń {n}
 	Ran {name}	Uruchomił {name}
+	Sends a message: approved on its own	Wysyła wiadomość: zatwierdzane osobno
+	Starts an open loop: approved on its own	Rozpoczyna otwartą sprawę: zatwierdzane osobno
+	Deletes: decided on its own	Usuwa: rozstrzygane osobno
+	Approves a site in Chrome: decided on its own	Zatwierdza witrynę w Chrome: rozstrzygane osobno
+	Submits a form: decided on its own	Wysyła formularz: rozstrzygane osobno
+	Saves into a folder that asks: decided on its own	Zapisuje w folderze, który pyta: rozstrzygane osobno
+	Files another copy: decided on its own	Zapisuje kolejną kopię: rozstrzygane osobno
+	Undo can't put it back: decided on its own	Cofnij tego nie przywróci: rozstrzygane osobno
+	No longer waiting	Już nie czeka
+	Approved: {n}	Zatwierdzono: {n}
+	Declined: {n}	Odrzucono: {n}
+	Skipped: {n}	Pominięto: {n}
+	Couldn't be done: {n}	Nie udało się: {n}
+	Still waiting: {n}	Nadal czeka: {n}
+	Allow or deny it here	Zezwól lub odmów tutaj
+	Decide it in this chat	Zdecyduj w tym czacie
+	Open the chat to decide it	Otwórz czat, aby zdecydować
+	Open the loop to decide it	Otwórz sprawę, aby zdecydować
+	Answer it in the window that asks	Odpowiedz w oknie z pytaniem
+	Show it to answer it	Pokaż, aby odpowiedzieć
+	Withdrawn: nothing ran	Wycofano: nic nie zostało wykonane
+	Expired: nothing ran	Wygasło: nic nie zostało wykonane
+	In this chat	W tym czacie
+	No other requests	Brak innych próśb
+	Show in chat	Pokaż w czacie
+	Decline all {n}	Odrzuć wszystkie ({n})
+	It stays listed with what waits for you	Zostaje na liście tego, co na Ciebie czeka
+	Next decision	Następna decyzja
 	Make or change an agent of MailCraft's AI	Utwórz lub zmień agenta AI MailCraft
 	Delete an agent of MailCraft's AI	Usuń agenta AI MailCraft
 	Pause or resume an agent of MailCraft's AI	Wstrzymaj lub wznów agenta AI MailCraft

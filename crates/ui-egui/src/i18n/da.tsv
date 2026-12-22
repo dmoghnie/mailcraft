@@ -4759,6 +4759,34 @@ which	{n} messages	{n} meddelelser
 	Rename an agent, or say what it's for	Omdøb en agent, eller sig, hvad den er til
 	Delete {n}	Slet {n}
 	Ran {name}	Kørte {name}
+	Sends a message: approved on its own	Sender en meddelelse: godkendes for sig
+	Starts an open loop: approved on its own	Starter en åben sag: godkendes for sig
+	Deletes: decided on its own	Sletter: afgøres for sig
+	Approves a site in Chrome: decided on its own	Godkender et websted i Chrome: afgøres for sig
+	Submits a form: decided on its own	Indsender en formular: afgøres for sig
+	Saves into a folder that asks: decided on its own	Gemmer i en mappe, der spørger: afgøres for sig
+	Files another copy: decided on its own	Arkiverer endnu en kopi: afgøres for sig
+	Undo can't put it back: decided on its own	Fortryd kan ikke gendanne det: afgøres for sig
+	No longer waiting	Venter ikke længere
+	Approved: {n}	Godkendt: {n}
+	Declined: {n}	Afslået: {n}
+	Skipped: {n}	Sprunget over: {n}
+	Couldn't be done: {n}	Kunne ikke udføres: {n}
+	Still waiting: {n}	Venter stadig: {n}
+	Allow or deny it here	Tillad eller afvis det her
+	Decide it in this chat	Afgør det i denne chat
+	Open the chat to decide it	Åbn chatten for at afgøre det
+	Open the loop to decide it	Åbn sagen for at afgøre det
+	Answer it in the window that asks	Besvar det i vinduet, der spørger
+	Show it to answer it	Vis det for at besvare det
+	Withdrawn: nothing ran	Trukket tilbage: intet blev kørt
+	Expired: nothing ran	Udløbet: intet blev kørt
+	In this chat	I denne chat
+	No other requests	Ingen andre anmodninger
+	Show in chat	Vis i chatten
+	Decline all {n}	Afslå alle {n}
+	It stays listed with what waits for you	Det bliver stående sammen med det, der venter på dig
+	Next decision	Næste afgørelse
 	Make or change an agent of MailCraft's AI	Opret eller redigér en agent i MailCrafts AI
 	Delete an agent of MailCraft's AI	Slet en agent i MailCrafts AI
 	Pause or resume an agent of MailCraft's AI	Sæt en agent i MailCrafts AI på pause, eller genoptag den

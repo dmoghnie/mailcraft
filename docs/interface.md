@@ -125,8 +125,13 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`busy::a_proposals_card_is_neutral_with_the_accent_on_its_main_button_alone`). Where the change
   deletes, that button is red and says what it does, **Delete**, or **Delete 3** for several. A change
   made under Always allow says so on its card, with Undo; a reply's changes are undone together
-  (**Undo all**, under it). Waiting for you, the review inbox, ticks only what may go with others:
-  a message sent, a loop's message and a delete are decided one by one, on their own cards
+  (**Undo all**, under it). Which changes may be decided together is the engine's to say, once
+  (`exchange/together.rs`), with why for each of the rest: a chat's **Approve all 2** and
+  **Decline all 3** say how many they take and send exactly those, and Waiting for you, the
+  review inbox, ticks the same ones. A delete, a site or a form in Chrome, a folder that asks
+  and a document filed again are decided one by one, on their own cards; a loop's message is
+  approved on its own card and declined with the rest. What came of a set is said where it was
+  decided (approved or declined, skipped with why, still waiting), with Undo
   (`panes/assistant/turns/always.rs`, `panes/assistant/waiting/`).
 - **A card that sends mail or starts work says which,** never Approve for both: an open loop
   proposed is **Queue first message** or **Track this thread** (`panes/loops/start.rs`). What
@@ -138,6 +143,16 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`Tokens::card`) with what it is in dim caption, its goal, who it waits on, when it's looked at
   again, and its buttons in one wrapping row (`panes/loops/on_thread.rs`). What can be cancelled
   has its button on the line that says when it happens.
+- **Waiting for you** counts every decision once, the chat shown's too, and Activity says the
+  same number. A decision has its buttons in one place in view: the chat shown's on its card
+  (its row in the rail has **Show in chat**), an agent's ask in front in the window that asks.
+  The narrow pane's banner comes only for what waits elsewhere: its count is the whole, and
+  one line leads to the chat's own cards, which are right under it. A row is a
+  stop for the keyboard, named by what it is and described by what it needs next; **Next
+  decision** (Ctrl+Shift+D) steps through them. Its controls are named by which decision it is,
+  never by its place in the list, so a list listed anew leaves the keyboard on the same
+  decision, and a key held down presses nothing (`waiting/route.rs`). A request arriving never
+  brings the window forward or takes the keyboard.
 - **A helper** the assistant asks (`delegate`) has a card in its reply's trail: its title, its
   task, where it stands (waiting to start, working, answered, stopped, couldn't be done), the
   model it asks (local or cloud), its steps and cost, its answer folded, and **Open helper**.

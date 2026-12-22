@@ -120,8 +120,10 @@ fn open_loops_shows_each_loop_and_a_message_to_approve() {
     let receipts = named(&ctx, &mut a, TALL).into_iter().find(|n| n.label.as_deref() == Some("Ask for read receipts")).expect("its box");
     assert!(!receipts.disabled, "read receipts can be asked for");
 
-    // The Activity panel says it too.
-    assert!(a.ui.activity.current.needs.iter().any(|p| p.key == "loops"), "{:?}", a.ui.activity.current.needs);
+    // The Activity panel says it too: one decision waits, the loop's message, counted once
+    // (not once for the loop and once for its chat).
+    let waits = a.ui.activity.current.needs.iter().find(|p| p.key == "review").map(|p| p.title.clone());
+    assert_eq!(waits.as_deref(), Some("Waiting for you: 1"), "{:?}", a.ui.activity.current.needs);
 
     // Declined, the loop drafts again and the agent is woken to: no message waits for approval.
     // With no model set up here, the wake can't run, so the loop asks the person, saying why.

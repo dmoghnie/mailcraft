@@ -744,8 +744,7 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   asked, and so are changes a script proposes after it waited for a message. Undo all doesn't
   put back mail a sync or the person moved on since, nor its marks: it says which. A rule
   naming a command (`run_command`) is made from a card's **Always allow this** or the command
-  line, not from AI settings' drop-downs. A delete to Deleted Items is approved on its own in
-  the window's review inbox, though `review.decide` takes it with others. A card's line and the
+  line, not from AI settings' drop-downs. A card's line and the
   summary of decisions made earlier quote a message's subject (80 characters at most) outside
   the marks that fence mail off as data.
 - **Workaround:** Ask it to write a message to the guests, and make the other changes by hand

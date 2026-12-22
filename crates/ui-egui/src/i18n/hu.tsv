@@ -4758,6 +4758,34 @@ which	{n} messages	{n} üzenet
 	Rename an agent, or say what it's for	Ügynök átnevezése, vagy annak megadása, mire való
 	Delete {n}	{n} törlése
 	Ran {name}	Lefuttatta: {name}
+	Sends a message: approved on its own	Üzenetet küld: külön kell jóváhagyni
+	Starts an open loop: approved on its own	Nyitott követést indít: külön kell jóváhagyni
+	Deletes: decided on its own	Töröl: külön kell dönteni róla
+	Approves a site in Chrome: decided on its own	Webhelyet hagy jóvá a Chrome-ban: külön kell dönteni róla
+	Submits a form: decided on its own	Űrlapot küld el: külön kell dönteni róla
+	Saves into a folder that asks: decided on its own	Rákérdező mappába ment: külön kell dönteni róla
+	Files another copy: decided on its own	Újabb példányt iktat: külön kell dönteni róla
+	Undo can't put it back: decided on its own	A Visszavonás nem állítja vissza: külön kell dönteni róla
+	No longer waiting	Már nem vár
+	Approved: {n}	Jóváhagyva: {n}
+	Declined: {n}	Elutasítva: {n}
+	Skipped: {n}	Kihagyva: {n}
+	Couldn't be done: {n}	Nem sikerült: {n}
+	Still waiting: {n}	Még vár: {n}
+	Allow or deny it here	Itt engedélyezhető vagy elutasítható
+	Decide it in this chat	Ebben a csevegésben dönthet róla
+	Open the chat to decide it	Nyissa meg a csevegést a döntéshez
+	Open the loop to decide it	Nyissa meg a követést a döntéshez
+	Answer it in the window that asks	A kérdező ablakban válaszolhat rá
+	Show it to answer it	Jelenítse meg a válaszadáshoz
+	Withdrawn: nothing ran	Visszavonva: semmi sem futott le
+	Expired: nothing ran	Lejárt: semmi sem futott le
+	In this chat	Ebben a csevegésben
+	No other requests	Nincs más kérés
+	Show in chat	Megjelenítés a csevegésben
+	Decline all {n}	Mind a(z) {n} elutasítása
+	It stays listed with what waits for you	Az Önre váró tételek között marad
+	Next decision	Következő döntés
 	Make or change an agent of MailCraft's AI	A MailCraft MI egy ügynökének létrehozása vagy módosítása
 	Delete an agent of MailCraft's AI	A MailCraft MI egy ügynökének törlése
 	Pause or resume an agent of MailCraft's AI	A MailCraft MI egy ügynökének szüneteltetése vagy folytatása

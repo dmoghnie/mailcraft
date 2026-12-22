@@ -4762,6 +4762,34 @@ which	{n} messages	{n} رسائل
 	Rename an agent, or say what it's for	إعادة تسمية وكيل، أو ذكر الغرض منه
 	Delete {n}	حذف {n}
 	Ran {name}	شغّل {name}
+	Sends a message: approved on its own	يرسل رسالة: يُوافَق عليه منفردًا
+	Starts an open loop: approved on its own	يبدأ متابعة مفتوحة: يُوافَق عليه منفردًا
+	Deletes: decided on its own	يحذف: يُقرَّر منفردًا
+	Approves a site in Chrome: decided on its own	يوافق على موقع في Chrome: يُقرَّر منفردًا
+	Submits a form: decided on its own	يرسل نموذجًا: يُقرَّر منفردًا
+	Saves into a folder that asks: decided on its own	يحفظ في مجلد يسأل: يُقرَّر منفردًا
+	Files another copy: decided on its own	يحفظ نسخة أخرى: يُقرَّر منفردًا
+	Undo can't put it back: decided on its own	التراجع لا يستطيع استعادته: يُقرَّر منفردًا
+	No longer waiting	لم يعد ينتظر
+	Approved: {n}	تمت الموافقة: {n}
+	Declined: {n}	مرفوضة: {n}
+	Skipped: {n}	تم التخطي: {n}
+	Couldn't be done: {n}	تعذّر التنفيذ: {n}
+	Still waiting: {n}	ما زال ينتظر: {n}
+	Allow or deny it here	اسمح أو ارفض هنا
+	Decide it in this chat	قرّر في هذه المحادثة
+	Open the chat to decide it	افتح المحادثة لتقرّر
+	Open the loop to decide it	افتح المتابعة لتقرّر
+	Answer it in the window that asks	أجب في نافذة الطلب
+	Show it to answer it	اعرضه لتجيب
+	Withdrawn: nothing ran	سُحب: لم يُنفَّذ شيء
+	Expired: nothing ran	انتهت صلاحيته: لم يُنفَّذ شيء
+	In this chat	في هذه المحادثة
+	No other requests	لا توجد طلبات أخرى
+	Show in chat	عرض في المحادثة
+	Decline all {n}	رفض الكل ({n})
+	It stays listed with what waits for you	يبقى في قائمة ما ينتظرك
+	Next decision	القرار التالي
 	Make or change an agent of MailCraft's AI	إنشاء أو تغيير وكيل للذكاء الاصطناعي في MailCraft
 	Delete an agent of MailCraft's AI	حذف وكيل للذكاء الاصطناعي في MailCraft
 	Pause or resume an agent of MailCraft's AI	إيقاف وكيل للذكاء الاصطناعي في MailCraft مؤقتًا أو استئنافه

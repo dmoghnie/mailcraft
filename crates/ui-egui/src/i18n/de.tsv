@@ -4758,6 +4758,34 @@ which	{n} messages	{n} Nachrichten
 	Rename an agent, or say what it's for	Einen Agenten umbenennen oder angeben, wofür er da ist
 	Delete {n}	{n} löschen
 	Ran {name}	{name} ausgeführt
+	Sends a message: approved on its own	Sendet eine Nachricht: wird einzeln genehmigt
+	Starts an open loop: approved on its own	Startet einen offenen Vorgang: wird einzeln genehmigt
+	Deletes: decided on its own	Löscht: wird einzeln entschieden
+	Approves a site in Chrome: decided on its own	Genehmigt eine Website in Chrome: wird einzeln entschieden
+	Submits a form: decided on its own	Sendet ein Formular ab: wird einzeln entschieden
+	Saves into a folder that asks: decided on its own	Speichert in einem Ordner, der nachfragt: wird einzeln entschieden
+	Files another copy: decided on its own	Legt eine weitere Kopie ab: wird einzeln entschieden
+	Undo can't put it back: decided on its own	„Rückgängig“ stellt es nicht wieder her: wird einzeln entschieden
+	No longer waiting	Wartet nicht mehr
+	Approved: {n}	Genehmigt: {n}
+	Declined: {n}	Abgelehnt: {n}
+	Skipped: {n}	Übersprungen: {n}
+	Couldn't be done: {n}	Nicht möglich: {n}
+	Still waiting: {n}	Wartet noch: {n}
+	Allow or deny it here	Hier zulassen oder ablehnen
+	Decide it in this chat	In diesem Chat entscheiden
+	Open the chat to decide it	Chat öffnen, um zu entscheiden
+	Open the loop to decide it	Vorgang öffnen, um zu entscheiden
+	Answer it in the window that asks	Im Fenster der Anfrage beantworten
+	Show it to answer it	Anzeigen, um zu antworten
+	Withdrawn: nothing ran	Zurückgezogen: nichts wurde ausgeführt
+	Expired: nothing ran	Abgelaufen: nichts wurde ausgeführt
+	In this chat	In diesem Chat
+	No other requests	Keine weiteren Anfragen
+	Show in chat	Im Chat anzeigen
+	Decline all {n}	Alle {n} ablehnen
+	It stays listed with what waits for you	Es bleibt bei dem aufgeführt, was auf Sie wartet
+	Next decision	Nächste Entscheidung
 	Make or change an agent of MailCraft's AI	Einen Agenten der KI von MailCraft erstellen oder ändern
 	Delete an agent of MailCraft's AI	Einen Agenten der KI von MailCraft löschen
 	Pause or resume an agent of MailCraft's AI	Einen Agenten der KI von MailCraft pausieren oder fortsetzen

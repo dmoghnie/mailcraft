@@ -214,10 +214,20 @@ impl MailApp {
             self.bring_forward(ctx, Opens::Chat(chat.to_string()));
             return;
         }
-        for call in waiting {
-            if self.ran("assistant.decide", &json!({"chat": chat, "call": call, "approve": true})).is_err() {
-                log::warn!("a change approved from a notification couldn't be made (its chat says why)");
+        // One is approved as on its card; several are a set decided together, call by call as
+        // the notification named them (`review.decide`: stricter here, the engine's set still
+        // rules, and what no longer may go with others is skipped, never made).
+        let decided = match waiting.as_slice() {
+            [] => return,
+            [call] => self.ran("assistant.decide", &json!({"chat": chat, "call": call, "approve": true})),
+            several => {
+                let items: Vec<Value> = several.iter().map(|call| json!({"chat": chat, "call": call})).collect();
+                self.ran("review.decide", &json!({"items": items, "approve": true}))
             }
+        };
+        let left = decided.as_ref().ok().and_then(|v| v.get("skipped")).and_then(Value::as_array).is_some_and(|k| !k.is_empty());
+        if decided.is_err() || left {
+            log::warn!("a change approved from a notification couldn't be made (its chat says why)");
         }
     }
 

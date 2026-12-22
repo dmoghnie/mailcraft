@@ -4771,6 +4771,34 @@ which	{n} messages	письма ({n})
 	Rename an agent, or say what it's for	Переименовать агента или указать, для чего он нужен
 	Delete {n}	Удалить {n}
 	Ran {name}	Запустил {name}
+	Sends a message: approved on its own	Отправляет сообщение: одобряется отдельно
+	Starts an open loop: approved on its own	Запускает открытое отслеживание: одобряется отдельно
+	Deletes: decided on its own	Удаляет: решается отдельно
+	Approves a site in Chrome: decided on its own	Одобряет сайт в Chrome: решается отдельно
+	Submits a form: decided on its own	Отправляет форму: решается отдельно
+	Saves into a folder that asks: decided on its own	Сохраняет в папку, которая спрашивает: решается отдельно
+	Files another copy: decided on its own	Сохраняет ещё одну копию: решается отдельно
+	Undo can't put it back: decided on its own	Отмена не сможет это вернуть: решается отдельно
+	No longer waiting	Больше не ждёт
+	Approved: {n}	Одобрено: {n}
+	Declined: {n}	Отклонено: {n}
+	Skipped: {n}	Пропущено: {n}
+	Couldn't be done: {n}	Не удалось: {n}
+	Still waiting: {n}	Ещё ждёт: {n}
+	Allow or deny it here	Разрешить или запретить здесь
+	Decide it in this chat	Решить в этом чате
+	Open the chat to decide it	Открыть чат, чтобы решить
+	Open the loop to decide it	Открыть отслеживание, чтобы решить
+	Answer it in the window that asks	Ответить в окне запроса
+	Show it to answer it	Показать, чтобы ответить
+	Withdrawn: nothing ran	Отозвано: ничего не выполнено
+	Expired: nothing ran	Истекло: ничего не выполнено
+	In this chat	В этом чате
+	No other requests	Других запросов нет
+	Show in chat	Показать в чате
+	Decline all {n}	Отклонить все ({n})
+	It stays listed with what waits for you	Остаётся в списке того, что ждёт вас
+	Next decision	Следующее решение
 	Make or change an agent of MailCraft's AI	Создать или изменить агента ИИ MailCraft
 	Delete an agent of MailCraft's AI	Удалить агента ИИ MailCraft
 	Pause or resume an agent of MailCraft's AI	Приостановить или возобновить агента ИИ MailCraft

@@ -78,6 +78,9 @@ struct Waiting {
 pub struct AiState {
     /// Settings navigation requested by a command, including a script's, consumed by the window.
     pub settings_requested: Option<super::AiSection>,
+    /// Next decision was asked for (`review.next`; true: the one before), consumed by the
+    /// window, which keeps which decision is selected.
+    pub review_step: Option<bool>,
     next: u64,
     waiting: HashMap<u64, Waiting>,
     /// Each profile's last test, by its id.

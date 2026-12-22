@@ -22,14 +22,14 @@ fn questions(s: &mut Session) -> Vec<(u64, AiChat)> {
 }
 
 /// The one question queued.
-fn question(s: &mut Session) -> (u64, AiChat) {
+pub(super) fn question(s: &mut Session) -> (u64, AiChat) {
     let mut q = questions(s);
     assert_eq!(q.len(), 1, "one question");
     q.remove(0)
 }
 
 /// The model answers question `id` calling `tools` (each a name and its input).
-fn calls(s: &mut Session, id: u64, tools: &[(&str, Value)]) {
+pub(super) fn calls(s: &mut Session, id: u64, tools: &[(&str, Value)]) {
     let calls = tools
         .iter()
         .enumerate()
@@ -332,7 +332,7 @@ fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() 
 
 /// A proposed loop sends its first message and approves the conversation (owner decision 1), so
 /// it's approved on its own card alone: never with Approve all, nor with others from Waiting for
-/// you. Declined with them, it is.
+/// you (named in a set there, it's skipped and said). Declined with them, it is.
 #[test]
 fn a_proposed_loop_is_never_approved_with_others() {
     let (mut s, account) = studio("loops-tools-start-alone");
@@ -346,7 +346,9 @@ fn a_proposed_loop_is_never_approved_with_others() {
     let items = s.run("review.list", &json!({})).unwrap()["items"].clone();
     assert!(items.as_array().is_some_and(|l| l.len() == 2 && l.iter().all(|i| i["bulk"] == false)), "{items}");
     let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": true});
-    assert!(s.run("review.decide", &both).is_err());
+    let decided = s.run("review.decide", &both).unwrap();
+    assert_eq!((decided["decided"].as_u64(), decided["skipped"].as_array().map(Vec::len)), (Some(0), Some(2)), "{decided}");
+    assert!(decided["skipped"].as_array().unwrap().iter().all(|k| k["code"] == "loopStart"), "{decided}");
     assert!(s.loop_items().is_empty(), "nothing started from Waiting for you");
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
     // Nor by an outside agent, one by one: that's loop.approveStart's, the person's.
@@ -354,7 +356,10 @@ fn a_proposed_loop_is_never_approved_with_others() {
     s.prefs.agents_run = true;
     let refused = s.agent_may_run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap_err();
     assert!(refused.contains("Only the person"), "{refused}");
-    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    // Declined together, from Waiting for you, they are.
+    let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": false});
+    let decided = s.run("review.decide", &both).unwrap();
+    assert_eq!((decided["decided"].as_u64(), decided["skipped"].as_array().map(Vec::len)), (Some(2), Some(0)), "{decided}");
     let declined = chat(&mut s, &c)["chat"]["runs"].as_array().cloned().unwrap_or_default();
     assert!(declined.iter().all(|r| r["state"] == "declined"), "{declined:?}");
 }
@@ -379,8 +384,8 @@ fn a_loop_started_on_a_conversation_waits_for_its_reply() {
 }
 
 /// A loop's first message, proposed by starting it, is approved on its own card: never with the
-/// others the chat proposed (Approve all, or several at once in the review inbox), nor offered
-/// "Always allow this". Declined with them, it is.
+/// others the chat proposed (Approve all, or several at once in the review inbox, where it's
+/// skipped and said), nor offered "Always allow this". Declined with them, it is.
 #[test]
 fn starting_a_loop_is_never_approved_with_others() {
     let (mut s, account) = studio("loops-tools-start-first-alone");
@@ -395,14 +400,17 @@ fn starting_a_loop_is_never_approved_with_others() {
     assert!(!item("call_0").bulk && item("call_0").offer.is_none(), "the loop's first message: {:?}", item("call_0"));
     assert!(item("call_1").bulk && item("call_1").offer.is_some(), "the flag: {:?}", item("call_1"));
     let both = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}]);
-    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
-    assert!(refused.to_string().contains("on its own"), "{refused}");
-    // Approve all makes the flag alone.
-    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    // Named in a set, the loop is skipped, with why; the flag beside it is made.
+    let decided = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap();
+    assert_eq!(decided["applied"], json!([{"chat": c, "call": "call_1"}]), "{decided}");
+    assert!(decided["skipped"][0]["why"].as_str().is_some_and(|w| w.contains("on its own")), "{decided}");
     let shown = chat(&mut s, &c);
     let state = |call: &str| shown["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call)).map(|r| r["state"].clone());
     assert_eq!((state("call_0"), state("call_1")), (Some(json!("proposed")), Some(json!("done"))), "{shown}");
     assert!(s.loop_items().is_empty(), "nothing started");
+    // Approve all doesn't reach it; Decline all does.
+    assert!(s.run("assistant.decide", &json!({"chat": c, "approve": true})).is_err());
+    assert_eq!(s.review_waiting().len(), 1);
     s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
     assert!(s.review_waiting().is_empty(), "declined");
 }

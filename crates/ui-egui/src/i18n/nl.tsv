@@ -4753,6 +4753,34 @@ which	{n} messages	{n} berichten
 	Rename an agent, or say what it's for	Een agent hernoemen, of aangeven waarvoor die dient
 	Delete {n}	{n} verwijderen
 	Ran {name}	{name} uitgevoerd
+	Sends a message: approved on its own	Verstuurt een bericht: apart goedgekeurd
+	Starts an open loop: approved on its own	Start een lopende opvolging: apart goedgekeurd
+	Deletes: decided on its own	Verwijdert: apart beslist
+	Approves a site in Chrome: decided on its own	Keurt een site in Chrome goed: apart beslist
+	Submits a form: decided on its own	Verstuurt een formulier: apart beslist
+	Saves into a folder that asks: decided on its own	Slaat op in een map die vraagt: apart beslist
+	Files another copy: decided on its own	Archiveert nog een kopie: apart beslist
+	Undo can't put it back: decided on its own	Ongedaan maken kan het niet terugzetten: apart beslist
+	No longer waiting	Wacht niet meer
+	Approved: {n}	Goedgekeurd: {n}
+	Declined: {n}	Afgewezen: {n}
+	Skipped: {n}	Overgeslagen: {n}
+	Couldn't be done: {n}	Niet gelukt: {n}
+	Still waiting: {n}	Wacht nog: {n}
+	Allow or deny it here	Hier toestaan of weigeren
+	Decide it in this chat	In deze chat beslissen
+	Open the chat to decide it	Chat openen om te beslissen
+	Open the loop to decide it	Opvolging openen om te beslissen
+	Answer it in the window that asks	Beantwoorden in het venster dat vraagt
+	Show it to answer it	Tonen om te antwoorden
+	Withdrawn: nothing ran	Ingetrokken: er is niets uitgevoerd
+	Expired: nothing ran	Verlopen: er is niets uitgevoerd
+	In this chat	In deze chat
+	No other requests	Geen andere verzoeken
+	Show in chat	In chat tonen
+	Decline all {n}	Alle {n} afwijzen
+	It stays listed with what waits for you	Het blijft staan bij wat op je wacht
+	Next decision	Volgende beslissing
 	Make or change an agent of MailCraft's AI	Een agent van de AI van MailCraft maken of wijzigen
 	Delete an agent of MailCraft's AI	Een agent van de AI van MailCraft verwijderen
 	Pause or resume an agent of MailCraft's AI	Een agent van de AI van MailCraft pauzeren of hervatten

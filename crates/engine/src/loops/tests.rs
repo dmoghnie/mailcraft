@@ -16,6 +16,7 @@ mod reports;
 mod revising;
 mod sending;
 mod standing;
+mod together;
 mod tools;
 mod triggers;
 mod viewing;

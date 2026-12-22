@@ -310,7 +310,11 @@ fn without_room_for_two_columns_the_summary_is_shown_alone() {
     let t = drawn_strings(&ctx, &mut a, size());
     assert!(has(&t, "Waiting for you (1)") && has(&t, "Grants"), "its summary: {t:?}");
     assert!(!named(&ctx, &mut a, size()).iter().any(|n| n.name() == Some("Approve")), "alone: no chat beside it");
-    click_named(&ctx, &mut a, "Plan the review");
+    // The banner over the view names the chat too, and its title opens the chat in its own
+    // view: the summary's row is the one under it.
+    let rows = named(&ctx, &mut a, size()).into_iter().filter(|n| n.name() == Some("Plan the review") && !n.disabled);
+    let row = rows.filter_map(|n| n.centre()).max_by(|x, y| x.y.total_cmp(&y.y)).expect("the conversation's row");
+    click(&ctx, &mut a, row);
     settle(&ctx, &mut a);
     let names = named(&ctx, &mut a, size());
     assert!(names.iter().any(|n| n.name() == Some("Approve")), "the chat, in the summary's place");

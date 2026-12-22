@@ -4758,6 +4758,34 @@ which	{n} messages	{n} messages
 	Rename an agent, or say what it's for	Renommer un agent, ou dire à quoi il sert
 	Delete {n}	Supprimer {n}
 	Ran {name}	A exécuté {name}
+	Sends a message: approved on its own	Envoie un message : approuvé séparément
+	Starts an open loop: approved on its own	Démarre un suivi : approuvé séparément
+	Deletes: decided on its own	Supprime : décidé séparément
+	Approves a site in Chrome: decided on its own	Approuve un site dans Chrome : décidé séparément
+	Submits a form: decided on its own	Envoie un formulaire : décidé séparément
+	Saves into a folder that asks: decided on its own	Enregistre dans un dossier qui demande : décidé séparément
+	Files another copy: decided on its own	Classe une autre copie : décidé séparément
+	Undo can't put it back: decided on its own	Annuler ne peut pas le rétablir : décidé séparément
+	No longer waiting	N’attend plus
+	Approved: {n}	Approuvées : {n}
+	Declined: {n}	Refusées : {n}
+	Skipped: {n}	Ignorées : {n}
+	Couldn't be done: {n}	Impossibles : {n}
+	Still waiting: {n}	Encore en attente : {n}
+	Allow or deny it here	Autoriser ou refuser ici
+	Decide it in this chat	Décider dans cette discussion
+	Open the chat to decide it	Ouvrir la discussion pour décider
+	Open the loop to decide it	Ouvrir le suivi pour décider
+	Answer it in the window that asks	Répondre dans la fenêtre de la demande
+	Show it to answer it	Afficher pour y répondre
+	Withdrawn: nothing ran	Retirée : rien n’a été exécuté
+	Expired: nothing ran	Expirée : rien n’a été exécuté
+	In this chat	Dans cette discussion
+	No other requests	Aucune autre demande
+	Show in chat	Afficher dans la discussion
+	Decline all {n}	Tout refuser ({n})
+	It stays listed with what waits for you	Elle reste listée avec ce qui vous attend
+	Next decision	Décision suivante
 	Make or change an agent of MailCraft's AI	Créer ou modifier un agent de l’IA de MailCraft
 	Delete an agent of MailCraft's AI	Supprimer un agent de l’IA de MailCraft
 	Pause or resume an agent of MailCraft's AI	Mettre en pause ou reprendre un agent de l’IA de MailCraft

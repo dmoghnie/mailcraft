@@ -229,20 +229,13 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
         for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str())) {
             turns::made::chips(ui, t, chat, part, acts);
         }
-        let input = if run.input.is_null() { &call.input } else { &run.input };
-        if loop_card(ui, s, t, chat, run, acts) || start_card(ui, s, t, a, chat, run, input, acts) {
-            continue;
-        }
-        if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
-            draft_card::show(ui, s, t, a, chat, run, &call.input, acts);
-        } else if run.state == RunState::Proposed {
-            turns::card(ui, s, t, chat, (run, a.review.item(&chat.id, &run.call)), acts);
-            if run.tool == turns::KEEP {
-                turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
-            }
-        }
+        let from = ui.cursor().top();
+        own_card(ui, s, t, a, chat, (*call, *run), acts);
+        brought_into_view(ui, a, chat, &run.call, from);
         for part in chat.runs.iter().filter(|r| r.part_of.as_deref() == Some(call.id.as_str()) && !r.input.is_null()) {
+            let from = ui.cursor().top();
             if loop_card(ui, s, t, chat, part, acts) || start_card(ui, s, t, a, chat, part, &part.input, acts) {
+                brought_into_view(ui, a, chat, &part.call, from);
                 continue;
             }
             if part.tool == WRITE && matches!(part.state, RunState::Proposed | RunState::Done) {
@@ -250,6 +243,36 @@ fn decided(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Cha
             } else if part.state == RunState::Proposed {
                 turns::card(ui, s, t, chat, (part, a.review.item(&chat.id, &part.call)), acts);
             }
+            brought_into_view(ui, a, chat, &part.call, from);
         }
     }
+}
+
+/// The model's own call `run`'s card, where it has one out of the fold: a loop's, a message
+/// it wrote, or a change waiting.
+fn own_card(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, chat: &Chat, (call, run): (&AiToolCall, &ToolRun), acts: &mut Vec<Action>) {
+    let input = if run.input.is_null() { &call.input } else { &run.input };
+    if loop_card(ui, s, t, chat, run, acts) || start_card(ui, s, t, a, chat, run, input, acts) {
+        return;
+    }
+    if run.tool == WRITE && matches!(run.state, RunState::Proposed | RunState::Done) {
+        draft_card::show(ui, s, t, a, chat, run, &call.input, acts);
+    } else if run.state == RunState::Proposed {
+        turns::card(ui, s, t, chat, (run, a.review.item(&chat.id, &run.call)), acts);
+        if run.tool == turns::KEEP {
+            turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
+        }
+    }
+}
+
+/// The card just drawn from `from` down is the one Waiting for you led to (`call` of `chat`):
+/// the chat scrolls to it, once.
+fn brought_into_view(ui: &Ui, a: &mut AssistantUi, chat: &Chat, call: &str, from: f32) {
+    if !a.card_shown.as_ref().is_some_and(|(c, k)| *c == chat.id && k == call) {
+        return;
+    }
+    a.card_shown = None;
+    let drawn = ui.min_rect();
+    let card = egui::Rect::from_min_max(egui::pos2(drawn.left(), from), egui::pos2(drawn.right(), ui.cursor().top().max(from)));
+    ui.scroll_to_rect(card, Some(egui::Align::Center));
 }

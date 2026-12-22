@@ -5,6 +5,7 @@
 use serde_json::{Value, json};
 
 use crate::dialogs::{SecretFor, SecretForm};
+use crate::panes::assistant::ToDecision;
 use crate::*;
 
 impl MailApp {
@@ -53,7 +54,7 @@ impl MailApp {
         }
     }
 
-    /// What waits for the person, shown (`--cmd ui.review`, Activity's Changes wait for you): the
+    /// What waits for the person, shown (`--cmd ui.review`, Activity's Waiting for you): the
     /// assistant expanded, with its rail of it beside the chat where the window has room (else
     /// its banner over the chat), every kind of item shown.
     pub fn open_review(&mut self) {
@@ -65,6 +66,68 @@ impl MailApp {
         self.ui.assistant.expanded = true;
         self.ui.assistant.agents_open = false;
         self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
+    }
+
+    /// Next decision (`review.next`, Ctrl+Shift+D): the decision listed after the one selected
+    /// in Waiting for you (`back`: before it) is selected and its row takes the keyboard, the
+    /// assistant's pane shown for it. With only the chat shown's own waiting and no rail to
+    /// list them, the first of its cards is brought into view; with nothing waiting, said so.
+    pub(crate) fn next_decision(&mut self, back: bool) {
+        self.ui.assistant.review.refresh(&mut self.session);
+        let listed = crate::panes::assistant::decisions_listed(&self.session, &self.ui);
+        self.ui.assistant.route.restore(&listed);
+        if self.ui.assistant.route.step(back).is_none() {
+            let shown = self.ui.assistant.chat.clone();
+            let card = self.ui.assistant.review.items.iter().find(|i| Some(&i.chat) == shown.as_ref()).map(|i| (i.chat.clone(), i.call.clone()));
+            match card {
+                Some((chat, call)) => self.decision(ToDecision::Card { chat, call }),
+                None => self.session.notice(tl!("Nothing waits for you").to_string(), false),
+            }
+            return;
+        }
+        self.ui.backstage = None;
+        if !self.session.prefs.assistant_pane.shown {
+            self.run("assistant.pane", json!({"on": true}));
+        }
+        self.ui.assistant.dismiss_history();
+        self.ui.assistant.picked.segment = crate::panes::assistant::Segment::All;
+    }
+
+    /// What a row of Waiting for you, or a set decided together, asks for: a proposal's card
+    /// shown (its chat, scrolled to it), an open loop shown in Open loops, or a set decided.
+    pub(crate) fn decision(&mut self, to: ToDecision) {
+        match to {
+            ToDecision::Card { chat, call } => {
+                self.ui.assistant.card_shown = Some((chat.clone(), call));
+                self.open_chat(chat);
+            }
+            ToDecision::Loop(id) => self.open_loop(id),
+            ToDecision::Together { chat, items, approve } => self.decide_together(chat, items, approve),
+        }
+    }
+
+    /// The set `items` (by chat and call) approved or declined together, as it was shown in
+    /// chat `chat` (its Approve all or Decline all) or (none) the review inbox: sent call by
+    /// call, so nothing that came since joins it. What came of it is kept to say there: how
+    /// many were decided, skipped (with why) and still wait, and what Undo can put back.
+    fn decide_together(&mut self, chat: Option<String>, items: Vec<(String, String)>, approve: bool) {
+        if items.is_empty() {
+            return;
+        }
+        // Each one's line as it's listed now: decided, it's listed no more.
+        let review = &self.ui.assistant.review;
+        let lines: Vec<String> =
+            items.iter().map(|(c, k)| review.item(c, k).map(|i| crate::i18n::line(i.line.as_ref(), &i.what)).unwrap_or_default()).collect();
+        let what = |c: &str, k: &str| items.iter().position(|(ic, ik)| ic == c && ik == k).and_then(|n| lines.get(n)).cloned().unwrap_or_default();
+        let sent: Vec<Value> = items.iter().map(|(c, k)| json!({"chat": c, "call": k})).collect();
+        let Ok(v) = self.ran("review.decide", &json!({"items": sent, "approve": approve})) else { return };
+        let batch = crate::panes::assistant::Batch::of(chat, approve, items.clone(), &v, &what);
+        if approve {
+            for (c, k) in &batch.applied {
+                self.ui.assistant.picked.approved(c, k, &what(c, k));
+            }
+        }
+        self.ui.assistant.picked.batch = Some(batch);
     }
 
     /// The assistant's Agents tab shown (`--cmd ui.agents`, to look at it): the assistant

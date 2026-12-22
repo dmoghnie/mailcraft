@@ -53,7 +53,7 @@ fn a_helpers_move_is_approved_in_the_parent_and_undone_there() {
     let call = lifted.call.clone();
     assert_eq!(lifted.input["ids"], json!([story]), "named by its full id");
     assert_eq!(parent.runs[0].state, RunState::Ran, "the helper answered");
-    let review = s.review_items();
+    let review = s.review_items(None);
     assert!(review.iter().any(|i| i.chat == c && i.call == call), "listed as the chat's");
     s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
     assert!(!in_inbox(&mut s, STORYBOARD), "moved");

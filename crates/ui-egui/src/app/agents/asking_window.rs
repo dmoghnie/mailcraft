@@ -2,9 +2,11 @@
 //! Always allow (a rule for outside agents where Undo puts the change back, or a command that
 //! changes no data put on their list) or Deny, with what
 //! it's about in words, the name the agent's client gives itself, and the details folded away.
-//! A proposal (one the agent doesn't wait on) can be put off with Later: it stays waiting in
-//! File › Options › AI agents. What the assistant's Waiting for you answered is answered here,
-//! the same way.
+//! A proposal (one the agent doesn't wait on) can be put off with Later: it stays waiting as a
+//! row of Waiting for you, and in File › Options › AI agents, each leading back here. What the
+//! assistant's Waiting for you answered is answered here, the same way. A request arriving
+//! never takes the keyboard (fork issue 192): it's said in a notification and asks for
+//! attention, and the window comes forward when the person turns to it.
 use super::*;
 
 impl AgentAsk {
@@ -53,6 +55,24 @@ const CLIENT_CHARS: usize = 60;
 const SCRIPTS: [&str; 3] = ["agents.scriptWrite", "agents.scriptPropose", "script.run"];
 
 impl Agents {
+    /// The ask this window shows: a command an agent waits on first (its ten minutes running;
+    /// nobody waits on a proposal), then the first proposal not put off. Its buttons are here,
+    /// and nowhere else in view.
+    pub(crate) fn in_front(&self) -> Option<u64> {
+        let shown = || self.asks.iter().filter(|a| !a.later);
+        shown().find(|a| a.origin.proposal.is_none()).or_else(|| shown().next()).map(|a| a.ticket)
+    }
+
+    /// The ask `ticket` shown in this window, first, one put off with Later too (Waiting for
+    /// you's Show, a notification's Open, File › Options › AI agents): to be read and answered
+    /// here.
+    pub(crate) fn show_ask(&mut self, ticket: u64) {
+        if let Some(a) = self.asks.iter_mut().find(|a| a.ticket == ticket) {
+            a.later = false;
+        }
+        self.bring_forward(ticket);
+    }
+
     /// The ask `ticket` brought to this window, the others after it as they were: the person
     /// asked for it, so it isn't announced again.
     pub(crate) fn bring_forward(&mut self, ticket: u64) {
@@ -79,22 +99,19 @@ impl MailApp {
         }
         self.proposals_follow(ctx);
         // A command an agent waits on first, its ten minutes running: nobody waits on a proposal.
-        let shown = self.ui.agents.asks.iter().filter(|a| !a.later);
-        let Some(ask) = shown.clone().find(|a| a.origin.proposal.is_none()).or_else(|| shown.clone().next()).cloned() else { return };
+        let front = self.ui.agents.in_front();
+        let Some(ask) = self.ui.agents.asks.iter().find(|a| Some(a.ticket) == front).cloned() else { return };
         // Easy to miss behind the agent's own window (issue #255: calls timed out waiting): each
-        // ask, as it comes up, brings MailCraft forward and is said in a notification. A proposal
-        // was said as it came ([`MailApp::proposals_follow`]): nobody waits on it.
+        // ask, as it comes up, asks for the person's attention (the window's button in the
+        // taskbar or the Dock) and is said in a notification. It never brings the window
+        // forward or takes the keyboard (fork issue 192): the person may be typing, here or in
+        // another program, and a key meant for that would land in MailCraft. A proposal was
+        // said as it came ([`MailApp::proposals_follow`]): nobody waits on it.
         if ask.origin.proposal.is_some() {
             self.ui.agents.announced = ask.ticket;
         }
         if ask.ticket != self.ui.agents.announced {
             self.ui.agents.announced = ask.ticket;
-            if self.ui.in_tray {
-                self.show_window(ctx);
-            } else {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-            }
             ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(egui::UserAttentionType::Critical));
             let mut body = tf!("An AI agent wants to: {command}", command = tl!(ask.label));
             for line in ask.about.iter().take(3) {
@@ -194,7 +211,7 @@ impl MailApp {
                         decided = Some((true, true));
                     }
                     if ask.origin.proposal.is_some()
-                        && ui.button(tl!("Later")).on_hover_text(tl!("It stays waiting in File › Options › AI agents")).clicked()
+                        && ui.button(tl!("Later")).on_hover_text(tl!("It stays listed with what waits for you")).clicked()
                     {
                         later = true;
                     }
@@ -205,6 +222,7 @@ impl MailApp {
             });
         if later && let Some(a) = self.ui.agents.asks.iter_mut().find(|a| a.ticket == ask.ticket) {
             a.later = true;
+            self.ui.agents.proposals.put_off(ask.ticket);
         }
         if let Some((allow, always)) = decided {
             self.agent_decide(ask.ticket, allow, always);

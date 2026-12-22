@@ -4754,6 +4754,34 @@ which	{n} messages	{n} 件のメッセージ
 	Rename an agent, or say what it's for	エージェントの名前を変更、または用途を記述
 	Delete {n}	{n} 件を削除
 	Ran {name}	{name} を実行しました
+	Sends a message: approved on its own	メッセージを送信します: 個別に承認します
+	Starts an open loop: approved on its own	進行中のフォローアップを開始します: 個別に承認します
+	Deletes: decided on its own	削除します: 個別に判断します
+	Approves a site in Chrome: decided on its own	Chrome でサイトを承認します: 個別に判断します
+	Submits a form: decided on its own	フォームを送信します: 個別に判断します
+	Saves into a folder that asks: decided on its own	確認が必要なフォルダーに保存します: 個別に判断します
+	Files another copy: decided on its own	コピーをもう 1 つ保管します: 個別に判断します
+	Undo can't put it back: decided on its own	「取り消す」では元に戻せません: 個別に判断します
+	No longer waiting	対応待ちではなくなりました
+	Approved: {n}	承認: {n}
+	Declined: {n}	拒否: {n}
+	Skipped: {n}	スキップ: {n}
+	Couldn't be done: {n}	実行できず: {n}
+	Still waiting: {n}	引き続き対応待ち: {n}
+	Allow or deny it here	ここで許可または拒否
+	Decide it in this chat	このチャットで判断
+	Open the chat to decide it	チャットを開いて判断
+	Open the loop to decide it	フォローアップを開いて判断
+	Answer it in the window that asks	確認ウィンドウで回答
+	Show it to answer it	表示して回答
+	Withdrawn: nothing ran	取り下げ済み: 何も実行されていません
+	Expired: nothing ran	期限切れ: 何も実行されていません
+	In this chat	このチャット内
+	No other requests	ほかの依頼はありません
+	Show in chat	チャットで表示
+	Decline all {n}	すべて拒否 ({n})
+	It stays listed with what waits for you	対応待ちの一覧に残ります
+	Next decision	次の判断
 	Make or change an agent of MailCraft's AI	MailCraft の AI のエージェントを作成または変更
 	Delete an agent of MailCraft's AI	MailCraft の AI のエージェントを削除
 	Pause or resume an agent of MailCraft's AI	MailCraft の AI のエージェントを一時停止または再開
