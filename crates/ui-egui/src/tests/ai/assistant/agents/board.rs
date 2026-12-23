@@ -144,7 +144,22 @@ fn the_board_is_shown_when_wide_and_the_list_when_narrow() {
         .collect();
     let (one, two) = (rows[0].rect.expect("on screen"), rows[1].rect.expect("on screen"));
     assert!(one.top() < two.top() && one.left() == two.left(), "one under the other: {one:?} {two:?}");
-    assert_eq!(rows[0].description.as_deref(), Some("0 running · 0 waiting · 1 done"), "its conversations, counted");
+    assert_eq!(rows[0].description.as_deref(), Some("Your own chats, 0 running · 0 waiting · 1 done"), "what it's for, and its conversations, counted");
+}
+
+/// A row of the list tells a screen reader what it paints under the agent's name: what the
+/// agent asks (its decision's next step), then its conversations. It told only the counts.
+#[test]
+fn a_rows_description_says_what_the_agent_asks() {
+    let (mut a, ctx) = ready_agents("agents-list-described");
+    waiting_chat(&mut a, "Plan the review");
+    open_view(&ctx, &mut a);
+    a.ui.assistant.expanded = false;
+    settle(&ctx, &mut a);
+    let row = starting(&ctx, &mut a, "Assistant, Needs you").into_iter().next().expect("its row");
+    let said = row.description.unwrap_or_default();
+    assert!(said.contains("Review the agenda") && said.contains("1 waiting"), "{said}");
+    assert!(said.find("Review the agenda") < said.find("1 waiting"), "what it asks first: {said}");
 }
 
 /// A box's lines (design 6.1): what it's for; the decisions waiting; its conversations counted;

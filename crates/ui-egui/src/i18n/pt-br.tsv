@@ -4835,3 +4835,4 @@ which	{n} messages	{n} mensagens
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nada mais foi concedido: “Editar agente” concede pastas, segredos, servidores MCP e a web
 	This agent's instructions changed {when}	As instruções deste agente mudaram: {when}
 	in agent “{name}”	no agente “{name}”
+	Review all	Revisar tudo

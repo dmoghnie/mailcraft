@@ -109,10 +109,10 @@ fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>
     }
     together::summary(ui, s, t, &mut st.assistant.picked, None, acts);
     let (here, elsewhere): (Vec<Item>, Vec<Item>) = items.into_iter().partition(Item::here);
-    let listed = if compact { &[][..] } else { &here[..] };
-    let order: Vec<DecisionId> = listed.iter().chain(&elsewhere).map(|i| i.id.clone()).collect();
+    let order: Vec<DecisionId> = here.iter().chain(&elsewhere).map(|i| i.id.clone()).collect();
     st.assistant.route.restore(&order);
     if compact {
+        st.assistant.route.unlisted(here.iter().map(|i| &i.id));
         in_this_chat(ui, t, &here, acts);
     } else if !here.is_empty() {
         ui.label(RichText::new(tl!("In this chat")).small().color(t.dim));
@@ -161,7 +161,20 @@ pub(super) fn banner(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<
     ui.add_space(4.0);
     egui::Frame::new().fill(t.accent_soft).corner_radius(crate::sizes::SURFACE_RADIUS).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        heading(ui, &t, &counted(&items));
+        // Its count, and the way into the whole list beside the chat (the head's Dock
+        // assistant, which takes the keyboard, is the way back).
+        ui.horizontal(|ui| {
+            heading_words(ui, &t, &counted(&items));
+            if !st.assistant.expanded {
+                ui.with_layout(crate::bidi::row_from_end(egui::Align::Center), |ui| {
+                    if ui.small_button(tl!("Review all")).clicked() {
+                        acts.push(Action::Review);
+                        st.assistant.focus_workspace_button = true;
+                    }
+                });
+            }
+        });
+        ui.add_space(4.0);
         egui::ScrollArea::vertical().id_salt("assistant-waiting-banner").max_height(BANNER_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
             list(ui, s, &t, st, items, true, acts);
         });
@@ -204,17 +217,21 @@ pub(super) fn rail(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
 
 /// A heading, said to a screen reader as one, and again when it changes.
 fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
-    let r = ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
-        icons::paint(ui.painter(), r, Icon::Sparkle, t.accent);
-        ui.label(RichText::new(text).font(crate::theme::semibold(crate::sizes::BODY)).color(t.text))
-    });
-    ui.ctx().accesskit_node_builder(r.inner.id, |node| {
+    ui.horizontal(|ui| heading_words(ui, t, text));
+    ui.add_space(4.0);
+}
+
+/// A heading's mark and words, in the row `ui` is: said to a screen reader as a heading, and
+/// again, once, when the words change (how many wait, as a reply comes to wait or is decided).
+fn heading_words(ui: &mut Ui, t: &Tokens, text: &str) {
+    let (r, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
+    icons::paint(ui.painter(), r, Icon::Sparkle, t.accent);
+    let words = ui.label(RichText::new(text).font(crate::theme::semibold(crate::sizes::BODY)).color(t.text));
+    ui.ctx().accesskit_node_builder(words.id, |node| {
         node.set_role(egui::accesskit::Role::Heading);
         node.set_live(egui::accesskit::Live::Polite);
         node.set_label(text);
     });
-    ui.add_space(4.0);
 }
 
 /// A row for each thing waiting, under where it's from once for each chat or automation (a chat
@@ -259,7 +276,7 @@ fn row(ui: &mut Ui, t: &Tokens, st: &mut UiState, item: &Item, ticks: bool, acts
         widgets::named(ui, &stop, &item.what, true, Some(selected));
         let next = route::next_step(item);
         ui.ctx().accesskit_node_builder(stop.id, |node| node.set_description(next.as_str()));
-        if selected && std::mem::take(&mut st.assistant.route.focus) {
+        if selected && st.assistant.route.takes_keyboard() {
             stop.request_focus();
             stop.scroll_to_me(Some(egui::Align::Center));
         }
@@ -284,8 +301,8 @@ fn row(ui: &mut Ui, t: &Tokens, st: &mut UiState, item: &Item, ticks: bool, acts
     // row it's leaving doesn't take the selection back); the selected row knows whether it's
     // still there.
     let within = drawn.inner;
-    if within && !st.assistant.route.focus {
-        st.assistant.route.selected = Some(item.id.clone());
+    if within {
+        st.assistant.route.keyboard_in(&item.id);
     }
     if st.assistant.route.selected.as_ref() == Some(&item.id) {
         st.assistant.route.within = within;

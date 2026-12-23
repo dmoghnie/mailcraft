@@ -114,10 +114,36 @@ fn came_from(item: &ReviewItem) -> Vec<String> {
     about
 }
 
-/// What waits: every chat's changes (`shown`'s as links to its cards), the chats not read yet,
-/// the loops handed to the person, then the agents' asks and proposals.
-pub(super) fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
+/// What outside AI agents ask: their proposals (`proposals`), or the commands they wait on.
+fn asks(st: &UiState, proposals: bool) -> Vec<Item> {
+    let front = st.agents.in_front();
     let mut out = Vec::new();
+    for ask in st.agents.asks.iter().filter(|a| a.origin.proposal.is_some() == proposals) {
+        let what = if proposals {
+            tf!("An AI agent proposes: {command}", command = tl!(ask.label))
+        } else {
+            tf!("An AI agent wants to: {command}", command = tl!(ask.label))
+        };
+        let ticket = Ticket {
+            ticket: ask.ticket,
+            always: ask.offers_always(),
+            there: ask.read_there(),
+            proposal: proposals,
+            later: ask.later,
+            front: front == Some(ask.ticket),
+        };
+        out.push(Item { id: DecisionId::Ticket(ask.ticket), chat: None, what, about: ask.about.clone(), by: By::Ticket(ticket), kind: Segment::Agents });
+    }
+    out
+}
+
+/// What waits, the most pressing first: the commands outside AI agents wait on, every chat's
+/// changes (`shown`'s as links to its cards), the chats not read yet, the loops handed to the
+/// person, then the agents' proposals (nobody waits on those).
+pub(super) fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
+    // What an agent waits on comes first: its ten minutes run, and the narrow pane's banner
+    // shows only the first few rows.
+    let mut out = asks(st, false);
     let review = &st.assistant.review;
     for i in &review.items {
         let what = if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
@@ -167,31 +193,7 @@ pub(super) fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Ite
             kind: Segment::Automations,
         });
     }
-    let front = st.agents.in_front();
-    for ask in &st.agents.asks {
-        let proposal = ask.origin.proposal.is_some();
-        let what = if proposal {
-            tf!("An AI agent proposes: {command}", command = tl!(ask.label))
-        } else {
-            tf!("An AI agent wants to: {command}", command = tl!(ask.label))
-        };
-        let ticket = Ticket {
-            ticket: ask.ticket,
-            always: ask.offers_always(),
-            there: ask.read_there(),
-            proposal,
-            later: ask.later,
-            front: front == Some(ask.ticket),
-        };
-        out.push(Item {
-            id: DecisionId::Ticket(ask.ticket),
-            chat: None,
-            what,
-            about: ask.about.clone(),
-            by: By::Ticket(ticket),
-            kind: Segment::Agents,
-        });
-    }
+    out.extend(asks(st, true));
     // A proposal put off that ended unanswered: said so, till it's put away.
     for (id, command, withdrawn) in st.agents.proposals.ended() {
         let label = s.registry().get(command).map_or_else(|| command.to_string(), |c| tl!(c.label).to_string());

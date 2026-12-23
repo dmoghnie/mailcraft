@@ -37,6 +37,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Ac
     let busy = chat_id.as_deref().is_some_and(|c| s.assistant_busy(c));
     let can_send = !st.assistant.draft.trim().is_empty();
     if let Some(c) = chat {
+        status::said_as_it_ends(ui, s, &mut st.assistant.stood, c);
         status::show(ui, s, &t, c, true, acts);
         pending(ui, &t, &c.id, &c.pending, busy, acts);
     }

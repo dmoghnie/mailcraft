@@ -4835,3 +4835,4 @@ which	{n} messages	{n} Nachrichten
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Sonst ist nichts freigegeben: Unter „Agent bearbeiten“ lassen sich Ordner, Geheimnisse, MCP-Server und das Web freigeben
 	This agent's instructions changed {when}	Die Anweisungen dieses Agenten wurden geändert: {when}
 	in agent “{name}”	im Agenten „{name}“
+	Review all	Alle prüfen

@@ -131,7 +131,9 @@ fn pill(ui: &mut Ui, t: &Tokens, label: &str, n: usize, on: bool) -> egui::Respo
 }
 
 /// An agent's row: its state's dot, its name over what it's doing (or what it's for), and at
-/// its end its state over its instances, counted. Lit while it's picked.
+/// its end its state over its instances, counted. Lit while it's picked. A screen reader is
+/// told all of it: its name and state, then what it's doing, asks or failed of (what its
+/// decision needs, or what holds it) and its instances.
 fn row(st: &mut UiState, ui: &mut Ui, r: &Row) {
     let t = st.tokens;
     let on = st.assistant.agents.picked.as_ref() == Some(&r.key);
@@ -139,7 +141,9 @@ fn row(st: &mut UiState, ui: &mut Ui, r: &Row) {
     let (state, counts) = (r.state.label(), r.counts());
     let name = format!("{}, {state}", r.name);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &name));
-    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(counts.as_str()));
+    let said = if r.doing.is_empty() { r.agent().map(facts::purpose_said).unwrap_or_default() } else { r.doing.clone() };
+    let described = if said.is_empty() { counts.clone() } else { format!("{said}, {counts}") };
+    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(described.as_str()));
     let p = ui.painter();
     if on || resp.hovered() {
         p.rect_filled(rect, f32::from(CONTROL_RADIUS), if on { t.accent_soft } else { t.hover_row });
@@ -152,7 +156,6 @@ fn row(st: &mut UiState, ui: &mut Ui, r: &Row) {
     let end_w = END_W.min(inner.width() * 0.4);
     let text_x = inner.min.x + DOT_R * 2.0 + GAP_S;
     let text_w = (inner.max.x - end_w - GAP_S - text_x).max(0.0);
-    let said = if r.doing.is_empty() { r.agent().map(facts::purpose_said).unwrap_or_default() } else { r.doing.clone() };
     let top = widgets::one_line(ui, &r.name, theme::regular(BODY), t.text, text_w);
     let under = widgets::one_line(ui, &said, theme::regular(CAPTION), if r.state == State::Failed { t.danger } else { t.dim }, text_w);
     // The dot beside the name's line, in its middle.

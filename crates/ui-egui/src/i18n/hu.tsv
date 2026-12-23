@@ -4835,3 +4835,4 @@ which	{n} messages	{n} üzenet
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Más engedély nincs megadva: az „Ügynök szerkesztése” pontban adhatók meg mappák, titkok, MCP-kiszolgálók és a web
 	This agent's instructions changed {when}	Az ügynök utasításai módosultak: {when}
 	in agent “{name}”	a(z) „{name}” ügynökben
+	Review all	Összes áttekintése

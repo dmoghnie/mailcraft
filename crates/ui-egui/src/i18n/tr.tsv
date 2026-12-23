@@ -4835,3 +4835,4 @@ which	{n} messages	{n} ileti
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Başka hiçbir şeye izin verilmedi: “Aracıyı düzenle” klasörlere, gizli bilgilere, MCP sunucularına ve web'e izin verir
 	This agent's instructions changed {when}	Bu aracının talimatları değişti: {when}
 	in agent “{name}”	“{name}” aracısında
+	Review all	Tümünü gözden geçir

@@ -4843,3 +4843,4 @@ which	{n} messages	{n} 封郵件
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	沒有授與其他權限：可在「編輯代理程式」中授與資料夾、機密、MCP 伺服器和網路
 	This agent's instructions changed {when}	此代理程式的指示已變更：{when}
 	in agent “{name}”	在代理程式「{name}」中
+	Review all	全部檢視

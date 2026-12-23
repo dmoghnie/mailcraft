@@ -152,7 +152,10 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   decision** (Ctrl+Shift+D) steps through them. Its controls are named by which decision it is,
   never by its place in the list, so a list listed anew leaves the keyboard on the same
   decision, and a key held down presses nothing (`waiting/route.rs`). A request arriving never
-  brings the window forward or takes the keyboard.
+  brings the window forward or takes the keyboard. The banner's **Review all** opens the whole
+  list, the keyboard on **Dock assistant** for the way back; what an agent waits on is listed
+  first. What a reply comes to as it stops working is said to a screen reader once
+  (`composer/status.rs`).
 - **A helper** the assistant asks (`delegate`) has a card in its reply's trail: its title, its
   task, where it stands (waiting to start, working, answered, stopped, couldn't be done), the
   model it asks (local or cloud), its steps and cost, its answer folded, and **Open helper**.

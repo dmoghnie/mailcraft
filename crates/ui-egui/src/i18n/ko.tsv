@@ -4834,3 +4834,4 @@ which	{n} messages	메시지 {n}개
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	그 밖에 부여된 것은 없습니다: '에이전트 편집'에서 폴더, 시크릿, MCP 서버, 웹을 부여합니다
 	This agent's instructions changed {when}	이 에이전트의 지시 사항이 변경됨: {when}
 	in agent “{name}”	에이전트 “{name}”에서
+	Review all	모두 검토

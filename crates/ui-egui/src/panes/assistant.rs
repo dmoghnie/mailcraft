@@ -89,6 +89,8 @@ pub(crate) struct AssistantUi {
     pub(crate) picked: waiting::Picked,
     /// Which decision is selected in Waiting for you, and whether its row takes the keyboard.
     pub(crate) route: waiting::Route,
+    /// The chat shown and how its reply stood last frame: what it comes to is said once.
+    stood: Option<(String, composer::status::Stood)>,
     /// The proposal's card Waiting for you led to, by chat and call: its chat scrolls to it,
     /// once.
     pub(crate) card_shown: Option<(String, String)>,
