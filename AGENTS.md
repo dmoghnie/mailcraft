@@ -129,7 +129,10 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   The worker checks each destination's resolved address, uses ordinary web certificate trust,
   and returns redirects to the script. Each subsequent request goes through the same checks.
   The AI record keeps the script name, host, time, outcome and sizes. Keep URLs with queries,
-  headers and bodies out of that record. Exercise the transport with local fixtures.
+  headers and bodies out of that record. Exercise the transport with local fixtures. A plugin's
+  script asks only the hosts its plugin named (`script/permissions.rs`), within the same
+  setting; a script that can read an account set to local models asks none
+  (`kept_web_permission`). How it reads for the person: `docs/script-internet.md`.
 - **Secrets for scripts** (signed off by the owner, #225): an API key or password the person
   keeps under a name in AI settings, entered in a secure field, its value in the keychain
   (`Credentials::set_key`, under `secret-<name>`) and never in the settings, which keep its name
