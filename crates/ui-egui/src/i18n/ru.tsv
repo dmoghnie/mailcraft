@@ -4787,3 +4787,12 @@ which	{n} messages	письма ({n})
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Больше ничего не выдано: «Изменить агента» выдаёт папки, секреты, серверы MCP и интернет
 	This agent's instructions changed {when}	Инструкции этого агента изменены: {when}
 	in agent “{name}”	в агенте «{name}»
+	Index the files already in it	Индексировать файлы, которые в ней уже есть
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Файлы в ней читаются на этом компьютере и находятся рядом с почтой. Индексирование никуда ничего не отправляет
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Рядом с почтой находится только то, что ИИ MailCraft сохраняет сюда. Если включить, уже лежащие здесь файлы тоже читаются на этом компьютере
+	Looking through it…	Просматривается…
+	Documents indexed: {count}	Проиндексировано документов: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Пропущено или не прочитано: {count} (слишком большие, ссылка или сверх предела индекса)
+	The folder couldn't be read	Не удалось прочитать папку
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Выбрать, индексировать ли для ИИ MailCraft файлы, которые уже есть в папке
+	Look through the folders' files again for MailCraft's AI	Снова просмотреть файлы в папках для ИИ MailCraft

@@ -4774,3 +4774,12 @@ which	{n} messages	{n} mensagens
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nada mais foi concedido: “Editar agente” concede pastas, segredos, servidores MCP e a web
 	This agent's instructions changed {when}	As instruções deste agente mudaram: {when}
 	in agent “{name}”	no agente “{name}”
+	Index the files already in it	Indexar os arquivos que já estão nela
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Os arquivos dela são lidos neste computador e encontrados junto com os e-mails. A indexação não envia nada para lugar nenhum
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Só o que a IA do MailCraft salva aqui é encontrado junto com os e-mails. Ao ativar, os arquivos que já estão aqui também são lidos neste computador
+	Looking through it…	Verificando…
+	Documents indexed: {count}	Documentos indexados: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Deixados de fora ou não lidos: {count} (grandes demais, um link ou além do máximo indexado)
+	The folder couldn't be read	Não foi possível ler a pasta
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Escolher se os arquivos que já estão em uma pasta são indexados para a IA do MailCraft
+	Look through the folders' files again for MailCraft's AI	Verificar de novo os arquivos das pastas para a IA do MailCraft

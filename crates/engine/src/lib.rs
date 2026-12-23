@@ -96,6 +96,9 @@ pub use session::{
 };
 pub use session::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub use session::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub use session::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};
 pub use session::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]

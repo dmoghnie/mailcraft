@@ -4769,3 +4769,12 @@ which	{n} messages	{n} berichten
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Verder is niets verleend: ‘Agent bewerken’ verleent mappen, geheimen, MCP-servers en het web
 	This agent's instructions changed {when}	De instructies van deze agent zijn gewijzigd: {when}
 	in agent “{name}”	in agent ‘{name}’
+	Index the files already in it	De bestanden die er al in staan indexeren
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	De bestanden erin worden op deze computer gelezen en naast de e-mail gevonden. Indexeren verstuurt nergens iets naartoe
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Alleen wat de AI van MailCraft hier opslaat, wordt naast de e-mail gevonden. Ingeschakeld worden ook de bestanden die er al staan op deze computer gelezen
+	Looking through it…	Wordt doorgekeken…
+	Documents indexed: {count}	Geïndexeerde documenten: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Overgeslagen of ongelezen: {count} (te groot, een koppeling of boven het maximum)
+	The folder couldn't be read	De map kon niet worden gelezen
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Kiezen of de bestanden die al in een map staan worden geïndexeerd voor de AI van MailCraft
+	Look through the folders' files again for MailCraft's AI	De bestanden in de mappen opnieuw doorkijken voor de AI van MailCraft

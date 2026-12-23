@@ -4774,3 +4774,12 @@ which	{n} messages	{n} ileti
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Başka hiçbir şeye izin verilmedi: “Aracıyı düzenle” klasörlere, gizli bilgilere, MCP sunucularına ve web'e izin verir
 	This agent's instructions changed {when}	Bu aracının talimatları değişti: {when}
 	in agent “{name}”	“{name}” aracısında
+	Index the files already in it	İçinde zaten bulunan dosyaları dizine ekle
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	İçindeki dosyalar bu bilgisayarda okunur ve postaların yanında bulunur. Dizine ekleme hiçbir yere bir şey göndermez
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Postaların yanında yalnızca MailCraft yapay zekâsının buraya kaydettikleri bulunur. Açıldığında, zaten burada olan dosyalar da bu bilgisayarda okunur
+	Looking through it…	Gözden geçiriliyor…
+	Documents indexed: {count}	Dizine eklenen belgeler: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Dışarıda bırakılan veya okunmayan: {count} (çok büyük, bir bağlantı veya dizin sınırının üzerinde)
+	The folder couldn't be read	Klasör okunamadı
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Bir klasörde zaten bulunan dosyaların MailCraft yapay zekâsı için dizine eklenip eklenmeyeceğini seç
+	Look through the folders' files again for MailCraft's AI	Klasörlerdeki dosyaları MailCraft yapay zekâsı için yeniden gözden geçir

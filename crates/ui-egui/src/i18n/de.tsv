@@ -4774,3 +4774,12 @@ which	{n} messages	{n} Nachrichten
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Sonst ist nichts freigegeben: Unter „Agent bearbeiten“ lassen sich Ordner, Geheimnisse, MCP-Server und das Web freigeben
 	This agent's instructions changed {when}	Die Anweisungen dieses Agenten wurden geändert: {when}
 	in agent “{name}”	im Agenten „{name}“
+	Index the files already in it	Bereits vorhandene Dateien indizieren
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Die Dateien darin werden auf diesem Computer gelesen und neben den E-Mails gefunden. Das Indizieren sendet nichts irgendwohin
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Nur was die KI von MailCraft hier speichert, wird neben den E-Mails gefunden. Eingeschaltet werden auch die bereits vorhandenen Dateien auf diesem Computer gelesen
+	Looking through it…	Wird durchgesehen…
+	Documents indexed: {count}	Indizierte Dokumente: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Ausgelassen oder ungelesen: {count} (zu groß, eine Verknüpfung oder über der Höchstzahl)
+	The folder couldn't be read	Der Ordner konnte nicht gelesen werden
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Wählen, ob die bereits vorhandenen Dateien eines Ordners für die KI von MailCraft indiziert werden
+	Look through the folders' files again for MailCraft's AI	Die Dateien der Ordner für die KI von MailCraft erneut durchsehen

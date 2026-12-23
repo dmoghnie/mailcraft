@@ -1,7 +1,8 @@
 //! The local window originates these requests. The external control channel has no route to them.
 use super::Bridge;
+use mailcraft_engine::DocsNotKept;
 use mailcraft_engine::hub::{Deal, HubWrite, NotKept};
-use mailcraft_ui_egui::{DirectoryRequest, HubRequest, StorageRequest};
+use mailcraft_ui_egui::{DirectoryRequest, DocumentsRequest, HubRequest, StorageRequest};
 use serde_json::json;
 
 pub(super) fn directory(bridge: &mut Bridge, req: DirectoryRequest) {
@@ -35,6 +36,21 @@ pub(super) fn hub(bridge: &mut Bridge, req: HubRequest) {
             Err(why) => Err(NotKept::Unavailable(why)),
         },
         Err(why) => Err(NotKept::Unavailable(why)),
+    };
+    let _ = req.reply.send(result);
+}
+
+/// Keep a batch of the indexed documents' records (fork issue 213), all or none. One the store
+/// answers no to is refused, so the window makes its whole copy again later rather than send it
+/// again; one that didn't reach the store is sent again as it was.
+pub(super) fn documents(bridge: &mut Bridge, req: DocumentsRequest) {
+    let result = match serde_json::to_value(&req.writes) {
+        Ok(writes) => match bridge.call("local.documents", &json!({"writes": writes}), || false) {
+            Ok(_) => Ok(()),
+            Err(why) if why == super::STORE_REFUSED => Err(DocsNotKept::Refused(why)),
+            Err(why) => Err(DocsNotKept::Unavailable(why)),
+        },
+        Err(_) => Err(DocsNotKept::Refused("the records couldn't be written out".into())),
     };
     let _ = req.reply.send(result);
 }

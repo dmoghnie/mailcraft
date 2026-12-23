@@ -283,6 +283,11 @@ impl MailApp {
         self.show_finished_import();
         self.step_search(&ctx);
         self.step_person_search(&ctx);
+        // A folder granted to MailCraft's AI is looked through a step a tick (fork issue 213):
+        // the frames go on until it's through.
+        if self.session.documents_indexing() {
+            ctx.request_repaint();
+        }
         self.follow_compaction(&ctx);
         self.follow_backups(&ctx);
         if let Some(section) = self.session.ai.settings_requested.take() {

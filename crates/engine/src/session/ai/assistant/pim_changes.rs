@@ -129,6 +129,10 @@ impl Session {
                 format!("`{}` isn't an id the tools gave", id.chars().take(80).collect::<String>())
             });
         };
+        // A document is of no account, and nothing here changes one: files are the person's.
+        if matches!(found, Found::Document { .. }) {
+            return Err(format!("{id} is a document in a folder: MailCraft's AI changes and deletes no files there"));
+        }
         let profile = self.assistant_profile(chat).map_err(|e| said(&e))?;
         match self.unreadable(found.account(), &profile) {
             Some(why) => Err(why),
@@ -178,6 +182,7 @@ impl Session {
                 Found::Person { .. } => self.person_to_delete(&found)?,
                 Found::Task { .. } => self.task_to_delete(&found)?,
                 Found::Note { .. } => self.note_to_delete(&found)?,
+                Found::Document { .. } => return Err("MailCraft's AI deletes no files".into()),
             });
             items.push(found);
         }
@@ -196,6 +201,7 @@ impl Session {
                 Found::Person { account, uid } => self.delete_card(Some(account), uid).map(drop).map_err(|e| said(&e)),
                 Found::Task { account, uid } => self.delete_task(Some(account), uid).map(drop).map_err(|e| said(&e)),
                 Found::Note { account, uid } => self.delete_note(Some(account), uid).map(drop).map_err(|e| said(&e)),
+                Found::Document { .. } => Err("MailCraft's AI deletes no files".into()),
             };
             match done {
                 Ok(()) => deleted += 1,

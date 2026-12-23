@@ -139,7 +139,10 @@ fn a_version_7_store_moves_to_8_and_its_backups_hold_no_vectors() -> Outcome {
         let at_seven = backup::save(&db).await?;
         db.close().await?;
 
-        let db = open_with(&cluster, STEPS).await?;
+        // To version 8, as the build that brought the vectors took it.
+        let eight = STEPS.get(..7).ok_or_else(failed)?;
+        assert_eq!(latest(eight), 8);
+        let db = open_with(&cluster, eight).await?;
         assert_eq!(version(&db).await?, 8);
         assert_eq!(run_names(&db).await?, ["run"]);
         // Nothing changed rows, so no backup was written for the step.
@@ -155,9 +158,58 @@ fn a_version_7_store_moves_to_8_and_its_backups_hold_no_vectors() -> Outcome {
         assert!(!String::from_utf8_lossy(&saved).contains("meaning"));
 
         // A version 7 backup restores, and the vectors, never in one, are left as they were.
-        backup::restore_with(&db, &at_seven, STEPS).await?;
+        backup::restore_with(&db, &at_seven, eight).await?;
         assert_eq!(run_names(&db).await?, ["run"]);
         assert_eq!(crate::mail::state(&db, "account").await?.count, 1);
+        db.close().await?;
+        Ok(())
+    })
+}
+
+/// Version 9 brings the indexed documents' records (fork issue 213): a version 8 store moves to
+/// it with no row changed, its backups hold none of them (the window makes them again from its
+/// index), and a backup from before restores with those kept as they were.
+#[test]
+fn a_version_8_store_moves_to_9_and_its_backups_hold_no_documents() -> Outcome {
+    use crate::documents::{Record, Write, apply, count};
+    pollster::block_on(async {
+        let folder = tempfile::tempdir()?;
+        let cluster = folder.path().join("agent-store");
+        let eight = STEPS.get(..7).ok_or_else(failed)?;
+        let db = open_with(&cluster, eight).await?;
+        start_named_session(&db, "owner", "agent", "run").await?;
+        assert_eq!(version(&db).await?, 8);
+        let at_eight = backup::save(&db).await?;
+        db.close().await?;
+
+        assert_eq!(latest(STEPS), 9);
+        let db = open_with(&cluster, STEPS).await?;
+        assert_eq!(version(&db).await?, 9);
+        assert_eq!(run_names(&db).await?, ["run"]);
+        assert!(!folder.path().join("agent-store-v8-backup.json").exists(), "no row changed: no backup for the step");
+        let record = Record {
+            id: "s0123456789".into(),
+            folder: "a1b2c3d4".into(),
+            path: "2026/Quartz/ledger.pdf".into(),
+            source: "postscan-mail".into(),
+            source_name: "PostScan Mail".into(),
+            source_id: "197299".into(),
+            kind: "pdf".into(),
+            pages: Some(2),
+            ..Record::default()
+        };
+        assert_eq!(apply(&db, &[Write::Reset, Write::Put(record)]).await?, 1);
+
+        let saved = backup::save(&db).await?;
+        let envelope: Value = serde_json::from_slice(&saved)?;
+        assert_eq!(envelope["schema"], 9);
+        let tables = envelope["tables"].as_object().ok_or_else(failed)?;
+        assert!(tables.keys().all(|name| name.starts_with("agent_")), "{:?}", tables.keys());
+        assert!(!String::from_utf8_lossy(&saved).contains("Quartz"), "no document's path in a backup");
+
+        backup::restore_with(&db, &at_eight, STEPS).await?;
+        assert_eq!(run_names(&db).await?, ["run"]);
+        assert_eq!(count(&db).await?, 1);
         db.close().await?;
         Ok(())
     })
