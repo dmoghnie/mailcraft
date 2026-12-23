@@ -123,8 +123,9 @@ impl MailApp {
         };
         let body = if private || r.proposals.is_empty() { self.automation_said(r, private) } else { proposals_said(r) };
         // Approve only where every change is low risk (owner decision 7) and the notification
-        // says each of them in full.
-        let approve = !private && r.proposals.iter().all(|p| p.here) && said_in_full(&body, r.proposals.len());
+        // says each of them in full, none left to "and 2 more".
+        let named = r.proposals.len() <= NOTICE_APPROVE_MOST;
+        let approve = !private && named && r.proposals.iter().all(|p| p.here) && said_in_full(&body, r.proposals.len());
         let calls = r.proposals.iter().map(|p| p.call.clone()).collect();
         let buttons = proposal_buttons(approve);
         self.notify_with(ctx, &title, &body, NoticeFor::Proposals { chat, calls }, &buttons, None, false);

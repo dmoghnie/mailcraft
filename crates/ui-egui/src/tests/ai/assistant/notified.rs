@@ -261,7 +261,7 @@ fn runs_that_only_answered_are_told_of_together() {
     }
     answers(&mut a, &chats[0], "Nothing new this morning.", &[]);
     answers(&mut a, &chats[1], "Nothing new this evening.", &[]);
-    answers(&mut a, &chats[2], "", &[("mark_messages", json!({"ids": [m.key.to_id()], "flagged": true}))]);
+    answers(&mut a, &chats[2], "", &[("move_messages", json!({"ids": [m.key.to_id()], "folder": "archive"}))]);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
