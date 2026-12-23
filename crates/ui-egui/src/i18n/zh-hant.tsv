@@ -3589,6 +3589,7 @@ count	occurrences	次
 	Gave back: {size}	傳回：{size}
 	Tools and your decisions: {n} s	工具與你的決定：{n} 秒
 	Open loop	進行中的跟進
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft 的 AI 傳送的郵件會在寄件匣中等待這麼久，期間你可以取消
 	A message waits for your approval	有一封郵件等待你的核准
 	Add at least one address to send it to	請至少新增一個收件地址
 	An open loop needs you	有一個進行中的跟進需要你處理
@@ -3596,6 +3597,7 @@ count	occurrences	次
 	Approve and send	核准並傳送
 	Approve the first message	核准第一封郵件
 	Approve this message	核准這封郵件
+	Ask before every message is on: each later message is asked, whatever is allowed here	「傳送每封郵件前先詢問」已開啟：無論此處允許什麼，之後的每封郵件都會詢問
 	Ask before every message the AI sends	AI 傳送每封郵件前先詢問
 	Ask for read receipts	要求讀取回條
 	Asked because {why}	詢問原因：{why}
@@ -3606,14 +3608,25 @@ count	occurrences	次
 	Delivery delayed	送達延遲
 	Delivery failed	送達失敗
 	Delivery failed: {why}	送達失敗：{why}
+	Delivery unknown: no report yet	送達情況不明：尚無報告
+	Delivery unknown: the server sends no delivery reports	送達情況不明：伺服器不傳送送達報告
 	Due {day}	截止 {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	無論對話的核准允許什麼，MailCraft 的 AI 寫的每封郵件都會等待你的核准
+	Files added: {names}	新增的檔案：{names}
+	Find commitments in mail: {email}	在郵件中尋找承諾：{email}
 	Flagged to follow up, sent {when}	已標示待跟進，傳送於 {when}
 	Follow-ups left without asking: {count}, until {when}	無需詢問的剩餘跟進：{count}，截至 {when}
 	Follow-ups without asking	無需詢問的跟進
 	For	期限
+	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft 關閉後仍會繼續：它會在背景檢查郵件並處理此事
 	Goes {when} unless you cancel it	將於 {when} 送出，除非你取消
 	Held in the Outbox	暫存在寄件匣
+	Held in the Outbox until {when}, then sent unless you cancel it	暫存在寄件匣至 {when}，之後送出，除非你取消
+	Held in the Outbox until {when}: a reminder waits for your work hours	暫存在寄件匣至 {when}：催促郵件會等到你的工作時間
+	Hold messages before they go	傳送前暫存郵件
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft 的 AI 在進行中的跟進裡如何傳送郵件，以及是否在你的郵件中尋找承諾
 	Its approval is used up: its next message is asked	核准已用完：下一封郵件將先詢問你
+	Its mail may not go to the model for quick decisions, so nothing is read	此帳戶的郵件不能傳送給快速決策模型，因此不會閱讀任何內容
 	Its message goes once you approve it	你核准後郵件即送出
 	Last message, {when}	最後一封郵件，{when}
 	Last report: {what}, {when}	最新報告：{what}，{when}
@@ -3624,14 +3637,20 @@ count	occurrences	次
 	MailCraft's AI tries again {when}	MailCraft 的 AI 將於 {when} 重試
 	MailCraft's AI worked on it	MailCraft 的 AI 已處理
 	Mark done	標示為完成
+	Needs MailCraft open: nothing is checked or sent while it's closed	需要保持 MailCraft 開啟：關閉期間不會檢查或傳送任何內容
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	需要保持 MailCraft 開啟：背景工作已關閉，位於「檔案 › 選項 › 一般」
+	New to this conversation: {people}	此對話中的新收件者：{people}
 	No answer yet, sent {when}	尚未回覆，傳送於 {when}
-	No report yet	尚無報告
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	未加入待寄佇列：檢查在你修改的內容中發現了新問題。請在其卡片上重新閱讀，然後再核准
+	Nothing is sent now: the loop waits for a reply in this conversation	現在不傳送任何內容：此跟進會等待這個對話中的回覆
 	Nothing more goes without asking: each later message is asked	此後不會未經詢問就傳送：之後每封郵件都會先詢問
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	沒有待處理的事項。MailCraft 的 AI 透過郵件進行的工作，以及等待回覆的已傳送郵件，會顯示在這裡。
 	Open MailCraft to see it.	開啟 MailCraft 查看。
 	Open loops	進行中的跟進
 	Passed on: no report comes	已轉交：不會收到報告
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	已暫停：不會傳送任何郵件，MailCraft 的 AI 也不會處理
+	Proposed	提議
+	Queue first message	將第一封郵件加入待寄佇列
 	Read by them	對方已讀
 	Read receipt came back	已收到讀取回條
 	Recently done	最近完成
@@ -3639,23 +3658,37 @@ count	occurrences	次
 	Reopened	已重新開啟
 	Reply came	收到回覆
 	Resumed	已恢復
+	Show a loop in Open loops	在「進行中的跟進」中顯示跟進
 	Show in Inbox	在收件匣中顯示
+	Show the open loop	顯示進行中的跟進
 	Someone else wrote	其他人寫了郵件
 	Started	已開始
+	The message wasn't cancelled: {why}	郵件未取消：{why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	快速決策模型會在此帳戶的郵件可以傳送給它時閱讀其新郵件，找出誰向誰承諾了什麼
 	The open loops are locked: their key isn't in this computer's keychain.	進行中的跟進已鎖定：此電腦的鑰匙圈中沒有它們的金鑰。
 	The server sends no delivery reports	伺服器不傳送送達報告
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的一封跟進郵件無需詢問即可傳送
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的跟進郵件最多 {count} 封無需詢問即可傳送
+	This allowance ends {when}	此許可的截止時間：{when}
 	Track as an open loop	作為進行中的跟進來追蹤
+	Track this thread	追蹤此對話
+	Waiting for its held message to go	等待暫存的郵件送出
+	Waiting on MailCraft's AI	等待 MailCraft 的 AI
 	Waiting on others	等待他人
+	Waiting on the other side	等待對方
+	Waiting on you	等待你處理
+	Waiting on {names}	等待回覆的對象：{names}
 	Waits for a reply	等待回覆
 	Waits for a reply until {when}	等待回覆，截至 {when}
 	With {names}	對方：{names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft 的 AI 透過郵件進行的工作，以及你在等的郵件
 	Working	處理中
+	Write a subject and a message to send	請填寫要傳送的主旨和內文
 	You approved it	你已核准
 	You cancelled it	你已取消
+	You changed it: it's checked again before it's queued	你已修改：加入待寄佇列前會再次檢查
 	You declined it	你已拒絕
+	{done} of {all} steps confirmed by what happened	已由實際發生的事確認的步驟：{done} / {all}
 	answered {when}	{when} 已回覆
 	read {when}	{when} 已讀
 	{names} and {n} more	{names} 等另外 {n} 人
@@ -4733,6 +4766,34 @@ which	{n} messages	{n} 封郵件
 	Rename an agent, or say what it's for	重新命名代理程式，或說明其用途
 	Delete {n}	刪除 {n} 項
 	Ran {name}	執行了 {name}
+	Sends a message: approved on its own	傳送郵件：需個別核准
+	Starts an open loop: approved on its own	開始進行中的跟進：需個別核准
+	Deletes: decided on its own	刪除：需個別決定
+	Approves a site in Chrome: decided on its own	在 Chrome 中核准網站：需個別決定
+	Submits a form: decided on its own	提交表單：需個別決定
+	Saves into a folder that asks: decided on its own	儲存到需要詢問的資料夾：需個別決定
+	Files another copy: decided on its own	再歸檔一份副本：需個別決定
+	Undo can't put it back: decided on its own	復原無法還原：需個別決定
+	No longer waiting	已不再等待
+	Approved: {n}	已核准：{n}
+	Declined: {n}	已拒絕：{n}
+	Skipped: {n}	已略過：{n}
+	Couldn't be done: {n}	無法完成：{n}
+	Still waiting: {n}	仍在等待：{n}
+	Allow or deny it here	在此允許或拒絕
+	Decide it in this chat	在此對話中決定
+	Open the chat to decide it	開啟對話以決定
+	Open the loop to decide it	開啟跟進以決定
+	Answer it in the window that asks	在詢問視窗中回答
+	Show it to answer it	顯示後回答
+	Withdrawn: nothing ran	已撤回：未執行任何操作
+	Expired: nothing ran	已過期：未執行任何操作
+	In this chat	此對話中
+	No other requests	沒有其他請求
+	Show in chat	在對話中顯示
+	Decline all {n}	全部拒絕 ({n})
+	It stays listed with what waits for you	它仍列在等待你處理的事項中
+	Next decision	下一項決定
 	Make or change an agent of MailCraft's AI	建立或變更 MailCraft AI 的代理程式
 	Delete an agent of MailCraft's AI	刪除 MailCraft AI 的代理程式
 	Pause or resume an agent of MailCraft's AI	暫停或繼續 MailCraft AI 的代理程式
@@ -4830,3 +4891,4 @@ which	{n} messages	{n} 封郵件
 	No grants yet	尚未授與任何權限
 	Its instructions: “{text}”	其指示：「{text}」
 	Review first	先檢視
+	Makes an agent: approved on its own	建立代理程式：需個別核准

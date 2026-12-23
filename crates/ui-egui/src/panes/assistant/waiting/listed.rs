@@ -1,12 +1,12 @@
 //! What waits for the person, as the engine lists it (`Session::review_waiting`): every
-//! proposal of every chat, automation and open loop, with whether it may be approved with others
-//! and the rule "Always allow this" would add. Kept between frames and listed again only when a
+//! proposal of every chat, automation and open loop, with whether it may be decided with others
+//! (and why not) and the rule "Always allow this" would add. Kept between frames and listed again only when a
 //! chat that waits changed, so a frame reads no chat it read already. The review inbox (the rail
 //! and the banner), the cards and Activity read it.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use mailcraft_engine::{ReviewItem, ReviewOrigin, RunState, Session};
+use mailcraft_engine::{DecidedAlone, ReviewItem, RunState, Session};
 
 /// What waits, as last listed.
 #[derive(Default)]
@@ -33,18 +33,12 @@ impl Review {
     pub(crate) fn item(&self, chat: &str, call: &str) -> Option<&ReviewItem> {
         self.items.iter().find(|i| i.chat == chat && i.call == call)
     }
-
-    /// How many changes wait for the person, an open loop's own aside (Activity's Open loops
-    /// says those).
-    pub(crate) fn changes(&self) -> usize {
-        self.items.iter().filter(|i| i.origin != ReviewOrigin::Loop).count()
-    }
 }
 
 /// Whether `item` is a loop's message (its first, starting it, too), or an agent proposed to
 /// be made: read in full on its own card, never approved from a list.
 pub(crate) fn sends(item: &ReviewItem) -> bool {
-    mailcraft_engine::approved_alone(&item.tool)
+    matches!(item.alone, Some(DecidedAlone::LoopSend | DecidedAlone::LoopStart | DecidedAlone::NewAgent))
 }
 
 /// Whether any chat may wait on the person: one that says so, or an older one that doesn't say.

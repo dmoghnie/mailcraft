@@ -7,7 +7,8 @@
 //!
 //! Never proposed in a run arriving mail started (an agent stays, and works on what comes
 //! after), nor by a helper; never made unasked, whatever Always allow holds: making one isn't
-//! put back by Undo. Its line says all of it, its instructions whole, and its card in the
+//! put back by Undo. It's new standing authority, so it's approved on its own card, never with
+//! others, and declined with them (`exchange/together.rs`, `DecidedAlone::NewAgent`). Its line says all of it, its instructions whole, and its card in the
 //! window shows each part ([`AgentProposal`]): what's approved is seen.
 //!
 //! The person may look at it in the agent's editor first, filled in with what was proposed,
@@ -41,12 +42,6 @@ const ACCOUNTS_MOST: usize = 16;
 const BY_MAIL: &str = "a chat begun by arriving mail doesn't propose agents: an agent stays, and works on what comes after. Say what agent would help in the report instead";
 /// Why a helper proposes none.
 const BY_HELPER: &str = "a helper doesn't propose agents: say what agent would help in your answer instead";
-
-/// Whether what tool `tool` proposes is approved on its own card, never with others (Approve
-/// all, several ticked in the review inbox): a loop's message, and an agent to be made.
-pub fn approved_alone(tool: &str) -> bool {
-    tool == PROPOSE_AGENT || mailcraft_model::loops::APPROVED_ALONE.contains(&tool)
-}
 
 /// An agent as a chat proposed it.
 pub(in crate::session::ai::assistant) struct ProposedAgent {

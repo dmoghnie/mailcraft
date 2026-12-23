@@ -76,9 +76,11 @@ fn ai_cards(section: AiSection) -> &'static [Card] {
             |s, st, ui, acts| ai::memories(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::memory_changes(s, &st.tokens, ui, acts),
         ],
-        AiSection::Automations => {
-            &[|s, st, ui, acts| ai::arriving(s, &st.tokens, ui, acts), |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts)]
-        }
+        AiSection::Automations => &[
+            |s, st, ui, acts| ai::arriving(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| automations::automations(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| ai::loops(s, &st.tokens, ui, acts),
+        ],
         AiSection::Allowed => &[
             |s, st, ui, acts| ai::allowed(s, &st.tokens, ui, acts),
             |s, st, ui, acts| ai::allowed_rules(s, &st.tokens, ui, acts),

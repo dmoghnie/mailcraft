@@ -107,3 +107,30 @@ fn each_version_of_a_reply_keeps_its_own_plan() {
     s.run("assistant.branch", &json!({"chat": c, "at": 1, "version": 1})).unwrap();
     assert_eq!(shown(&s).as_deref(), Some("Ask Zoe for them"));
 }
+
+/// A plan is the model's own writing (fork issue 189): a step it marks done is confirmed only
+/// while as many of the chat's tool calls were seen to happen. Saying so alone confirms nothing,
+/// nor do the plan's own updates or a change still waiting for the person.
+#[test]
+fn a_plans_done_steps_are_confirmed_only_by_what_happened() {
+    let mut s = ready("assistant-plan-confirmed");
+    let story = id_of(&s, STORYBOARD);
+    let c = send(&mut s, None, "Sort out this week's invoices");
+    let (q, _) = question(&mut s);
+    let items = |states: [&str; 3]| {
+        let steps = ["Find the invoices", "Sum them up", "File them in Receipts"];
+        json!({"items": steps.iter().zip(states).map(|(text, state)| json!({"text": text, "state": state})).collect::<Vec<_>>()})
+    };
+    let confirmed = |s: &Session| s.ai.assistant.chat(&c).map(|chat| (chat.plan.as_ref().map_or(0, crate::Plan::done), chat.plan_confirmed()));
+    calls(&mut s, q, "", &[("update_plan", items(["done", "done", "in_progress"]))]);
+    let (q, _) = question(&mut s);
+    assert_eq!(confirmed(&s), Some((2, 0)), "said done, nothing seen to happen");
+    calls(&mut s, q, "", &[("find_messages", json!({"query": "invoice"}))]);
+    let (q, _) = question(&mut s);
+    assert_eq!(confirmed(&s), Some((2, 1)), "one thing happened: one step is borne out");
+    // A change proposed hasn't happened; a plan saying all is done doesn't make it so.
+    calls(&mut s, q, "", &[("update_plan", items(["done", "done", "done"])), ("move_messages", json!({"ids": [story], "folder": "archive"}))]);
+    assert_eq!(confirmed(&s), Some((3, 1)), "a change still waiting confirms nothing");
+    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    assert_eq!(confirmed(&s), Some((3, 2)), "approved and made, it does");
+}

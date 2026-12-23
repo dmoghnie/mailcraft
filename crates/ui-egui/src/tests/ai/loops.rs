@@ -10,6 +10,10 @@
 use super::*;
 use mailcraft_engine::loops::{Asked, CreatedBy, Delivery, EventKind, LoopEvent, LoopItem, LoopSend, LoopState, RcptState, Wake, WakeWhy};
 
+mod cards;
+mod on_thread;
+mod settings;
+
 const TALL: egui::Vec2 = egui::vec2(1400.0, 2400.0);
 const DANA: &str = "dana@client.example";
 
@@ -42,6 +46,7 @@ fn four_loops(a: &mut MailApp) -> String {
         why: "the first message of a conversation is always approved by the person".into(),
         // The files it carries, named: what's approved is what was seen.
         files: vec!["frames.pdf".into(), "budget.xlsx".into()],
+        checks: Vec::new(),
     };
     let first = LoopItem {
         asked: Some(asked),
@@ -91,9 +96,10 @@ fn open_loops_shows_each_loop_and_a_message_to_approve() {
         "Get the storyboard signed off",
         "Approve the first message",
         "Asked because the first message of a conversation is always approved by the person",
-        "Subject: Storyboard sign-off",
+        // Its subject and its text, each in a box to read and revise, all of it.
+        "Storyboard sign-off",
         "Thanks, and see you then.",
-        "frames.pdf, budget.xlsx",
+        "Files added: frames.pdf, budget.xlsx",
         "Then up to 3 follow-ups to dana@client.example in this conversation go without asking, for 30 days",
         "30 days",
         "Ask for read receipts",
@@ -114,8 +120,10 @@ fn open_loops_shows_each_loop_and_a_message_to_approve() {
     let receipts = named(&ctx, &mut a, TALL).into_iter().find(|n| n.label.as_deref() == Some("Ask for read receipts")).expect("its box");
     assert!(!receipts.disabled, "read receipts can be asked for");
 
-    // The Activity panel says it too.
-    assert!(a.ui.activity.current.needs.iter().any(|p| p.key == "loops"), "{:?}", a.ui.activity.current.needs);
+    // The Activity panel says it too: one decision waits, the loop's message, counted once
+    // (not once for the loop and once for its chat).
+    let waits = a.ui.activity.current.needs.iter().find(|p| p.key == "review").map(|p| p.title.clone());
+    assert_eq!(waits.as_deref(), Some("Waiting for you: 1"), "{:?}", a.ui.activity.current.needs);
 
     // Declined, the loop drafts again and the agent is woken to: no message waits for approval.
     // With no model set up here, the wake can't run, so the loop asks the person, saying why.

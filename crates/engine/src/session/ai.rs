@@ -39,8 +39,9 @@ pub use assistant::{
     ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool,
     assistant_message_link, browser_internals, chrome_step,
 };
-pub use assistant::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid, approved_alone};
+pub use assistant::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
+pub use assistant::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use assistant::{run_script_against, script_answer_against};

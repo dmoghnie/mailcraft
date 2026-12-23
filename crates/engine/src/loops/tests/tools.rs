@@ -22,14 +22,14 @@ fn questions(s: &mut Session) -> Vec<(u64, AiChat)> {
 }
 
 /// The one question queued.
-fn question(s: &mut Session) -> (u64, AiChat) {
+pub(super) fn question(s: &mut Session) -> (u64, AiChat) {
     let mut q = questions(s);
     assert_eq!(q.len(), 1, "one question");
     q.remove(0)
 }
 
 /// The model answers question `id` calling `tools` (each a name and its input).
-fn calls(s: &mut Session, id: u64, tools: &[(&str, Value)]) {
+pub(super) fn calls(s: &mut Session, id: u64, tools: &[(&str, Value)]) {
     let calls = tools
         .iter()
         .enumerate()
@@ -251,6 +251,57 @@ fn starting_a_loop_is_a_proposal_that_carries_the_thread_approval() {
     assert!(results(&asked)[0].1, "refused in {wake}");
 }
 
+/// Before the person approves a proposed loop, its card can say what approving would do (fork
+/// issue 186): queue a first message, from and to whom, each field on its own, with who the
+/// agent added to the conversation it answers; or send nothing and only track a conversation.
+/// Once approved, there's nothing left to say of it.
+#[test]
+fn a_proposed_loops_audience_is_resolved_before_its_approved() {
+    let (mut s, account) = studio("loops-tools-audience");
+    local_model(&mut s, &account);
+    let dana = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
+    let c = s.run("assistant.send", &json!({"text": "Chase Dana", "context": [{"kind": "message", "id": dana.to_id()}]})).unwrap();
+    let c = c["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let first = json!({"goal": "Get the contract back", "account": account, "to": ["Dana@Client.example"], "cc": ["lee@client.example"],
+        "subject": "Contract", "body": "Could you sign it?"});
+    // An answer names no one: it goes to whom the conversation gives. Another adds the boss.
+    let answer = json!({"goal": "Answer Dana", "reply_to": dana.to_id(), "body": "Thanks, Dana."});
+    let widened = json!({"goal": "Bring the boss in", "reply_to": dana.to_id(), "to": ["dana@client.example", "boss@client.example"], "body": "Adding the boss."});
+    let track = json!({"goal": "Hear back from Dana", "reply_to": dana.to_id()});
+    calls(&mut s, q, &[(START_LOOP, first), (START_LOOP, answer), (START_LOOP, widened), (START_LOOP, track)]);
+    let said = |s: &mut Session, call: &str| s.loop_start_audience(&c, call).expect("it waits for approval");
+    let a = said(&mut s, "call_0");
+    assert!(a.sends && a.new.is_empty() && a.bcc.is_empty(), "it begins a conversation: nobody is added to one: {a:?}");
+    assert_eq!(
+        (a.from.as_str(), a.to.as_slice(), a.cc.as_slice()),
+        ("riley@studio.example", ["dana@client.example".to_string()].as_slice(), ["lee@client.example".to_string()].as_slice())
+    );
+    let a = said(&mut s, "call_1");
+    assert_eq!((a.sends, a.to.as_slice(), a.new.len()), (true, ["dana@client.example".to_string()].as_slice(), 0), "inherited, resolved: {a:?}");
+    let a = said(&mut s, "call_2");
+    assert_eq!(a.new, ["boss@client.example"], "the one the agent added: {a:?}");
+    let a = said(&mut s, "call_3");
+    assert_eq!((a.sends, a.to.len(), a.waits_on.as_slice()), (false, 0, ["dana@client.example".to_string()].as_slice()), "{a:?}");
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty() && s.loop_items().is_empty(), "looking changes nothing");
+    s.run("loop.approveStart", &json!({"chat": c, "call": "call_3"})).unwrap();
+    assert_eq!(s.loop_start_audience(&c, "call_3"), None, "approved: it waits no more");
+    assert_eq!(s.loop_start_audience(&c, "no-such-call"), None);
+    // What the card said is what goes: queued with no follow-ups after it, the message held in
+    // the Outbox is to those people, until the time said, and nothing more may go unasked.
+    let (told, release) = (said(&mut s, "call_0"), s.loop_start_release());
+    s.run("loop.approveStart", &json!({"chat": c, "call": "call_0", "followUps": 0})).unwrap();
+    let started = s.loop_items().iter().find(|l| l.goal == "Get the contract back").cloned().expect("started");
+    assert!(matches!(started.state, LoopState::Sending { until, .. } if until == release.at), "{:?} against {release:?}", started.state);
+    let approved = started.approval.clone().expect("approved");
+    assert_eq!(approved.sends_left, 0, "a first message with no automatic follow-ups");
+    assert_eq!(approved.recipients.iter().cloned().collect::<Vec<_>>(), told.to.iter().chain(&told.cc).cloned().collect::<Vec<_>>());
+    let store = s.store.clone().unwrap();
+    let held = store.outbox(&account).iter().map(|i| i.id).max().and_then(|id| store.outbox_raw(&account, id)).expect("held in the Outbox");
+    let raw = String::from_utf8_lossy(&held).to_lowercase();
+    assert!(raw.contains("to: <dana@client.example>") && raw.contains("cc: <lee@client.example>"), "{raw}");
+}
+
 /// The person changes the follow-ups and the days a proposed loop would have before approving it
 /// (`loop.approveStart`): the card says them, and the loop gets them; out of range, nothing
 /// changes. Only the person approves it.
@@ -281,7 +332,7 @@ fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() 
 
 /// A proposed loop sends its first message and approves the conversation (owner decision 1), so
 /// it's approved on its own card alone: never with Approve all, nor with others from Waiting for
-/// you. Declined with them, it is.
+/// you (named in a set there, it's skipped and said). Declined with them, it is.
 #[test]
 fn a_proposed_loop_is_never_approved_with_others() {
     let (mut s, account) = studio("loops-tools-start-alone");
@@ -295,7 +346,9 @@ fn a_proposed_loop_is_never_approved_with_others() {
     let items = s.run("review.list", &json!({})).unwrap()["items"].clone();
     assert!(items.as_array().is_some_and(|l| l.len() == 2 && l.iter().all(|i| i["bulk"] == false)), "{items}");
     let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": true});
-    assert!(s.run("review.decide", &both).is_err());
+    let decided = s.run("review.decide", &both).unwrap();
+    assert_eq!((decided["decided"].as_u64(), decided["skipped"].as_array().map(Vec::len)), (Some(0), Some(2)), "{decided}");
+    assert!(decided["skipped"].as_array().unwrap().iter().all(|k| k["code"] == "loopStart"), "{decided}");
     assert!(s.loop_items().is_empty(), "nothing started from Waiting for you");
     assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "nothing went");
     // Nor by an outside agent, one by one: that's loop.approveStart's, the person's.
@@ -303,7 +356,10 @@ fn a_proposed_loop_is_never_approved_with_others() {
     s.prefs.agents_run = true;
     let refused = s.agent_may_run("assistant.decide", &json!({"chat": c, "call": "call_0", "approve": true})).unwrap_err();
     assert!(refused.contains("Only the person"), "{refused}");
-    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    // Declined together, from Waiting for you, they are.
+    let both = json!({"items": [{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}], "approve": false});
+    let decided = s.run("review.decide", &both).unwrap();
+    assert_eq!((decided["decided"].as_u64(), decided["skipped"].as_array().map(Vec::len)), (Some(2), Some(0)), "{decided}");
     let declined = chat(&mut s, &c)["chat"]["runs"].as_array().cloned().unwrap_or_default();
     assert!(declined.iter().all(|r| r["state"] == "declined"), "{declined:?}");
 }
@@ -328,11 +384,11 @@ fn a_loop_started_on_a_conversation_waits_for_its_reply() {
 }
 
 /// A loop's first message, proposed by starting it, is approved on its own card: never with the
-/// others the chat proposed (Approve all, or several at once in the review inbox), nor offered
-/// "Always allow this". Declined with them, it is.
+/// others the chat proposed (Approve all, or several at once in the review inbox, where it's
+/// skipped and said), nor offered "Always allow this". Declined with them, it is.
 #[test]
 fn starting_a_loop_is_never_approved_with_others() {
-    let (mut s, account) = studio("loops-tools-start-alone");
+    let (mut s, account) = studio("loops-tools-start-first-alone");
     local_model(&mut s, &account);
     let dana = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
     let c = s.run("assistant.send", &json!({"text": "Chase Dana"})).unwrap()["chat"].as_str().unwrap().to_string();
@@ -344,14 +400,17 @@ fn starting_a_loop_is_never_approved_with_others() {
     assert!(!item("call_0").bulk && item("call_0").offer.is_none(), "the loop's first message: {:?}", item("call_0"));
     assert!(item("call_1").bulk && item("call_1").offer.is_some(), "the flag: {:?}", item("call_1"));
     let both = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}]);
-    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
-    assert!(refused.to_string().contains("on its own"), "{refused}");
-    // Approve all makes the flag alone.
-    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
+    // Named in a set, the loop is skipped, with why; the flag beside it is made.
+    let decided = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap();
+    assert_eq!(decided["applied"], json!([{"chat": c, "call": "call_1"}]), "{decided}");
+    assert!(decided["skipped"][0]["why"].as_str().is_some_and(|w| w.contains("on its own")), "{decided}");
     let shown = chat(&mut s, &c);
     let state = |call: &str| shown["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call)).map(|r| r["state"].clone());
     assert_eq!((state("call_0"), state("call_1")), (Some(json!("proposed")), Some(json!("done"))), "{shown}");
     assert!(s.loop_items().is_empty(), "nothing started");
+    // Approve all doesn't reach it; Decline all does.
+    assert!(s.run("assistant.decide", &json!({"chat": c, "approve": true})).is_err());
+    assert_eq!(s.review_waiting().len(), 1);
     s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
     assert!(s.review_waiting().is_empty(), "declined");
 }

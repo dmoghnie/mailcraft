@@ -1,33 +1,57 @@
 //! What waits for the person, from every chat, automation, open loop and AI agent: the review
-//! inbox. Each change MailCraft's AI proposes (Allow or Deny, as Approve and Decline on its card),
-//! as the engine lists it (`listed.rs`); and each command an agent asks to run, with what it's
-//! about as the asking window says it (Allow, Always allow where that window offers it, or Deny,
-//! answered as there; a script, or anything that window shows in full before it's answered, is
-//! brought to it instead). Grouped by chat or automation, newest first, shown by kind (All,
-//! Automations, Chats, Agents); the changes that may go with others ticked and approved or
-//! declined together, and what was approved here undone from here (`selection.rs`). A loop's
-//! message, its first too, is opened on its card, never approved from here. The expanded
-//! assistant lists it in a rail beside the chat, with the chat's model, the mail it may read, its
-//! browser and how its changes are asked; the narrow pane, in a banner over the chat. Both leave
-//! out the chat shown: its cards are in view, and a change is answered in one place.
+//! inbox. Every decision is gathered once (`rows.rs`) and counted once, the chat shown's too:
+//! each change MailCraft's AI proposes (Allow or Deny, as Approve and Decline on its card), as
+//! the engine lists it (`listed.rs`); each open loop handed to the person; and each command or
+//! proposal an agent asks, with what it's about as the asking window says it (Allow, Always
+//! allow where that window offers it, or Deny, answered as there; a script, a proposal, or
+//! anything that window shows in full before it's answered, is brought to it instead; a proposal
+//! put off with Later stays listed, and one that ended unanswered is said so). Grouped by chat
+//! or automation, newest first, shown by kind (All, Automations, Chats, Agents); the changes
+//! that may go with others, as the engine says (`together.rs`), ticked and approved or declined
+//! together, what came of that said, and what was approved here undone from here
+//! (`selection.rs`). A loop's message, its first too, is opened on its card, never approved
+//! from here. The expanded assistant lists it in a rail beside the chat, with the chat's model,
+//! the mail it may read, its browser and how its changes are asked; the narrow pane, in a banner
+//! over the chat. A decision has its buttons in one place in view: the chat shown's are on its
+//! cards, which its row here leads to, and an ask in front in its window is answered there.
+//! Each row is a stop for the keyboard that says what its decision needs next (`route.rs`).
 
 use std::collections::BTreeSet;
 
 use egui::{Margin, RichText, Ui};
 use mailcraft_engine::allowing::AllowSource;
-use mailcraft_engine::{AiProfile, Chat, ReviewItem, ReviewOrigin, Session};
+use mailcraft_engine::{AiProfile, Chat, Session};
 use serde_json::json;
 
-use super::{pickers, turns};
+use super::pickers;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
-use crate::{Action, UiState};
+use crate::{Action, UiState, widgets};
 
 mod listed;
+mod route;
+mod rows;
 mod selection;
+pub(super) mod together;
 
 pub(crate) use listed::Review;
+pub(crate) use route::Route;
+use rows::{By, Item, Ticket};
+pub(crate) use rows::{DecisionId, count};
 pub(crate) use selection::{Picked, Segment};
+pub(crate) use together::Batch;
+
+/// What a row of Waiting for you, or a set decided together, asks the window for.
+pub enum ToDecision {
+    /// The card of chat `chat`'s proposal `call` shown: the chat, scrolled to it.
+    Card { chat: String, call: String },
+    /// An open loop shown in Open loops.
+    Loop(String),
+    /// A set of what MailCraft's AI proposed decided together, exactly as it was shown: by chat
+    /// and call (`review.decide`), from chat `chat`'s Approve all or Decline all, or (none) the
+    /// review inbox's ticks. A proposal that came after the set was shown isn't in it.
+    Together { chat: Option<String>, items: Vec<(String, String)>, approve: bool },
+}
 
 /// The rail's width: the narrowest the assistant's pane is.
 pub(super) fn rail_width() -> f32 {
@@ -39,90 +63,19 @@ pub(super) fn rail_room() -> f32 {
     3.0 * rail_width()
 }
 
-/// How what waits is answered.
-enum By {
-    /// A change a chat proposes, by its call; `bulk`: it may be approved with others.
-    Call { call: String, bulk: bool },
-    /// A chat waiting on the person, not read yet, or a loop's message: opened, it says what.
-    Open,
-    /// A command an agent asks to run, by its ticket.
-    Ticket(Ticket),
+/// Whether an outside AI agent asks or proposed anything that's listed: what waits is shown
+/// though no model is set up (people who use outside agents only).
+pub(super) fn agents_listed(st: &UiState) -> bool {
+    !st.agents.asks.is_empty() || st.agents.proposals.ended().next().is_some()
 }
 
-/// An agent's ask as Waiting for you answers it.
-#[derive(Clone, Copy)]
-struct Ticket {
-    ticket: u64,
-    /// It may be allowed always.
-    always: bool,
-    /// It's read in full in the asking window before it's answered: brought there, not
-    /// answered here.
-    there: bool,
-}
-
-/// Something waiting for the person: the chat it's in (by id and title; none, an agent's), what
-/// it is, what it's about in words (where it came from; an agent's, what it touches), and which
-/// kind it is.
-struct Item {
-    chat: Option<(String, String)>,
-    what: String,
-    about: Vec<String>,
-    by: By,
-    kind: Segment,
-}
-
-/// Where a proposal came from, said under it: the automation or open loop that made it, and the
-/// mail that started its run.
-fn came_from(item: &ReviewItem) -> Vec<String> {
-    let mut about = Vec::new();
-    match (&item.automation, item.origin) {
-        (_, ReviewOrigin::Loop) => about.push(tl!("Open loop").to_string()),
-        (Some(name), _) => about.push(tf!("Automation “{name}”", name = name)),
-        (None, _) => {}
-    }
-    if let Some(from) = item.from_mail.as_deref().filter(|f| !f.is_empty()) {
-        about.push(tf!("Started by mail from {sender}", sender = from));
-    }
-    if item.to_outsiders == Some(true) {
-        about.push(tl!("To people not on the arriving message").to_string());
-    }
-    about
-}
-
-/// What waits, every chat's but `shown`'s, then the agents'.
-fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
-    let mut out = Vec::new();
-    let review = &st.assistant.review;
-    for i in review.items.iter().filter(|i| Some(i.chat.as_str()) != shown) {
-        // An agent proposed is said by its name here: its card says the rest.
-        let agent = s.ai.assistant.chat(&i.chat).and_then(|c| c.proposed_agent(&i.call)).map(|p| turns::agent_card::title(&p));
-        let line = || if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
-        let what = agent.unwrap_or_else(line);
-        // A loop's message is approved on its card, read in full with whom it goes to and what
-        // may follow it: opened there, never allowed from here. A delete (a command's too) goes
-        // on its own.
-        let by = if listed::sends(i) { By::Open } else { By::Call { call: i.call.clone(), bulk: i.bulk && !i.deletes } };
-        let kind = if i.origin == ReviewOrigin::Chat { Segment::Chats } else { Segment::Automations };
-        out.push(Item { chat: Some((i.chat.clone(), i.title.clone())), what, about: came_from(i), by, kind });
-    }
-    // A chat that waits and couldn't be listed (not read yet): opened, it says what.
-    let listed: BTreeSet<&str> = review.items.iter().map(|i| i.chat.as_str()).collect();
-    for head in s.ai.assistant.heads().filter(|h| Some(h.id.as_str()) != shown && h.waits_on_you == Some(true) && !h.locked) {
-        if listed.contains(head.id.as_str()) || s.ai.assistant.chat(&head.id).is_some() {
-            continue;
-        }
-        let kind = if head.automation_origin.is_some() { Segment::Automations } else { Segment::Chats };
-        let chat = Some((head.id.clone(), head.title.clone()));
-        out.push(Item { chat, what: tl!("Needs your approval").to_string(), about: Vec::new(), by: By::Open, kind });
-    }
-    // An outside agent's proposal waits in the asking window and File › Options › AI agents
-    // alone, never here (design G's default).
-    for ask in st.agents.asks.iter().filter(|a| a.origin.proposal.is_none()) {
-        let what = tf!("An AI agent wants to: {command}", command = tl!(ask.label));
-        let by = By::Ticket(Ticket { ticket: ask.ticket, always: ask.offers_always(), there: ask.read_there() });
-        out.push(Item { chat: None, what, about: ask.about.clone(), by, kind: Segment::Agents });
-    }
-    out
+/// The decisions listed now, in the order the list shows them: what Next decision steps
+/// through while the list isn't drawn. The rail lists the chat shown's first; the banner
+/// leaves them to their cards, right under it.
+pub(crate) fn listed_now(s: &Session, st: &UiState) -> Vec<DecisionId> {
+    let (here, elsewhere): (Vec<Item>, Vec<Item>) = rows::waiting(s, st, st.assistant.chat.as_deref()).into_iter().partition(Item::here);
+    let here = if st.assistant.rail { here } else { Vec::new() };
+    here.into_iter().chain(elsewhere).map(|i| i.id).collect()
 }
 
 /// The items of the kind shown, and the kinds there are; what's ticked and no longer shown is
@@ -134,7 +87,7 @@ fn shown_of(st: &mut UiState, items: Vec<Item>) -> (Vec<Item>, BTreeSet<Segment>
     let tickable: BTreeSet<(String, String)> = items
         .iter()
         .filter_map(|i| match (&i.chat, &i.by) {
-            (Some((chat, _)), By::Call { call, bulk: true }) => Some((chat.clone(), call.clone())),
+            (Some((chat, _)), By::Call { call, alone: None }) => Some((chat.clone(), call.clone())),
             _ => None,
         })
         .collect();
@@ -142,34 +95,75 @@ fn shown_of(st: &mut UiState, items: Vec<Item>) -> (Vec<Item>, BTreeSet<Segment>
     (items, kinds)
 }
 
-/// The list: its segments, Approve and Decline selected where any change may be ticked, a row
-/// for each item, and what was approved here lately.
-fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>, acts: &mut Vec<Action>) {
+/// The list: its segments, Approve and Decline selected where any change may be ticked, what
+/// came of the last set decided here, the chat shown's decisions (each leading to its card;
+/// `compact`, the banner's: one line leading to the first, its card being right under it),
+/// a row for each of the others, and what was approved here lately.
+fn list(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, items: Vec<Item>, compact: bool, acts: &mut Vec<Action>) {
     let (items, kinds) = shown_of(st, items);
     selection::segments(ui, t, &mut st.assistant.picked, &kinds);
     // Ticks only where there are two or more to decide together.
-    if items.iter().filter(|i| matches!(i.by, By::Call { bulk: true, .. })).count() > 1 {
-        let what =
-            |chat: &str, call: &str| st.assistant.review.item(chat, call).map(|i| crate::i18n::line(i.line.as_ref(), &i.what)).unwrap_or_default();
-        selection::decide_ticked(ui, t, &mut st.assistant.picked, &what, acts);
+    let ticks = items.iter().filter(|i| matches!(i.by, By::Call { alone: None, .. })).count() > 1;
+    if ticks {
+        selection::decide_ticked(ui, t, &mut st.assistant.picked, acts);
     }
-    rows(ui, t, st, &items, acts);
+    together::summary(ui, s, t, &mut st.assistant.picked, None, acts);
+    let (here, elsewhere): (Vec<Item>, Vec<Item>) = items.into_iter().partition(Item::here);
+    let listed = if compact { &[][..] } else { &here[..] };
+    let order: Vec<DecisionId> = listed.iter().chain(&elsewhere).map(|i| i.id.clone()).collect();
+    st.assistant.route.restore(&order);
+    if compact {
+        in_this_chat(ui, t, &here, acts);
+    } else if !here.is_empty() {
+        ui.label(RichText::new(tl!("In this chat")).small().color(t.dim));
+        rows(ui, t, st, &here, false, acts);
+    }
+    if !elsewhere.is_empty() {
+        rows(ui, t, st, &elsewhere, ticks, acts);
+    } else if !compact {
+        ui.label(RichText::new(tl!("No other requests")).color(t.dim));
+    }
     selection::approved_lately(ui, s, t, &mut st.assistant.picked, acts);
 }
 
-/// The narrow pane's banner: what waits in other chats and from agents, when anything does.
+/// The banner's line for what the chat shown itself proposes (`here`), counted over it: its
+/// cards are right under the banner, and Show in chat brings the first into view.
+fn in_this_chat(ui: &mut Ui, t: &Tokens, here: &[Item], acts: &mut Vec<Action>) {
+    let Some((Some((chat, _)), By::Card { call })) = here.first().map(|i| (&i.chat, &i.by)) else { return };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(tl!("In this chat")).small().color(t.dim));
+        if ui.small_button(tl!("Show in chat")).clicked() {
+            acts.push(Action::Decision(ToDecision::Card { chat: chat.clone(), call: call.clone() }));
+        }
+    });
+    ui.add_space(crate::sizes::GAP_S);
+}
+
+/// The heading over what waits: how many decisions, each counted once.
+fn counted(items: &[Item]) -> String {
+    match rows::live(items) {
+        0 => tl!("Waiting for you").to_string(),
+        n => tf!("Waiting for you: {n}", n = n),
+    }
+}
+
+/// The narrow pane's banner: what waits elsewhere than the chat shown, when anything does,
+/// under how many decisions wait in all, the chat shown's counted with them (its cards are
+/// right under the banner, which leads to them in one line). With only the chat shown's
+/// waiting there's no banner: its cards say so themselves, and Activity counts them.
 pub(super) fn banner(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let items = waiting(s, st, st.assistant.chat.as_deref());
-    if items.is_empty() {
+    let items = rows::waiting(s, st, st.assistant.chat.as_deref());
+    if items.iter().all(Item::here) {
+        st.assistant.route.restore(&[]);
         return;
     }
     let t = st.tokens;
     ui.add_space(4.0);
     egui::Frame::new().fill(t.accent_soft).corner_radius(crate::sizes::SURFACE_RADIUS).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        heading(ui, &t, &tf!("Waiting for you: {n}", n = items.len()));
+        heading(ui, &t, &counted(&items));
         egui::ScrollArea::vertical().id_salt("assistant-waiting-banner").max_height(BANNER_HEIGHT).auto_shrink([false, true]).show(ui, |ui| {
-            list(ui, s, &t, st, items, acts);
+            list(ui, s, &t, st, items, true, acts);
         });
     });
     ui.add_space(4.0);
@@ -179,20 +173,26 @@ pub(super) fn banner(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<
 /// kept in view.
 const BANNER_HEIGHT: f32 = 160.0;
 
-/// The expanded assistant's rail: what waits in other chats and from agents, then the chat
-/// shown's facts.
+/// The expanded assistant's rail: what waits, then the chat shown's facts (where a model is
+/// set up).
 pub(super) fn rail(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     egui::Frame::new().inner_margin(Margin::symmetric(12, 8)).show(ui, |ui| {
         egui::ScrollArea::vertical().id_salt("assistant-rail").auto_shrink([false, false]).show(ui, |ui| {
-            let items = waiting(s, st, st.assistant.chat.as_deref());
-            heading(ui, &t, tl!("Waiting for you"));
+            let items = rows::waiting(s, st, st.assistant.chat.as_deref());
+            heading(ui, &t, &counted(&items));
             if items.is_empty() {
+                st.assistant.route.restore(&[]);
                 ui.label(RichText::new(tl!("Nothing waits for you")).color(t.dim));
-                // What was approved from here is still undone from here once nothing waits.
+                // What was decided from here is still said, and undone, from here once nothing
+                // waits.
+                together::summary(ui, s, &t, &mut st.assistant.picked, None, acts);
                 selection::approved_lately(ui, s, &t, &mut st.assistant.picked, acts);
             } else {
-                list(ui, s, &t, st, items, acts);
+                list(ui, s, &t, st, items, false, acts);
+            }
+            if s.prefs.ai.profiles.is_empty() {
+                return;
             }
             ui.add_space(crate::sizes::GAP_M);
             ui.separator();
@@ -218,52 +218,146 @@ fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
 }
 
 /// A row for each thing waiting, under where it's from once for each chat or automation (a chat
-/// opens with a click on its title, or, not read yet, with its button): a tick where it may go
-/// with others, what it is and is about, and its buttons.
-fn rows(ui: &mut Ui, t: &Tokens, st: &mut UiState, items: &[Item], acts: &mut Vec<Action>) {
-    let ticks = items.iter().filter(|i| matches!(i.by, By::Call { bulk: true, .. })).count() > 1;
+/// opens at the change's card with a click on its title, or, not read yet, with its button).
+/// Each row's controls are named by which decision it is, not by where it's listed: listed in
+/// another order, or with a row gone from above it, the keyboard stays on the decision it was
+/// on, never on whichever took its place.
+fn rows(ui: &mut Ui, t: &Tokens, st: &mut UiState, items: &[Item], ticks: bool, acts: &mut Vec<Action>) {
     let mut last: Option<&str> = None;
-    for (n, item) in items.iter().enumerate() {
-        ui.push_id(("assistant-waiting", n), |ui| {
-            let from = item.chat.as_ref().map(|(id, _)| id.as_str());
-            if from.is_none() || from != last {
-                match (&item.chat, &item.by) {
-                    // Its button opens it: one control for it, not two.
-                    (Some((_, title)), By::Open) => {
-                        ui.label(RichText::new(title).small().color(t.dim));
-                    }
-                    (Some((id, title)), By::Call { .. } | By::Ticket(_)) => {
-                        if ui.link(RichText::new(title).small()).on_hover_text(tl!("Open the chat")).clicked() {
-                            acts.push(Action::OpenChat(id.clone()));
-                        }
-                    }
-                    (None, _) => {
-                        ui.label(RichText::new(tl!("An AI agent asks")).small().color(t.dim));
-                    }
-                }
-            }
-            last = from;
-            ui.horizontal_top(|ui| {
-                if let (Some((chat, _)), By::Call { call, bulk: true }, true) = (&item.chat, &item.by, ticks) {
-                    selection::tick(ui, &mut st.assistant.picked, (chat, call), &item.what);
-                }
-                ui.add(egui::Label::new(RichText::new(&item.what).color(t.text)).wrap());
-            });
-            for line in &item.about {
-                ui.add(egui::Label::new(RichText::new(line).small().color(t.dim)).wrap());
-            }
-            ui.horizontal_wrapped(|ui| answer(ui, st, item, acts));
-        });
+    for item in items {
+        let from = item.chat.as_ref().map(|(id, _)| id.as_str());
+        if from.is_none() || from != last {
+            where_from(ui, t, item, acts);
+        }
+        last = from;
+        let own = egui::UiBuilder::new().scope_id(egui::Id::unique(("assistant-waiting", &item.id)));
+        ui.scope_builder(own, |ui| row(ui, t, st, item, ticks, acts));
         ui.add_space(crate::sizes::GAP_S);
     }
 }
 
-/// An item's buttons, each telling a screen reader what it answers.
-fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) {
-    let button = |ui: &mut Ui, label: &str| {
+/// A row: a tick where it may go with others (`ticks`), what it is (a stop for the keyboard,
+/// said with what it needs next) and is about, and its buttons. The row selected is lit; the
+/// one the keyboard is in becomes the one selected.
+fn row(ui: &mut Ui, t: &Tokens, st: &mut UiState, item: &Item, ticks: bool, acts: &mut Vec<Action>) {
+    let selected = st.assistant.route.selected.as_ref() == Some(&item.id);
+    let lit = ui.painter().add(egui::Shape::Noop);
+    let drawn = ui.vertical(|ui| {
+        let stop = ui
+            .horizontal_top(|ui| {
+                match (&item.chat, &item.by, ticks) {
+                    (Some((chat, _)), By::Call { call, alone: None }, true) => {
+                        ui.push_id("tick", |ui| selection::tick(ui, &mut st.assistant.picked, (chat, call), &item.what));
+                    }
+                    // The tick's place among the row's controls is kept, so the others are the
+                    // same ones whether there are ticks or not.
+                    _ => ui.skip_ahead_auto_ids(1),
+                }
+                ui.add(egui::Label::new(RichText::new(&item.what).color(t.text)).wrap().sense(egui::Sense::click()))
+            })
+            .inner;
+        widgets::named(ui, &stop, &item.what, true, Some(selected));
+        let next = route::next_step(item);
+        ui.ctx().accesskit_node_builder(stop.id, |node| node.set_description(next.as_str()));
+        if selected && std::mem::take(&mut st.assistant.route.focus) {
+            stop.request_focus();
+            stop.scroll_to_me(Some(egui::Align::Center));
+        }
+        if stop.has_focus() {
+            let ring = egui::Stroke::new(2.0, t.accent);
+            ui.painter().rect_stroke(stop.rect.expand(2.0), f32::from(crate::sizes::CONTROL_RADIUS), ring, egui::StrokeKind::Outside);
+        }
+        if stop.clicked() && !route::held(ui) {
+            lead(st, item, acts);
+        }
+        for line in said_under(item, ticks) {
+            ui.add(egui::Label::new(RichText::new(line).small().color(t.dim)).wrap());
+        }
+        let answering = ui.horizontal_wrapped(|ui| answer(ui, st, item, acts)).inner;
+        stop.has_focus() || answering
+    });
+    if selected {
+        let fill = egui::Shape::rect_filled(drawn.response.rect.expand(2.0), f32::from(crate::sizes::CONTROL_RADIUS), t.hover_row);
+        ui.painter().set(lit, fill);
+    }
+    // The keyboard in a row selects it (but while it's on its way to the row just selected: the
+    // row it's leaving doesn't take the selection back); the selected row knows whether it's
+    // still there.
+    let within = drawn.inner;
+    if within && !st.assistant.route.focus {
+        st.assistant.route.selected = Some(item.id.clone());
+    }
+    if st.assistant.route.selected.as_ref() == Some(&item.id) {
+        st.assistant.route.within = within;
+    }
+}
+
+/// Where an item is from, over it: another chat's title, which opens it at the change's card;
+/// a chat opened by its button, named; an agent's, or a loop's, said.
+fn where_from(ui: &mut Ui, t: &Tokens, item: &Item, acts: &mut Vec<Action>) {
+    match (&item.chat, &item.by) {
+        // Under "In this chat" already.
+        (_, By::Card { .. }) => {}
+        (Some((id, title)), By::Call { call, .. }) => {
+            if ui.link(RichText::new(title).small()).on_hover_text(tl!("Open the chat")).clicked() {
+                acts.push(Action::Decision(ToDecision::Card { chat: id.clone(), call: call.clone() }));
+            }
+        }
+        // Its button opens it: one control for it, not two.
+        (Some((_, title)), _) => {
+            ui.label(RichText::new(title).small().color(t.dim));
+        }
+        (None, By::Loop(_)) => {
+            ui.label(RichText::new(tl!("Open loop")).small().color(t.dim));
+        }
+        (None, _) => {
+            ui.label(RichText::new(tl!("An AI agent asks")).small().color(t.dim));
+        }
+    }
+}
+
+/// What's said under an item: why it's left out of the ticks beside it (`ticks`), what it's
+/// about, and where it's answered or how it ended when that isn't here.
+fn said_under(item: &Item, ticks: bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let (By::Call { alone: Some(why), .. }, true) = (&item.by, ticks) {
+        lines.push(together::alone_said(*why).to_string());
+    }
+    lines.extend(item.about.iter().cloned());
+    match &item.by {
+        By::Ticket(Ticket { front: true, .. }) => lines.push(tl!("Answer it in the window that asks").to_string()),
+        By::Ticket(Ticket { later: true, .. }) => lines.push(tl!("Put off").to_string()),
+        By::Ended { .. } => lines.push(route::next_step(item)),
+        _ => {}
+    }
+    lines
+}
+
+/// Where a row leads when it's pressed itself (a click, or Enter on it): to where its decision
+/// is made, never to an answer. An agent's plain ask is answered by its buttons.
+fn lead(st: &mut UiState, item: &Item, acts: &mut Vec<Action>) {
+    match (&item.by, &item.chat) {
+        (By::Call { call, .. } | By::Card { call }, Some((chat, _))) => {
+            acts.push(Action::Decision(ToDecision::Card { chat: chat.clone(), call: call.clone() }))
+        }
+        (By::Open, Some((chat, _))) => acts.push(Action::OpenChat(chat.clone())),
+        (By::Loop(id), _) => acts.push(Action::Decision(ToDecision::Loop(id.clone()))),
+        (By::Ticket(Ticket { ticket, front: false, proposal, there, .. }), _) if *proposal || *there => st.agents.show_ask(*ticket),
+        _ => {}
+    }
+}
+
+/// An item's buttons, each telling a screen reader what it answers; whether the keyboard is on
+/// one of them. None for what's answered elsewhere in view (the chat shown's card leads there;
+/// the ask in front is answered in its window). A key held down presses none (`route::held`).
+fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) -> bool {
+    let held = route::held(ui);
+    let mut focused = false;
+    let mut button = |ui: &mut Ui, label: &str| {
         let r = ui.button(label);
         ui.ctx().accesskit_node_builder(r.id, |node| node.set_description(item.what.as_str()));
-        r.clicked()
+        focused |= r.has_focus();
+        r.clicked() && !held
     };
     match (&item.by, &item.chat) {
         (By::Call { call, .. }, Some((chat, _))) => {
@@ -276,17 +370,34 @@ fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) {
                 acts.push(decide(false));
             }
         }
+        (By::Card { call }, Some((chat, _))) => {
+            if button(ui, tl!("Show in chat")) {
+                acts.push(Action::Decision(ToDecision::Card { chat: chat.clone(), call: call.clone() }));
+            }
+        }
         (By::Open, Some((chat, _))) => {
             if button(ui, tl!("Open the chat")) {
                 acts.push(Action::OpenChat(chat.clone()));
             }
         }
-        (By::Ticket(Ticket { ticket, there: true, .. }), _) => {
-            if button(ui, tl!("Show in full")) {
-                st.agents.bring_forward(*ticket);
+        (By::Loop(id), _) => {
+            if button(ui, tl!("Show")) {
+                acts.push(Action::Decision(ToDecision::Loop(id.clone())));
             }
         }
-        (By::Ticket(Ticket { ticket, always, there: false }), _) => {
+        (By::Ticket(Ticket { front: true, .. }), _) => {}
+        // A proposal is answered in the asking window, read there first: a row never allows it.
+        (By::Ticket(Ticket { ticket, proposal: true, .. }), _) => {
+            if button(ui, tl!("Show")) {
+                st.agents.show_ask(*ticket);
+            }
+        }
+        (By::Ticket(Ticket { ticket, there: true, .. }), _) => {
+            if button(ui, tl!("Show in full")) {
+                st.agents.show_ask(*ticket);
+            }
+        }
+        (By::Ticket(Ticket { ticket, always, .. }), _) => {
             if button(ui, tl!("Allow")) {
                 st.agents.answered.push((*ticket, true, false));
             }
@@ -297,8 +408,14 @@ fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) {
                 st.agents.answered.push((*ticket, false, false));
             }
         }
-        (By::Call { .. } | By::Open, None) => {}
+        (By::Ended { id, .. }, _) => {
+            if button(ui, tl!("Dismiss")) {
+                st.agents.proposals.put_away(id);
+            }
+        }
+        (By::Call { .. } | By::Card { .. } | By::Open, None) => {}
     }
+    focused
 }
 
 /// The chat shown's model, the mail it may read, its browser and how its changes are asked.

@@ -1,7 +1,7 @@
 //! UI tests: an outside agent's proposals (design G, section 4), and Always allow for outside
 //! agents in the window (section 5). A proposal answers at once and is read later, whatever
 //! became of the connection that made it; it waits in the asking window, or, put off with Later,
-//! in File › Options › AI agents.
+//! in Waiting for you and File › Options › AI agents.
 
 use super::*;
 use crate::AgentAnswer;
@@ -110,7 +110,7 @@ fn an_account_kept_meanwhile_fails_the_proposal_and_nothing_runs() {
 }
 
 #[test]
-fn proposals_are_capped_and_kept_out_of_the_review_inbox() {
+fn proposals_are_capped() {
     let (mut a, _ctx) = let_in("proposal-cap");
     for _ in 0..PROPOSALS_MOST {
         propose(&mut a, "view.calendar", json!({}));
@@ -147,6 +147,64 @@ fn later_puts_a_proposal_off_to_file_options() {
     click_named(&ctx, &mut a, "An AI agent proposes: Calendar: Show");
     frame(&ctx, &mut a, vec![]);
     assert!(a.ui.agents.asks.iter().all(|x| !x.later), "back in the asking window");
+}
+
+/// A proposal put off with Later is found again with no model set up and File › Options never
+/// opened (fork issue 185): Activity counts it, its Show brings Waiting for you, where its row
+/// says it's put off and offers Show alone, never Allow, and Show brings it back to the asking
+/// window. One that ended unanswered meanwhile (taken back by its agent, or expired) is said
+/// so, counted no more, until it's put away.
+#[test]
+fn a_proposal_put_off_is_found_again_in_waiting_for_you_without_a_model() {
+    let (mut a, ctx) = let_in("proposal-later-found");
+    let clock = std::sync::Arc::new(std::sync::Mutex::new(NOW));
+    a.services = Box::new(Ticking(clock.clone(), std::sync::Arc::default()));
+    assert!(a.session.prefs.ai.profiles.is_empty(), "no model set up");
+    let size = super::windows::layout::SIZE.with(std::cell::Cell::get);
+    let frames = |a: &mut MailApp| (0..3).for_each(|_| frame(&ctx, a, vec![]));
+    let waits = |a: &MailApp| a.ui.activity.current.needs.iter().find(|p| p.key == "review").cloned();
+    let put_off = |a: &mut MailApp| {
+        let id = propose(a, "view.calendar", json!({}));
+        frames(a);
+        click_named(&ctx, a, "Later");
+        frames(a);
+        id
+    };
+    let first = put_off(&mut a);
+    let review = waits(&a).expect("counted in Activity");
+    assert_eq!((review.title.as_str(), review.detail.as_str()), ("Waiting for you: 1", "An AI agent proposes: Calendar"));
+    a.act(review.action.as_ref().map(|(_, d)| d.action()).expect("its Show"));
+    frames(&mut a);
+    assert!(a.ui.backstage.is_none(), "not in File › Options");
+    let t = drawn_strings(&ctx, &mut a, size);
+    for want in ["Waiting for you: 1", "An AI agent proposes: Calendar", "Put off", "Set up AI"] {
+        assert!(has(&t, want), "{want}: {t:?}");
+    }
+    let shown = named(&ctx, &mut a, size);
+    let row = shown.iter().find(|n| n.label.as_deref() == Some("An AI agent proposes: Calendar")).expect("its row");
+    assert_eq!(row.description.as_deref(), Some("Put off · Show it to answer it"));
+    assert!(!shown.iter().any(|n| matches!(n.name(), Some("Allow" | "Always allow" | "Deny"))), "its row gives no way to answer it unread");
+    click_named(&ctx, &mut a, "Show");
+    frames(&mut a);
+    assert!(a.ui.agents.asks.iter().all(|x| !x.later), "back in the asking window");
+    assert!(has(&drawn_strings(&ctx, &mut a, size), "Later"), "to be answered there");
+    // Put off again, and taken back by its agent: said so, and counted no more.
+    click_named(&ctx, &mut a, "Later");
+    frames(&mut a);
+    now(&mut a, "engine.withdraw", json!({"proposal": first})).unwrap();
+    frames(&mut a);
+    assert!(has(&drawn_strings(&ctx, &mut a, size), "Withdrawn: nothing ran"));
+    assert!(waits(&a).is_none(), "nothing waits");
+    click_named(&ctx, &mut a, "Dismiss");
+    frames(&mut a);
+    assert!(!has(&drawn_strings(&ctx, &mut a, size), "Withdrawn: nothing ran"), "put away");
+    // Another, put off and unanswered for a day: expired, said so.
+    let second = put_off(&mut a);
+    *clock.lock().unwrap() += KEPT_SECONDS;
+    frames(&mut a);
+    assert_eq!(state(&mut a, &second)["state"], "expired");
+    assert!(has(&drawn_strings(&ctx, &mut a, size), "Expired: nothing ran"));
+    assert!(waits(&a).is_none(), "nothing waits");
 }
 
 #[test]

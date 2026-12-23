@@ -5,24 +5,41 @@ use super::*;
 use crate::session::ai::assistant::changes::MadeBy;
 
 impl Session {
-    /// Approve or decline what chat `id` proposed: `call`'s, or all of it. What was decided.
-    /// With `always`, approving `call` also lets MailCraft's AI make that kind of change in those
-    /// accounts, from there, without asking from now on (an Always allow rule): refused, and
-    /// nothing decided, when Undo couldn't put it back.
+    /// Approve or decline what chat `id` proposed: `call`'s, on its card, or, with none named,
+    /// all of it that may be taken together (`together.rs`: the same set approving and
+    /// declining, but that a loop's message and a proposed loop are declined with the rest).
+    /// How many were decided. With `always`, approving one call also lets MailCraft's AI make
+    /// that kind of change in those accounts, from there, without asking from now on (an Always
+    /// allow rule): refused, and nothing decided, when Undo couldn't put it back.
     pub(crate) fn assistant_decide(&mut self, id: &str, call: Option<&str>, approve: bool, always: bool) -> Result<usize, CmdError> {
+        let one = call.map(|c| [c.to_string()]);
+        self.assistant_decide_calls(id, one.as_ref().map(<[String; 1]>::as_slice), approve, always)
+    }
+
+    /// [`Session::assistant_decide`], of the set `calls`, shown to be decided together (none:
+    /// all that may be).
+    pub(super) fn assistant_decide_calls(&mut self, id: &str, calls: Option<&[String]>, approve: bool, always: bool) -> Result<usize, CmdError> {
         if always {
-            self.always_from_decision(id, call, approve)?;
+            let one = match calls {
+                Some([one]) => Some(one.as_str()),
+                _ => None,
+            };
+            self.always_from_decision(id, one, approve)?;
         }
+        // All of it: what may go together, as it stands now. A delete and the rest decided
+        // alone stay on their own cards; a loop's message, and a proposed loop's first one, is
+        // approved on its own card and declined with the rest (owner decision 1, fork issue 184).
+        let all = match calls {
+            Some(_) => None,
+            None => Some(self.together_in(id, approve)),
+        };
+        let named = |c: &AiToolCall| calls.or(all.as_deref()).is_some_and(|set| set.contains(&c.id));
         let mut chat = self.take_chat(id)?;
         if approve && chat.plugin_scope.is_some() && chat.skill.is_some() {
             self.skills_load();
         }
         self.ai.assistant.traces.decided(id, self.clock.now);
-        // A loop's message, and a proposed loop's first one, is approved on its own card, with
-        // whom it goes to and what more may go after it (owner decision 1): never among all
-        // approved at once. Declined with them, it is. So is an agent proposed (issue #236).
-        let one_by_one = |c: &AiToolCall| approve && call.is_none() && super::changes::approved_alone(&c.name);
-        let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(|c| call.is_none_or(|x| x == c.id) && !one_by_one(c)).collect();
+        let mut open: Vec<AiToolCall> = chat.proposals().into_iter().filter(named).collect();
         // New folders first, moves and deletes last: `changes::made_order`.
         open.sort_by_key(|c| super::changes::made_order(&c.name));
         // Before any is made: what folder a move names by its name is the one proposed with it.
@@ -86,7 +103,9 @@ impl Session {
             self.loop_send_declined(id, &c.id);
         }
         if open.is_empty() {
-            return Err(CmdError::Disabled("nothing proposed waits for that".into()));
+            let alone = calls.is_none() && self.ai.assistant.chat(id).is_some_and(Chat::waits_on_person);
+            let why = if alone { "what waits there is decided one at a time: name its `call`" } else { "nothing proposed waits for that" };
+            return Err(CmdError::Disabled(why.into()));
         }
         self.assistant_go_on(id);
         Ok(open.len())

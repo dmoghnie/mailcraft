@@ -5,10 +5,19 @@ use super::chat::{assert_waits, click_top, nodes};
 use super::*;
 use crate::AgentAnswer;
 
+mod decisions;
+mod keyboard;
+
 /// Agents on, asking before they run a command.
 fn agents_ask(a: &mut MailApp) {
     a.run("options.agents", json!({"on": true}));
     a.run("options.agentsRun", json!({"on": true}));
+}
+
+/// What chat `chat`'s proposal `call` is listed as: its row's words, and its name.
+fn listed_as(a: &MailApp, chat: &str, call: &str) -> String {
+    let item = a.ui.assistant.review.item(chat, call).unwrap_or_else(|| panic!("{chat} {call} isn't listed"));
+    crate::i18n::line(item.line.as_ref(), &item.what)
 }
 
 /// A few frames, for what was asked to show.
@@ -36,7 +45,10 @@ fn an_agents_ask_in_the_rail_says_what_its_about_and_is_denied_there() {
     for line in ["To: riley@elsewhere.example", message.as_str()] {
         assert!(has(&t, line), "{line}, in the rail though the asking window shows the first ask: {t:?}");
     }
-    // The first answered in its window: the second, Denied from the rail (above that window).
+    // The second has its buttons in the rail, the first in its window alone.
+    let asked = nodes(&ctx, &mut a);
+    assert_eq!(asked.iter().filter(|n| n.name() == Some("Deny")).count(), 2, "one Deny each");
+    // The first answered in its window: the second, Denied where its buttons are now.
     a.agent_decide(first, false, false);
     a.agent_decisions();
     settle(&ctx, &mut a);
@@ -70,7 +82,7 @@ fn a_script_an_agent_asks_for_is_shown_in_full_before_its_answered() {
     assert!(!has(&t, "40 + 2"), "its text isn't shown yet: {t:?}");
     let all = nodes(&ctx, &mut a);
     let allow = all.iter().filter(|n| n.name() == Some("Allow")).count();
-    assert_eq!(allow, 2, "Allow for the calendar alone, in the rail and its window, never for the script");
+    assert_eq!(allow, 1, "Allow for the calendar alone, in its window (its buttons are in one place), never for the script");
     click_top(&ctx, &mut a, "Show in full");
     settle(&ctx, &mut a);
     assert_eq!(a.ui.agents.asks.first().map(|x| x.ticket), Some(script), "brought to the asking window");
@@ -79,8 +91,9 @@ fn a_script_an_agent_asks_for_is_shown_in_full_before_its_answered() {
     assert!(a.agent_decisions().is_empty(), "not answered");
 }
 
-/// The chat shown's change is answered on its card, not in the rail beside it as well; another
-/// chat's is in the rail, and Deny there declines it.
+/// The chat shown's change is answered on its card, not in the rail beside it as well: the rail
+/// counts it and leads to its card, and says no other requests wait (it said "Nothing waits for
+/// you" beside a card that waited). Another chat's is in the rail, and Deny there declines it.
 #[test]
 fn the_rail_leaves_the_shown_chat_to_its_cards_and_denies_another_chats_change() {
     let (mut a, ctx) = ready("assistant-141-rail-shown");
@@ -94,7 +107,9 @@ fn the_rail_leaves_the_shown_chat_to_its_cards_and_denies_another_chats_change()
     let named = |n: &str| all.iter().any(|x| x.name() == Some(n));
     assert!(named("Approve") && named("Decline"), "on its card");
     assert!(!named("Allow") && !named("Deny"), "not again in the rail");
-    assert!(has(&texts(&ctx, &mut a), "Nothing waits for you"));
+    assert!(named("Show in chat"), "its row leads to its card");
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Waiting for you: 1") && has(&t, "No other requests") && !has(&t, "Nothing waits for you"), "{t:?}");
     // Another chat shown: the first's change is in the rail, and denied there.
     a.run("assistant.send", json!({"text": "Read the agenda"}));
     assert_waits(&a, &chat);
@@ -196,6 +211,7 @@ fn changes_are_ticked_approved_together_and_undone_from_the_review_inbox() {
     }
     a.ui.dark = Some(false);
     frame(&ctx, &mut a, vec![]);
+    assert!(has(&texts(&ctx, &mut a), "Deletes: decided on its own"), "why the delete has no tick");
     for tick in ticks(&ctx, &mut a) {
         click(&ctx, &mut a, tick.centre().expect("on screen"));
     }
@@ -205,7 +221,12 @@ fn changes_are_ticked_approved_together_and_undone_from_the_review_inbox() {
     use mailcraft_engine::RunState::{Done, Proposed};
     assert_eq!((state(&a, &first, "call_0"), state(&a, &second, "call_0")), (Some((Done, false)), Some((Done, false))), "approved together");
     assert_eq!(state(&a, &second, "call_1"), Some((Proposed, false)), "the delete still waits");
-    assert!(has(&texts(&ctx, &mut a), "Approved just now"));
+    // The set ticked is the set sent, by chat and call; what came of it is said.
+    let batch = a.ui.assistant.picked.batch.clone().expect("what came of it");
+    let ticked: std::collections::BTreeSet<(String, String)> = [&first, &second].iter().map(|c| ((*c).clone(), "call_0".to_string())).collect();
+    assert_eq!(batch.sent.iter().cloned().collect::<std::collections::BTreeSet<_>>(), ticked, "{batch:?}");
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Approved just now") && has(&t, "Approved: 2 · Still waiting: 1"), "{t:?}");
     click_top(&ctx, &mut a, "Undo all");
     settle(&ctx, &mut a);
     assert_eq!((state(&a, &first, "call_0"), state(&a, &second, "call_0")), (Some((Done, true)), Some((Done, true))), "undone from the list");
@@ -229,7 +250,7 @@ fn the_review_inbox_shows_by_kind_and_opens_from_activity() {
     settle(&ctx, &mut a);
     let needs = &a.ui.activity.current.needs;
     let review = needs.iter().find(|p| p.key == "review").unwrap_or_else(|| panic!("{needs:?}"));
-    assert_eq!((review.title.as_str(), review.detail.as_str()), ("Changes wait for you", "2 changes proposed by MailCraft's AI"));
+    assert_eq!(review.title, "Waiting for you: 2", "one count of what waits");
     let show = review.action.as_ref().map(|(_, d)| d.action()).expect("its Show");
     a.act(show);
     settle(&ctx, &mut a);

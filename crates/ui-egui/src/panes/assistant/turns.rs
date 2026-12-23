@@ -99,7 +99,7 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
                 acts.push(Action::Run("assistant.regenerate", json!({"chat": chat.id})));
             }
         }
-        decide_all(ui, &t, chat, acts);
+        decide_all(ui, s, &t, st, chat, acts);
         ui.add_space(sizes::GAP_S);
     });
     let end = (shown.content_size.y - shown.inner_rect.height()).max(0.0);
@@ -599,22 +599,40 @@ fn trouble(ui: &mut Ui, t: &Tokens, error: &str) {
     });
 }
 
-/// Several changes wait: all of them approved, or declined, at once. A loop's message, or a
-/// proposed loop, isn't among them: it's approved on its own card (the engine leaves it out of
-/// approving all too).
-fn decide_all(ui: &mut Ui, t: &Tokens, chat: &Chat, acts: &mut Vec<Action>) {
-    let alone = |tool: &str| mailcraft_engine::loops::APPROVED_ALONE.contains(&tool);
-    let waiting = chat.runs.iter().filter(|r| r.state == RunState::Proposed && !alone(&r.tool)).count();
-    if waiting < 2 {
-        return;
+/// Several changes that may go together wait in `chat`, as the engine's list says (`review`,
+/// the one the review inbox ticks from): Approve all and Decline all each say how many they
+/// take and send exactly that set, by call, so neither reaches what its count leaves out, nor
+/// anything proposed after it was shown. Decline all's count includes a loop's message, which
+/// is approved on its own card (owner decision 1). What's left out of approving is said, each
+/// with why; and what came of the last set decided here.
+fn decide_all(ui: &mut Ui, s: &Session, t: &Tokens, st: &mut UiState, chat: &Chat, acts: &mut Vec<Action>) {
+    use super::waiting::together;
+    let review = &st.assistant.review.items;
+    let set = |approve: bool| -> Vec<(String, String)> {
+        together::set_of(review, Some(chat.id.as_str()), approve).map(|i| (i.chat.clone(), i.call.clone())).collect()
+    };
+    let (approving, declining) = (set(true), set(false));
+    if approving.len() > 1 || declining.len() > 1 {
+        ui.add_space(sizes::GAP_S);
+        let mut decided = None;
+        ui.horizontal(|ui| {
+            let approve = tf!("Approve all {n}", n = approving.len());
+            if approving.len() > 1 && widgets::pane_button(ui, ButtonKind::Primary, &approve, t, true).clicked() {
+                decided = Some(true);
+            }
+            let decline = tf!("Decline all {n}", n = declining.len());
+            if declining.len() > 1 && widgets::pane_button(ui, ButtonKind::Secondary, &decline, t, true).clicked() {
+                decided = Some(false);
+            }
+        });
+        for (i, why) in together::left_out(review, &chat.id) {
+            let line = format!("{} · {}", crate::i18n::line(i.line.as_ref(), &i.what), together::alone_said(why));
+            ui.add(egui::Label::new(RichText::new(line).small().color(t.dim)).wrap());
+        }
+        if let Some(approve) = decided {
+            let items = if approve { approving } else { declining };
+            acts.push(Action::Decision(super::waiting::ToDecision::Together { chat: Some(chat.id.clone()), items, approve }));
+        }
     }
-    ui.add_space(sizes::GAP_S);
-    ui.horizontal(|ui| {
-        if widgets::pane_button(ui, ButtonKind::Primary, &tf!("Approve all {n}", n = waiting), t, true).clicked() {
-            acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "approve": true})));
-        }
-        if widgets::pane_button(ui, ButtonKind::Secondary, tl!("Decline all"), t, true).clicked() {
-            acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "approve": false})));
-        }
-    });
+    together::summary(ui, s, t, &mut st.assistant.picked, Some(chat.id.as_str()), acts);
 }

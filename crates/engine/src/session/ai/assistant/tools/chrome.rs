@@ -384,6 +384,12 @@ impl Session {
         (RunState::Waiting, String::new())
     }
 
+    /// Whether `call`, one of Chrome's proposed in chat `chat`, asks to submit a form (else it
+    /// asks for a site's first use).
+    pub(in crate::session::ai::assistant) fn chrome_asks_form(&self, chat: &str, call: &str) -> bool {
+        self.ai.assistant.chrome.proposed.get(&(chat.to_string(), call.to_string())).is_some_and(|p| p.form.is_some())
+    }
+
     /// The person declined `call`, one of Chrome's in chat `chat`: what it asked is forgotten.
     pub(in crate::session::ai::assistant) fn chrome_declined(&mut self, chat: &str, call: &str) {
         self.ai.assistant.chrome.proposed.remove(&(chat.to_string(), call.to_string()));

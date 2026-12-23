@@ -1,6 +1,7 @@
 //! The review inbox's engine (design C, section 8): one list of what waits for the person
-//! across chats, automations and loops, decided chat by chat; what can't be undone, from a run
-//! arriving mail started, and a message sent, are never approved with others.
+//! across chats, automations and loops, decided chat by chat; a delete, a message sent and what
+//! can't be undone from a run arriving mail started are never decided with others (fork issue
+//! 184): named in a set, each is skipped and said, and the rest of the set is decided.
 
 use mailcraft_model::{AiToolCall, loops::SEND_IN_LOOP};
 use serde_json::{Value, json};
@@ -34,7 +35,8 @@ fn state(s: &mut Session, c: &str, call: &str) -> String {
 }
 
 /// Two chats and an automation's run: every proposal is listed once, newest first, with where
-/// it came from; several are approved together, and each chat goes on once nothing of it waits.
+/// it came from; several are decided together, a delete among them skipped and declined on its
+/// own, and each chat goes on once nothing of it waits.
 #[test]
 fn the_list_gathers_every_chat_and_automation_and_decides_them() {
     let mut s = ready("review-list");
@@ -56,14 +58,20 @@ fn the_list_gathers_every_chat_and_automation_and_decides_them() {
     assert_eq!((row(&auto, "call_0")["origin"].as_str(), row(&auto, "call_0")["automation"].as_str()), (Some("runNow"), Some("Morning sort")));
     assert_eq!(row(&first, "call_0")["origin"], "chat");
     assert_eq!((row(&first, "call_0")["reversible"].as_bool(), row(&first, "call_0")["bulk"].as_bool()), (Some(true), Some(true)));
-    // A delete to Deleted Items isn't Always allow's, but may be approved with others outside a
-    // run arriving mail started.
-    assert_eq!((row(&first, "call_1")["reversible"].as_bool(), row(&first, "call_1")["bulk"].as_bool()), (Some(false), Some(true)));
+    // A delete to Deleted Items isn't Always allow's, nor decided with others: the list says
+    // why.
+    assert_eq!((row(&first, "call_1")["reversible"].as_bool(), row(&first, "call_1")["bulk"].as_bool()), (Some(false), Some(false)));
+    assert_eq!((row(&first, "call_1")["alone"].as_str(), row(&first, "call_0").get("alone")), (Some("deletes"), None));
     assert_eq!(row(&second, "call_0")["accounts"], json!(["sample"]));
 
     let items = json!([{"chat": first, "call": "call_0"}, {"chat": second, "call": "call_0"}, {"chat": first, "call": "call_1"}]);
     let decided = s.run("review.decide", &json!({"items": items, "approve": false})).unwrap();
-    assert_eq!((decided["decided"].as_u64(), decided["failed"].as_array().map(Vec::len)), (Some(3), Some(0)), "{decided}");
+    assert_eq!((decided["decided"].as_u64(), decided["failed"].as_array().map(Vec::len)), (Some(2), Some(0)), "{decided}");
+    assert_eq!((decided["skipped"][0]["call"].as_str(), decided["skipped"][0]["code"].as_str()), (Some("call_1"), Some("deletes")), "{decided}");
+    assert_eq!((decided["pending"].as_u64(), state(&mut s, &first, "call_1").as_str()), (Some(1), "proposed"), "{decided}");
+    // On its own, it's declined.
+    let alone = s.run("review.decide", &json!({"items": [{"chat": first, "call": "call_1"}], "approve": false})).unwrap();
+    assert_eq!(alone["decided"], 1, "{alone}");
     assert_eq!(state(&mut s, &first, "call_1"), "declined");
     // Both chats went on: their models are asked again.
     assert_eq!(questions(&mut s).len(), 2);
@@ -78,8 +86,9 @@ fn the_list_gathers_every_chat_and_automation_and_decides_them() {
 }
 
 /// From a run arriving mail started, a message sent and a change Undo can't put back are
-/// approved on their own, never with others: asked together, nothing is decided. Alone, or
-/// declined together, they are.
+/// approved on their own, never with others: named in a set, each is skipped with why and only
+/// what may go together is made. Declined together, the loop's message goes with the rest
+/// (owner decision 1); the delete is still decided on its own.
 #[test]
 fn a_send_from_a_mail_started_run_is_never_approved_in_bulk() {
     let mut s = ready("review-bulk");
@@ -103,15 +112,24 @@ fn a_send_from_a_mail_started_run_is_never_approved_in_bulk() {
     assert!(bulk("call_0"), "a flag Undo puts back: {items:?}");
     assert!(!bulk("call_1"), "a delete, from mail: {items:?}");
     assert!(!bulk("call_9"), "a message sent: {items:?}");
-    for alone in ["call_1", "call_9"] {
-        let both = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": alone}]);
-        let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
-        assert!(refused.to_string().contains("on its own"), "{refused}");
-        assert_eq!(state(&mut s, &c, "call_0"), "proposed", "nothing decided");
-    }
+    let why = |call: &str| items.iter().find(|i| i["call"] == call).map(|i| i["alone"].clone()).unwrap();
+    assert_eq!((why("call_1"), why("call_9")), (json!("deletes"), json!("loopSend")), "{items:?}");
+    let decline = |call: &str| items.iter().find(|i| i["call"] == call).and_then(|i| i["declineBulk"].as_bool()).unwrap();
+    assert_eq!((decline("call_0"), decline("call_1"), decline("call_9")), (true, false, true), "{items:?}");
     let all = json!([{"chat": c, "call": "call_0"}, {"chat": c, "call": "call_1"}, {"chat": c, "call": "call_9"}]);
+    let codes = |v: &Value| v["skipped"].as_array().unwrap().iter().filter_map(|k| k["code"].as_str().map(str::to_string)).collect::<Vec<_>>();
+    // Approved together: the flag is made; the delete and the loop's message are skipped.
+    let approved = s.run("review.decide", &json!({"items": all, "approve": true})).unwrap();
+    assert_eq!((approved["decided"].as_u64(), codes(&approved)), (Some(1), vec!["deletes".to_string(), "loopSend".to_string()]), "{approved}");
+    assert!(approved["skipped"].as_array().unwrap().iter().all(|k| k["why"].as_str().is_some_and(|w| w.contains("on its own"))), "{approved}");
+    assert_eq!((state(&mut s, &c, "call_1"), state(&mut s, &c, "call_9")), ("proposed".to_string(), "proposed".to_string()));
+    // Declined together: the loop's message with the rest, the delete left to its own card.
     let declined = s.run("review.decide", &json!({"items": all, "approve": false})).unwrap();
-    assert_eq!(declined["decided"], 3, "{declined}");
+    assert_eq!((declined["decided"].as_u64(), codes(&declined)), (Some(1), vec!["notWaiting".to_string(), "deletes".to_string()]), "{declined}");
+    assert_eq!((state(&mut s, &c, "call_1"), state(&mut s, &c, "call_9")), ("proposed".to_string(), "declined".to_string()));
+    // Alone, the delete is decided.
+    let one = s.run("review.decide", &json!({"items": [{"chat": c, "call": "call_1"}], "approve": false})).unwrap();
+    assert_eq!(one["decided"], 1, "{one}");
 }
 
 /// Deciding from the review inbox is the person's alone: no outside agent may, and the
@@ -127,7 +145,7 @@ fn deciding_from_the_review_inbox_is_the_persons_alone() {
 }
 
 /// What may go only on its own is checked itself, not looked up in the list: the list stops at
-/// 500, and a delete from a run arriving mail started, past it, is still refused with others.
+/// 500, and a delete from a run arriving mail started, past it, is still skipped with others.
 #[test]
 fn one_past_the_list_is_still_never_approved_in_bulk() {
     let mut s = ready("review-past-the-list");
@@ -150,9 +168,9 @@ fn one_past_the_list_is_still_never_approved_in_bulk() {
     assert!(!listed(&mut s).iter().any(|i| i["chat"] == c.as_str()), "past the list");
 
     let both = json!([{"chat": first, "call": "call_0"}, {"chat": c, "call": "call_0"}]);
-    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
-    assert!(refused.to_string().contains("on its own"), "{refused}");
-    assert_eq!(state(&mut s, &c, "call_0"), "proposed", "nothing decided");
+    let decided = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap();
+    assert_eq!((decided["skipped"][0]["chat"].as_str(), decided["skipped"][0]["code"].as_str()), (Some(c.as_str()), Some("deletes")), "{decided}");
+    assert_eq!(state(&mut s, &c, "call_0"), "proposed", "the delete still waits");
     assert_eq!(message(&mut s, "INBOX", STORYBOARD).key.folder, "INBOX", "nothing deleted");
 }
 

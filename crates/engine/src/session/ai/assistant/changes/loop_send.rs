@@ -8,8 +8,49 @@ use mailcraft_model::loops::{LOOP_BODY_MOST, LOOP_SUBJECT_MOST, LoopFile, LoopIt
 use super::*;
 use crate::CmdError;
 
-/// A loop's message readdressed: To and Cc as the person gave them (`None`: as it was).
-pub(crate) type Readdressed = (Option<Vec<String>>, Option<Vec<String>>);
+/// A loop's message as the person revised it before approving it: whom it goes to and who's
+/// copied, its subject and its text, each as they gave it (`None`: as it was).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Revised {
+    pub(crate) to: Option<Vec<String>>,
+    pub(crate) cc: Option<Vec<String>>,
+    pub(crate) subject: Option<String>,
+    pub(crate) body: Option<String>,
+}
+
+impl Revised {
+    /// Whether the person changed anything of it.
+    pub(crate) fn any(&self) -> bool {
+        self.to.is_some() || self.cc.is_some() || self.subject.is_some() || self.body.is_some()
+    }
+
+    /// What `v` gives of a revision, each part checked as a loop's message is: addresses that
+    /// are addresses, at least one in To when it's given, a subject and a text within their caps
+    /// and not empty.
+    fn of(v: &Value) -> Result<Revised, CmdError> {
+        let given = |k: &str| v.get(k).is_some_and(|x| !x.is_null());
+        let to = given("to").then(|| addresses_in(v, "to")).transpose().map_err(CmdError::Params)?;
+        let cc = given("cc").then(|| addresses_in(v, "cc")).transpose().map_err(CmdError::Params)?;
+        if to.as_ref().is_some_and(Vec::is_empty) {
+            return Err(CmdError::Params("`to`: at least one address".into()));
+        }
+        let text = |k: &str| -> Result<Option<String>, CmdError> {
+            if !given(k) {
+                return Ok(None);
+            }
+            let text = v.get(k).and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty());
+            text.map(|t| Some(t.to_string())).ok_or_else(|| CmdError::Params(format!("`{k}`: text, not empty")))
+        };
+        let (subject, body) = (text("subject")?, text("body")?);
+        if subject.as_ref().is_some_and(|t| t.chars().count() > LOOP_SUBJECT_MOST) {
+            return Err(CmdError::Params(format!("`subject`: at most {LOOP_SUBJECT_MOST} characters")));
+        }
+        if body.as_ref().is_some_and(|b| b.len() > LOOP_BODY_MOST) {
+            return Err(CmdError::Params("`body` is too long for a message".into()));
+        }
+        Ok(Revised { to, cc, subject, body })
+    }
+}
 
 /// Addresses given as a list, or written in one string (`,` or `;` between them).
 pub(super) fn addresses_in(input: &Value, name: &str) -> Result<Vec<String>, String> {
@@ -121,28 +162,30 @@ impl Session {
         }
     }
 
-    /// The loop's message proposed as call `call` of chat `chat`, readdressed by the person
-    /// before they approve it: to `to` and copied to `cc` as `v` gives them (a list, or one
-    /// string; one not given stays as it is), its card saying so. To at least one address.
-    /// Whom it goes to and who's copied, as given.
-    pub(crate) fn loop_proposal_readdressed(&mut self, chat: &str, call: &str, v: &Value) -> Result<Readdressed, CmdError> {
-        let given = |k: &str| v.get(k).is_some_and(|x| !x.is_null());
-        if !given("to") && !given("cc") {
-            return Ok((None, None));
-        }
-        let to = given("to").then(|| addresses_in(v, "to")).transpose().map_err(CmdError::Params)?;
-        let cc = given("cc").then(|| addresses_in(v, "cc")).transpose().map_err(CmdError::Params)?;
-        if to.as_ref().is_some_and(Vec::is_empty) {
-            return Err(CmdError::Params("`to`: at least one address".into()));
+    /// The loop's message proposed as call `call` of chat `chat`, revised by the person before
+    /// they approve it: to `to` and copied to `cc`, called `subject` and saying `body`, as `v`
+    /// gives them (addresses as a list, or one string; what isn't given stays as it is), its
+    /// card saying so. Every part is checked before any changes ([`Revised::of`]). What they
+    /// changed, as given.
+    pub(crate) fn loop_proposal_revised(&mut self, chat: &str, call: &str, v: &Value) -> Result<Revised, CmdError> {
+        let revised = Revised::of(v)?;
+        if !revised.any() {
+            return Ok(revised);
         }
         let mut c = self.take_chat(chat)?;
-        let readdress = |input: &mut Value| {
+        let revise = |input: &mut Value| {
             let Some(o) = input.as_object_mut() else { return false };
-            if let Some(to) = &to {
+            if let Some(to) = &revised.to {
                 o.insert("to".into(), json!(to));
             }
-            if let Some(cc) = &cc {
+            if let Some(cc) = &revised.cc {
                 o.insert("cc".into(), json!(cc));
+            }
+            if let Some(subject) = &revised.subject {
+                o.insert("subject".into(), json!(subject));
+            }
+            if let Some(body) = &revised.body {
+                o.insert("body".into(), json!(body));
             }
             true
         };
@@ -150,7 +193,7 @@ impl Session {
         // The model's own call: what it's made from once approved.
         if let Some(t) = c.turns.last_mut() {
             for k in t.turn.calls.iter_mut().filter(|k| k.id == call && k.name == SEND_IN_LOOP) {
-                found |= readdress(&mut k.input);
+                found |= revise(&mut k.input);
             }
         }
         let card = |input: &Value| -> Option<Phrase> {
@@ -162,7 +205,7 @@ impl Session {
         for r in c.runs.iter_mut().filter(|r| r.call == call && r.tool == SEND_IN_LOOP && r.state == RunState::Proposed) {
             // A script's: what it's made from is the run's own.
             if !r.input.is_null() {
-                found |= readdress(&mut r.input);
+                found |= revise(&mut r.input);
             }
             let input = if r.input.is_null() { model_input.clone() } else { Some(r.input.clone()) };
             if let Some(what) = input.as_ref().and_then(card) {
@@ -170,7 +213,7 @@ impl Session {
             }
         }
         self.put_chat(c);
-        if found { Ok((to, cc)) } else { Err(CmdError::Disabled("that message doesn't wait for approval any more".into())) }
+        if found { Ok(revised) } else { Err(CmdError::Disabled("that message doesn't wait for approval any more".into())) }
     }
 
     /// What call `call` of chat `chat` came to, as its card says it.

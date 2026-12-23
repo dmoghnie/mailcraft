@@ -137,6 +137,7 @@ fn a_message_asked_about_is_read_back_within_its_caps() {
         body: "b".repeat(ASKED_BODY_MOST * 3),
         why: "w".repeat(5_000),
         files: (0..FILES_NAMED_MOST + 5).map(|i| format!("{i}{}", "f".repeat(LOOP_SUBJECT_MOST))).collect(),
+        checks: Vec::new(),
     };
     let l = LoopItem { asked: Some(asked), ..agent_loop() }.sound().expect("a loop");
     let a = l.asked.expect("kept");

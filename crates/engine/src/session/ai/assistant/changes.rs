@@ -41,7 +41,7 @@ pub(super) use filing::{FILE_AS_MESSAGE, FiledKept, tool as file_as_message_tool
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 pub(super) use loop_send::card_line as loop_card_line;
-pub use new_agent::{AgentProposal, approved_alone};
+pub use new_agent::AgentProposal;
 pub(super) use new_agent::{PROPOSE_AGENT, ProposedAgent, tool as propose_agent_tool};
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
@@ -142,6 +142,12 @@ pub(super) enum Change {
 }
 
 impl Change {
+    /// Whether it files another copy of a document filed before: the person's to decide each
+    /// time, on its own card.
+    pub(super) fn files_again(&self) -> bool {
+        matches!(self, Change::File(f) if f.again())
+    }
+
     /// How many messages it may change, for Always allow's cap on a run: those it names, or a
     /// command's, however many its folder holds.
     pub(super) fn touches(&self) -> usize {

@@ -81,10 +81,12 @@ fn approving_a_proposed_agent_makes_it_with_nothing_granted() {
     assert!(!error && heard.contains("agent “Invoices” made with its schedule, with nothing granted"), "{heard}");
 }
 
-/// Declined, nothing is made. It's approved on its own: never ticked with others in the
-/// review inbox, never offered "Always allow this", and Approve all leaves it waiting.
+/// It's new standing authority, so it's approved on its own card (`DecidedAlone::NewAgent`):
+/// never ticked with others in the review inbox, never offered "Always allow this", left out
+/// of Approve all, and never approved by an outside agent. Declined with the others, it is,
+/// and nothing is made.
 #[test]
-fn a_proposed_agent_is_approved_on_its_own_or_not_at_all() {
+fn a_proposed_agent_is_approved_on_its_own_and_declined_with_others() {
     let mut s = ready("agents-propose-alone");
     let story = id_of(&s, STORYBOARD);
     let (c, q) = chat_that_read_mail(&mut s, "An agent for invoices, and flag Zoe's mail");
@@ -92,16 +94,23 @@ fn a_proposed_agent_is_approved_on_its_own_or_not_at_all() {
     let listed = s.review_waiting();
     let item = |tool: &str| listed.iter().find(|i| i.tool == tool).cloned().unwrap_or_else(|| panic!("{tool}: {listed:?}"));
     let (agent, flag) = (item(PROPOSE_AGENT), item("mark_messages"));
+    assert_eq!(agent.alone, Some(crate::DecidedAlone::NewAgent), "{agent:?}");
     assert!(!agent.bulk && agent.offer.is_none() && !agent.reversible, "the agent: {agent:?}");
-    assert!(flag.bulk, "the flag: {flag:?}");
+    assert!(!agent.together(true) && agent.together(false), "approved alone, declined with others");
+    assert!(flag.bulk && flag.alone.is_none(), "the flag: {flag:?}");
+    // Both ticked and approved: the flag is made, the agent skipped, with why.
     let both = json!([{"chat": c, "call": agent.call}, {"chat": c, "call": flag.call}]);
-    let refused = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap_err();
-    assert!(refused.to_string().contains("on its own"), "{refused}");
-    // Approve all makes the flag alone.
-    s.run("assistant.decide", &json!({"chat": c, "approve": true})).unwrap();
-    let shown = chat(&mut s, &c);
-    let state = |call: &str| shown["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call)).map(|r| r["state"].clone());
-    assert_eq!((state(&agent.call), state(&flag.call)), (Some(json!("proposed")), Some(json!("done"))), "{shown}");
+    let decided = s.run("review.decide", &json!({"items": both, "approve": true})).unwrap();
+    assert_eq!(decided["applied"], json!([{"chat": c, "call": flag.call}]), "{decided}");
+    assert_eq!((&decided["skipped"][0]["call"], &decided["skipped"][0]["code"]), (&json!(agent.call), &json!("newAgent")), "{decided}");
+    let state = |s: &mut Session, call: &str| {
+        let shown = chat(s, &c);
+        shown["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call)).map(|r| r["state"].clone())
+    };
+    assert_eq!((state(&mut s, &agent.call), state(&mut s, &flag.call)), (Some(json!("proposed")), Some(json!("done"))));
+    // Approve all leaves it too: nothing that may go together waits.
+    let _ = s.run("assistant.decide", &json!({"chat": c, "approve": true}));
+    assert_eq!(state(&mut s, &agent.call), Some(json!("proposed")), "Approve all never makes it");
     assert_eq!(s.agents().len(), 1, "no agent made");
     // An outside agent let ask to run commands can't approve it either: making an agent is the
     // person's alone.
@@ -110,7 +119,9 @@ fn a_proposed_agent_is_approved_on_its_own_or_not_at_all() {
     let refused = s.agent_may_run("assistant.decide", &json!({"chat": c, "call": agent.call, "approve": true})).unwrap_err();
     assert!(refused.contains("Only the person using MailCraft"), "{refused}");
     assert!(s.agent_may_run("assistant.decide", &json!({"chat": c, "call": agent.call, "approve": false})).is_ok(), "it may decline it");
-    s.run("assistant.decide", &json!({"chat": c, "call": agent.call, "approve": false})).unwrap();
+    // Decline all takes it with the rest.
+    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    assert_eq!(state(&mut s, &agent.call), Some(json!("declined")));
     assert_eq!(s.agents().len(), 1, "declined: no agent made");
     assert_eq!(s.run("automation.list", &json!({})).unwrap()["automations"], json!([]), "nor its schedule");
 }

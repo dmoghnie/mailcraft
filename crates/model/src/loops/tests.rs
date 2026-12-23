@@ -7,6 +7,7 @@ mod commitments;
 mod gate;
 mod reasons;
 mod record;
+mod standing;
 mod state;
 mod wake;
 

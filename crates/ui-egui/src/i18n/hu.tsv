@@ -3581,6 +3581,7 @@ count	occurrences	előfordulás
 	Gave back: {size}	Visszaadott: {size}
 	Tools and your decisions: {n} s	Eszközök és az Ön döntései: {n} mp
 	Open loop	Nyitott követés
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	Ennyi ideig vár a MailCraft MI-je által küldött üzenet a kimenő üzenetek között, ahol visszavonhatod
 	A message waits for your approval	Egy üzenet jóváhagyásra vár
 	Add at least one address to send it to	Adj meg legalább egy címzettet
 	An open loop needs you	Egy nyitott ügy rád vár
@@ -3588,6 +3589,7 @@ count	occurrences	előfordulás
 	Approve and send	Jóváhagyás és küldés
 	Approve the first message	Az első üzenet jóváhagyása
 	Approve this message	Az üzenet jóváhagyása
+	Ask before every message is on: each later message is asked, whatever is allowed here	A kérdezés minden üzenet előtt be van kapcsolva: minden további üzenetről kérdezünk, bármit is engedélyez ez
 	Ask before every message the AI sends	Kérdezzen meg minden MI által küldött üzenet előtt
 	Ask for read receipts	Olvasási visszaigazolás kérése
 	Asked because {why}	Megkérdezve, mert {why}
@@ -3598,14 +3600,25 @@ count	occurrences	előfordulás
 	Delivery delayed	Kézbesítés késik
 	Delivery failed	Sikertelen kézbesítés
 	Delivery failed: {why}	Sikertelen kézbesítés: {why}
+	Delivery unknown: no report yet	A kézbesítés ismeretlen: még nincs jelentés
+	Delivery unknown: the server sends no delivery reports	A kézbesítés ismeretlen: a kiszolgáló nem küld kézbesítési jelentést
 	Due {day}	Esedékes: {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	A MailCraft MI-je által írt minden üzenet a jóváhagyásodra vár, bármit is enged egy beszélgetés jóváhagyása
+	Files added: {names}	Hozzáadott fájlok: {names}
+	Find commitments in mail: {email}	Vállalások keresése a levelekben: {email}
 	Flagged to follow up, sent {when}	Követésre megjelölve, elküldve: {when}
 	Follow-ups left without asking: {count}, until {when}	Kérdés nélkül hátralévő emlékeztetők: {count}, eddig: {when}
 	Follow-ups without asking	Emlékeztetők kérdés nélkül
 	For	Időtartam
+	Goes on with MailCraft closed: it checks mail and works on this in the background	Zárt MailCraft mellett is folytatódik: ellenőrzi a leveleket, és a háttérben dolgozik rajta
 	Goes {when} unless you cancel it	Elküldés: {when}, hacsak nem vonod vissza
 	Held in the Outbox	Visszatartva a kimenő üzenetek között
+	Held in the Outbox until {when}, then sent unless you cancel it	Visszatartva a kimenő üzenetek között eddig: {when}, utána elmegy, hacsak nem vonod vissza
+	Held in the Outbox until {when}: a reminder waits for your work hours	Visszatartva a kimenő üzenetek között eddig: {when}; az emlékeztető a munkaidődre vár
+	Hold messages before they go	Üzenetek visszatartása küldés előtt
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Hogyan küld levelet a MailCraft MI-je a nyitott ügyekben, és keres-e vállalásokat a leveleidben
 	Its approval is used up: its next message is asked	A jóváhagyás elfogyott: a következő üzenetről kérdezünk
+	Its mail may not go to the model for quick decisions, so nothing is read	A fiók levelei nem juthatnak el a gyors döntések modelljéhez, ezért semmit sem olvas el
 	Its message goes once you approve it	Az üzenet a jóváhagyás után megy el
 	Last message, {when}	Utolsó üzenet: {when}
 	Last report: {what}, {when}	Utolsó jelentés: {what}, {when}
@@ -3616,14 +3629,20 @@ count	occurrences	előfordulás
 	MailCraft's AI tries again {when}	A MailCraft MI-je újra próbálkozik: {when}
 	MailCraft's AI worked on it	A MailCraft MI-je dolgozott rajta
 	Mark done	Megjelölés késznek
+	Needs MailCraft open: nothing is checked or sent while it's closed	Nyitott MailCraft kell hozzá: amíg zárva van, semmit sem ellenőriz és nem küld
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	Nyitott MailCraft kell hozzá: a háttérben végzett munka ki van kapcsolva a Fájl › Beállítások › Általános alatt
+	New to this conversation: {people}	Új ebben a beszélgetésben: {people}
 	No answer yet, sent {when}	Még nincs válasz, elküldve: {when}
-	No report yet	Még nincs jelentés
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nem került sorba: az ellenőrzések újat találtak abban, amit módosítottál. Olvasd el a kártyáján, majd hagyd jóvá
+	Nothing is sent now: the loop waits for a reply in this conversation	Most semmi sem megy el: az ügy válaszra vár ebben a beszélgetésben
 	Nothing more goes without asking: each later message is asked	Kérdés nélkül semmi más nem megy: minden további üzenetről kérdezünk
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Semmi sem vár senkire. Itt jelenik meg a MailCraft MI-jének levélben végzett munkája és a választ váró elküldött levelek.
 	Open MailCraft to see it.	Nyisd meg a MailCraftot a megtekintéshez.
 	Open loops	Nyitott ügyek
 	Passed on: no report comes	Továbbítva: jelentés nem érkezik
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Szüneteltetve: semmi sem megy el, és a MailCraft MI-je nem dolgozik rajta
+	Proposed	Javasolt
+	Queue first message	Első üzenet sorba állítása
 	Read by them	A címzett elolvasta
 	Read receipt came back	Olvasási visszaigazolás érkezett
 	Recently done	Nemrég lezárva
@@ -3631,23 +3650,37 @@ count	occurrences	előfordulás
 	Reopened	Újranyitva
 	Reply came	Válasz érkezett
 	Resumed	Folytatva
+	Show a loop in Open loops	Ügy megjelenítése a Nyitott ügyek között
 	Show in Inbox	Megjelenítés a beérkezett üzenetek között
+	Show the open loop	Nyitott ügy megjelenítése
 	Someone else wrote	Valaki más írt
 	Started	Elindítva
+	The message wasn't cancelled: {why}	Az üzenet nem lett visszavonva: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	A gyors döntések modellje elolvassa a fiók új leveleit, hogy ki mit ígért kinek, ahol a fiók levelei eljuthatnak hozzá
 	The open loops are locked: their key isn't in this computer's keychain.	A nyitott ügyek zárolva vannak: a kulcsuk nincs a számítógép kulcskarikáján.
 	The server sends no delivery reports	A kiszolgáló nem küld kézbesítési jelentést
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Ezután egy emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Ezután legfeljebb {count} emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
+	This allowance ends {when}	Ez az engedély eddig tart: {when}
 	Track as an open loop	Követés nyitott ügyként
+	Track this thread	Beszélgetés követése
+	Waiting for its held message to go	A visszatartott üzenet elküldésére vár
+	Waiting on MailCraft's AI	A MailCraft MI-jére vár
 	Waiting on others	Másokra vár
+	Waiting on the other side	A másik félre vár
+	Waiting on you	Rád vár
+	Waiting on {names}	Válaszra vár tőlük: {names}
 	Waits for a reply	Válaszra vár
 	Waits for a reply until {when}	Válaszra vár eddig: {when}
 	With {names}	Résztvevők: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	A MailCraft MI-jének levélben végzett munkája és a levelek, amelyekre vársz
 	Working	Folyamatban
+	Write a subject and a message to send	Írj tárgyat és elküldhető üzenetet
 	You approved it	Jóváhagytad
 	You cancelled it	Visszavontad
+	You changed it: it's checked again before it's queued	Módosítottad: sorba állítás előtt újra ellenőrizzük
 	You declined it	Elutasítottad
+	{done} of {all} steps confirmed by what happened	A történtek által megerősített lépések: {done} / {all}
 	answered {when}	válaszolt: {when}
 	read {when}	olvasta: {when}
 	{names} and {n} more	{names} és még {n}
@@ -4725,6 +4758,34 @@ which	{n} messages	{n} üzenet
 	Rename an agent, or say what it's for	Ügynök átnevezése, vagy annak megadása, mire való
 	Delete {n}	{n} törlése
 	Ran {name}	Lefuttatta: {name}
+	Sends a message: approved on its own	Üzenetet küld: külön kell jóváhagyni
+	Starts an open loop: approved on its own	Nyitott követést indít: külön kell jóváhagyni
+	Deletes: decided on its own	Töröl: külön kell dönteni róla
+	Approves a site in Chrome: decided on its own	Webhelyet hagy jóvá a Chrome-ban: külön kell dönteni róla
+	Submits a form: decided on its own	Űrlapot küld el: külön kell dönteni róla
+	Saves into a folder that asks: decided on its own	Rákérdező mappába ment: külön kell dönteni róla
+	Files another copy: decided on its own	Újabb példányt iktat: külön kell dönteni róla
+	Undo can't put it back: decided on its own	A Visszavonás nem állítja vissza: külön kell dönteni róla
+	No longer waiting	Már nem vár
+	Approved: {n}	Jóváhagyva: {n}
+	Declined: {n}	Elutasítva: {n}
+	Skipped: {n}	Kihagyva: {n}
+	Couldn't be done: {n}	Nem sikerült: {n}
+	Still waiting: {n}	Még vár: {n}
+	Allow or deny it here	Itt engedélyezhető vagy elutasítható
+	Decide it in this chat	Ebben a csevegésben dönthet róla
+	Open the chat to decide it	Nyissa meg a csevegést a döntéshez
+	Open the loop to decide it	Nyissa meg a követést a döntéshez
+	Answer it in the window that asks	A kérdező ablakban válaszolhat rá
+	Show it to answer it	Jelenítse meg a válaszadáshoz
+	Withdrawn: nothing ran	Visszavonva: semmi sem futott le
+	Expired: nothing ran	Lejárt: semmi sem futott le
+	In this chat	Ebben a csevegésben
+	No other requests	Nincs más kérés
+	Show in chat	Megjelenítés a csevegésben
+	Decline all {n}	Mind a(z) {n} elutasítása
+	It stays listed with what waits for you	Az Önre váró tételek között marad
+	Next decision	Következő döntés
 	Make or change an agent of MailCraft's AI	A MailCraft MI egy ügynökének létrehozása vagy módosítása
 	Delete an agent of MailCraft's AI	A MailCraft MI egy ügynökének törlése
 	Pause or resume an agent of MailCraft's AI	A MailCraft MI egy ügynökének szüneteltetése vagy folytatása
@@ -4822,3 +4883,4 @@ which	{n} messages	{n} üzenet
 	No grants yet	Még nincs megadott engedély
 	Its instructions: “{text}”	Utasításai: „{text}”
 	Review first	Előbb áttekintés
+	Makes an agent: approved on its own	Ügynököt hoz létre: külön kell jóváhagyni

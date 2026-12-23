@@ -67,8 +67,9 @@ pub use ai::{
     assistant_message_link, browser_internals, chrome_step, facts_from, money_of_text, money_said, secret_name_ok,
 };
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
-pub use ai::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid, approved_alone};
+pub use ai::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
+pub use ai::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
@@ -713,6 +714,8 @@ pub(crate) struct LoopsKept {
     pub(crate) attention: Vec<String>,
     /// The commitments found in mail, and the questions about them (`loops/commitments.rs`).
     pub(crate) commitments: mailcraft_model::loops::Ledger,
+    /// The loop the window's Open loops is asked to bring into sight (`loop.show`), until it has.
+    pub(crate) shown: Option<String>,
 }
 
 const NOTICE_MAX: usize = 50;

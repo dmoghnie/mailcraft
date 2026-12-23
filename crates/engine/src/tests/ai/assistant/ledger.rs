@@ -74,7 +74,9 @@ fn what_a_chats_left_out_start_held_is_kept_in_a_ledger() {
     calls(&mut s, q, "", &[("find_messages", json!({"query": "Storyboard"}))]);
     let (q, _) = question(&mut s);
     calls(&mut s, q, "", &[("delete_messages", json!({"ids": [story]}))]);
-    s.run("assistant.decide", &json!({"chat": c, "approve": false})).unwrap();
+    // A delete is decided on its own, by its call.
+    let call = s.review_waiting().into_iter().find(|i| i.chat == c).map(|i| i.call).expect("the delete waits");
+    s.run("assistant.decide", &json!({"chat": c, "call": call, "approve": false})).unwrap();
     let (q, _) = question(&mut s);
     answer(&mut s, q, "Kept it.");
     for n in 0..3 {

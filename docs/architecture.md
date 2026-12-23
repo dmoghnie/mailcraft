@@ -524,8 +524,9 @@ and `cargo xtask sizes` enforces them.
   reads at most the accounts whose mail
   the chat held (`Chat::accounts`), so a chat can't hand an agent mail its own model was never
   given; a schedule proposed with it is kept as its one trigger. It's approved alone
-  (`changes::approved_alone`: never by Approve all, several ticked in the review inbox, Always
-  allow, or an outside agent's `assistant.decide`), and is withheld from runs arriving mail
+  (`DecidedAlone::NewAgent` in `exchange/together.rs`: never by Approve all, several ticked in
+  the review inbox, Always allow, or an outside agent's `assistant.decide`; declined with
+  others, it is), and is withheld from runs arriving mail
   started and from helpers. **Review first** opens the agent's editor filled in; `agent.save`
   naming the proposal makes the agent from it, keeps its schedule, and settles the card
   (`Session::agent_proposal_reviewed`, `assistant_settle`), so the model hears the person made
@@ -782,7 +783,8 @@ agent writes and chases by mail, inside what the person approved. How people use
   there were none. Approving, declining, reopening and resuming, and the sending settings, are
   `agents::PERSON_ONLY`, and `assistant.decide` approving a loop tool's call is refused to them
   (`agents.rs`, `Session::agent_decides_loop_send`): `loops::APPROVED_ALONE`'s calls are approved on their
-  card alone, never with others nor from Waiting for you.
+  card alone, never with others nor from Waiting for you; declined, they go with the rest
+  (`exchange/together.rs`, which says for every proposal whether it may be decided with others).
 - **Not yet:** delivery status over JMAP, Graph and EWS; a window switch for commitments and the
   hold time (commands only); a loop's notification on Windows opens the window, not the loop.
 
