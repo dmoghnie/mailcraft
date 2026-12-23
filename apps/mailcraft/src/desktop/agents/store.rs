@@ -45,6 +45,9 @@ enum Notice {
     /// It opened; `true` when the window had been told it didn't, or was slow to: an offer of
     /// its backup still up is withdrawn.
     Opened(bool),
+    /// The backup offered for it isn't the one beside it any more: when that one was made, or
+    /// that there is none.
+    BackupNow(Option<i64>),
     /// It carried on from its backup, made then (Unix seconds); the folder there before was set
     /// aside (`true`).
     CarriedOn(Option<i64>, bool),
@@ -103,6 +106,8 @@ struct Bridge {
     /// When a start that failed for no reason its helper named is tried again by itself, and the
     /// wait that led there.
     retry: Option<(Instant, Duration)>,
+    /// The backup the window was offered, while the store isn't open.
+    offered: Option<starting::Offered>,
     notices: SyncSender<Notice>,
     ctx: egui::Context,
 }
@@ -210,6 +215,7 @@ impl Bridge {
             self.told_unavailable = false;
             self.told_why = false;
             self.retry = None;
+            self.offered = None;
             self.client = Some(conn);
         }
         Ok(())
@@ -341,12 +347,13 @@ impl Bridge {
                 break;
             }
             let work = if pending.is_empty() {
-                match self.retry_in() {
+                match self.idle_for() {
                     None => waiting.recv().ok(),
                     Some(wait) => match waiting.recv_timeout(wait) {
                         Ok(work) => Some(work),
                         Err(RecvTimeoutError::Disconnected) => None,
                         Err(RecvTimeoutError::Timeout) => {
+                            self.look_at_offer();
                             self.retry_start();
                             continue;
                         }
@@ -529,6 +536,7 @@ impl Events {
             told_behind: false,
             pace,
             retry: None,
+            offered: None,
             notices: send,
             ctx,
         };
@@ -594,6 +602,7 @@ impl Events {
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
                 Notice::Starting => app.agent_store_starting(),
                 Notice::Opened(troubled) => app.agent_store_opened(troubled),
+                Notice::BackupNow(made) => app.agent_store_backup_now(made),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
                 // Waits in the window until the person dismisses it: this runs hidden too.
                 Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),

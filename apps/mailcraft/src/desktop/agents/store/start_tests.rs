@@ -15,8 +15,14 @@ const STARTS: &str = "test-helper-starts";
 /// Beside a store while a MailCraft has it open.
 const OPEN_MARKER: &str = "agent-store-open";
 
-/// Said after a third of a second, tried again after half of one.
-const QUICK: Pace = Pace { said_after: Duration::from_millis(300), retry_first: Duration::from_millis(500), retry_most: Duration::from_secs(2) };
+/// Said after a third of a second, tried again after half of one, the offer's backup looked at
+/// five times a second.
+const QUICK: Pace = Pace {
+    said_after: Duration::from_millis(300),
+    retry_first: Duration::from_millis(500),
+    retry_most: Duration::from_secs(2),
+    offer_look: Duration::from_millis(200),
+};
 
 /// The test helper, before it serves the store in `cluster`: as its test said beside it.
 pub(super) fn as_the_test_says(cluster: &Path) {
@@ -227,5 +233,55 @@ fn an_offer_still_up_when_the_store_opens_is_withdrawn() {
     assert!(!app.take_agent_store_carry_on());
     drop(store);
     assert!(!root.join("agent-store-set-aside-1").exists(), "the open store wasn't set aside");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+/// The offer stays up while the backup beside the store is replaced (another MailCraft closing
+/// the same data folder writes its last one): it names the one there now, the one Restore would
+/// carry on from, where it went on naming the one there when it first asked. With none left,
+/// there's nothing to offer.
+#[test]
+fn the_offer_names_the_backup_there_is_now() {
+    const FIRST: i64 = 1_765_180_800;
+    const SECOND: i64 = FIRST + 7 * 86_400;
+    let (root, credential) = store_with_backup("named").unwrap();
+    let backup = root.join(mailcraft_agent_store::backup::current::CURRENT);
+    let made_at = |made: i64| {
+        let mut said: Value = serde_json::from_slice(&std::fs::read(&backup).unwrap()).unwrap();
+        said["made"] = made.into();
+        std::fs::write(&backup, serde_json::to_vec(&said).unwrap()).unwrap();
+    };
+    made_at(FIRST);
+    // Its files say another version of the database wrote them: refused, and the backup offered.
+    std::fs::write(root.join("agent-store").join("PG_VERSION"), "16\n").unwrap();
+    let store = Events::start_paced(&root, egui::Context::default(), QUICK).unwrap();
+    let (mut app, ctx) = (app(), egui::Context::default());
+    assert_eq!(sessions(&store, &credential), json!({"ok":false,"error":STORE_UNAVAILABLE}));
+    store.follow(&mut app);
+    draw(&ctx, &mut app);
+    let offered = |app: &MailApp| match app.ui.dialog {
+        Some(Dialog::AgentStoreBackup { made, .. }) => Some(made),
+        _ => None,
+    };
+    assert_eq!(offered(&app), Some(FIRST));
+    // Another backup takes its place, the offer still up.
+    made_at(SECOND);
+    let until = Instant::now() + Duration::from_secs(60);
+    while offered(&app) != Some(SECOND) {
+        assert!(Instant::now() < until, "still names the backup there was: {:?}", offered(&app));
+        store.follow(&mut app);
+        draw(&ctx, &mut app);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    // And none: nothing is offered.
+    std::fs::remove_file(&backup).unwrap();
+    let until = Instant::now() + Duration::from_secs(60);
+    while app.ui.dialog.is_some() {
+        assert!(Instant::now() < until, "still offers a backup that's gone");
+        store.follow(&mut app);
+        draw(&ctx, &mut app);
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    drop(store);
     std::fs::remove_dir_all(root).unwrap();
 }

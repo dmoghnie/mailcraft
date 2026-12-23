@@ -20,11 +20,25 @@ pub(super) struct Pace {
     pub(super) retry_first: Duration,
     /// The longest between two such tries.
     pub(super) retry_most: Duration,
+    /// How often the backup an offer names is looked at, while the offer may be up.
+    pub(super) offer_look: Duration,
+}
+
+/// The backup the window was offered for a store that didn't open: when it was made, and its
+/// file as it was then, so that it's read again only once it changed.
+pub(super) struct Offered {
+    made: i64,
+    file: Option<(std::time::SystemTime, u64)>,
 }
 
 impl Default for Pace {
     fn default() -> Self {
-        Self { said_after: Duration::from_secs(120), retry_first: Duration::from_secs(15), retry_most: Duration::from_secs(300) }
+        Self {
+            said_after: Duration::from_secs(120),
+            retry_first: Duration::from_secs(15),
+            retry_most: Duration::from_secs(300),
+            offer_look: Duration::from_secs(5),
+        }
     }
 }
 
@@ -61,6 +75,7 @@ impl Bridge {
             let _ = self.notices.try_send(Notice::Unavailable(refusal, backup));
             self.told_unavailable = true;
             self.told_why = named;
+            self.offered = backup.map(|made| Offered { made, file: self.backup_file() });
         }
         // What the helper named stays so until MailCraft or the folder changes; anything else
         // may pass, and is tried again unasked. (Not on Windows, whose helper names no reason:
@@ -75,9 +90,48 @@ impl Bridge {
 
     /// How long until the store is next started unasked: none while it's open, or after a
     /// failure its helper named.
-    pub(super) fn retry_in(&self) -> Option<Duration> {
+    fn retry_in(&self) -> Option<Duration> {
         let (at, _) = self.retry.filter(|_| self.client.is_none())?;
         Some(at.saturating_duration_since(Instant::now()))
+    }
+
+    /// How long the worker waits for work before it looks at a store that isn't open: to start
+    /// it again, or at the backup it offered. None: until work comes.
+    pub(super) fn idle_for(&self) -> Option<Duration> {
+        let look = self.offered.as_ref().filter(|_| self.client.is_none()).map(|_| self.pace.offer_look);
+        match (self.retry_in(), look) {
+            (Some(retry), Some(look)) => Some(retry.min(look)),
+            (retry, look) => retry.or(look),
+        }
+    }
+
+    /// The backup's file beside the store, as it is now: when it was written, and its size.
+    fn backup_file(&self) -> Option<(std::time::SystemTime, u64)> {
+        #[cfg(unix)]
+        let path = mailcraft_agent_store::backup::current::path(&self.cluster);
+        // The Windows helper keeps none yet.
+        #[cfg(windows)]
+        let path: Option<std::path::PathBuf> = None;
+        let meta = std::fs::metadata(path?).ok()?;
+        Some((meta.modified().ok()?, meta.len()))
+    }
+
+    /// While the window may still offer the store's backup: tell it when another one stands
+    /// beside the store now (the offer names that one, which Restore would carry on from), or
+    /// none does (there's nothing left to offer). The offer named the backup there was when it
+    /// was first made, however long it stayed up.
+    pub(super) fn look_at_offer(&mut self) {
+        let Some(offered) = self.offered.as_ref().filter(|_| self.client.is_none()) else { return };
+        let file = self.backup_file();
+        if file == offered.file {
+            return;
+        }
+        let now = self.backup_made();
+        if now != Some(offered.made) {
+            let _ = self.notices.try_send(Notice::BackupNow(now));
+            self.ctx.request_repaint();
+        }
+        self.offered = now.map(|made| Offered { made, file });
     }
 
     /// Start the store again, unasked, when it's time to.

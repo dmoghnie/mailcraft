@@ -273,6 +273,7 @@ fn parked_mailbox_reads_only_query_after_a_message_or_deadline() {
         told_behind: false,
         pace: Pace::default(),
         retry: None,
+        offered: None,
         notices: sync_channel(1).0,
         ctx: egui::Context::default(),
     };

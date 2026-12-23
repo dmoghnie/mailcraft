@@ -98,6 +98,53 @@ fn an_offer_is_withdrawn_when_the_store_opens() {
     assert_eq!(a.session.notices.len(), said, "an ordinary start says nothing");
 }
 
+/// Fork issue 237: the offer names the backup there is beside the store now, the one Restore
+/// would carry on from, not the one there when it first asked; with none left, it's withdrawn.
+#[test]
+fn the_offer_names_the_backup_there_is_now() {
+    let (mut a, _) = app("moved-in-backup-now");
+    let ctx = egui::Context::default();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    frame(&ctx, &mut a, vec![]);
+    // As the offer says it.
+    let when = |a: &MailApp, made: i64| {
+        let when = crate::i18n::date(&mailcraft_engine::model::dates::when_text(made, &a.session.clock)).to_string();
+        format!("a backup of agent storage, made {when}.")
+    };
+    let (first, second) = (NOW - 30 * 86_400, NOW - 2 * 86_400);
+    assert_ne!(when(&a, first), when(&a, second));
+    // Still waiting behind another dialog: it comes up naming the newer one.
+    a.ui.dialog = Some(Dialog::AutoArchiveDue);
+    a.agent_store_unavailable(Some(AgentStoreRefusal::OtherVersion), Some(first));
+    frame(&ctx, &mut a, vec![]);
+    a.agent_store_backup_now(Some(second));
+    assert!(matches!(a.ui.dialog, Some(Dialog::AutoArchiveDue)), "another dialog stays as it is");
+    a.ui.dialog = None;
+    frame(&ctx, &mut a, vec![]);
+    assert!(matches!(a.ui.dialog, Some(Dialog::AgentStoreBackup { refusal: Some(AgentStoreRefusal::OtherVersion), made }) if made == second));
+    // Up: what it says changes with the backup.
+    a.agent_store_backup_now(Some(first));
+    let text = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(has(&text, &when(&a, first)) && !has(&text, &when(&a, second)), "{text:?}");
+    a.agent_store_backup_now(Some(second));
+    let text = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(has(&text, &when(&a, second)) && !has(&text, &when(&a, first)), "{text:?}");
+    // No backup left: nothing to offer, up or waiting.
+    a.agent_store_backup_now(None);
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.dialog.is_none());
+    a.ui.dialog = Some(Dialog::AutoArchiveDue);
+    a.agent_store_unavailable(Some(AgentStoreRefusal::OtherVersion), Some(first));
+    a.agent_store_backup_now(None);
+    a.ui.dialog = None;
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.dialog.is_none());
+    // With no offer, it changes nothing.
+    a.agent_store_backup_now(Some(second));
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.dialog.is_none());
+}
+
 #[test]
 fn a_store_refused_without_a_backup_or_for_a_newer_version_offers_nothing() {
     let (mut a, _) = app("moved-in-no-backup");

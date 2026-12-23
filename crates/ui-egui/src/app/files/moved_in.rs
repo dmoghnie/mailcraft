@@ -65,6 +65,30 @@ impl MailApp {
         }
     }
 
+    /// The backup beside the agents' store that didn't open is now the one made `made` (none:
+    /// there is none any more). An offer waiting or up names that one, which is the one Restore
+    /// would carry on from; with none left, there's nothing to offer.
+    pub fn agent_store_backup_now(&mut self, made: Option<i64>) {
+        let up = match &self.ui.dialog {
+            Some(Dialog::AgentStoreBackup { refusal, .. }) => Some(*refusal),
+            _ => None,
+        };
+        match made {
+            Some(made) => {
+                self.ui.moved_in.store = self.ui.moved_in.store.map(|(refusal, _)| (refusal, made));
+                if let Some(refusal) = up {
+                    self.ui.dialog = Some(Dialog::AgentStoreBackup { refusal, made });
+                }
+            }
+            None => {
+                self.ui.moved_in.store = None;
+                if up.is_some() {
+                    self.ui.dialog = None;
+                }
+            }
+        }
+    }
+
     /// The person chose to carry on from the store's backup.
     pub fn carry_on_agent_store(&mut self) {
         self.ui.moved_in.carry_on = true;
