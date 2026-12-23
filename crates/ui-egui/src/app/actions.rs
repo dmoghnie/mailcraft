@@ -15,7 +15,7 @@ mod while_closed;
 
 use crate::*;
 
-pub(crate) use notices::NoticeFor;
+pub(crate) use notices::{NoticeFor, SAID_MOST};
 pub(crate) use printing::PrintTo;
 pub use printing::PrintWhat;
 
@@ -401,12 +401,13 @@ impl MailApp {
             self.notify_mail(ctx, tl!("Your digest is ready"), tl!("Open MailCraft to read it."), Vec::new(), None, false, false);
         }
         // The runs of automations that ended (AI settings, Automations).
-        for r in self.session.take_automation_reports() {
+        let reports = self.session.take_automation_reports();
+        for r in &reports {
             if let Some(kept) = self.ui.kept_reports.as_mut().filter(|k| k.len() < KEPT_REPORTS_MOST) {
                 kept.push(r.clone());
             }
-            self.notify_automation(ctx, &r);
         }
+        self.notify_automations(ctx, &reports);
         // Open loops that came to need the person: a message to approve, or one escalated.
         for l in self.session.take_loop_attention() {
             self.notify_loop(ctx, &l);

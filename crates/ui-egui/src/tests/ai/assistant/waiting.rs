@@ -7,6 +7,7 @@ use crate::AgentAnswer;
 
 mod decisions;
 mod keyboard;
+mod layouts;
 
 /// Agents on, asking before they run a command.
 fn agents_ask(a: &mut MailApp) {
@@ -18,6 +19,19 @@ fn agents_ask(a: &mut MailApp) {
 fn listed_as(a: &MailApp, chat: &str, call: &str) -> String {
     let item = a.ui.assistant.review.item(chat, call).unwrap_or_else(|| panic!("{chat} {call} isn't listed"));
     crate::i18n::line(item.line.as_ref(), &item.what)
+}
+
+/// The name of what the keyboard is on, as a screen reader is told.
+fn focused(ctx: &egui::Context, a: &mut MailApp) -> Option<String> {
+    let out = sized_frame(ctx, a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]);
+    let update = out.platform_output.accesskit_update.as_ref().expect("AccessKit is on");
+    update.nodes.iter().find(|(id, _)| *id == update.focus).and_then(|(_, n)| n.label().map(str::to_string))
+}
+
+/// Ctrl+Shift+D, then the frames it takes to land.
+fn next_decision(ctx: &egui::Context, a: &mut MailApp) {
+    frame(ctx, a, vec![key(Key::D, Modifiers::COMMAND | Modifiers::SHIFT)]);
+    settle(ctx, a);
 }
 
 /// A few frames, for what was asked to show.

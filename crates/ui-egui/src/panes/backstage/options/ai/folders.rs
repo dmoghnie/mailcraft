@@ -2,7 +2,8 @@
 //! save the chat's files into, each by its path, saved into at once or asked each time, with
 //! Remove; and a folder added through the system's folder picker (the window asks, then the
 //! command takes the folder chosen). With none, nothing is saved. Granting one is the person's
-//! alone (the commands are theirs).
+//! alone (the commands are theirs). Under each, whether the files already in it are indexed to be
+//! found beside the mail (fork issue 213), off until turned on, and how its index stands.
 
 use super::*;
 use mailcraft_engine::{SaveFolder, SaveMode};
@@ -62,6 +63,41 @@ fn folder(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, f: &SaveFolder, act
         }
         if button(ui, path, tl!("Remove"), true).clicked() {
             acts.push(Action::Run("ai.saveFolderRemove", json!({"folder": f.id})));
+        }
+    });
+    indexing(s, t, ui, f, acts);
+}
+
+/// Whether the files already in a folder granted are indexed, to be found beside the mail (fork
+/// issue 213): off until the person turns it on; and how its index stands (how many documents,
+/// and how many files the last look left out or left unread).
+fn indexing(s: &Session, t: &Tokens, ui: &mut Ui, f: &SaveFolder, acts: &mut Vec<Action>) {
+    let status = s.documents_status(&f.id);
+    let mut said = vec![if f.index_existing {
+        tl!("The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere").to_string()
+    } else {
+        tl!("Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too")
+            .to_string()
+    }];
+    if status.indexing {
+        said.push(tl!("Looking through it…").to_string());
+    }
+    if status.indexed > 0 {
+        said.push(tf!("Documents indexed: {count}", count = status.indexed));
+    }
+    if status.skipped() > 0 {
+        said.push(tf!("Left out or unread: {count} (too big, a link, or past the most indexed)", count = status.skipped()));
+    }
+    if status.failed.is_some() {
+        said.push(tl!("The folder couldn't be read").to_string());
+    }
+    let label = tl!("Index the files already in it");
+    let about = said.join(" · ");
+    setting_by(s, "ai.saveFolderIndex", ui, t, false, label, Some(&about), |ui| {
+        let mut on = f.index_existing;
+        // Named with its folder, for a screen reader, as its Remove is: each folder has this switch.
+        if widgets::switch(ui, t, &mut on, &format!("{}: {label}", f.shown())).changed() {
+            acts.push(Action::Run("ai.saveFolderIndex", json!({"folder": f.id, "on": on})));
         }
     });
 }

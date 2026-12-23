@@ -269,7 +269,7 @@ impl Session {
     /// What the person said put in `chat`, after what its open calls came to (those not
     /// decided are declined: the person went on).
     fn assistant_said(&mut self, chat: &mut Chat, text: &str, context: &[ContextItem], profile: Option<Option<String>>) -> Result<(), CmdError> {
-        if chat.turns.len() >= TURNS_MOST || chat.size() >= CHAT_SIZE_MOST {
+        if chat.is_full() {
             return Err(CmdError::Disabled("this chat is as long as a chat gets: begin another".into()));
         }
         if let Some(p) = profile {
@@ -362,6 +362,10 @@ impl Session {
             Ok((p, Fitted { request: c, .. })) => {
                 let estimated = estimate(&c);
                 let now = self.clock.now;
+                // Asked in place of the model the chat would ask first: the record says why.
+                if let Some((first, cause)) = self.passed_over(id, &p) {
+                    self.ai.assistant.traces.fell_back(id, &first, &p.name, cause);
+                }
                 self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened, now);
                 let q = self.ai_ask_profile(&p, accounts, purpose, c, true);
                 self.ai.assistant.asking.insert(q, id.to_string());
@@ -412,6 +416,8 @@ impl Session {
             let omitted = self.ai.assistant.chats.get(id).map_or(0, |c| c.turns.len().saturating_sub(request.turns.len()));
             let shortened = self.ai.assistant.chats.get(id).map_or(0, |chat| shortened_count(chat, request));
             let now = self.clock.now;
+            // The model asked before it failed: the record says this one is asked for that.
+            self.ai.assistant.traces.failed_over(id, &profile.name);
             self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened, now);
         }
         held
@@ -455,6 +461,8 @@ impl Session {
         // Chrome is told of only where its tools are given, or would be once it's connected.
         system.push_str(&self.chrome_said(chat, &offered));
         system.push_str(super::tools::saving_said(&offered));
+        // Documents in the folders granted, where this model may be given them.
+        system.push_str(self.documents_told(chat, profile));
         let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
         (system, tools)
     }

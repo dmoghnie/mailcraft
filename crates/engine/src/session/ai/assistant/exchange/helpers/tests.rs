@@ -12,6 +12,7 @@ mod lifting;
 mod running;
 mod scenario;
 mod spending;
+mod usage;
 
 /// The models: one on this computer, the chat's; one in the cloud, for quick decisions.
 pub(super) struct Models {
@@ -171,7 +172,19 @@ fn a_helper_calls_only_the_tools_it_was_given() {
     let c = send(&mut s, "Hello");
     let (q, _) = question(&mut s);
     answer(&mut s, q, "Hi");
-    for name in [DELEGATE, "send_in_loop", "start_loop", "run_command", "list_commands", "remember", "run_script", "keep_script", "use_skill"] {
+    let never = [
+        DELEGATE,
+        "send_in_loop",
+        "start_loop",
+        "run_command",
+        "list_commands",
+        "remember",
+        "run_script",
+        "keep_script",
+        "use_skill",
+        "propose_agent",
+    ];
+    for name in never {
         assert!(!s.helper_may_have(name), "{name}");
     }
     assert!(s.helper_may_have("find_messages") && s.helper_may_have("recall") && s.helper_may_have("move_messages"));

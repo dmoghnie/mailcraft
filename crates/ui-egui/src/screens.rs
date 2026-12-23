@@ -457,7 +457,13 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::Script(Box::default())),
         Some(Dialog::Skill(Box::default())),
         Some(Dialog::Server(Box::new(crate::dialogs::ServerForm::new()))),
-        Some(Dialog::Automation(Box::default())),
+        Some(Dialog::Automation(Box::new(crate::dialogs::AutomationForm {
+            name: "Weekday check".into(),
+            job: "List what clients wrote and what's still unanswered".into(),
+            kind: crate::dialogs::WhenKind::Cron,
+            cron: "0 */2 * * 1-5".into(),
+            ..Default::default()
+        }))),
         Some(Dialog::Agent(Box::new(crate::dialogs::AgentForm::of(
             &a.session,
             &mailcraft_engine::blueprints::Agent {

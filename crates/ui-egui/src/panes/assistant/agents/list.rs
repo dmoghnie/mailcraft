@@ -15,8 +15,9 @@ use crate::{Action, Dialog, UiState, widgets};
 
 /// A row's height: its name over what it's doing.
 const ROW_H: f32 = 48.0;
-/// The most room a row keeps at its end for its state, kind and when.
-const END_W: f32 = 168.0;
+/// The least room a line's first text is drawn in: with less left beside what ends the line,
+/// it's left out rather than drawn as a lone "…".
+const START_LEAST: f32 = 2.0 * BODY;
 /// The dot that shows a row's state beside its words.
 pub(super) const DOT_R: f32 = 4.0;
 /// How far a row's words sit in from its sides, and a filter's words from its round ends:
@@ -131,7 +132,12 @@ fn pill(ui: &mut Ui, t: &Tokens, label: &str, n: usize, on: bool) -> egui::Respo
 }
 
 /// An agent's row: its state's dot, its name over what it's doing (or what it's for), and at
-/// its end its state over its instances, counted. Lit while it's picked.
+/// its end its state over its instances, counted. Lit while it's picked. Each line shares its
+/// width between its two texts: what ends it (the state, the count) is said whole wherever the
+/// line holds it, and what starts it takes the rest, cut short if it must be. (The end once
+/// kept a fixed share, so the count was cut off beside room its line left empty.) A screen
+/// reader is told all of it: its name and state, then what it's doing, asks or failed of (what
+/// its decision needs, or what holds it) and its instances.
 fn row(st: &mut UiState, ui: &mut Ui, r: &Row) {
     let t = st.tokens;
     let on = st.assistant.agents.picked.as_ref() == Some(&r.key);
@@ -139,7 +145,9 @@ fn row(st: &mut UiState, ui: &mut Ui, r: &Row) {
     let (state, counts) = (r.state.label(), r.counts());
     let name = format!("{}, {state}", r.name);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &name));
-    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(counts.as_str()));
+    let doing = if r.doing.is_empty() { r.agent().map(facts::purpose_said).unwrap_or_default() } else { r.doing.clone() };
+    let described = if doing.is_empty() { counts.clone() } else { format!("{doing}, {counts}") };
+    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(described.as_str()));
     let p = ui.painter();
     if on || resp.hovered() {
         p.rect_filled(rect, f32::from(CONTROL_RADIUS), if on { t.accent_soft } else { t.hover_row });
@@ -149,18 +157,22 @@ fn row(st: &mut UiState, ui: &mut Ui, r: &Row) {
     }
     let m = crate::bidi::Mirror::new(rect);
     let inner = rect.shrink2(vec2(INSET, TIGHT));
-    let end_w = END_W.min(inner.width() * 0.4);
     let text_x = inner.min.x + DOT_R * 2.0 + GAP_S;
-    let text_w = (inner.max.x - end_w - GAP_S - text_x).max(0.0);
-    let said = if r.doing.is_empty() { r.agent().map(facts::purpose_said).unwrap_or_default() } else { r.doing.clone() };
-    let top = widgets::one_line(ui, &r.name, theme::regular(BODY), t.text, text_w);
-    let under = widgets::one_line(ui, &said, theme::regular(CAPTION), if r.state == State::Failed { t.danger } else { t.dim }, text_w);
+    let line_w = (inner.max.x - text_x).max(0.0);
+    // What ends each line, whole where the line holds it.
+    let said = widgets::one_line(ui, state, theme::semibold(CAPTION), t.text, line_w);
+    let more = widgets::one_line(ui, &counts, theme::regular(CAPTION), t.dim, line_w);
+    // What starts each line, in the room left beside it.
+    let room = |end: f32| (line_w - end - GAP_S).max(0.0);
+    let top = widgets::one_line(ui, &r.name, theme::regular(BODY), t.text, room(said.size().x));
+    let under_w = room(more.size().x);
+    let under = widgets::one_line(ui, &doing, theme::regular(CAPTION), if r.state == State::Failed { t.danger } else { t.dim }, under_w);
     // The dot beside the name's line, in its middle.
     p.circle_filled(m.pos(egui::pos2(inner.min.x + DOT_R, inner.min.y + top.size().y / 2.0)), DOT_R, state_ink(&t, r.state));
     p.galley(egui::pos2(m.start(text_x, top.size().x), inner.min.y), top, t.text);
-    p.galley(egui::pos2(m.start(text_x, under.size().x), inner.max.y - under.size().y), under, t.dim);
-    let said = widgets::one_line(ui, state, theme::semibold(CAPTION), t.text, end_w);
-    let more = widgets::one_line(ui, &counts, theme::regular(CAPTION), t.dim, end_w);
+    if under_w >= START_LEAST {
+        p.galley(egui::pos2(m.start(text_x, under.size().x), inner.max.y - under.size().y), under, t.dim);
+    }
     // At the row's end: its right edge, or its left right to left.
     p.galley(egui::pos2(m.start(inner.max.x - said.size().x, said.size().x), inner.min.y), said, t.text);
     p.galley(egui::pos2(m.start(inner.max.x - more.size().x, more.size().x), inner.max.y - more.size().y), more, t.dim);

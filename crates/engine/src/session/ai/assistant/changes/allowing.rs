@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use mailcraft_model::{FolderRole, MessageKey};
 
-use super::changeset::MadeBy;
+use super::changeset::{MadeBy, MadeUnder};
 use super::*;
 use crate::allowing::{AllowSource, Allowable, Asked, Offer, Verdict, Why};
 use crate::session::MoveTarget;
@@ -91,6 +91,8 @@ impl Session {
             | Change::Keep(..)
             | Change::Retire { .. }
             | Change::Instructions { .. }
+            // Making an agent is never done unasked (`new_agent.rs`).
+            | Change::Agent(_)
             // A message in an open loop goes out through its thread approval (`loops/sending.rs`),
             // never through Always allow: sending is always asked otherwise.
             | Change::LoopSend(_)
@@ -181,7 +183,9 @@ impl Session {
         let mut made = 0usize;
         for c in open {
             let Ok(change) = self.change_to_make(chat, &c.name, &c.input, &planned) else { continue };
-            let Verdict::Run { .. } = self.verdict_on(chat, &c, &change) else { continue };
+            let Verdict::Run { rules } = self.verdict_on(chat, &c, &change) else { continue };
+            let under =
+                rules.first().and_then(|at| self.prefs.ai.always.get(*at)).map(|r| MadeUnder { action: r.action.clone(), source: r.source.clone() });
             if !chat.has_room() {
                 break;
             }
@@ -197,9 +201,28 @@ impl Session {
                 r.found = found;
                 r.by_always = true;
             }
+            if let Some(under) = under {
+                chat.keep_under(&c.id, under);
+            }
             made = made.saturating_add(1);
         }
         made
+    }
+
+    /// Why `chat`'s proposal `call` waits for the person, where it does: the reason no Always
+    /// allow rule made it (fork issue 188), for its card to say. What Undo can't put back says
+    /// so whatever else holds (pausing isn't why a delete is asked); `change`, what it would
+    /// make, where that's one of the mailbox's. None: a rule covers it as things are now (one
+    /// made since it was proposed).
+    pub(in crate::session::ai::assistant) fn asked_why(&self, chat: &Chat, call: &AiToolCall, change: Option<&Change>) -> Option<Why> {
+        let Some(change) = change.filter(|_| !NEVER.contains(&call.name.as_str())) else { return Some(Why::NotReversible) };
+        if let Err(why) = self.allowable(change) {
+            return Some(why);
+        }
+        match self.verdict_on(chat, call, change) {
+            Verdict::Ask(why) => Some(why),
+            Verdict::Run { .. } => None,
+        }
     }
 
     /// Whether `chat`'s proposal `call` could be always allowed from now on (the card's "Always

@@ -3230,6 +3230,9 @@ count	occurrences	occurrences
 	Agent storage carried on from its backup of {when}.	Le stockage des agents a repris depuis sa sauvegarde du {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	La sauvegarde du stockage des agents n’a pas pu être mise à jour. Quittez MailCraft avant de copier ou de sauvegarder le dossier de données.
 	Agent storage carried on from its backup.	Le stockage des agents a repris depuis sa sauvegarde.
+	Agent storage opened after all: there's nothing to restore.	Le stockage des agents s’est finalement ouvert : il n’y a rien à restaurer.
+	Agent storage is open now.	Le stockage des agents est maintenant ouvert.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Le stockage des agents met du temps à démarrer. MailCraft l’attend toujours.
 	What it had before is kept beside it, set aside.	Ce qu’il contenait auparavant est conservé à côté, mis de côté.
 	Agent storage can't open here	Le stockage des agents ne peut pas s’ouvrir ici
 	Its files were made on a computer with a different kind of processor.	Ses fichiers ont été créés sur un ordinateur doté d’un autre type de processeur.
@@ -4908,3 +4911,101 @@ which	{n} messages	{n} messages
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Rien d’autre n’est accordé : « Modifier l’agent » accorde des dossiers, des secrets, des serveurs MCP et le web
 	This agent's instructions changed {when}	Les instructions de cet agent ont changé : {when}
 	in agent “{name}”	dans l’agent « {name} »
+	Review all	Tout examiner
+	Always allow is paused: each change is asked	Toujours autoriser est en pause : chaque modification est demandée
+	Always asked: no rule can cover this	Toujours demandé : aucune règle ne peut le couvrir
+	No Always allow rule covers this	Aucune règle Toujours autoriser ne couvre ceci
+	This reply made as many changes unasked as it may: the rest are asked	Cette réponse a fait autant de modifications sans demander qu’elle le peut : le reste est demandé
+	Its model may no longer read an account this touches: asked	Son modèle ne peut plus lire un compte concerné : demandé
+	Its plugin no longer permits this unasked: asked	Son extension ne le permet plus sans demander : demandé
+	By your rule: {change} {where}	Selon votre règle : {change} {where}
+	Change or forget it	La modifier ou l’oublier
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Chaque modification peut être annulée depuis sa discussion. Mettez la règle en pause ou oubliez-la dans Paramètres de l’IA › Toujours autorisé
+	Allow from now on	Autoriser désormais
+	Search through {provider}	Recherche via {provider}
+	Pages by their links	Pages par leurs liens
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Posez vos questions sur vos messages : elle peut les trouver, les lire, les résumer, y répondre et les ranger
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Tant que c’est activé, rien ne s’exécute selon une règle : chaque modification proposée par l’IA de MailCraft ou par un agent IA externe attend votre approbation, et les règles sont conservées. Les commandes que les agents externes exécutent sans demander (Fichier › Options › Agents IA) ne sont pas mises en pause
+	Not on the list of commands agents run without asking	Absent de la liste des commandes que les agents exécutent sans demander
+	Forget it under File › Options › AI agents	Oubliez-le dans Fichier › Options › Agents IA
+	Without asking: it's on your list	Sans demander : elle est sur votre liste
+	Without asking: your rule covers it	Sans demander : votre règle le couvre
+	That was already decided	Cela a déjà été décidé
+	{n} automations ran	{n} automatisations exécutées
+	Usage	Utilisation
+	Who and usage	Qui et utilisation
+	Requested by: {who}	Demandé par : {who}
+	Working for: {who}	Travaille pour : {who}
+	Decision owner: {who}	Décision prise par : {who}
+	An outside AI agent (request {n})	Un agent IA externe (demande {n})
+	Not known: MailCraft can't check whom an outside agent works for	Inconnu : MailCraft ne peut pas vérifier pour qui travaille un agent externe
+	Limit for one reply: {cost}	Limite pour une réponse : {cost}
+	Held to the limits of the reply it works for	Soumis aux limites de la réponse pour laquelle il travaille
+	No cost limit for one reply	Aucune limite de coût pour une réponse
+	{from} failed: {to} was asked instead	{from} a échoué : {to} a été interrogé à la place
+	{from} couldn't take the chat in: {to} was asked instead	{from} n’a pas pu contenir la discussion : {to} a été interrogé à la place
+	{from} had used its budget: {to} was asked instead	{from} avait épuisé son budget : {to} a été interrogé à la place
+	{from} may not have this chat's mail: {to} was asked instead	{from} ne peut pas recevoir les messages de cette discussion : {to} a été interrogé à la place
+	Cost not known: no prices are set for this model	Coût inconnu : aucun prix n’est défini pour ce modèle
+	Includes its helper's tokens and cost	Inclut les jetons et le coût de son auxiliaire
+	Includes its {n} helpers' tokens and cost	Inclut les jetons et le coût de ses {n} auxiliaires
+	Waited for you for {time}	Vous a attendu pendant {time}
+	Every minute	Toutes les minutes
+	Every hour	Toutes les heures
+	Every {n} hours	Toutes les {n} heures
+	At {times}	À {times}
+	Every {n} minutes from {from} to {to}	Toutes les {n} minutes, entre {from} et {to}
+	Every hour from {from} to {to}	Toutes les heures, entre {from} et {to}
+	At minute {minutes} of every hour	À la minute {minutes} de chaque heure
+	At minute {minutes} of hour {hours}	À la minute {minutes}, heures {hours}
+	{when} on weekdays	{when}, du lundi au vendredi
+	{when} on {days}	{when}, les {days}
+	{when} on day {days} of the month	{when}, chaque mois, jour {days}
+	{when} on the weekday nearest day {day} of the month	{when}, le jour ouvré (du lundi au vendredi) le plus proche du {day} du mois
+	{when} and every {weekdays}	{when}, et aussi chaque {weekdays}
+	{when} in {months}	{when}, en {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Une planification compte cinq parties : minute, heure, jour du mois, mois et jour de la semaine
+	A schedule is at most {n} characters	Une planification compte au plus {n} caractères
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} : entre {least} et {most}, sous forme de nombre, de plage (1-5), de pas (*/2) ou de liste (1,15) ; {found} ne convient pas
+	This schedule never runs: no month it names has that day	Cette planification ne s’exécute jamais : aucun des mois indiqués n’a ce jour
+	The minute	La minute
+	The hour	L’heure
+	The day of the month	Le jour du mois
+	The month	Le mois
+	The day of the week	Le jour de la semaine
+	Once	Une fois
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Cinq parties, comme les écrit cron : minute, heure, jour du mois, mois, jour de la semaine
+	Next: {times}	Prochaines : {times}
+	Give it a day and a time	Indiquez un jour et une heure
+	That time has passed: give it one to come	Ce moment est passé : indiquez-en un à venir
+	Runs in	S’exécute dans
+	A new conversation	Une nouvelle conversation
+	Its standing conversation	Sa conversation permanente
+	Only when this search finds mail	Seulement si cette recherche trouve du courrier
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Comme dans la zone de recherche, sur le courrier arrivé depuis sa dernière exécution. Vide : elle s’exécute toujours
+	Once, {when}	Une fois, {when}
+	1 run was missed while MailCraft was closed	1 exécution a été manquée pendant que MailCraft était fermé
+	{n} runs were missed while MailCraft was closed	{n} exécutions ont été manquées pendant que MailCraft était fermé
+	Skipped {when}: its conversation waited for your decision	Ignorée {when} : sa conversation attendait votre décision
+	Skipped {when}: no new mail matched its search	Ignorée {when} : aucun nouveau courrier ne correspondait à sa recherche
+	Skipped {when}: MailCraft was closed at its time	Ignorée {when} : MailCraft était fermé à ce moment-là
+	Last: skipped · {when}	Dernier : ignoré · {when}
+	It was for {when}	Elle était prévue pour {when}
+	Create the agent “{name}”	Créer l’agent « {name} »
+	Runs: {when}, to do “{job}”	S’exécute : {when}, pour faire « {job} »
+	Reads no mail	Ne lit aucun courrier
+	Reads: {accounts}	Lit : {accounts}
+	No grants yet	Rien d’accordé pour l’instant
+	Its instructions: “{text}”	Ses instructions : « {text} »
+	Review first	Vérifier d’abord
+	Makes an agent: approved on its own	Crée un agent : approuvé séparément
+	Index the files already in it	Indexer les fichiers qui s'y trouvent déjà
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Les fichiers qu'il contient sont lus sur cet ordinateur et retrouvés à côté des messages. L'indexation n'envoie rien nulle part
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Seul ce que l'IA de MailCraft enregistre ici est retrouvé à côté des messages. Une fois activé, les fichiers déjà présents sont lus eux aussi sur cet ordinateur
+	Looking through it…	Parcours en cours…
+	Documents indexed: {count}	Documents indexés : {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Écartés ou non lus : {count} (trop volumineux, un lien, ou au-delà du maximum indexé)
+	The folder couldn't be read	Le dossier n'a pas pu être lu
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Choisir si les fichiers déjà présents dans un dossier sont indexés pour l'IA de MailCraft
+	Look through the folders' files again for MailCraft's AI	Parcourir à nouveau les fichiers des dossiers pour l'IA de MailCraft
+	Indexed documents	Documents indexés

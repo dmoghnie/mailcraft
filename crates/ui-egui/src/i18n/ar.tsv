@@ -3234,6 +3234,9 @@ count	occurrences	مرات
 	Agent storage carried on from its backup of {when}.	استأنف مخزن الوكلاء عمله من نسخته الاحتياطية بتاريخ {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	تعذّر تحديث النسخة الاحتياطية لمخزن الوكلاء. أغلق MailCraft قبل نسخ مجلد البيانات أو أخذ نسخة احتياطية منه.
 	Agent storage carried on from its backup.	استأنف مخزن الوكلاء عمله من نسخته الاحتياطية.
+	Agent storage opened after all: there's nothing to restore.	فُتح مخزن الوكلاء في النهاية: لا شيء يحتاج إلى الاستعادة.
+	Agent storage is open now.	مخزن الوكلاء مفتوح الآن.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	يستغرق بدء مخزن الوكلاء بعض الوقت. ما زال MailCraft ينتظره.
 	What it had before is kept beside it, set aside.	ما كان فيه من قبل محفوظ بجانبه، منحّى جانبًا.
 	Agent storage can't open here	لا يمكن فتح مخزن الوكلاء هنا
 	Its files were made on a computer with a different kind of processor.	أُنشئت ملفاته على كمبيوتر بنوع مختلف من المعالجات.
@@ -4912,3 +4915,101 @@ which	{n} messages	{n} رسائل
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	لا شيء آخر ممنوح: من «تحرير الوكيل» تُمنح المجلدات والأسرار وخوادم MCP والويب
 	This agent's instructions changed {when}	تغيّرت تعليمات هذا الوكيل: {when}
 	in agent “{name}”	في الوكيل „{name}“
+	Review all	مراجعة الكل
+	Always allow is paused: each change is asked	السماح دائمًا متوقف مؤقتًا: يُسأل عن كل تغيير
+	Always asked: no rule can cover this	يُسأل دائمًا: لا يمكن لأي قاعدة أن تشمله
+	No Always allow rule covers this	لا توجد قاعدة سماح دائم تشمل هذا
+	This reply made as many changes unasked as it may: the rest are asked	أجرى هذا الرد أقصى ما يُسمح به من تغييرات دون سؤال: يُسأل عن الباقي
+	Its model may no longer read an account this touches: asked	لم يعد لنموذجه أن يقرأ حسابًا يمسّه هذا: يُسأل عنه
+	Its plugin no longer permits this unasked: asked	لم تعد إضافته تسمح بهذا دون سؤال: يُسأل عنه
+	By your rule: {change} {where}	بموجب قاعدتك: {change} {where}
+	Change or forget it	تغييرها أو نسيانها
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	يمكن التراجع عن كل تغيير من محادثته. أوقف القاعدة مؤقتًا أو انسها في إعدادات الذكاء الاصطناعي › مسموح به دائمًا
+	Allow from now on	السماح من الآن فصاعدًا
+	Search through {provider}	البحث عبر {provider}
+	Pages by their links	الصفحات عبر روابطها
+	Ask about your mail: it can find, read, sum up, answer and tidy it	اسأل عن بريدك: يمكنه البحث فيه وقراءته وتلخيصه والرد عليه وترتيبه
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	ما دام مفعّلًا لا يُنفَّذ شيء بموجب قاعدة: كل تغيير يقترحه ذكاء MailCraft الاصطناعي أو وكيل ذكاء اصطناعي خارجي ينتظر موافقتك، وتبقى القواعد محفوظة. الأوامر التي يشغّلها الوكلاء الخارجيون دون سؤال (ملف › خيارات › وكلاء الذكاء الاصطناعي) لا تتوقف
+	Not on the list of commands agents run without asking	ليس في قائمة الأوامر التي يشغّلها الوكلاء دون سؤال
+	Forget it under File › Options › AI agents	انسها من ملف › خيارات › وكلاء الذكاء الاصطناعي
+	Without asking: it's on your list	دون سؤال: إنه في قائمتك
+	Without asking: your rule covers it	دون سؤال: تشمله قاعدتك
+	That was already decided	تم البتّ في ذلك من قبل
+	{n} automations ran	تم تشغيل {n} من الأتمتات
+	Usage	الاستخدام
+	Who and usage	من يطلب وما استُخدم
+	Requested by: {who}	الطالب: {who}
+	Working for: {who}	يعمل لصالح: {who}
+	Decision owner: {who}	صاحب القرار: {who}
+	An outside AI agent (request {n})	وكيل ذكاء اصطناعي خارجي (الطلب {n})
+	Not known: MailCraft can't check whom an outside agent works for	غير معروف: لا يستطيع MailCraft التحقق ممن يعمل الوكيل الخارجي لصالحه
+	Limit for one reply: {cost}	الحد لكل رد: {cost}
+	Held to the limits of the reply it works for	يخضع لحدود الرد الذي يعمل لصالحه
+	No cost limit for one reply	لا حد للتكلفة لكل رد
+	{from} failed: {to} was asked instead	فشل {from}: سُئل {to} بدلاً منه
+	{from} couldn't take the chat in: {to} was asked instead	لم يستوعب {from} المحادثة: سُئل {to} بدلاً منه
+	{from} had used its budget: {to} was asked instead	استنفد {from} ميزانيته: سُئل {to} بدلاً منه
+	{from} may not have this chat's mail: {to} was asked instead	لا يُسمح بإرسال بريد هذه المحادثة إلى {from}: سُئل {to} بدلاً منه
+	Cost not known: no prices are set for this model	التكلفة غير معروفة: لم تُحدَّد أسعار لهذا النموذج
+	Includes its helper's tokens and cost	يشمل رموز معاونه وتكلفته
+	Includes its {n} helpers' tokens and cost	يشمل رموز معاونيه ({n}) وتكلفتهم
+	Waited for you for {time}	انتظرك لمدة {time}
+	Every minute	كل دقيقة
+	Every hour	كل ساعة
+	Every {n} hours	كل {n} ساعات
+	At {times}	في {times}
+	Every {n} minutes from {from} to {to}	كل {n} دقيقة من {from} إلى {to}
+	Every hour from {from} to {to}	كل ساعة من {from} إلى {to}
+	At minute {minutes} of every hour	في الدقيقة {minutes} من كل ساعة
+	At minute {minutes} of hour {hours}	في الدقيقة {minutes} من الساعة {hours}
+	{when} on weekdays	{when}، من الاثنين إلى الجمعة
+	{when} on {days}	{when}، أيام: {days}
+	{when} on day {days} of the month	{when}، في اليوم {days} من الشهر
+	{when} on the weekday nearest day {day} of the month	{when}، في أقرب يوم عمل (من الاثنين إلى الجمعة) إلى اليوم {day} من الشهر
+	{when} and every {weekdays}	{when}، وكذلك كل {weekdays}
+	{when} in {months}	{when}، في {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	يتكوّن الجدول من خمسة أجزاء: الدقيقة، الساعة، يوم الشهر، الشهر ويوم الأسبوع
+	A schedule is at most {n} characters	الجدول لا يتجاوز {n} حرفًا
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}: من {least} إلى {most}، كرقم واحد، أو نطاق (1-5)، أو خطوات (*/2)، أو قائمة (1,15). لا يصلح: {found}
+	This schedule never runs: no month it names has that day	هذا الجدول لا يعمل أبدًا: لا يوجد هذا اليوم في أي من الأشهر المحددة
+	The minute	الدقيقة
+	The hour	الساعة
+	The day of the month	يوم الشهر
+	The month	الشهر
+	The day of the week	يوم الأسبوع
+	Once	مرة واحدة
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	خمسة أجزاء، كما يكتبها cron: الدقيقة، الساعة، يوم الشهر، الشهر، يوم الأسبوع
+	Next: {times}	التالي: {times}
+	Give it a day and a time	حدّد يومًا ووقتًا
+	That time has passed: give it one to come	هذا الوقت قد مضى: حدّد وقتًا قادمًا
+	Runs in	مكان التشغيل
+	A new conversation	محادثة جديدة
+	Its standing conversation	محادثته الدائمة
+	Only when this search finds mail	فقط عندما يجد هذا البحث بريدًا
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	كما يُكتب في مربع البحث، في البريد الذي وصل منذ آخر تشغيل. فارغ: يعمل دائمًا
+	Once, {when}	مرة واحدة، {when}
+	1 run was missed while MailCraft was closed	فات تشغيل واحد أثناء إغلاق MailCraft
+	{n} runs were missed while MailCraft was closed	عدد مرات التشغيل الفائتة أثناء إغلاق MailCraft: {n}
+	Skipped {when}: its conversation waited for your decision	تم التخطي {when}: كانت محادثته تنتظر قرارك
+	Skipped {when}: no new mail matched its search	تم التخطي {when}: لم يطابق أي بريد جديد بحثه
+	Skipped {when}: MailCraft was closed at its time	تم التخطي {when}: كان MailCraft مغلقًا في موعده
+	Last: skipped · {when}	آخر تشغيل: تم التخطي · {when}
+	It was for {when}	كان موعده {when}
+	Create the agent “{name}”	إنشاء الوكيل «{name}»
+	Runs: {when}, to do “{job}”	يعمل: {when}، لتنفيذ «{job}»
+	Reads no mail	لا يقرأ أي بريد
+	Reads: {accounts}	يقرأ: {accounts}
+	No grants yet	لا شيء ممنوح بعد
+	Its instructions: “{text}”	تعليماته: «{text}»
+	Review first	المراجعة أولًا
+	Makes an agent: approved on its own	ينشئ وكيلًا: يُوافَق عليه منفردًا
+	Index the files already in it	فهرسة الملفات الموجودة فيه مسبقًا
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	تُقرأ الملفات الموجودة فيه على هذا الحاسوب ويُعثر عليها بجانب البريد. الفهرسة لا ترسل أي شيء إلى أي مكان
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	لا يُعثر بجانب البريد إلا على ما يحفظه ذكاء MailCraft الاصطناعي هنا. عند التشغيل، تُقرأ أيضًا الملفات الموجودة هنا مسبقًا على هذا الحاسوب
+	Looking through it…	جارٍ تصفّحه…
+	Documents indexed: {count}	المستندات المفهرسة: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	مستبعدة أو غير مقروءة: {count} (كبيرة جدًا، أو رابط، أو تتجاوز الحد الأقصى للفهرسة)
+	The folder couldn't be read	تعذّرت قراءة المجلد
+	Choose whether the files already in a folder are indexed for MailCraft's AI	اختيار ما إذا كانت الملفات الموجودة مسبقًا في مجلد تُفهرس لذكاء MailCraft الاصطناعي
+	Look through the folders' files again for MailCraft's AI	تصفّح ملفات المجلدات من جديد لذكاء MailCraft الاصطناعي
+	Indexed documents	المستندات المفهرسة

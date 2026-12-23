@@ -105,10 +105,17 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             "ui.commands" => app.ui.dialog = Some(mailcraft_ui_egui::Dialog::commands("")),
             "ui.sweep" => app.ui.dialog = mailcraft_ui_egui::Dialog::sweep(&app.session),
             // A chat with MailCraft's AI in its pane (`{"chat": …}`): what work in the background
-            // proposed, from its notification.
+            // proposed, from its notification. With the calls it told of (`"calls": […]`), the
+            // card of the first that still waits, or said that it was decided already.
             "ui.openChat" => {
-                if let Some(chat) = p.get("chat").and_then(|v| v.as_str()) {
-                    app.open_chat(chat.to_string());
+                let calls = p.get("calls").and_then(|v| v.as_array());
+                match (p.get("chat").and_then(|v| v.as_str()), calls) {
+                    (Some(chat), Some(calls)) => {
+                        let calls: Vec<String> = calls.iter().filter_map(|c| c.as_str().map(str::to_string)).collect();
+                        app.show_proposed(chat, &calls);
+                    }
+                    (Some(chat), None) => app.open_chat(chat.to_string()),
+                    (None, _) => {}
                 }
             }
             // An open loop in Open loops (`{"loop": …}`): one that needs the person, from its

@@ -7,19 +7,6 @@ use mailcraft_engine::RunState;
 
 use super::*;
 
-/// The name of what the keyboard is on, as a screen reader is told.
-fn focused(ctx: &egui::Context, a: &mut MailApp) -> Option<String> {
-    let out = sized_frame(ctx, a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]);
-    let update = out.platform_output.accesskit_update.as_ref().expect("AccessKit is on");
-    update.nodes.iter().find(|(id, _)| *id == update.focus).and_then(|(_, n)| n.label().map(str::to_string))
-}
-
-/// Ctrl+Shift+D, then the frames it takes to land.
-fn next_decision(ctx: &egui::Context, a: &mut MailApp) {
-    frame(ctx, a, vec![key(Key::D, Modifiers::COMMAND | Modifiers::SHIFT)]);
-    settle(ctx, a);
-}
-
 /// Three chats each proposing a flag, another chat shown, the assistant expanded: each one's
 /// chat and what it proposes, as listed.
 fn three_flags(name: &str) -> (MailApp, egui::Context, Vec<(String, String)>) {

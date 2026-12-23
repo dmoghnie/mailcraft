@@ -18,6 +18,9 @@ pub async fn call(db: &PGlite, method: &str, p: &Value) -> Result<Value, &'stati
     if method == "local.hub" {
         return super::hub::local(db, p).await;
     }
+    if method == "local.documents" {
+        return super::documents::local(db, p).await;
+    }
     if let Some(answer) = super::meanings::call(db, method, p).await {
         return answer.map_err(super::meanings::Failure::text);
     }

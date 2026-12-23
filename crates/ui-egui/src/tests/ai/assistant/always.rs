@@ -46,8 +46,33 @@ fn a_reversible_change_offers_always_allow_this_and_a_delete_does_not() {
     // What it would allow, as its tooltip and a screen reader say it.
     let offer = a.ui.assistant.review.item(&chat, "call_0").and_then(|i| i.offer.clone()).expect("an offer");
     assert_eq!(crate::panes::assistant::allowed_offer_said(&a.session, &offer), "Flagging in riley@studio.example, in chats");
-    // Clicked: approved, and flagging in that account made unasked from then on.
+    // Each card says why it's asked: nothing covers the flag; no rule can cover a delete.
+    let t = texts(&ctx, &mut a);
+    for why in ["No Always allow rule covers this", "Always asked: no rule can cover this"] {
+        assert!(has(&t, why), "{why}: {t:?}");
+    }
+    // Clicked: what the rule would cover is said first, and nothing is decided or allowed yet.
     click_named(&ctx, &mut a, "Always allow this");
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    for line in
+        ["From now on, without asking: Flagging in riley@studio.example, in chats", "Pause or forget the rule in AI settings › Always allowed"]
+    {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+    let proposed = |a: &MailApp| {
+        a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).is_some_and(|r| r.state == mailcraft_engine::RunState::Proposed)
+    };
+    assert!(a.session.prefs.ai.always.is_empty() && proposed(&a), "not yet");
+    // Cancel: no rule, the change still waits.
+    click_named(&ctx, &mut a, "Cancel");
+    settle(&ctx, &mut a);
+    assert!(a.session.prefs.ai.always.is_empty() && proposed(&a), "cancelled");
+    assert!(!has(&texts(&ctx, &mut a), "From now on, without asking"), "put away");
+    // Again, and allowed: approved, and flagging in that account made unasked from then on.
+    click_named(&ctx, &mut a, "Always allow this");
+    settle(&ctx, &mut a);
+    click_named(&ctx, &mut a, "Allow from now on");
     settle(&ctx, &mut a);
     let rules = &a.session.prefs.ai.always;
     assert!(rules.iter().any(|r| r.action == mailcraft_engine::allowing::Allowable::Flag), "a rule: {rules:?}");
@@ -71,7 +96,8 @@ fn a_change_made_under_always_allow_says_so_and_the_replys_changes_are_undone_al
     assert!(run.by_always && run.state == mailcraft_engine::RunState::Done, "made unasked");
     super::chat::open_trail(&ctx, &mut a);
     let t = texts(&ctx, &mut a);
-    for line in ["Done by Always allow", "1 change made", "Undo all"] {
+    // Which rule made it, and the way to where it's forgotten.
+    for line in ["Done by Always allow", "By your rule: Flagging in chats", "Change or forget it", "1 change made", "Undo all"] {
         assert!(has(&t, line), "{line}: {t:?}");
     }
     let undo = format!("Undo: {}", run.what);

@@ -3225,6 +3225,9 @@ count	occurrences	פעמים
 	Agent storage carried on from its backup of {when}.	אחסון הסוכנים המשיך מהגיבוי שלו מ־{when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	לא ניתן היה לעדכן את הגיבוי של אחסון הסוכנים. צאו מ־MailCraft לפני שאתם מעתיקים או מגבים את תיקיית הנתונים.
 	Agent storage carried on from its backup.	אחסון הסוכנים המשיך מהגיבוי שלו.
+	Agent storage opened after all: there's nothing to restore.	אחסון הסוכנים נפתח בסופו של דבר: אין מה לשחזר.
+	Agent storage is open now.	אחסון הסוכנים פתוח כעת.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	הפעלת אחסון הסוכנים אורכת זמן מה. MailCraft עדיין ממתין לו.
 	What it had before is kept beside it, set aside.	מה שהיה בו קודם נשמר לצדו, מונח בצד.
 	Agent storage can't open here	לא ניתן לפתוח כאן את אחסון הסוכנים
 	Its files were made on a computer with a different kind of processor.	הקבצים שלו נוצרו במחשב עם סוג מעבד אחר.
@@ -4903,3 +4906,101 @@ which	{n} messages	{n} הודעות
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	שום דבר אחר לא הוענק: „עריכת סוכן” מעניקה תיקיות, סודות, שרתי MCP ואת האינטרנט
 	This agent's instructions changed {when}	ההוראות של הסוכן הזה השתנו: {when}
 	in agent “{name}”	בסוכן „{name}”
+	Review all	סקירת הכול
+	Always allow is paused: each change is asked	'אפשר תמיד' מושהה: כל שינוי נשאל
+	Always asked: no rule can cover this	נשאל תמיד: אף כלל לא יכול לכסות זאת
+	No Always allow rule covers this	אף כלל 'אפשר תמיד' לא מכסה זאת
+	This reply made as many changes unasked as it may: the rest are asked	התשובה הזו ביצעה את מרב השינויים המותר בלי לשאול: השאר נשאלים
+	Its model may no longer read an account this touches: asked	המודל שלו כבר אינו רשאי לקרוא חשבון שהדבר נוגע בו: נשאל
+	Its plugin no longer permits this unasked: asked	התוסף שלו כבר אינו מתיר זאת בלי לשאול: נשאל
+	By your rule: {change} {where}	לפי הכלל שלך: {change} {where}
+	Change or forget it	שינוי או שכחה
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	כל שינוי ניתן לביטול מהשיחה שלו. השהו או שכחו את הכלל בהגדרות בינה מלאכותית › מותר תמיד
+	Allow from now on	אפשר מעכשיו
+	Search through {provider}	חיפוש דרך {provider}
+	Pages by their links	דפים לפי הקישורים שלהם
+	Ask about your mail: it can find, read, sum up, answer and tidy it	שאלו על הדואר שלכם: הוא יכול למצוא, לקרוא, לסכם, לענות ולסדר אותו
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	כל עוד זה פועל, דבר אינו רץ לפי כלל: כל שינוי שהבינה המלאכותית של MailCraft או סוכן בינה מלאכותית חיצוני מציעים ממתין לאישורכם, והכללים נשמרים. הפקודות שסוכנים חיצוניים מריצים בלי לשאול (קובץ › אפשרויות › סוכני בינה מלאכותית) אינן מושהות
+	Not on the list of commands agents run without asking	לא ברשימת הפקודות שסוכנים מריצים בלי לשאול
+	Forget it under File › Options › AI agents	שכחו זאת בקובץ › אפשרויות › סוכני בינה מלאכותית
+	Without asking: it's on your list	בלי לשאול: זה ברשימה שלך
+	Without asking: your rule covers it	בלי לשאול: הכלל שלך מכסה זאת
+	That was already decided	זה כבר הוחלט
+	{n} automations ran	הופעלו {n} אוטומציות
+	Usage	שימוש
+	Who and usage	מי ושימוש
+	Requested by: {who}	מבקש: {who}
+	Working for: {who}	עובד עבור: {who}
+	Decision owner: {who}	מחליט: {who}
+	An outside AI agent (request {n})	סוכן בינה מלאכותית חיצוני (בקשה {n})
+	Not known: MailCraft can't check whom an outside agent works for	לא ידוע: MailCraft אינו יכול לבדוק עבור מי עובד סוכן חיצוני
+	Limit for one reply: {cost}	מגבלה לתשובה אחת: {cost}
+	Held to the limits of the reply it works for	כפוף למגבלות התשובה שעבורה הוא עובד
+	No cost limit for one reply	אין מגבלת עלות לתשובה אחת
+	{from} failed: {to} was asked instead	{from} נכשל: במקומו נשאל {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from} לא הצליח להכיל את השיחה: במקומו נשאל {to}
+	{from} had used its budget: {to} was asked instead	{from} ניצל את התקציב שלו: במקומו נשאל {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from} אינו רשאי לקבל את הדואר של השיחה הזאת: במקומו נשאל {to}
+	Cost not known: no prices are set for this model	העלות אינה ידועה: לא הוגדרו מחירים למודל הזה
+	Includes its helper's tokens and cost	כולל את האסימונים והעלות של העוזר שלה
+	Includes its {n} helpers' tokens and cost	כולל את האסימונים והעלות של {n} העוזרים שלה
+	Waited for you for {time}	המתין לך במשך {time}
+	Every minute	כל דקה
+	Every hour	כל שעה
+	Every {n} hours	כל {n} שעות
+	At {times}	בשעה {times}
+	Every {n} minutes from {from} to {to}	כל {n} דקות מ-{from} עד {to}
+	Every hour from {from} to {to}	כל שעה מ-{from} עד {to}
+	At minute {minutes} of every hour	בדקה {minutes} של כל שעה
+	At minute {minutes} of hour {hours}	בדקה {minutes} של השעה {hours}
+	{when} on weekdays	{when}, בימים שני עד שישי
+	{when} on {days}	{when}, בימים {days}
+	{when} on day {days} of the month	{when}, ביום {days} בחודש
+	{when} on the weekday nearest day {day} of the month	{when}, ביום החול (שני עד שישי) הקרוב ביותר ליום {day} בחודש
+	{when} and every {weekdays}	{when}, וגם בכל {weekdays}
+	{when} in {months}	{when}, בחודשים {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	לוח זמנים מורכב מחמישה חלקים: דקה, שעה, יום בחודש, חודש ויום בשבוע
+	A schedule is at most {n} characters	לוח זמנים הוא לכל היותר {n} תווים
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}: בין {least} ל-{most}, כמספר אחד, טווח (1-5), צעדים (*/2) או רשימה (1,15). לא מתאים: {found}
+	This schedule never runs: no month it names has that day	לוח הזמנים הזה לעולם לא ירוץ: באף אחד מהחודשים שצוינו אין יום כזה
+	The minute	הדקה
+	The hour	השעה
+	The day of the month	היום בחודש
+	The month	החודש
+	The day of the week	היום בשבוע
+	Once	פעם אחת
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	חמישה חלקים, כפי ש-cron כותב אותם: דקה, שעה, יום בחודש, חודש, יום בשבוע
+	Next: {times}	הבאות: {times}
+	Give it a day and a time	ציין יום ושעה
+	That time has passed: give it one to come	המועד הזה חלף: ציין מועד עתידי
+	Runs in	מקום ההרצה
+	A new conversation	שיחה חדשה
+	Its standing conversation	השיחה הקבועה שלו
+	Only when this search finds mail	רק כשהחיפוש הזה מוצא דואר
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	כפי שמקלידים בתיבת החיפוש, בדואר שהגיע מאז ההרצה האחרונה. ריק: רץ תמיד
+	Once, {when}	פעם אחת, {when}
+	1 run was missed while MailCraft was closed	הרצה אחת הוחמצה בזמן ש-MailCraft היה סגור
+	{n} runs were missed while MailCraft was closed	הרצות שהוחמצו בזמן ש-MailCraft היה סגור: {n}
+	Skipped {when}: its conversation waited for your decision	דילוג ב-{when}: השיחה שלו חיכתה להחלטתך
+	Skipped {when}: no new mail matched its search	דילוג ב-{when}: שום דואר חדש לא התאים לחיפוש שלו
+	Skipped {when}: MailCraft was closed at its time	דילוג ב-{when}: MailCraft היה סגור באותו מועד
+	Last: skipped · {when}	אחרון: דילוג · {when}
+	It was for {when}	המועד שנקבע: {when}
+	Create the agent “{name}”	צור את הסוכן „{name}”
+	Runs: {when}, to do “{job}”	רץ: {when}, כדי לבצע „{job}”
+	Reads no mail	לא קורא דואר
+	Reads: {accounts}	קורא: {accounts}
+	No grants yet	עדיין לא הוענק דבר
+	Its instructions: “{text}”	ההוראות שלו: „{text}”
+	Review first	בדוק קודם
+	Makes an agent: approved on its own	יוצר סוכן: מאושר בנפרד
+	Index the files already in it	יצירת אינדקס לקבצים שכבר נמצאים בה
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	הקבצים שבה נקראים במחשב הזה ונמצאים לצד הדואר. יצירת האינדקס לא שולחת דבר לשום מקום
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	רק מה שהבינה המלאכותית של MailCraft שומרת כאן נמצא לצד הדואר. לאחר ההפעלה, גם הקבצים שכבר נמצאים כאן נקראים במחשב הזה
+	Looking through it…	עוברים עליה…
+	Documents indexed: {count}	מסמכים באינדקס: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	הושמטו או לא נקראו: {count} (גדולים מדי, קישור, או מעבר למרב שבאינדקס)
+	The folder couldn't be read	לא ניתן היה לקרוא את התיקייה
+	Choose whether the files already in a folder are indexed for MailCraft's AI	בחירה אם ליצור אינדקס עבור הבינה המלאכותית של MailCraft לקבצים שכבר נמצאים בתיקייה
+	Look through the folders' files again for MailCraft's AI	מעבר חוזר על קובצי התיקיות עבור הבינה המלאכותית של MailCraft
+	Indexed documents	מסמכים באינדקס

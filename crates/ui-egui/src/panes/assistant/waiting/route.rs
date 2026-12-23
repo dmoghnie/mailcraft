@@ -3,7 +3,8 @@
 //! One row is selected, by which decision it is ([`DecisionId`]), never by where it's listed:
 //! listed in another order, the selection stays on its decision; decided, it goes to the one
 //! that came after it, and the keyboard follows it to that row (a row, never a button) only if
-//! it was in the row decided. Next decision (`review.next`, Ctrl+Shift+D) steps through them
+//! it was in the row decided. Where the list has no row for it (the banner leaves the chat
+//! shown's own to its cards), the selection is kept, with the keyboard, for when it has one. Next decision (`review.next`, Ctrl+Shift+D) steps through them
 //! from anywhere. A decision that arrives never moves the selection or the keyboard, and a key
 //! held down never presses a button it wasn't pressed on ([`held`]).
 
@@ -56,6 +57,10 @@ pub(crate) struct Route {
     pub(crate) focus: bool,
     /// The keyboard was in the selected row, or on one of its buttons, when it was last drawn.
     pub(super) within: bool,
+    /// The selected decision isn't listed as a row where the list is drawn now (the banner
+    /// leaves the chat shown's own to its cards) and had the keyboard when it last was: its row
+    /// takes it again once it's listed (the rail, as the window widens).
+    parked: bool,
 }
 
 impl Route {
@@ -73,8 +78,39 @@ impl Route {
             // The keyboard follows only from the row decided, and only to a row.
             self.focus = self.within && self.selected.is_some();
             self.within = false;
+            self.parked = false;
         }
         self.order = now.to_vec();
+    }
+
+    /// The decisions `ids` are listed but have no row where the list is drawn now: one of them
+    /// selected stays selected, and the keyboard it had (or was on its way to have) is its
+    /// row's once it has one. Meanwhile nothing waits for a row that isn't there.
+    pub(super) fn unlisted<'a>(&mut self, mut ids: impl Iterator<Item = &'a DecisionId>) {
+        if !self.selected.as_ref().is_some_and(|d| ids.any(|id| id == d)) {
+            return;
+        }
+        let (had, due) = (std::mem::take(&mut self.within), std::mem::take(&mut self.focus));
+        self.parked |= had || due;
+    }
+
+    /// Whether the selected row, being drawn, takes the keyboard: asked for, or its own again.
+    pub(super) fn takes_keyboard(&mut self) -> bool {
+        let (asked, own) = (std::mem::take(&mut self.focus), std::mem::take(&mut self.parked));
+        asked || own
+    }
+
+    /// The keyboard is in the row of decision `id`: it's the one selected (but while the
+    /// keyboard is on its way to the row just selected: the row it's leaving doesn't take the
+    /// selection back).
+    pub(super) fn keyboard_in(&mut self, id: &DecisionId) {
+        if self.focus {
+            return;
+        }
+        if self.selected.as_ref() != Some(id) {
+            self.parked = false;
+            self.selected = Some(id.clone());
+        }
     }
 
     /// The next decision listed after the one selected (`back`: before it), round to the first;
@@ -128,6 +164,27 @@ mod tests {
         assert_eq!((r.selected.clone(), r.focus), (Some(ticket(3)), false), "none after it: the one before; the keyboard wasn't in its row");
         r.restore(&[]);
         assert_eq!(r.selected, None);
+    }
+
+    /// A selected decision with no row where the list is drawn keeps the selection, and its row
+    /// takes the keyboard it had once it's listed again; the keyboard in another row meanwhile
+    /// makes that one the selection, and nothing is owed.
+    #[test]
+    fn a_selection_without_a_row_is_kept_with_its_keyboard() {
+        let mut r = Route::default();
+        r.restore(&[ticket(1), ticket(2)]);
+        r.step(false);
+        assert!(r.takes_keyboard() && !r.takes_keyboard(), "once");
+        r.within = true;
+        r.unlisted([ticket(1)].iter());
+        r.restore(&[ticket(1), ticket(2)]);
+        assert_eq!(r.selected, Some(ticket(1)), "still selected");
+        assert!(r.takes_keyboard(), "its row's again");
+        r.within = true;
+        r.unlisted([ticket(1)].iter());
+        r.keyboard_in(&ticket(2));
+        assert_eq!(r.selected, Some(ticket(2)));
+        assert!(!r.takes_keyboard(), "nothing owed to the one left");
     }
 
     /// Next decision goes round, forward and back.

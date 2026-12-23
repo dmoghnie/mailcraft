@@ -117,6 +117,11 @@ pub(crate) fn reply(ui: &mut Ui, r: &ReplyTrace, s: &Session, t: &Tokens) {
         counts.push(tf!("Cost: {cost}", cost = mailcraft_engine::money_said(c)));
     }
     ui.add(egui::Label::new(RichText::new(counts.join(" · ")).color(t.faint).small()).wrap());
+    // Where its model is, the helpers its counts include, its limit, how long it waited on the
+    // person, and each model asked in place of another (fork issue 193).
+    for line in crate::panes::assistant::usage_more(s, r) {
+        ui.add(egui::Label::new(RichText::new(line).color(t.faint).small()).wrap());
+    }
     for (index, context) in r.previous_requests.iter().chain(r.context.iter()).enumerate() {
         ui.label(RichText::new(format!("{} · {}", index + 1, context.model)).color(t.dim).small());
         let used = context.reported_input.map_or_else(|| format!("≈{}", number(context.estimated_input)), number);

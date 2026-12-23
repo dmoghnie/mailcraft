@@ -40,6 +40,7 @@ fn command_for(opens: &Opens) -> Option<String> {
         Opens::Message(key) => Some(format!("message.reveal={}", serde_json::json!({"key": MessageKey::to_id(key)}))),
         Opens::Reply(key) => Some(format!("ui.reply={}", serde_json::json!({"key": MessageKey::to_id(key)}))),
         Opens::Chat(chat) => Some(format!("ui.openChat={}", serde_json::json!({"chat": chat}))),
+        Opens::Proposed { chat, calls } => Some(format!("ui.openChat={}", serde_json::json!({"chat": chat, "calls": calls}))),
         Opens::Loop(id) => Some(format!("ui.openLoop={}", serde_json::json!({"loop": id}))),
     }
 }

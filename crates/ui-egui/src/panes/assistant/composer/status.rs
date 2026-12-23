@@ -3,7 +3,8 @@
 //! then its steps against its chat's own limit, how long it has worked, what it has cost where
 //! its model's prices are known and how much is queued after it; and Stop. The answer as it comes
 //! and the reply's trail stay in the chat: nothing there says it's working again (it said so
-//! twice, a spinner in each place).
+//! twice, a spinner in each place). The line is gone once the reply stops working, so what it
+//! came to is said to a screen reader then, once ([`said_as_it_ends`]).
 
 use egui::{Align, RichText, Ui};
 use mailcraft_engine::{Chat, RunState, Session};
@@ -46,6 +47,55 @@ pub(in crate::panes::assistant) fn show(ui: &mut Ui, s: &Session, t: &Tokens, ch
     }
     ui.add_space(sizes::GAP_S / 2.0);
     ui.ctx().request_repaint_after(TICK);
+}
+
+/// How a chat's reply stands, for what's said of it as that changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::panes::assistant) enum Stood {
+    Working,
+    /// It proposed changes that wait for the person.
+    Waits,
+    Answered,
+    Stopped,
+    Failed,
+}
+
+impl Stood {
+    fn of(s: &Session, chat: &Chat) -> Stood {
+        if s.assistant_busy(&chat.id) {
+            Stood::Working
+        } else if chat.waits_on_person() {
+            Stood::Waits
+        } else if chat.error.is_some() {
+            Stood::Failed
+        } else if chat.turns.last().is_some_and(|turn| turn.stopped) {
+            Stood::Stopped
+        } else {
+            Stood::Answered
+        }
+    }
+}
+
+/// As the reply of the chat shown stops working, what it came to is said to a screen reader,
+/// once, without moving the keyboard: it waits for the person's approval, it answered, it was
+/// stopped, or it couldn't be done (said at once, over what's being read). While it works the
+/// status line says each step as it changes; nothing is said of a chat as it's opened, nor
+/// again while it stands as it did. `was`: the chat last shown and how it stood.
+pub(in crate::panes::assistant) fn said_as_it_ends(ui: &Ui, s: &Session, was: &mut Option<(String, Stood)>, chat: &Chat) {
+    let now = Stood::of(s, chat);
+    let worked = was.as_ref().is_some_and(|(id, stood)| *id == chat.id && *stood == Stood::Working);
+    if worked && now != Stood::Working {
+        let words = match now {
+            Stood::Waits => tl!("Needs your approval"),
+            Stood::Stopped => tl!("Stopped"),
+            Stood::Failed => tl!("Couldn't be done"),
+            Stood::Answered | Stood::Working => tl!("Answered"),
+        };
+        crate::a11y::announce(ui.ctx(), words, now == Stood::Failed);
+    }
+    if was.as_ref().is_none_or(|(id, stood)| *id != chat.id || *stood != now) {
+        *was = Some((chat.id.clone(), now));
+    }
 }
 
 /// What the reply is doing now, as far as the window knows: summing up the chat's start, its

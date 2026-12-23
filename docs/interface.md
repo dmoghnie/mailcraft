@@ -143,6 +143,20 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`Tokens::card`) with what it is in dim caption, its goal, who it waits on, when it's looked at
   again, and its buttons in one wrapping row (`panes/loops/on_thread.rs`). What can be cancelled
   has its button on the line that says when it happens.
+- **Why a change is asked, and what lets one run unasked,** is said where it's decided: a
+  proposal's card says why no rule made it (`always::why_said`), a change made under a rule
+  names the rule with the way to **AI settings › Always allowed**, and granting a rule takes two
+  steps: **Always allow this** says what it would cover, then **Allow from now on** or
+  **Cancel**. Where a reply may reach (model, web, browser, helpers, MCP servers) is listed
+  under **This chat**.
+- **Who is behind a decision** is said the same wherever one is made (`turns/who.rs`):
+  **Requested by**, **Working for** and **Decision owner**, a line each, folded on a change's
+  card (**Who and usage**) and under **Details** where an outside agent asks. What MailCraft
+  knows comes first (the request's own number); what the requester says of itself follows as
+  its own say. What a reply used is one list of lines (`turns/usage.rs`) wherever it's shown:
+  under a reply's steps, in the panel of the line beside **Send** and in **How the replies
+  went**; a helper's tokens and cost are in its parent's, never added again. That line keeps
+  where the model is at every width.
 - **Waiting for you** counts every decision once, the chat shown's too, and Activity says the
   same number. A decision has its buttons in one place in view: the chat shown's on its card
   (its row in the rail has **Show in chat**), an agent's ask in front in the window that asks.
@@ -152,7 +166,10 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   decision** (Ctrl+Shift+D) steps through them. Its controls are named by which decision it is,
   never by its place in the list, so a list listed anew leaves the keyboard on the same
   decision, and a key held down presses nothing (`waiting/route.rs`). A request arriving never
-  brings the window forward or takes the keyboard.
+  brings the window forward or takes the keyboard. The banner's **Review all** opens the whole
+  list, the keyboard on **Dock assistant** for the way back; what an agent waits on is listed
+  first. What a reply comes to as it stops working is said to a screen reader once
+  (`composer/status.rs`).
 - **A helper** the assistant asks (`delegate`) has a card in its reply's trail: its title, its
   task, where it stands (waiting to start, working, answered, stopped, couldn't be done), the
   model it asks (local or cloud), its steps and cost, its answer folded, and **Open helper**.
@@ -262,10 +279,18 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   newest, and never changes by itself once shown. Collapse or Esc puts the board back as it
   was, the keyboard on that box. Nothing moves the keyboard by itself, whatever moves the boxes.
   **New agent**, at the end of the search's row, is the view's one accent button.
+- **An agent proposed in a chat** has a card of its own (`turns/agent_card.rs`): its name as
+  the card's title, then what it's for, when it runs with the model it asks, what it reads and
+  that nothing is granted, each a quiet line, and its instructions folded under
+  **Instructions**. **Approve** is the card's one accent button, then **Decline** and a plain
+  **Review first**, which opens the agent's editor filled in. Never "Always allow this". In
+  **Waiting for you** it's a row that opens its card, never ticked with others.
 - **An agent's editor** (`dialogs/ai/agent.rs`) is a form saved whole, `DIALOG_L` wide: its
   fields under their labels (name, what it's for, instructions, model, tools as two segments,
   the accounts it reads as ticks), then its triggers (each with its switch and **Edit**, which
-  opens the automation's dialog over the form; the form comes back as that closes) and what
+  opens the automation's dialog over the form; the form comes back as that closes: there a
+  schedule typed as cron's five fields is said back under its box in plain words with its next
+  three runs, or, in red, which part can't be read) and what
   it's granted of what AI settings hold, a kind they hold none of left out. What's missing is
   said under its field once Save was tried. **Delete agent…** is red at the row's other end
   and asks first. A chat names its agent over it, a link to that agent's box, and says in a

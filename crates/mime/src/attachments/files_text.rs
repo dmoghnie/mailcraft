@@ -168,6 +168,24 @@ pub fn file_text(raw: &[u8], index: usize, caps: &FileCaps, pages: Option<Pages>
     Some(one(&a.info, &a.data, caps, Some(pages), caps.chars_each.min(caps.chars_all)))
 }
 
+/// What a file that isn't a message's says (one on disk, in a folder the person granted
+/// MailCraft's AI), as `caps` allow: read by its name and `mime` (empty: by its name alone) with
+/// the readers a message's files are read with, a PDF's `pages` alone when given, each after a
+/// `--- page N ---` line. Its `index` is 0. Never panics.
+pub fn loose_file_text(name: &str, mime: &str, data: &[u8], caps: &FileCaps, pages: Option<Pages>) -> FileText {
+    let mime = if mime.trim().is_empty() { super::mime_from_name(name) } else { mime.trim() };
+    let info = AttachmentInfo {
+        index: 0,
+        name: name.to_string(),
+        mime: mime.to_string(),
+        size: data.len(),
+        inline: false,
+        content_id: None,
+        content_location: None,
+    };
+    one(&info, data, caps, pages, caps.chars_each.min(caps.chars_all))
+}
+
 /// A file listed with no text.
 fn listed(info: &AttachmentInfo, kind: FileKind) -> FileText {
     FileText {

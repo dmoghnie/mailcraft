@@ -3226,6 +3226,9 @@ count	occurrences	回
 	Agent storage carried on from its backup of {when}.	エージェントのストレージを {when} のバックアップから引き継ぎました。
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	エージェントのストレージのバックアップを最新にできませんでした。データフォルダーをコピーまたはバックアップする前に MailCraft を終了してください。
 	Agent storage carried on from its backup.	エージェントのストレージをバックアップから引き継ぎました。
+	Agent storage opened after all: there's nothing to restore.	エージェントのストレージは結局開きました。復元するものはありません。
+	Agent storage is open now.	エージェントのストレージが開きました。
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	エージェントのストレージの起動に時間がかかっています。MailCraft は引き続き待機しています。
 	What it had before is kept beside it, set aside.	以前の内容は、別の名前で横に保管してあります。
 	Agent storage can't open here	ここではエージェントのストレージを開けません
 	Its files were made on a computer with a different kind of processor.	ファイルは、種類の異なるプロセッサーを搭載したコンピューターで作成されました。
@@ -4904,3 +4907,101 @@ which	{n} messages	{n} 件のメッセージ
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	ほかに付与されているものはありません: 「エージェントを編集」でフォルダー、シークレット、MCP サーバー、Web を付与できます
 	This agent's instructions changed {when}	このエージェントの指示が変更されました: {when}
 	in agent “{name}”	エージェント「{name}」で
+	Review all	すべて確認
+	Always allow is paused: each change is asked	「常に許可」は一時停止中です: 変更ごとに確認します
+	Always asked: no rule can cover this	常に確認します: ルールでは対象にできません
+	No Always allow rule covers this	これを対象とする「常に許可」のルールはありません
+	This reply made as many changes unasked as it may: the rest are asked	この返信は確認なしで行える変更の上限に達しました: 残りは確認します
+	Its model may no longer read an account this touches: asked	モデルが対象のアカウントを読めなくなりました: 確認します
+	Its plugin no longer permits this unasked: asked	プラグインが確認なしの実行を許可しなくなりました: 確認します
+	By your rule: {change} {where}	あなたのルールによる: {change} {where}
+	Change or forget it	変更または削除
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	各変更はそのチャットから取り消せます。ルールの一時停止や削除は AI 設定 › 常に許可 で行えます
+	Allow from now on	今後は許可
+	Search through {provider}	{provider} で検索
+	Pages by their links	リンクからページを読む
+	Ask about your mail: it can find, read, sum up, answer and tidy it	メールについて質問できます。検索、閲覧、要約、返信、整理ができます
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	オンの間はルールによる実行は行われません。MailCraft の AI や外部の AI エージェントが提案する変更はすべて承認を待ち、ルールは保持されます。外部エージェントが確認なしで実行するコマンド（ファイル › オプション › AI エージェント）は一時停止されません
+	Not on the list of commands agents run without asking	エージェントが確認なしで実行するコマンドの一覧にありません
+	Forget it under File › Options › AI agents	ファイル › オプション › AI エージェント で削除できます
+	Without asking: it's on your list	確認なし: 一覧にあります
+	Without asking: your rule covers it	確認なし: ルールの対象です
+	That was already decided	すでに判断済みです
+	{n} automations ran	{n} 件の自動処理を実行しました
+	Usage	使用量
+	Who and usage	依頼元と使用量
+	Requested by: {who}	依頼元: {who}
+	Working for: {who}	作業の依頼主: {who}
+	Decision owner: {who}	判断する人: {who}
+	An outside AI agent (request {n})	外部の AI エージェント（依頼 {n}）
+	Not known: MailCraft can't check whom an outside agent works for	不明: 外部のエージェントが誰のために動いているかを MailCraft は確認できません
+	Limit for one reply: {cost}	1 回の応答の上限: {cost}
+	Held to the limits of the reply it works for	依頼元の応答の上限に従います
+	No cost limit for one reply	1 回の応答の費用上限なし
+	{from} failed: {to} was asked instead	{from} が失敗したため、代わりに {to} に問い合わせました
+	{from} couldn't take the chat in: {to} was asked instead	{from} にはチャットが収まらなかったため、代わりに {to} に問い合わせました
+	{from} had used its budget: {to} was asked instead	{from} が予算を使い切ったため、代わりに {to} に問い合わせました
+	{from} may not have this chat's mail: {to} was asked instead	{from} にはこのチャットのメールを渡せないため、代わりに {to} に問い合わせました
+	Cost not known: no prices are set for this model	費用は不明です: このモデルの価格が設定されていません
+	Includes its helper's tokens and cost	ヘルパーのトークンと費用を含みます
+	Includes its {n} helpers' tokens and cost	ヘルパー {n} 件のトークンと費用を含みます
+	Waited for you for {time}	{time} の間、あなたの判断を待ちました
+	Every minute	毎分
+	Every hour	毎時
+	Every {n} hours	{n} 時間ごと
+	At {times}	{times}
+	Every {n} minutes from {from} to {to}	{from} から {to} まで {n} 分ごと
+	Every hour from {from} to {to}	{from} から {to} まで毎時
+	At minute {minutes} of every hour	毎時 {minutes} 分
+	At minute {minutes} of hour {hours}	{hours} 時の {minutes} 分
+	{when} on weekdays	平日、{when}
+	{when} on {days}	{days}、{when}
+	{when} on day {days} of the month	毎月 {days} 日、{when}
+	{when} on the weekday nearest day {day} of the month	毎月 {day} 日に最も近い平日、{when}
+	{when} and every {weekdays}	{when}、および毎週 {weekdays}
+	{when} in {months}	{months}、{when}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	スケジュールは 5 つの部分からなります: 分、時、日、月、曜日
+	A schedule is at most {n} characters	スケジュールは {n} 文字までです
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}は {least} から {most} までで、数値、範囲 (1-5)、間隔 (*/2)、またはリスト (1,15) で指定します。{found} は当てはまりません
+	This schedule never runs: no month it names has that day	このスケジュールは実行されません: 指定した月にその日はありません
+	The minute	分
+	The hour	時
+	The day of the month	日
+	The month	月
+	The day of the week	曜日
+	Once	1 回だけ
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	cron の書き方で 5 つの部分: 分、時、日、月、曜日
+	Next: {times}	次回: {times}
+	Give it a day and a time	日付と時刻を指定してください
+	That time has passed: give it one to come	その時刻は過ぎています: これからの時刻を指定してください
+	Runs in	実行する場所
+	A new conversation	新しい会話
+	Its standing conversation	常設の会話
+	Only when this search finds mail	この検索でメールが見つかったときだけ
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	検索ボックスに入力するとおりに、前回の実行以降に届いたメールを検索します。空欄: 常に実行
+	Once, {when}	1 回だけ、{when}
+	1 run was missed while MailCraft was closed	MailCraft を閉じている間に 1 回の実行が行われませんでした
+	{n} runs were missed while MailCraft was closed	MailCraft を閉じている間に {n} 回の実行が行われませんでした
+	Skipped {when}: its conversation waited for your decision	{when} はスキップ: 会話があなたの判断を待っていました
+	Skipped {when}: no new mail matched its search	{when} はスキップ: 検索に一致する新着メールがありませんでした
+	Skipped {when}: MailCraft was closed at its time	{when} はスキップ: その時刻に MailCraft は閉じていました
+	Last: skipped · {when}	前回: スキップ · {when}
+	It was for {when}	予定は {when} でした
+	Create the agent “{name}”	エージェント「{name}」を作成
+	Runs: {when}, to do “{job}”	実行: {when}、内容は「{job}」
+	Reads no mail	メールを読みません
+	Reads: {accounts}	読み取り: {accounts}
+	No grants yet	まだ何も付与されていません
+	Its instructions: “{text}”	指示: 「{text}」
+	Review first	先に確認
+	Makes an agent: approved on its own	エージェントを作成します: 個別に承認します
+	Index the files already in it	既にあるファイルもインデックスに登録
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	フォルダー内のファイルはこのコンピューター上で読み取られ、メールと並んで検索されます。インデックス登録では何も送信されません
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	メールと並んで検索されるのは、MailCraft の AI がここに保存したものだけです。オンにすると、既にあるファイルもこのコンピューター上で読み取られます
+	Looking through it…	確認中…
+	Documents indexed: {count}	インデックス登録済みのドキュメント: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	除外または未読: {count} (大きすぎる、リンク、または登録上限超過)
+	The folder couldn't be read	フォルダーを読み取れませんでした
+	Choose whether the files already in a folder are indexed for MailCraft's AI	フォルダーに既にあるファイルを MailCraft の AI 用にインデックス登録するかどうかを選択
+	Look through the folders' files again for MailCraft's AI	MailCraft の AI 用にフォルダーのファイルをもう一度確認
+	Indexed documents	インデックス登録済みのドキュメント

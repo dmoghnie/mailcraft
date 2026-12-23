@@ -45,6 +45,10 @@ pub struct MadeFile {
     pub made: i64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub accounts: Vec<String>,
+    /// Where it came from, when it wasn't made here: `chrome:<site>` for one Chrome downloaded.
+    /// Kept with it when it's saved into a folder (`documents.rs`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub from: String,
 }
 
 impl std::fmt::Debug for MadeFile {
@@ -195,7 +199,16 @@ impl Session {
         {
             name = format!("{name}.{ext}");
         }
-        Ok(MadeFile { id: next_file_id(chat), call: call.to_string(), name, mime, data, made: self.clock.now, accounts: chat.accounts.clone() })
+        Ok(MadeFile {
+            id: next_file_id(chat),
+            call: call.to_string(),
+            name,
+            mime,
+            data,
+            made: self.clock.now,
+            accounts: chat.accounts.clone(),
+            from: String::new(),
+        })
     }
 
     /// `make_file` in chat `chat`: the file made and kept in the chat, or why not.
@@ -253,6 +266,7 @@ impl Session {
             data,
             made: self.clock.now,
             accounts: chat.accounts.clone(),
+            from: String::new(),
         })
     }
 

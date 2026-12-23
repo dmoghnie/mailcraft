@@ -5,7 +5,9 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use mailcraft_engine::blueprints::{self, ABOUT_MOST, AGENTS_MOST, Agent, INSTRUCTIONS_MOST, NAME_MOST, NAMES_MOST, Only, SEATS_MOST, SEND_GRANTS_MOST, Trigger};
+use mailcraft_engine::blueprints::{
+    self, ABOUT_MOST, AGENTS_MOST, Agent, INSTRUCTIONS_MOST, NAME_MOST, NAMES_MOST, Only, SEATS_MOST, SEND_GRANTS_MOST, Trigger,
+};
 
 /// Whether `only` names no more than a grant lists.
 fn capped(only: &Only<String>) -> bool {
@@ -53,7 +55,10 @@ fuzz_target!(|data: &[u8]| {
         assert!(adopted.agents.len() <= AGENTS_MOST.max(agents.len()) && unique(&adopted.agents) && adopted.agents.iter().all(sound));
         let linked: Vec<Trigger> = triggers
             .iter()
-            .map(|t| Trigger { agent: adopted.links.iter().find(|(name, _)| *name == t.name).map(|(_, id)| id.clone()).or_else(|| t.agent.clone()), ..t.clone() })
+            .map(|t| Trigger {
+                agent: adopted.links.iter().find(|(name, _)| *name == t.name).map(|(_, id)| id.clone()).or_else(|| t.agent.clone()),
+                ..t.clone()
+            })
             .collect();
         let again = blueprints::adopt(adopted.agents.clone(), adopted.next, &linked, reset, 0);
         assert!(again.made == 0 && again.agents == adopted.agents, "done again, nothing changes");

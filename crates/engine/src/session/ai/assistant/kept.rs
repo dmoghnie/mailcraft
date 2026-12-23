@@ -11,8 +11,8 @@ use mailcraft_store::{Store, StoreError};
 mod agents;
 mod lock;
 
-pub(super) use agents::Agents;
 pub use agents::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub(super) use agents::{AgentEdit, Agents};
 pub(super) use agents::{agent_commands, mcp_ungranted};
 pub(super) use lock::Lock;
 pub(in crate::session::ai) use lock::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write as write_sealed};

@@ -267,6 +267,7 @@ fn a_chats_files_are_kept_within_the_caps() {
         data: vec![b'a'; bytes],
         made: 1,
         accounts: vec!["sample".into()],
+        from: String::new(),
     };
     let chat = Chat { id: "c1".into(), files: vec![file(1, 3), file(2, 4)], ..Chat::default() };
     let kept = serde_json::to_string(&chat).unwrap();

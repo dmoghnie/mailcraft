@@ -51,6 +51,9 @@ fn example(tool: &str) -> Option<&'static str> {
             r#"{"items": [{"text": "Find the March invoices", "state": "done"}, {"text": "Draft the reminders", "state": "in_progress"}]}"#
         }
         "change_instructions" => r#"{"text": "Sign off as Sam. Quotes go out in euros.", "account": "work"}"#,
+        "propose_agent" => {
+            r#"{"name": "Invoices", "instructions": "File each invoice by its sender.", "accounts": ["work"], "schedule": {"cron": "0 9 * * 1-5", "job": "File new invoices"}}"#
+        }
         _ => return None,
     })
 }

@@ -297,26 +297,43 @@ impl MailApp {
         }
     }
 
-    /// A proposal said in a notification: Approve where Undo puts the change back and nothing
-    /// of an account kept online only is in it (owner decision 7), and Open.
+    /// A proposal said in a notification: Approve where Undo puts the change back, nothing of
+    /// an account kept online only is in it (owner decision 7) and the notification says all of
+    /// what it's about; and Open.
     fn proposal_notify(&mut self, ctx: &egui::Context, ask: &AgentAsk) {
-        let private = self.proposal_private(ask);
-        let approve = !private && self.proposal_approvable(ask.ticket);
-        let mut body = tf!("An AI agent proposes: {command}", command = tl!(ask.label));
-        if !private {
-            for line in ask.about.iter().take(3) {
-                body.push('\n');
-                body.push_str(line);
-            }
-        }
+        let (body, whole) = self.ask_said(ask, tf!("An AI agent proposes: {command}", command = tl!(ask.label)));
+        let approve = whole && !ask.read_there() && self.proposal_approvable(ask.ticket);
         self.notify_agent_proposal(ctx, ask.ticket, &body, approve);
+    }
+
+    /// What a notification says of `ask`, under `heading` (what the agent wants to do): what
+    /// it's about, a line each as the asking window says it, as far as the system shows a
+    /// notification's text. The one policy for what agents ask and what they propose (fork
+    /// issue 187): nothing of what it names where an account kept online only is in it
+    /// ([`MailApp::ask_private`]). Whether it says all of it, so a button there may decide it.
+    pub(super) fn ask_said(&self, ask: &AgentAsk, heading: String) -> (String, bool) {
+        if self.ask_private(ask) {
+            return (heading, false);
+        }
+        let mut body = heading;
+        let mut whole = !ask.about.is_empty();
+        for line in &ask.about {
+            let with = body.chars().count().saturating_add(line.chars().count()).saturating_add(1);
+            if with > crate::app::actions::SAID_MOST {
+                whole = false;
+                break;
+            }
+            body.push('\n');
+            body.push_str(line);
+        }
+        (body, whole)
     }
 
     /// Whether `ask` names anything of an account kept online only (issue #4: the system keeps
     /// its notifications), whatever the command: the account or a message of it in its params, a
     /// task or an event of it by its uid, or what the change touches (a draft's account). Its
     /// notification then says nothing of what it names.
-    fn proposal_private(&self, ask: &AgentAsk) -> bool {
+    pub(super) fn ask_private(&self, ask: &AgentAsk) -> bool {
         let s = &self.session;
         let online: Vec<String> = s.accounts.iter().filter(|a| a.config.keeps_online()).map(|a| a.config.id.clone()).collect();
         if online.is_empty() {

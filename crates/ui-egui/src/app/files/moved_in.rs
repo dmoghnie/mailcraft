@@ -40,6 +40,55 @@ impl MailApp {
         self.ui.moved_in.store = Some((refusal, made));
     }
 
+    /// The agents' store hasn't answered yet as it starts (a busy computer, its database program
+    /// being unpacked): it's still waited for. Not a failure, and no backup is offered for it.
+    pub fn agent_store_starting(&mut self) {
+        let text = tl!("Agent storage is taking a while to start. MailCraft is still waiting for it.");
+        self.session.notice(text.to_owned(), false);
+    }
+
+    /// The agents' store opened. An offer of its backup, waiting or up, is withdrawn: it was made
+    /// for a store that didn't open, and there's nothing to restore now. So is a choice to
+    /// restore that the desktop hasn't taken yet. Said when an offer was withdrawn, or when the
+    /// window had said the store didn't open or was slow to start (`after_trouble`).
+    pub fn agent_store_opened(&mut self, after_trouble: bool) {
+        let waiting = self.ui.moved_in.store.take().is_some();
+        let up = matches!(self.ui.dialog, Some(Dialog::AgentStoreBackup { .. }));
+        if up {
+            self.ui.dialog = None;
+        }
+        self.ui.moved_in.carry_on = false;
+        if waiting || up {
+            self.session.notice(tl!("Agent storage opened after all: there's nothing to restore.").to_owned(), false);
+        } else if after_trouble {
+            self.session.notice(tl!("Agent storage is open now.").to_owned(), false);
+        }
+    }
+
+    /// The backup beside the agents' store that didn't open is now the one made `made` (none:
+    /// there is none any more). An offer waiting or up names that one, which is the one Restore
+    /// would carry on from; with none left, there's nothing to offer.
+    pub fn agent_store_backup_now(&mut self, made: Option<i64>) {
+        let up = match &self.ui.dialog {
+            Some(Dialog::AgentStoreBackup { refusal, .. }) => Some(*refusal),
+            _ => None,
+        };
+        match made {
+            Some(made) => {
+                self.ui.moved_in.store = self.ui.moved_in.store.map(|(refusal, _)| (refusal, made));
+                if let Some(refusal) = up {
+                    self.ui.dialog = Some(Dialog::AgentStoreBackup { refusal, made });
+                }
+            }
+            None => {
+                self.ui.moved_in.store = None;
+                if up.is_some() {
+                    self.ui.dialog = None;
+                }
+            }
+        }
+    }
+
     /// The person chose to carry on from the store's backup.
     pub fn carry_on_agent_store(&mut self) {
         self.ui.moved_in.carry_on = true;

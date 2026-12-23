@@ -273,6 +273,17 @@ impl MailApp {
         } else if let Some(uid) = v.get("person").and_then(Value::as_str) {
             self.ui.person = Some(uid.to_string());
             self.ui.people_view = crate::panes::people::PeopleView::People;
+        } else if let Some(d) = v.get("document") {
+            // A document in a folder granted to MailCraft's AI (fork issue 213): the folder it's in
+            // is shown by the system. The file itself is never opened from an answer's link.
+            let text = |k: &str| d.get(k).and_then(Value::as_str).unwrap_or_default();
+            let inside = std::path::Path::new(text("path")).parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+            let place = std::path::Path::new(text("folder")).join(inside);
+            if !text("folder").is_empty()
+                && let Err(e) = self.services.open_path(&place)
+            {
+                self.session.notice(e, true);
+            }
         } else if let Some(uid) = v.get("task").and_then(Value::as_str) {
             self.ui.dialog = Dialog::open_task(&self.session, uid);
         } else if let Some(uid) = v.get("note").and_then(Value::as_str) {

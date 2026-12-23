@@ -192,3 +192,27 @@ fn a_row_leads_to_its_card() {
     assert_eq!(a.ui.assistant.chat.as_deref(), Some(first.as_str()), "opened");
     assert!(has(&texts(&ctx, &mut a), "Approve"), "its card, to decide on");
 }
+
+/// A new chat says how its changes are asked as things are set, not that nothing changes
+/// unasked whatever the rules (fork issue 188); and where a reply may reach is named, in the
+/// rail and, folded, in the narrow pane: its model, the web, its browser, the model its
+/// helpers ask and the MCP servers turned on.
+#[test]
+fn a_new_chat_says_how_its_changes_are_asked_and_where_a_reply_may_reach() {
+    let (mut a, ctx) = ready("decisions-188-destinations");
+    a.run("assistant.pane", json!({"on": true}));
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Each change waits for your approval") && !has(&t, "Nothing changes until you approve it"), "{t:?}");
+    assert!(has(&t, "This chat"), "where it may reach, folded: {t:?}");
+    a.session.run("assistant.allow", &json!({"action": "flag", "accounts": "all"})).unwrap();
+    a.session.prefs.ai.web_search = Some(mailcraft_engine::model::WebProvider::Brave);
+    settle(&ctx, &mut a);
+    assert!(has(&texts(&ctx, &mut a), "What you always allow is done at once, with Undo; the rest waits for your approval"));
+    a.ui.assistant.expanded = true;
+    settle(&ctx, &mut a);
+    let t = texts(&ctx, &mut a);
+    for line in ["Web", "Search through Brave Search", "Helpers", "MCP servers", "None", "Local · small at localhost:11434"] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+}

@@ -737,9 +737,14 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   a step failed, a rule's own words, and what a change to the calendar, contacts, tasks, notes
   or deals does are in English whatever the interface language. It isn't in the browser or on
   the phones.
-  When MailCraft wakes or reopens, a scheduled automation can start up to four hours after its
-  scheduled time, including across midnight. After four hours it waits for the next scheduled
-  day. An occurrence already started is skipped when MailCraft reopens.
+  When MailCraft wakes or reopens, a daily automation can start up to four hours after its
+  time, including across midnight; after four hours it waits for its next day. One on a
+  schedule (cron's five fields) can start up to a day late, and later than that is kept as
+  skipped; one that runs once starts however late. Whatever was missed, it runs once and says
+  how many times came unrun. An occurrence already started is skipped when MailCraft reopens.
+  A schedule has no "last day of the month" and no "nth weekday": only the weekday nearest a
+  day (`1W`). A one-time automation whose agent was paused over its moment doesn't run when
+  the agent is resumed.
   Always allow covers only changes Undo puts back; a run started by arriving mail is always
   asked, and so are changes a script proposes after it waited for a message. Undo all doesn't
   put back mail a sync or the person moved on since, nor its marks: it says which. A rule
@@ -833,7 +838,7 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)). A notification's **Approve**
   can be pressed with the Mac locked, as its other buttons can. **Approve** on a notification
   the background process showed before it let the data folder go does nothing: a click opens
-  MailCraft, where the chat or Open loops show what still waits. With no window, a keychain the
+  MailCraft at the change that still waits, or says it was decided already. With no window, a keychain the
   system won't read (locked) isn't told in a notification; only what the window would ask in a
   dialog is. A window waits 30 s at most for the background process to let go; should it still
   be sealing its data files then, the window says they're open in another copy.

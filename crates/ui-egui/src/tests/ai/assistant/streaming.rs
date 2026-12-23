@@ -102,3 +102,43 @@ fn summing_up_a_chats_start_shows_until_its_question_goes() {
     let t = settle(&ctx, &mut a);
     assert!(!has(&t, "Summing up the start of the chat…") && has(&t, "Thinking…"), "{t:?}");
 }
+
+/// The announcements a screen reader is given as `words`, by their nodes: the same node, said
+/// once; another, said again.
+fn said(ctx: &egui::Context, a: &mut MailApp, words: &str) -> Vec<egui::accesskit::NodeId> {
+    let out = sized_frame(ctx, a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]);
+    let update = out.platform_output.accesskit_update.as_ref().expect("AccessKit is on");
+    let status = |n: &egui::accesskit::Node| n.role() == egui::accesskit::Role::Status && n.label() == Some(words);
+    update.nodes.iter().filter(|(_, n)| status(n)).map(|(id, _)| *id).collect()
+}
+
+/// As a reply stops working, what it came to is said to a screen reader once: that it needs
+/// the person's approval, then, approved and gone on, that it answered. Not as its text comes,
+/// not again as frames go by, nor when the chat is shown again.
+#[test]
+fn what_a_reply_comes_to_is_said_once() {
+    let (mut a, ctx) = ready("assistant-192-said-once");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Plan the review"}));
+    let chat = a.ui.assistant.chat.clone().unwrap();
+    settle(&ctx, &mut a);
+    part(&mut a, &chat, "Looking at the agenda", "");
+    settle(&ctx, &mut a);
+    assert!(said(&ctx, &mut a, "Needs your approval").is_empty() && said(&ctx, &mut a, "Answered").is_empty(), "nothing while it works");
+    answers(&mut a, &chat, "", &[("add_task", json!({"title": "Review the agenda"}))]);
+    settle(&ctx, &mut a);
+    let once = said(&ctx, &mut a, "Needs your approval");
+    assert_eq!(once.len(), 1, "said as it comes to wait");
+    settle(&ctx, &mut a);
+    a.ui.assistant.select_chat(None);
+    settle(&ctx, &mut a);
+    a.ui.assistant.select_chat(Some(chat.clone()));
+    settle(&ctx, &mut a);
+    assert_eq!(said(&ctx, &mut a, "Needs your approval"), once, "not said again: the same one");
+    click_named(&ctx, &mut a, "Approve");
+    settle(&ctx, &mut a);
+    assert!(said(&ctx, &mut a, "Answered").is_empty(), "at work again");
+    answers(&mut a, &chat, "Added it.", &[]);
+    settle(&ctx, &mut a);
+    assert_eq!(said(&ctx, &mut a, "Answered").len(), 1, "said as it answers");
+}

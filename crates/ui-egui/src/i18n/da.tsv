@@ -3683,6 +3683,9 @@ count	occurrences	forekomster
 	Agent storage carried on from its backup of {when}.	Agentlageret fortsatte fra sin sikkerhedskopi fra {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Agentlagerets sikkerhedskopi kunne ikke opdateres. Afslut MailCraft, før du kopierer eller sikkerhedskopierer datamappen.
 	Agent storage carried on from its backup.	Agentlageret fortsatte fra sin sikkerhedskopi.
+	Agent storage opened after all: there's nothing to restore.	Agentlageret blev åbnet alligevel: der er intet at gendanne.
+	Agent storage is open now.	Agentlageret er nu åbent.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Agentlageret er længe om at starte. MailCraft venter stadig på det.
 	What it had before is kept beside it, set aside.	Det, lageret indeholdt før, gemmes ved siden af, lagt til side.
 	Agent storage can't open here	Agentlageret kan ikke åbnes her
 	Its files were made on a computer with a different kind of processor.	Dets filer blev lavet på en computer med en anden slags processor.
@@ -4909,3 +4912,101 @@ which	{n} messages	{n} meddelelser
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Intet andet er tilladt: ”Redigér agent” giver tilladelse til mapper, hemmeligheder, MCP-servere og nettet
 	This agent's instructions changed {when}	Denne agents instruktioner er ændret: {when}
 	in agent “{name}”	i agenten ”{name}”
+	Review all	Gennemgå alle
+	Always allow is paused: each change is asked	Tillad altid er sat på pause: der spørges om hver ændring
+	Always asked: no rule can cover this	Spørges altid: ingen regel kan dække dette
+	No Always allow rule covers this	Ingen Tillad altid-regel dækker dette
+	This reply made as many changes unasked as it may: the rest are asked	Dette svar har foretaget så mange ændringer uden at spørge, som det må: der spørges om resten
+	Its model may no longer read an account this touches: asked	Dens model må ikke længere læse en konto, dette berører: der spørges
+	Its plugin no longer permits this unasked: asked	Dens plugin tillader ikke længere dette uden at spørge: der spørges
+	By your rule: {change} {where}	Efter din regel: {change} {where}
+	Change or forget it	Ændr eller glem den
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Hver ændring kan fortrydes fra sin chat. Sæt reglen på pause, eller glem den, i AI-indstillinger › Altid tilladt
+	Allow from now on	Tillad fra nu af
+	Search through {provider}	Søgning gennem {provider}
+	Pages by their links	Sider via deres links
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Spørg om din mail: Den kan finde, læse, opsummere, besvare og rydde op i den
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Mens det er slået til, kører intet efter en regel: hver ændring, som MailCrafts AI eller en ekstern AI-agent foreslår, venter på din godkendelse, og reglerne bevares. De kommandoer, eksterne agenter kører uden at spørge (Filer › Indstillinger › AI-agenter), sættes ikke på pause
+	Not on the list of commands agents run without asking	Ikke på listen over kommandoer, agenter kører uden at spørge
+	Forget it under File › Options › AI agents	Glem det under Filer › Indstillinger › AI-agenter
+	Without asking: it's on your list	Uden at spørge: den er på din liste
+	Without asking: your rule covers it	Uden at spørge: din regel dækker det
+	That was already decided	Det var allerede afgjort
+	{n} automations ran	{n} automatiseringer kørte
+	Usage	Forbrug
+	Who and usage	Hvem og forbrug
+	Requested by: {who}	Anmodet af: {who}
+	Working for: {who}	Arbejder for: {who}
+	Decision owner: {who}	Beslutter: {who}
+	An outside AI agent (request {n})	En ekstern AI-agent (anmodning {n})
+	Not known: MailCraft can't check whom an outside agent works for	Ukendt: MailCraft kan ikke kontrollere, hvem en ekstern agent arbejder for
+	Limit for one reply: {cost}	Grænse for ét svar: {cost}
+	Held to the limits of the reply it works for	Holdt inden for grænserne for det svar, den arbejder for
+	No cost limit for one reply	Ingen udgiftsgrænse for ét svar
+	{from} failed: {to} was asked instead	{from} mislykkedes: {to} blev spurgt i stedet
+	{from} couldn't take the chat in: {to} was asked instead	{from} kunne ikke rumme chatten: {to} blev spurgt i stedet
+	{from} had used its budget: {to} was asked instead	{from} havde brugt sit budget: {to} blev spurgt i stedet
+	{from} may not have this chat's mail: {to} was asked instead	{from} må ikke få denne chats mail: {to} blev spurgt i stedet
+	Cost not known: no prices are set for this model	Udgift ukendt: der er ikke angivet priser for denne model
+	Includes its helper's tokens and cost	Omfatter dens hjælpers tokens og udgift
+	Includes its {n} helpers' tokens and cost	Omfatter dens {n} hjælperes tokens og udgift
+	Waited for you for {time}	Ventede på dig i {time}
+	Every minute	Hvert minut
+	Every hour	Hver time
+	Every {n} hours	Hver {n}. time
+	At {times}	Kl. {times}
+	Every {n} minutes from {from} to {to}	Hvert {n}. minut fra {from} til {to}
+	Every hour from {from} to {to}	Hver time fra {from} til {to}
+	At minute {minutes} of every hour	I minut {minutes} i hver time
+	At minute {minutes} of hour {hours}	I minut {minutes} i time {hours}
+	{when} on weekdays	{when}, mandag til fredag
+	{when} on {days}	{when} på {days}
+	{when} on day {days} of the month	{when} på dag {days} i måneden
+	{when} on the weekday nearest day {day} of the month	{when} på den hverdag (man–fre), der ligger nærmest den {day}. i måneden
+	{when} and every {weekdays}	{when} samt hver {weekdays}
+	{when} in {months}	{when} i {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	En tidsplan har fem dele: minut, time, dag i måneden, måned og ugedag
+	A schedule is at most {n} characters	En tidsplan er højst {n} tegn
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} går fra {least} til {most}, som ét tal, et interval (1-5), trin (*/2) eller en liste (1,15): {found} passer ikke
+	This schedule never runs: no month it names has that day	Denne tidsplan kører aldrig: ingen af de nævnte måneder har den dag
+	The minute	Minuttet
+	The hour	Timen
+	The day of the month	Dagen i måneden
+	The month	Måneden
+	The day of the week	Ugedagen
+	Once	Én gang
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Fem dele, som cron skriver dem: minut, time, dag i måneden, måned, ugedag
+	Next: {times}	Næste: {times}
+	Give it a day and a time	Angiv en dag og et klokkeslæt
+	That time has passed: give it one to come	Det tidspunkt er passeret: angiv et, der kommer
+	Runs in	Kører i
+	A new conversation	En ny samtale
+	Its standing conversation	Dens faste samtale
+	Only when this search finds mail	Kun når denne søgning finder mail
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Som skrevet i søgefeltet, i den mail, der er kommet siden sidste kørsel. Tomt: den kører altid
+	Once, {when}	Én gang, {when}
+	1 run was missed while MailCraft was closed	1 kørsel blev sprunget over, mens MailCraft var lukket
+	{n} runs were missed while MailCraft was closed	{n} kørsler blev sprunget over, mens MailCraft var lukket
+	Skipped {when}: its conversation waited for your decision	Sprunget over {when}: samtalen ventede på din beslutning
+	Skipped {when}: no new mail matched its search	Sprunget over {when}: ingen ny mail matchede søgningen
+	Skipped {when}: MailCraft was closed at its time	Sprunget over {when}: MailCraft var lukket på det tidspunkt
+	Last: skipped · {when}	Sidst: sprunget over · {when}
+	It was for {when}	Den var sat til {when}
+	Create the agent “{name}”	Opret agenten ”{name}”
+	Runs: {when}, to do “{job}”	Kører: {when}, for at gøre ”{job}”
+	Reads no mail	Læser ingen mail
+	Reads: {accounts}	Læser: {accounts}
+	No grants yet	Intet tilladt endnu
+	Its instructions: “{text}”	Dens instruktioner: ”{text}”
+	Review first	Gennemse først
+	Makes an agent: approved on its own	Opretter en agent: godkendes for sig
+	Index the files already in it	Indekser de filer, der allerede ligger i den
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Filerne i den læses på denne computer og findes ved siden af mailen. Indeksering sender intet nogen steder hen
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Kun det, MailCrafts AI gemmer her, findes ved siden af mailen. Slået til læses de filer, der allerede ligger her, også på denne computer
+	Looking through it…	Gennemses…
+	Documents indexed: {count}	Indekserede dokumenter: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Udeladt eller ulæst: {count} (for store, et link eller over det højeste antal)
+	The folder couldn't be read	Mappen kunne ikke læses
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Vælg, om de filer, der allerede ligger i en mappe, indekseres for MailCrafts AI
+	Look through the folders' files again for MailCraft's AI	Gennemse mappernes filer igen for MailCrafts AI
+	Indexed documents	Indekserede dokumenter

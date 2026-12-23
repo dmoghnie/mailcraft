@@ -34,7 +34,7 @@ use info::info;
 use options::options;
 pub(crate) use options::memory_said_of;
 pub(crate) use options::utc_text;
-pub(crate) use options::when_said;
+pub(crate) use options::{missed_said, when_said};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {

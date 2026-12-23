@@ -11,6 +11,10 @@
 //! each file's path inside the folder and its size, never what's in it. The record keeps the
 //! folder's own name, the size, what for and how it went: never the file's name nor its path.
 //!
+//! What's saved is indexed as it's saved, with where it's from (the call's `source`, each file's
+//! `id` there and `date`; with no source named, where the file itself came from), so the
+//! assistant finds it again beside the mail (fork issue 213, `documents.rs`).
+//!
 //! Which accounts' mail a file holds doesn't stop it being saved (unlike attaching it to a
 //! message, `made.rs`): saving sends nothing anywhere, not to a model nor off this computer. The
 //! bytes stay on it, in a folder the person chose, and the model learns nothing it didn't make or
@@ -23,6 +27,7 @@ use serde_json::{Value, json};
 
 use super::super::*;
 use super::Outcome;
+use super::documents::Origin;
 use super::made::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile};
 use super::size_text;
 use crate::{AiLogEntry, SaveFolder, SaveMode, Session};
@@ -65,14 +70,17 @@ pub(in crate::session::ai::assistant) fn tool(folders: &[SaveFolder]) -> AiTool 
     AiTool {
         name: SAVE_TO_FOLDER.into(),
         description: format!(
-            "Save this chat's files into a folder the person granted: those make_file made or chrome_download brought, by id, each at a path inside the folder that you choose. Subfolders are made; a name already there gets a number (name (2).pdf), nothing is written over, and nothing is opened. Name each from what it is, with the date first. Save several in one call. Gives each one's path and size. Folders: {}. Example: {{\"folder\": \"{first}\", \"files\": [{{\"file\": \"f1\", \"path\": \"2026/American Express/2026-12-17_American-Express_197299.pdf\"}}]}}.",
+            "Save this chat's files into a folder the person granted: those make_file made or chrome_download brought, by id, each at a path inside the folder that you choose. Subfolders are made; a name already there gets a number (name (2).pdf), nothing is written over, and nothing is opened. Name each from what it is, with the date first. Save several in one call. Gives each one's path and size. find_messages finds them again: give their source and ids. Folders: {}. Example: {{\"folder\": \"{first}\", \"source\": \"PostScan Mail\", \"files\": [{{\"file\": \"f1\", \"path\": \"2026/American Express/2026-12-17_American-Express_197299.pdf\", \"id\": \"197299\"}}]}}.",
             listed.join(", ")
         ),
         schema: json!({"type": "object", "properties": {
             "folder": {"type": "string", "description": "The folder's id, from the list"},
+            "source": {"type": "string", "description": "Where they're from (PostScan Mail)"},
             "files": {"type": "array", "minItems": 1, "maxItems": CHAT_FILES_MOST, "items": {"type": "object", "properties": {
                 "file": {"type": "string", "description": "The file's id in this chat (f1)"},
-                "path": {"type": "string", "description": "Where in the folder: subfolders, then the file's name"}},
+                "path": {"type": "string", "description": "Where in the folder: subfolders, then the file's name"},
+                "id": {"type": "string", "description": "Its id at the source"},
+                "date": {"type": "string", "description": "Its day: YYYY-MM-DD"}},
                 "required": ["file", "path"], "additionalProperties": false}}},
             "required": ["folder", "files"], "additionalProperties": false}),
     }
@@ -98,10 +106,13 @@ pub(in crate::session::ai::assistant) fn saving_said(tools: &[AiTool]) -> &'stat
     }
 }
 
-/// One file a call asks to save: the chat's file, and the names inside the folder it goes at.
+/// One file a call asks to save: the chat's file, the names inside the folder it goes at, and
+/// what the call says of where it's from (the item's id at its source, and its day as written).
 struct Asked<'a> {
     file: &'a MadeFile,
     parts: Vec<String>,
+    item: String,
+    day: String,
 }
 
 /// The folder granted `input.folder` names: by its id, or (as a small model may write it) by its
@@ -140,7 +151,8 @@ fn files_of<'a>(chat: &'a Chat, input: &Value) -> Result<Vec<Asked<'a>>, String>
         if file.data.len() > CHAT_FILES_BYTES_MOST {
             return Err(format!("{id} is over {} MB", CHAT_FILES_BYTES_MOST >> 20));
         }
-        asked.push(Asked { file, parts });
+        let said = |k: &str| item.get(k).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string();
+        asked.push(Asked { file, parts, item: said("id"), day: said("date") });
     }
     Ok(asked)
 }
@@ -211,7 +223,7 @@ impl Session {
         if folder.mode == SaveMode::Ask {
             return Outcome::Proposed { what: asked_line(&folder, &asked), messages: Vec::new() };
         }
-        self.saved(&folder, &asked)
+        self.saved(&folder, &asked, &call.input)
     }
 
     /// The person approved `call`, `save_to_folder`'s in `chat`: saved, checked again as it is
@@ -225,20 +237,33 @@ impl Session {
             Ok(a) => a,
             Err(why) => return (RunState::Failed, why),
         };
-        match self.saved(&folder, &asked) {
+        match self.saved(&folder, &asked, &call.input) {
             Outcome::Ran { result, .. } => (RunState::Done, result),
             Outcome::Failed { result, .. } => (RunState::Failed, result),
             _ => (RunState::Failed, "it couldn't be saved".into()),
         }
     }
 
+    /// Where the file `a` asks to save is from, as `input` says it: the source the call names
+    /// with the item's id and day; with none named, where the file itself came from.
+    fn origin_of(&self, input: &Value, a: &Asked) -> Origin {
+        let source = input.get("source").and_then(Value::as_str).map(str::trim).unwrap_or_default();
+        // A day alone: its noon, so it's that day wherever it's read (as a filed message's).
+        let date = crate::session::pim::parse_local(&a.day, &self.clock)
+            .map(|(at, day)| if day { self.clock.utc(at.saturating_add(12 * 3600)) } else { at });
+        let date = date.map(|at| at.clamp(0, self.clock.now));
+        if source.is_empty() { Origin::of_file(&a.file.from, &a.item, date) } else { Origin::named(source, &a.item, date) }
+    }
+
     /// `asked` saved in `folder`, each file on its own, each in the record: what was saved and
-    /// what wasn't, for the model and a script.
-    fn saved(&mut self, folder: &SaveFolder, asked: &[Asked]) -> Outcome {
+    /// what wasn't, for the model and a script. What's saved is indexed as it's saved
+    /// (`documents.rs`): on this computer, asking no model.
+    fn saved(&mut self, folder: &SaveFolder, asked: &[Asked], input: &Value) -> Outcome {
         let root = PathBuf::from(&folder.path);
         let own = self.own_data_folders();
         let name = folder.name();
         let (mut saved, mut failed, mut lines) = (Vec::new(), Vec::new(), Vec::new());
+        let mut indexed_bytes = 0u64;
         for a in asked {
             let placed = disk::place(&root, &a.parts, &a.file.data, &own);
             self.ai_record(AiLogEntry {
@@ -254,6 +279,11 @@ impl Session {
                     let saved_name = p.path.rsplit('/').next().unwrap_or_default().to_string();
                     let runs = runnable(&[a.file.name.as_str(), saved_name.as_str()], &a.file.mime, &a.file.data);
                     crate::cmd::mark_from_internet(&root.join(Path::new(&p.path)), &a.file.data);
+                    let origin = self.origin_of(input, a);
+                    let document = self.document_saved(folder, &p.path, &a.file.data, &origin);
+                    if document.is_some() {
+                        indexed_bytes = indexed_bytes.saturating_add(u64::try_from(p.bytes).unwrap_or(u64::MAX));
+                    }
                     let mut line = format!("- {} → {} ({})", a.file.id, p.path, size_text(p.bytes));
                     if p.renamed {
                         line.push_str(": its name was taken, so a number was added");
@@ -261,14 +291,28 @@ impl Session {
                     if runs {
                         line.push_str(": it could run a program, so it was saved without permission to run, and not opened");
                     }
+                    if let Some(id) = &document {
+                        line.push_str(&format!(": found again as document {id}"));
+                    }
                     lines.push(line);
-                    saved.push(json!({"file": a.file.id, "path": p.path, "bytes": p.bytes, "renamed": p.renamed, "runs": runs}));
+                    saved
+                        .push(json!({"file": a.file.id, "path": p.path, "bytes": p.bytes, "renamed": p.renamed, "runs": runs, "document": document}));
                 }
                 Err(why) => {
                     lines.push(format!("- {}: not saved: {why}", a.file.id));
                     failed.push(json!({"file": a.file.id, "why": why}));
                 }
             }
+        }
+        if indexed_bytes > 0 {
+            self.ai_record(AiLogEntry {
+                at: self.clock.now,
+                purpose: super::documents::INDEX_PURPOSE.into(),
+                server: name.clone(),
+                sent: indexed_bytes,
+                outcome: "indexed".into(),
+                ..AiLogEntry::default()
+            });
         }
         let head = format!("In the folder {} ({}):", name, folder.id);
         let result = format!("{head}\n{}", lines.join("\n"));

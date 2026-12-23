@@ -10,11 +10,14 @@ use serde_json::json;
 
 use super::{AssistantUi, markdown, reasoning, trail};
 
+pub(super) mod agent_card;
 pub(super) mod always;
 pub(super) mod helpers;
 pub(super) mod made;
 mod recover;
 pub(super) mod remembered;
+pub(super) mod usage;
+pub(super) mod who;
 pub(super) mod why;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
@@ -324,6 +327,13 @@ pub(super) fn script_parts(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, ca
 /// A tool the model called: what it did, or the change it proposes and whether it's made; `item`,
 /// a proposal as the review inbox lists it (what "Always allow this" would allow).
 pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item): (&ToolRun, Option<&ReviewItem>), acts: &mut Vec<Action>) {
+    // An agent proposed has a card of its own, part by part (`agent_card.rs`).
+    let decided = matches!(run.state, RunState::Proposed | RunState::Done | RunState::Declined | RunState::Failed);
+    if let Some(agent) = chat.proposed_agent(&run.call).filter(|_| decided) {
+        agent_card::card(ui, s, t, chat, (run, item), &agent, acts);
+        next_model_said(ui, t, run);
+        return;
+    }
     let proposed = run.state == RunState::Proposed;
     let memory = MEMORY_WRITES.contains(&run.tool.as_str()) && run.state == RunState::Ran;
     let (icon, color, state) = match run.state {
@@ -366,7 +376,10 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             acts.push(Action::Run("memory.undoCall", json!({"chat": chat.id, "call": run.call})));
         }
         always::asked_why(ui, t, chat, run, item);
+        always::why_asked(ui, t, run, item, acts);
+        always::made_under(ui, s, t, chat, run, acts);
         always::made_unasked(ui, chat, run, acts);
+        behind(ui, s, t, chat, run, item);
         if proposed {
             // Where each value it holds is found in the chat, before it's decided.
             why::show(ui, s, t, chat, run, acts);
@@ -378,16 +391,42 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
                 if widgets::pane_button(ui, ButtonKind::Secondary, tl!("Decline"), t, true).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
                 }
-                always::offer_button(ui, s, chat, run, item, acts);
+                always::offer_asked(ui, s, chat, run, item);
             });
+            always::offer_summary(ui, s, t, chat, (run, item), acts);
         }
     });
-    // From this step on the reply is another model's: the one for scripts and the browser.
+    next_model_said(ui, t, run);
+}
+
+/// Under a card whose step handed the reply on: from it on the reply is another model's, the
+/// one for scripts and the browser.
+fn next_model_said(ui: &mut Ui, t: &Tokens, run: &ToolRun) {
     if let Some(next) = &run.next_model {
         let said =
             tf!("{model} ({provider}) takes the next steps: the model for scripts and the browser", model = next.name, provider = next.provider);
         ui.add(egui::Label::new(RichText::new(said).small().color(t.dim)).wrap());
     }
+}
+
+/// Under a change's card, folded (fork issue 193): who is behind it (who asks, working for
+/// whom, and who decides), then what the reply that made it used: its model and where that is,
+/// its tokens and cost. On a change that waits or was decided, never on a step that only read.
+fn behind(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, item: Option<&ReviewItem>) {
+    if !matches!(run.state, RunState::Proposed | RunState::Done | RunState::Declined) {
+        return;
+    }
+    egui::CollapsingHeader::new(RichText::new(tl!("Who and usage")).small().color(t.dim)).id_salt(("assistant-behind", &chat.id, &run.call)).show(
+        ui,
+        |ui| {
+            who::show(ui, t, &who::of_change(s, chat, run, item));
+            // A script's own call is its script's step's.
+            let owner = run.part_of.as_deref().unwrap_or(&run.call);
+            if let Some(r) = s.trace_of_call(&chat.id, owner) {
+                usage::listed(ui, t, &usage::lines(s, r));
+            }
+        },
+    );
 }
 
 /// The tools whose change deletes: their Approve is red and says Delete, as every button that
@@ -518,6 +557,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "write_message" => tl!("Write a message"),
         "make_file" => tl!("Made a file"),
         "change_instructions" => tl!("Standing instructions"),
+        "propose_agent" => tl!("New agent"),
         "add_event" => tl!("New event"),
         "add_person" => tl!("New contact"),
         "add_task" => tl!("New task"),

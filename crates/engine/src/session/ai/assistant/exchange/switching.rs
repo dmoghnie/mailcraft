@@ -92,6 +92,35 @@ impl Session {
         Some((first.id.clone(), NextModel { name: next.name.clone(), provider: ai_server(&next.endpoint.url) }))
     }
 
+    /// The model `chat` would ask first, were it within its budget and allowed the chat's mail:
+    /// a helper's own, the one the chat names, its agent's, or the one chat work goes to.
+    fn first_choice(&self, chat: &Chat) -> Option<&AiProfile> {
+        let ai = &self.prefs.ai;
+        if let Some(h) = &chat.helper {
+            return ai.profile(&h.profile);
+        }
+        if let Some(id) = &chat.profile {
+            return ai.profile(id);
+        }
+        let agents = self.agent_told(chat).profile;
+        let first = agents.as_deref().and_then(|id| ai.profile(id));
+        first.or_else(|| ai.uses.get(&AiTask::Chat).and_then(|id| ai.profile(id))).or_else(|| ai.profiles.first())
+    }
+
+    /// Chat `id` asks `asked` in place of the model it would ask first: that model, by its
+    /// name, and why it was passed over (it has used its budget, or the chat holds mail that
+    /// may not go to it). None: `asked` is the first, or the model for scripts and the browser
+    /// took the reply over (no fallback: the person chose it for that work).
+    pub(super) fn passed_over(&self, id: &str, asked: &AiProfile) -> Option<(String, FallbackCause)> {
+        let chat = self.ai.assistant.chats.get(id)?;
+        if self.ai.assistant.scripting.contains(id) {
+            return None;
+        }
+        let first = self.first_choice(chat).filter(|p| p.id != asked.id)?;
+        let cause = if self.ai_budget_used(first).is_some() { FallbackCause::OverBudget } else { FallbackCause::MailNotAllowed };
+        Some((first.name.clone(), cause))
+    }
+
     /// Chat `id`'s reply ended: what's said next is asked of its own model.
     pub(super) fn scripting_ends(&mut self, id: &str) {
         self.ai.assistant.scripting.remove(id);

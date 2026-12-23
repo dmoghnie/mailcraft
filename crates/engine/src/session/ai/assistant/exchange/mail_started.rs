@@ -22,8 +22,8 @@ const PEOPLE_MOST: usize = 100;
 /// The tools a run started by arriving mail isn't given: no helpers (owner decision 13), so one
 /// message can't start several runs, no web (owner decision 11), not the person's Chrome, and
 /// nothing saved on the person's computer (fork issue 212), nor filed into the mailbox (fork
-/// issue 228).
-const WITHHELD: [&str; 10] = [
+/// issue 228), and no agent proposed: one stays, and works on what comes after (issue #236).
+const WITHHELD: [&str; 11] = [
     RUN_COMMAND,
     LIST_COMMANDS,
     script::KEEP_SCRIPT,
@@ -34,6 +34,7 @@ const WITHHELD: [&str; 10] = [
     tools::FETCH_PAGE,
     tools::SAVE_TO_FOLDER,
     changes::FILE_AS_MESSAGE,
+    changes::PROPOSE_AGENT,
 ];
 
 /// Whether a run started by arriving mail is given `tool`.

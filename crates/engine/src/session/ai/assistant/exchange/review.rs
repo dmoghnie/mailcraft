@@ -80,6 +80,10 @@ pub struct ReviewItem {
     pub alone: Option<DecidedAlone>,
     /// It may be declined with others: what `bulk` may, and a loop's message or a proposed loop.
     pub decline_bulk: bool,
+    /// Why it's asked rather than made under an Always allow rule (fork issue 188); none: a
+    /// rule covers it as things are now.
+    #[serde(skip)]
+    pub asked: Option<crate::allowing::Why>,
 }
 
 /// What a proposal's chat was started by, as the list says it.
@@ -158,6 +162,7 @@ impl Session {
             _ => (false, chat.accounts.clone()),
         };
         let alone = self.taken_alone(chat, call, change.as_ref(), deletes, reversible);
+        let asked = self.asked_why(chat, call, change.as_ref());
         let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);
         ReviewItem {
             chat: chat.id.clone(),
@@ -180,6 +185,7 @@ impl Session {
             deletes,
             alone,
             decline_bulk: alone.is_none_or(DecidedAlone::declined_with_others),
+            asked,
         }
     }
 
@@ -221,7 +227,7 @@ impl Session {
 pub(in crate::session::ai::assistant) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("review.list", "What MailCraft's AI proposed that waits for you", WHERE, |s, v| Ok(json!({"items": s.review_items(p::str(v, "chat"))})))
-            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "alone"?: why not: "loopSend"|"loopStart"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "declineBulk": may be declined with others (what's "bulk", and a loop's message or a proposed loop), "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
+            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "alone"?: why not: "loopSend"|"loopStart"|"newAgent"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "declineBulk": may be declined with others (what's "bulk", and a loop's message, a proposed loop or a proposed agent), "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
             .reads(),
         // The window's: which decision is selected is its own to keep.
         CommandSpec::new("review.next", "Next decision", WHERE, |s, v| {

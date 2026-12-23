@@ -186,6 +186,8 @@ fn a_message_it_writes_is_a_draft_card_that_opens() {
     // Another written meanwhile: Open draft brings this one back.
     a.run("mail.new", json!({}));
     assert_ne!(a.session.compose.as_ref().map(|c| c.id), Some(opened.0));
+    // The pane docked again and the card back in it: laid out in a frame of its own.
+    frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Open draft");
     assert_eq!(a.session.compose.as_ref().map(|c| c.id), Some(opened.0));
 }

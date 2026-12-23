@@ -3243,6 +3243,9 @@ count	occurrences	повторений
 	Agent storage carried on from its backup of {when}.	Хранилище агентов продолжило работу из резервной копии от {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Не удалось обновить резервную копию хранилища агентов. Закройте MailCraft, прежде чем копировать папку данных или создавать её резервную копию.
 	Agent storage carried on from its backup.	Хранилище агентов продолжило работу из резервной копии.
+	Agent storage opened after all: there's nothing to restore.	Хранилище агентов всё же открылось: восстанавливать нечего.
+	Agent storage is open now.	Хранилище агентов теперь открыто.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Хранилище агентов запускается дольше обычного. MailCraft всё ещё ждёт его.
 	What it had before is kept beside it, set aside.	То, что было в нём раньше, сохранено рядом и отложено.
 	Agent storage can't open here	Хранилище агентов не открывается здесь
 	Its files were made on a computer with a different kind of processor.	Его файлы созданы на компьютере с процессором другого типа.
@@ -4921,3 +4924,101 @@ which	{n} messages	письма ({n})
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Больше ничего не выдано: «Изменить агента» выдаёт папки, секреты, серверы MCP и интернет
 	This agent's instructions changed {when}	Инструкции этого агента изменены: {when}
 	in agent “{name}”	в агенте «{name}»
+	Review all	Просмотреть все
+	Always allow is paused: each change is asked	«Разрешать всегда» приостановлено: о каждом изменении спрашивают
+	Always asked: no rule can cover this	Спрашивают всегда: ни одно правило не может это охватить
+	No Always allow rule covers this	Ни одно правило «Разрешать всегда» это не охватывает
+	This reply made as many changes unasked as it may: the rest are asked	Этот ответ внёс без вопроса столько изменений, сколько можно: об остальных спрашивают
+	Its model may no longer read an account this touches: asked	Его модель больше не может читать затронутую учётную запись: спрашивают
+	Its plugin no longer permits this unasked: asked	Его плагин больше не разрешает это без вопроса: спрашивают
+	By your rule: {change} {where}	По вашему правилу: {change} {where}
+	Change or forget it	Изменить или забыть
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Каждое изменение можно отменить в его чате. Приостановить или забыть правило можно в разделе Настройки ИИ › Всегда разрешено
+	Allow from now on	Разрешать с этого момента
+	Search through {provider}	Поиск через {provider}
+	Pages by their links	Страницы по их ссылкам
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Спрашивайте о почте: ИИ может находить, читать, кратко пересказывать письма, отвечать на них и наводить порядок
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Пока включено, по правилам ничего не выполняется: каждое изменение, которое предлагает ИИ MailCraft или внешний ИИ-агент, ждёт вашего одобрения, а правила сохраняются. Команды, которые внешние агенты выполняют без вопроса (Файл › Параметры › ИИ-агенты), не приостанавливаются
+	Not on the list of commands agents run without asking	Нет в списке команд, которые агенты выполняют без вопроса
+	Forget it under File › Options › AI agents	Забыть можно в разделе Файл › Параметры › ИИ-агенты
+	Without asking: it's on your list	Без вопроса: есть в вашем списке
+	Without asking: your rule covers it	Без вопроса: это охватывает ваше правило
+	That was already decided	Это уже решено
+	{n} automations ran	Выполнено автоматизаций: {n}
+	Usage	Использование
+	Who and usage	Кто и использование
+	Requested by: {who}	Запросил: {who}
+	Working for: {who}	Работает для: {who}
+	Decision owner: {who}	Решает: {who}
+	An outside AI agent (request {n})	Внешний ИИ-агент (запрос {n})
+	Not known: MailCraft can't check whom an outside agent works for	Неизвестно: MailCraft не может проверить, для кого работает внешний агент
+	Limit for one reply: {cost}	Предел на один ответ: {cost}
+	Held to the limits of the reply it works for	Ограничен пределами ответа, для которого работает
+	No cost limit for one reply	Нет предела стоимости на один ответ
+	{from} failed: {to} was asked instead	{from}: сбой, вместо него спрошена модель {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from}: чат не поместился, вместо него спрошена модель {to}
+	{from} had used its budget: {to} was asked instead	{from}: бюджет исчерпан, вместо него спрошена модель {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from}: почту этого чата передавать нельзя, вместо него спрошена модель {to}
+	Cost not known: no prices are set for this model	Стоимость неизвестна: для этой модели не заданы цены
+	Includes its helper's tokens and cost	Включает токены и стоимость исполнителя
+	Includes its {n} helpers' tokens and cost	Включает токены и стоимость исполнителей ({n})
+	Waited for you for {time}	Ожидал вас {time}
+	Every minute	Каждую минуту
+	Every hour	Каждый час
+	Every {n} hours	Каждые {n} ч
+	At {times}	В {times}
+	Every {n} minutes from {from} to {to}	Каждые {n} мин. с {from} до {to}
+	Every hour from {from} to {to}	Каждый час с {from} до {to}
+	At minute {minutes} of every hour	В минуту {minutes} каждого часа
+	At minute {minutes} of hour {hours}	В минуту {minutes} часа {hours}
+	{when} on weekdays	{when}, с понедельника по пятницу
+	{when} on {days}	{when}, по дням: {days}
+	{when} on day {days} of the month	{when}, день месяца: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, в будний день (пн–пт), ближайший к {day}-му числу месяца
+	{when} and every {weekdays}	{when}, а также по дням: {weekdays}
+	{when} in {months}	{when}, в месяцы: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	В расписании пять частей: минута, час, день месяца, месяц и день недели
+	A schedule is at most {n} characters	Расписание не длиннее {n} символов
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} — от {least} до {most}: одно число, диапазон (1-5), шаги (*/2) или список (1,15). Не подходит: {found}
+	This schedule never runs: no month it names has that day	Это расписание никогда не сработает: ни в одном из указанных месяцев нет такого дня
+	The minute	Минута
+	The hour	Час
+	The day of the month	День месяца
+	The month	Месяц
+	The day of the week	День недели
+	Once	Один раз
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Пять частей, как их пишет cron: минута, час, день месяца, месяц, день недели
+	Next: {times}	Далее: {times}
+	Give it a day and a time	Укажите день и время
+	That time has passed: give it one to come	Это время уже прошло: укажите будущее
+	Runs in	Выполняется в
+	A new conversation	Новая беседа
+	Its standing conversation	Его постоянная беседа
+	Only when this search finds mail	Только если этот поиск находит почту
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Как в поле поиска, по почте, пришедшей с последнего запуска. Пусто: выполняется всегда
+	Once, {when}	Один раз, {when}
+	1 run was missed while MailCraft was closed	Пропущен 1 запуск, пока MailCraft был закрыт
+	{n} runs were missed while MailCraft was closed	Пропущено запусков, пока MailCraft был закрыт: {n}
+	Skipped {when}: its conversation waited for your decision	Пропущено {when}: беседа ждала вашего решения
+	Skipped {when}: no new mail matched its search	Пропущено {when}: новая почта не подошла под поиск
+	Skipped {when}: MailCraft was closed at its time	Пропущено {when}: MailCraft в это время был закрыт
+	Last: skipped · {when}	Последний: пропущен · {when}
+	It was for {when}	Было назначено на {when}
+	Create the agent “{name}”	Создать агента «{name}»
+	Runs: {when}, to do “{job}”	Запускается: {when}, задание: «{job}»
+	Reads no mail	Не читает почту
+	Reads: {accounts}	Читает: {accounts}
+	No grants yet	Пока ничего не выдано
+	Its instructions: “{text}”	Его инструкции: «{text}»
+	Review first	Сначала проверить
+	Makes an agent: approved on its own	Создаёт агента: одобряется отдельно
+	Index the files already in it	Индексировать файлы, которые в ней уже есть
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Файлы в ней читаются на этом компьютере и находятся рядом с почтой. Индексирование никуда ничего не отправляет
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Рядом с почтой находится только то, что ИИ MailCraft сохраняет сюда. Если включить, уже лежащие здесь файлы тоже читаются на этом компьютере
+	Looking through it…	Просматривается…
+	Documents indexed: {count}	Проиндексировано документов: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Пропущено или не прочитано: {count} (слишком большие, ссылка или сверх предела индекса)
+	The folder couldn't be read	Не удалось прочитать папку
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Выбрать, индексировать ли для ИИ MailCraft файлы, которые уже есть в папке
+	Look through the folders' files again for MailCraft's AI	Снова просмотреть файлы в папках для ИИ MailCraft
+	Indexed documents	Проиндексированные документы

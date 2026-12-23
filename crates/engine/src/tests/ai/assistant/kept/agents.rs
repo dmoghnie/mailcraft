@@ -11,6 +11,7 @@ use super::*;
 mod editing;
 mod grants;
 mod instances;
+mod proposing;
 use crate::blueprints::{AGENTS_DOC, ASSISTANT_ID, Agent, AgentOrigin, Grants, Only};
 use crate::chat_seal::{self, ChatKeychain};
 use crate::{AgentBox, AgentState, CmdError};

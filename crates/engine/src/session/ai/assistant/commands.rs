@@ -82,7 +82,7 @@ fn chats() -> Vec<CommandSpec> {
         // How each reply went, never what was said.
         CommandSpec::new("assistant.trace", "How MailCraft's AI's replies went", WHERE, |s, v| Ok(json!({"replies": s.ai_traces(p::str(v, "chat"))})))
             .params(r#"{"chat"?: string (its replies alone)} (newest first: when, the model, questions and steps, the tools called and how each went, the tokens read and written, and how it ended)"#),
-        CommandSpec::new("assistant.open", "Open what an answer of MailCraft's AI links to", WHERE, open).params(r#"{"chat": string, "link": string (as the answer has it: mailcraft:m0123456789)} (an event or a person: gives {"event": {"uid", "occurrence"}} or {"person": uid} for the window to open)"#),
+        CommandSpec::new("assistant.open", "Open what an answer of MailCraft's AI links to", WHERE, open).params(r#"{"chat": string, "link": string (as the answer has it: mailcraft:m0123456789)} (an event or a person: gives {"event": {"uid", "occurrence"}} or {"person": uid} for the window to open; a document: {"document": {"id", "folder", "path"}}, its folder for the window to show)"#),
         CommandSpec::new("assistant.send", "Say something to MailCraft's AI", WHERE, send).params(
             r#"{"chat"?: string (none: a new chat), "text": string, "alternateBrowser"?: bool (new chat only), "memory"?: bool (new chat only; false: it's told nothing remembered and has no memory tools), "browserRoute"?: string (configured route, new chat only), "context"?: [{"kind": "message", "id": string} | {"kind": "quote", "id": string, "text": string (the part selected)} | {"kind": "folder", "account": string, "folder": string}], "profile"?: string (the model the chat asks from now on; empty: the one chat work goes to), "skill"?: string (a new chat begun with this skill: its instructions, its tools and its model; "text" may then be empty), "agent"?: string (a new chat begun as a conversation of this agent, by id from agent.list: it goes by the agent's instructions, model, tools and accounts, and uses only what the agent is granted; none: the Assistant's), "queue"?: bool (said while it answers: true keeps it for after the answer; else it goes in before its next step), "anyway"?: bool (said even if it looks like it holds a key or password)} (one that does isn't said: gives {"credential": {"kind", "said", "name", "hosts"}}, to keep it as a secret with ai.secretKeep)"#,
         ),
@@ -271,6 +271,11 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
         Linked::Found(Found::Person { account, uid }) => crate::cmd::go_to_person(s, &account, &uid),
         Linked::Found(Found::Task { account, uid }) => crate::cmd::go_to_task(s, &account, &uid),
         Linked::Found(Found::Note { account, uid }) => crate::cmd::go_to_note(s, &account, &uid),
+        // Its folder's place, for the window to show: the file itself is never opened.
+        Linked::Found(Found::Document { id }) => match s.document_place(&id) {
+            Some((folder, path)) => Ok(json!({"document": {"id": id, "folder": folder, "path": path}})),
+            None => Err(CmdError::Failed("that document isn't in a folder granted any more".into())),
+        },
     }
 }
 

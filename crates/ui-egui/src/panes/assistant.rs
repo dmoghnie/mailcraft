@@ -37,11 +37,14 @@ pub(crate) use browser::ready as browser_ready;
 pub(crate) use composer::short_tokens;
 pub(crate) use pickers::where_it_is;
 pub(crate) use turns::always::offer_said as allowed_offer_said;
+pub(crate) use turns::always::why_said;
 pub(crate) use turns::always::{accounts_said as allowed_accounts_said, action_said as allowed_action_said, source_said as allowed_source_said};
 pub(crate) use turns::run_line;
 #[cfg(test)]
 #[cfg(test)]
 pub(crate) use turns::step_said;
+pub(crate) use turns::usage::more_lines as usage_more;
+pub(crate) use turns::who::{Who, show as who_show};
 pub(crate) use waiting::{Batch, Segment, ToDecision, count as decisions_count, listed_now as decisions_listed};
 
 #[derive(Default)]
@@ -89,6 +92,8 @@ pub(crate) struct AssistantUi {
     pub(crate) picked: waiting::Picked,
     /// Which decision is selected in Waiting for you, and whether its row takes the keyboard.
     pub(crate) route: waiting::Route,
+    /// The chat shown and how its reply stood last frame: what it comes to is said once.
+    stood: Option<(String, composer::status::Stood)>,
     /// The proposal's card Waiting for you led to, by chat and call: its chat scrolls to it,
     /// once.
     pub(crate) card_shown: Option<(String, String)>,
@@ -603,9 +608,15 @@ fn set_up(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Action>) {
 fn suggestions(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     ui.add_space(16.0);
-    ui.label(
-        RichText::new(tl!("Ask about your mail: it can find, read, sum up, answer and tidy it. Nothing changes until you approve it.")).color(t.dim),
-    );
+    ui.label(RichText::new(tl!("Ask about your mail: it can find, read, sum up, answer and tidy it")).color(t.dim));
+    // What it may change unasked, as things are set: not a promise the rules make untrue.
+    ui.label(RichText::new(waiting::new_chat_changes(s, st)).color(t.dim));
+    // Where a reply may reach, folded: the rail says it beside the chat where there's room.
+    if !st.assistant.rail {
+        egui::CollapsingHeader::new(RichText::new(tl!("This chat")).small().color(t.dim)).id_salt("assistant-new-chat-facts").show(ui, |ui| {
+            waiting::facts(s, st, ui);
+        });
+    }
     ui.add_space(12.0);
     let selected: Vec<ContextItem> = s.selection.iter().map(|k| ContextItem::Message { id: k.to_id() }).collect();
     // Each sent as it reads, in the interface's language: the model answers in it.

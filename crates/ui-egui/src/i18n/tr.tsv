@@ -3230,6 +3230,9 @@ count	occurrences	kez
 	Agent storage carried on from its backup of {when}.	Aracı depolama alanı {when} tarihli yedeğinden devam etti.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Aracı depolama alanının yedeği güncellenemedi. Veri klasörünü kopyalamadan veya yedeklemeden önce MailCraft'tan çıkın.
 	Agent storage carried on from its backup.	Aracı depolama alanı yedeğinden devam etti.
+	Agent storage opened after all: there's nothing to restore.	Aracı depolama alanı yine de açıldı: geri yüklenecek bir şey yok.
+	Agent storage is open now.	Aracı depolama alanı artık açık.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Aracı depolama alanının başlaması biraz zaman alıyor. MailCraft hâlâ bekliyor.
 	What it had before is kept beside it, set aside.	Önceden içinde olanlar yanında, bir kenara ayrılmış olarak tutuluyor.
 	Agent storage can't open here	Aracı depolama alanı burada açılamıyor
 	Its files were made on a computer with a different kind of processor.	Dosyaları, farklı türde işlemcisi olan bir bilgisayarda oluşturuldu.
@@ -4908,3 +4911,101 @@ which	{n} messages	{n} ileti
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Başka hiçbir şeye izin verilmedi: “Aracıyı düzenle” klasörlere, gizli bilgilere, MCP sunucularına ve web'e izin verir
 	This agent's instructions changed {when}	Bu aracının talimatları değişti: {when}
 	in agent “{name}”	“{name}” aracısında
+	Review all	Tümünü gözden geçir
+	Always allow is paused: each change is asked	Her zaman izin ver duraklatıldı: her değişiklik sorulur
+	Always asked: no rule can cover this	Her zaman sorulur: hiçbir kural bunu kapsayamaz
+	No Always allow rule covers this	Hiçbir Her zaman izin ver kuralı bunu kapsamıyor
+	This reply made as many changes unasked as it may: the rest are asked	Bu yanıt sormadan yapabileceği kadar değişiklik yaptı: gerisi sorulur
+	Its model may no longer read an account this touches: asked	Modeli artık ilgili bir hesabı okuyamıyor: sorulur
+	Its plugin no longer permits this unasked: asked	Eklentisi artık buna sormadan izin vermiyor: sorulur
+	By your rule: {change} {where}	Kuralınıza göre: {change} {where}
+	Change or forget it	Değiştir veya unut
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Her değişiklik kendi sohbetinden geri alınabilir. Kuralı Yapay zekâ ayarları › Her zaman izinli bölümünde duraklatın veya unutun
+	Allow from now on	Bundan sonra izin ver
+	Search through {provider}	{provider} ile arama
+	Pages by their links	Bağlantılarıyla sayfalar
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Postanız hakkında soru sorun: postalarınızı bulabilir, okuyabilir, özetleyebilir, yanıtlayabilir ve düzenleyebilir
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Açıkken hiçbir şey bir kurala göre çalışmaz: MailCraft'ın yapay zekâsının veya dış bir yapay zekâ ajanının önerdiği her değişiklik onayınızı bekler ve kurallar korunur. Dış ajanların sormadan çalıştırdığı komutlar (Dosya › Seçenekler › Yapay zekâ ajanları) duraklatılmaz
+	Not on the list of commands agents run without asking	Ajanların sormadan çalıştırdığı komutlar listesinde değil
+	Forget it under File › Options › AI agents	Dosya › Seçenekler › Yapay zekâ ajanları bölümünde unutun
+	Without asking: it's on your list	Sormadan: listenizde
+	Without asking: your rule covers it	Sormadan: kuralınız kapsıyor
+	That was already decided	Buna zaten karar verildi
+	{n} automations ran	{n} otomasyon çalıştı
+	Usage	Kullanım
+	Who and usage	Kim ve kullanım
+	Requested by: {who}	İsteyen: {who}
+	Working for: {who}	Kimin için çalışıyor: {who}
+	Decision owner: {who}	Karar veren: {who}
+	An outside AI agent (request {n})	Dış bir yapay zekâ ajanı (istek {n})
+	Not known: MailCraft can't check whom an outside agent works for	Bilinmiyor: MailCraft, dış bir ajanın kimin için çalıştığını doğrulayamaz
+	Limit for one reply: {cost}	Tek yanıt için sınır: {cost}
+	Held to the limits of the reply it works for	Çalıştığı yanıtın sınırlarına bağlı
+	No cost limit for one reply	Tek yanıt için maliyet sınırı yok
+	{from} failed: {to} was asked instead	{from} başarısız oldu: yerine {to} soruldu
+	{from} couldn't take the chat in: {to} was asked instead	{from} sohbeti alamadı: yerine {to} soruldu
+	{from} had used its budget: {to} was asked instead	{from} bütçesini tüketmişti: yerine {to} soruldu
+	{from} may not have this chat's mail: {to} was asked instead	{from} bu sohbetin postasını alamaz: yerine {to} soruldu
+	Cost not known: no prices are set for this model	Maliyet bilinmiyor: bu model için fiyat belirlenmemiş
+	Includes its helper's tokens and cost	Yardımcısının tokenlarını ve maliyetini içerir
+	Includes its {n} helpers' tokens and cost	{n} yardımcısının tokenlarını ve maliyetini içerir
+	Waited for you for {time}	Sizi {time} bekledi
+	Every minute	Her dakika
+	Every hour	Her saat
+	Every {n} hours	Her {n} saatte
+	At {times}	Saat {times}
+	Every {n} minutes from {from} to {to}	{from} ile {to} arasında her {n} dakikada
+	Every hour from {from} to {to}	{from} ile {to} arasında her saat
+	At minute {minutes} of every hour	Her saat, dakika: {minutes}
+	At minute {minutes} of hour {hours}	Saat: {hours}, dakika: {minutes}
+	{when} on weekdays	{when}, hafta içi
+	{when} on {days}	{when}, günler: {days}
+	{when} on day {days} of the month	{when}, ayın günü: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, ayın {day}. gününe en yakın hafta içi gün
+	{when} and every {weekdays}	{when}, ayrıca her {weekdays}
+	{when} in {months}	{when}, aylar: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Bir zamanlamanın beş bölümü vardır: dakika, saat, ayın günü, ay ve haftanın günü
+	A schedule is at most {n} characters	Bir zamanlama en çok {n} karakter olabilir
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} {least} ile {most} arasındadır: tek bir sayı, bir aralık (1-5), adımlar (*/2) veya bir liste (1,15). Bu uymuyor: {found}
+	This schedule never runs: no month it names has that day	Bu zamanlama hiç çalışmaz: belirtilen ayların hiçbirinde o gün yok
+	The minute	Dakika
+	The hour	Saat
+	The day of the month	Ayın günü
+	The month	Ay
+	The day of the week	Haftanın günü
+	Once	Bir kez
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Beş bölüm, cron'un yazdığı gibi: dakika, saat, ayın günü, ay, haftanın günü
+	Next: {times}	Sıradaki: {times}
+	Give it a day and a time	Bir gün ve bir saat belirtin
+	That time has passed: give it one to come	Bu zaman geçti: ileri bir zaman belirtin
+	Runs in	Şurada çalışır
+	A new conversation	Yeni bir konuşma
+	Its standing conversation	Kalıcı konuşması
+	Only when this search finds mail	Yalnızca bu arama posta bulduğunda
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Arama kutusuna yazıldığı gibi, son çalışmasından beri gelen postalarda. Boş: her zaman çalışır
+	Once, {when}	Bir kez, {when}
+	1 run was missed while MailCraft was closed	MailCraft kapalıyken 1 çalıştırma kaçırıldı
+	{n} runs were missed while MailCraft was closed	MailCraft kapalıyken {n} çalıştırma kaçırıldı
+	Skipped {when}: its conversation waited for your decision	{when} atlandı: konuşması kararınızı bekliyordu
+	Skipped {when}: no new mail matched its search	{when} atlandı: aramasıyla eşleşen yeni posta yoktu
+	Skipped {when}: MailCraft was closed at its time	{when} atlandı: MailCraft o sırada kapalıydı
+	Last: skipped · {when}	Son: atlandı · {when}
+	It was for {when}	Şu zaman içindi: {when}
+	Create the agent “{name}”	“{name}” aracısını oluştur
+	Runs: {when}, to do “{job}”	Çalışır: {when}, görevi: “{job}”
+	Reads no mail	Hiç posta okumaz
+	Reads: {accounts}	Okur: {accounts}
+	No grants yet	Henüz hiçbir izin verilmedi
+	Its instructions: “{text}”	Talimatları: “{text}”
+	Review first	Önce gözden geçir
+	Makes an agent: approved on its own	Bir aracı oluşturur: ayrı onaylanır
+	Index the files already in it	İçinde zaten bulunan dosyaları dizine ekle
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	İçindeki dosyalar bu bilgisayarda okunur ve postaların yanında bulunur. Dizine ekleme hiçbir yere bir şey göndermez
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Postaların yanında yalnızca MailCraft yapay zekâsının buraya kaydettikleri bulunur. Açıldığında, zaten burada olan dosyalar da bu bilgisayarda okunur
+	Looking through it…	Gözden geçiriliyor…
+	Documents indexed: {count}	Dizine eklenen belgeler: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Dışarıda bırakılan veya okunmayan: {count} (çok büyük, bir bağlantı veya dizin sınırının üzerinde)
+	The folder couldn't be read	Klasör okunamadı
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Bir klasörde zaten bulunan dosyaların MailCraft yapay zekâsı için dizine eklenip eklenmeyeceğini seç
+	Look through the folders' files again for MailCraft's AI	Klasörlerdeki dosyaları MailCraft yapay zekâsı için yeniden gözden geçir
+	Indexed documents	Dizine eklenen belgeler

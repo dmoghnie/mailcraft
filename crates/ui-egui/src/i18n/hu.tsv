@@ -3230,6 +3230,9 @@ count	occurrences	előfordulás
 	Agent storage carried on from its backup of {when}.	Az ügynökök tárhelye a {when} biztonsági mentéséből folytatódott.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Az ügynökök tárhelyének biztonsági mentését nem sikerült frissíteni. Lépjen ki a MailCraftból, mielőtt átmásolja vagy menti az adatmappát.
 	Agent storage carried on from its backup.	Az ügynökök tárhelye a biztonsági mentéséből folytatódott.
+	Agent storage opened after all: there's nothing to restore.	Az ügynökök tárhelye mégis megnyílt: nincs mit visszaállítani.
+	Agent storage is open now.	Az ügynökök tárhelye most már meg van nyitva.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Az ügynökök tárhelye lassan indul el. A MailCraft továbbra is vár rá.
 	What it had before is kept beside it, set aside.	Ami korábban benne volt, mellette félretéve megmarad.
 	Agent storage can't open here	Az ügynökök tárhelye itt nem nyitható meg
 	Its files were made on a computer with a different kind of processor.	A fájljai egy másfajta processzorral rendelkező számítógépen készültek.
@@ -4908,3 +4911,101 @@ which	{n} messages	{n} üzenet
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Más engedély nincs megadva: az „Ügynök szerkesztése” pontban adhatók meg mappák, titkok, MCP-kiszolgálók és a web
 	This agent's instructions changed {when}	Az ügynök utasításai módosultak: {when}
 	in agent “{name}”	a(z) „{name}” ügynökben
+	Review all	Összes áttekintése
+	Always allow is paused: each change is asked	A Mindig engedélyez szünetel: minden módosításra rákérdez
+	Always asked: no rule can cover this	Mindig rákérdez: ezt egy szabály sem fedheti le
+	No Always allow rule covers this	Ezt egyetlen Mindig engedélyez szabály sem fedi le
+	This reply made as many changes unasked as it may: the rest are asked	Ez a válasz annyi módosítást végzett kérdés nélkül, amennyit lehet: a többire rákérdez
+	Its model may no longer read an account this touches: asked	A modellje már nem olvashat egy érintett fiókot: rákérdez
+	Its plugin no longer permits this unasked: asked	A bővítménye ezt már nem engedi kérdés nélkül: rákérdez
+	By your rule: {change} {where}	Az Ön szabálya szerint: {change} {where}
+	Change or forget it	Módosítás vagy elfelejtés
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Minden módosítás visszavonható a csevegéséből. A szabály az MI-beállítások › Mindig engedélyezett alatt szüneteltethető vagy felejthető el
+	Allow from now on	Engedélyezés mostantól
+	Search through {provider}	Keresés ezzel: {provider}
+	Pages by their links	Oldalak a hivatkozásaik alapján
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Kérdezzen a leveleiről: meg tudja keresni, elolvasni, összefoglalni, megválaszolni és rendezni őket
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Amíg be van kapcsolva, semmi sem fut szabály alapján: a MailCraft MI-je vagy egy külső MI-ügynök által javasolt minden módosítás az Ön jóváhagyására vár, a szabályok pedig megmaradnak. A külső ügynökök által kérdés nélkül futtatott parancsok (Fájl › Beállítások › MI-ügynökök) nem szünetelnek
+	Not on the list of commands agents run without asking	Nincs az ügynökök által kérdés nélkül futtatott parancsok listáján
+	Forget it under File › Options › AI agents	Elfelejthető itt: Fájl › Beállítások › MI-ügynökök
+	Without asking: it's on your list	Kérdés nélkül: szerepel a listáján
+	Without asking: your rule covers it	Kérdés nélkül: az Ön szabálya lefedi
+	That was already decided	Erről már döntés született
+	{n} automations ran	{n} automatizálás lefutott
+	Usage	Felhasználás
+	Who and usage	Ki és felhasználás
+	Requested by: {who}	Kérte: {who}
+	Working for: {who}	Megbízó: {who}
+	Decision owner: {who}	Döntéshozó: {who}
+	An outside AI agent (request {n})	Egy külső MI-ügynök ({n}. kérés)
+	Not known: MailCraft can't check whom an outside agent works for	Ismeretlen: a MailCraft nem tudja ellenőrizni, kinek dolgozik egy külső ügynök
+	Limit for one reply: {cost}	Egy válasz korlátja: {cost}
+	Held to the limits of the reply it works for	Annak a válasznak a korlátai kötik, amelynek dolgozik
+	No cost limit for one reply	Nincs költségkorlát egy válaszra
+	{from} failed: {to} was asked instead	{from} nem sikerült: helyette {to} kapta a kérdést
+	{from} couldn't take the chat in: {to} was asked instead	{from} nem tudta befogadni a csevegést: helyette {to} kapta a kérdést
+	{from} had used its budget: {to} was asked instead	{from} elhasználta a keretét: helyette {to} kapta a kérdést
+	{from} may not have this chat's mail: {to} was asked instead	{from} nem kaphatja meg ennek a csevegésnek a leveleit: helyette {to} kapta a kérdést
+	Cost not known: no prices are set for this model	A költség nem ismert: ehhez a modellhez nincsenek árak megadva
+	Includes its helper's tokens and cost	Tartalmazza a segítője tokenjeit és költségét
+	Includes its {n} helpers' tokens and cost	Tartalmazza {n} segítője tokenjeit és költségét
+	Waited for you for {time}	{time} ideig várt rád
+	Every minute	Percenként
+	Every hour	Óránként
+	Every {n} hours	{n} óránként
+	At {times}	Ekkor: {times}
+	Every {n} minutes from {from} to {to}	{n} percenként, {from} és {to} között
+	Every hour from {from} to {to}	Óránként, {from} és {to} között
+	At minute {minutes} of every hour	Minden órában, perc: {minutes}
+	At minute {minutes} of hour {hours}	Óra: {hours}, perc: {minutes}
+	{when} on weekdays	{when}, hétfőtől péntekig
+	{when} on {days}	{when}, ezeken a napokon: {days}
+	{when} on day {days} of the month	{when}, a hónap napja: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, a hónap {day}. napjához legközelebbi hétköznapon
+	{when} and every {weekdays}	{when}, valamint ezeken a napokon: {weekdays}
+	{when} in {months}	{when}, ezekben a hónapokban: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Az ütemezés öt részből áll: perc, óra, a hónap napja, hónap és a hét napja
+	A schedule is at most {n} characters	Az ütemezés legfeljebb {n} karakter lehet
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} {least} és {most} közötti: egy szám, tartomány (1-5), lépésköz (*/2) vagy lista (1,15). Ez nem az: {found}
+	This schedule never runs: no month it names has that day	Ez az ütemezés soha nem fut le: a megadott hónapok egyikében sincs ilyen nap
+	The minute	A perc
+	The hour	Az óra
+	The day of the month	A hónap napja
+	The month	A hónap
+	The day of the week	A hét napja
+	Once	Egyszer
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Öt rész, ahogy a cron írja: perc, óra, a hónap napja, hónap, a hét napja
+	Next: {times}	Következő: {times}
+	Give it a day and a time	Adjon meg egy napot és egy időpontot
+	That time has passed: give it one to come	Ez az időpont már elmúlt: adjon meg egy későbbit
+	Runs in	Itt fut
+	A new conversation	Új beszélgetés
+	Its standing conversation	Az állandó beszélgetése
+	Only when this search finds mail	Csak ha ez a keresés talál levelet
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Ahogy a keresőmezőbe írná, a legutóbbi futás óta érkezett levelek között. Üres: mindig lefut
+	Once, {when}	Egyszer, {when}
+	1 run was missed while MailCraft was closed	1 futás kimaradt, amíg a MailCraft be volt zárva
+	{n} runs were missed while MailCraft was closed	{n} futás kimaradt, amíg a MailCraft be volt zárva
+	Skipped {when}: its conversation waited for your decision	Kihagyva ({when}): a beszélgetése az Ön döntésére várt
+	Skipped {when}: no new mail matched its search	Kihagyva ({when}): egyetlen új levél sem felelt meg a keresésének
+	Skipped {when}: MailCraft was closed at its time	Kihagyva ({when}): a MailCraft akkor be volt zárva
+	Last: skipped · {when}	Legutóbb: kihagyva · {when}
+	It was for {when}	Erre az időpontra szólt: {when}
+	Create the agent “{name}”	A(z) „{name}” ügynök létrehozása
+	Runs: {when}, to do “{job}”	Futás: {when}, feladata: „{job}”
+	Reads no mail	Nem olvas leveleket
+	Reads: {accounts}	Olvassa: {accounts}
+	No grants yet	Még nincs megadott engedély
+	Its instructions: “{text}”	Utasításai: „{text}”
+	Review first	Előbb áttekintés
+	Makes an agent: approved on its own	Ügynököt hoz létre: külön kell jóváhagyni
+	Index the files already in it	A már benne lévő fájlok indexelése
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	A benne lévő fájlokat ezen a számítógépen olvassa be, és a levelek mellett találja meg. Az indexelés semmit sem küld sehová
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Csak az található meg a levelek mellett, amit a MailCraft MI-je ide ment. Bekapcsolva a már itt lévő fájlokat is beolvassa ezen a számítógépen
+	Looking through it…	Átnézés…
+	Documents indexed: {count}	Indexelt dokumentumok: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Kihagyva vagy olvasatlan: {count} (túl nagy, hivatkozás vagy a legtöbb indexelhetőn túl)
+	The folder couldn't be read	A mappát nem sikerült beolvasni
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Annak megadása, hogy a mappában már meglévő fájlokat indexelje-e a MailCraft MI-je számára
+	Look through the folders' files again for MailCraft's AI	A mappák fájljainak újbóli átnézése a MailCraft MI-je számára
+	Indexed documents	Indexelt dokumentumok

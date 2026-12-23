@@ -3,7 +3,8 @@
 //! [`Session::person_activity_in`], narrowed by [`Session::person_searched`]): the
 //! conversations with them, the files and links in that mail, the meetings with them, and the
 //! others on that mail. From the accounts whose mail may go to the chat's model alone, as
-//! plain text, capped.
+//! plain text, capped. The documents in the folders granted that name their address come after,
+//! where the chat's model may be given documents.
 
 use super::*;
 
@@ -15,6 +16,7 @@ const FILES_MOST: usize = 20;
 const LINKS_MOST: usize = 20;
 const MEETINGS_MOST: usize = 20;
 const PEOPLE_MOST: usize = 15;
+const DOCUMENTS_MOST: usize = 10;
 /// The longest query and address taken, in characters, and the most of what it gives.
 const QUERY_MOST: usize = 200;
 const ADDRESS_MOST: usize = 320;
@@ -108,12 +110,15 @@ impl Session {
         if p.cut_short {
             out.push("\nThere's more mail with them than is gathered: the oldest is left out.".into());
         }
+        // The documents in the folders granted that name their address (`tools/documents/found.rs`).
+        let documents = self.documents_naming(chat, profile, &p.email, query, DOCUMENTS_MOST);
+        out.extend(documents.section("Documents naming their address"));
         let data = json!({
             "email": p.email, "name": p.name, "messages": p.message_count(), "conversations": conversations,
-            "files": files, "links": links, "meetings": meetings, "people": people,
+            "files": files, "links": links, "meetings": meetings, "people": people, "documents": documents.data,
         });
         let mut seen = HashSet::new();
         ids.retain(|i| seen.insert(i.clone()));
-        Outcome::ran(&what, ids, cut(&out.join("\n"), RESULT_CHARS), data)
+        Outcome::Ran { what, messages: ids, found: documents.found, result: cut(&out.join("\n"), RESULT_CHARS), data }
     }
 }

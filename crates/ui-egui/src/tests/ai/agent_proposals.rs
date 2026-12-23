@@ -217,6 +217,9 @@ fn a_rule_for_outside_agents_runs_a_proposal_at_once_but_never_after_new_mail() 
     let made = now(&mut a, "engine.propose", json!({"command": "mail.flag", "params": {"keys": [key]}})).unwrap();
     assert_eq!(made["state"], "ran", "{made}");
     assert!(flagged(&a, &key));
+    // The log says what let it run unasked.
+    let unasked = a.ui.agents.log.back().and_then(|l| l.unasked).map(|u| u.text());
+    assert_eq!(unasked, Some("Without asking: your rule covers it"));
     // Nor for a delete, whatever the rules.
     a.run("assistant.allow", json!({"action": "moveMessages", "accounts": ["sample"], "source": {"kind": "outsideAgents"}}));
     for (command, params) in [("mail.move", json!({"keys": [key], "folder": "Trash"})), ("mail.delete", json!({"keys": [key]}))] {
@@ -317,6 +320,80 @@ fn a_proposal_is_notified_with_approve_only_where_undo_puts_it_back() {
     assert!(flagged(&a, &key));
     assert_eq!(state(&mut a, &view)["state"], "waiting", "no Approve for it: shown instead");
     assert_eq!(a.session.module, mailcraft_engine::Module::Mail);
+}
+
+/// A proposal whose notification can't say all of what it's about has Open alone, though Undo
+/// would put its change back: a button there decides only what the notification says in full
+/// (fork issue 187).
+#[test]
+fn a_proposal_not_said_in_full_is_opened_not_approved() {
+    let (mut a, ctx) = let_in("proposal-not-whole");
+    let noticed = std::sync::Arc::new(std::sync::Mutex::new(Noticed::default()));
+    a.services = Box::new(Notifying(noticed.clone()));
+    let key = first_key(&a);
+    propose(&mut a, "mail.flag", json!({"keys": [key]}));
+    // More to say of it than a notification shows.
+    let ask = a.ui.agents.asks.last_mut().expect("it waits");
+    ask.about = vec!["Message: ".to_string() + &"long ".repeat(200)];
+    frame(&ctx, &mut a, vec![]);
+    let noticed = noticed.lock().unwrap();
+    assert_eq!(noticed.shown[0].1, ["open"], "Open alone");
+    assert!(!noticed.bodies[0].contains("long long"), "what doesn't fit isn't cut mid-way: {:?}", noticed.bodies[0]);
+}
+
+/// What an agent asks for now is said in its notification under the same policy as what it
+/// proposes: nothing of what it names where an account kept online only is in it. It named the
+/// message, its sender and whom it's for.
+#[test]
+fn a_live_request_of_mail_kept_online_only_names_no_message_in_its_notification() {
+    let (mut a, ctx) = let_in("ask-online-only");
+    let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    a.services = Box::new(Recorder(said.clone()));
+    let key = first_key(&a);
+    let message = a.session.summary(&mailcraft_engine::model::MessageKey::from_id(&key).unwrap()).unwrap();
+    let (subject, from, name) = (message.subject.clone(), message.from.email.clone(), message.from.name.clone());
+    // Named in full while its account's mail is kept here.
+    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "mail.delete", "params": {"keys": [key]}})), AgentAnswer::Asking(_)));
+    frame(&ctx, &mut a, vec![]);
+    let body = said.lock().unwrap().last().map(|(_, body): &(String, String)| body.clone()).expect("told of");
+    assert!(body.contains(subject.as_str()), "what it's about: {body}");
+    a.agents_refuse_all(crate::AGENTS_OFF);
+    // Kept online only: the notification says what the agent wants, and nothing of the message.
+    a.session.accounts[0].config.imap.host = "imap.studio.example".into();
+    a.session.accounts[0].config.online_only = true;
+    assert!(a.session.accounts[0].config.keeps_online());
+    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "mail.delete", "params": {"keys": [key]}})), AgentAnswer::Asking(_)));
+    frame(&ctx, &mut a, vec![]);
+    let body = said.lock().unwrap().last().map(|(_, body)| body.clone()).expect("told of");
+    assert!([subject, from, name].iter().all(|said| !body.contains(said.as_str())), "{body}");
+    assert!(body.starts_with("An AI agent wants to: "), "{body}");
+}
+
+/// The asking window's Details say who is behind a request, as a change's card does (fork issue
+/// 193): the request by its own number, MailCraft's, apart from the name its app gives itself;
+/// that MailCraft can't check whom it works for; and that the person decides.
+#[test]
+fn the_asking_window_says_who_is_behind_a_request() {
+    let (mut a, ctx) = let_in("proposal-who");
+    let key = first_key(&a);
+    propose(&mut a, "mail.flag", json!({"keys": [key]}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let ticket = a.ui.agents.asks.first().map(|ask| ask.ticket).expect("it waits");
+    click_named(&ctx, &mut a, "Details");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let size = super::windows::layout::SIZE.with(std::cell::Cell::get);
+    let texts = drawn_strings(&ctx, &mut a, size);
+    let requested = format!("Requested by: An outside AI agent (request {ticket})");
+    let unknown = "Working for: Not known: MailCraft can't check whom an outside agent works for";
+    for want in [requested.as_str(), unknown, "Decision owner: You"] {
+        assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
+    }
+    let claimed = texts.iter().filter(|t| t.as_str() == "Its app says it is Claude Code").count();
+    assert_eq!(claimed, 2, "its own say, beside the request and in its details, never in MailCraft's name for it: {texts:?}");
 }
 
 /// File › Options › AI agents lists the rules for outside agents, each forgotten there.
