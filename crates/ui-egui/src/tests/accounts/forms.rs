@@ -379,6 +379,14 @@ fn cases() -> Vec<Case> {
 /// Each kind of account draws its own rows, asks for what it should and gives its own params.
 #[test]
 fn every_kind_of_account_draws_its_rows_and_gives_its_params() {
+    // `cases` builds some fifty sessions in one frame, which an unoptimised build keeps all at
+    // once: within a few kilobytes of a test thread's 2 MiB, and past it when a session grows
+    // by one field (it overflowed its stack with fork issue 213's). On a thread with room.
+    let roomy = std::thread::Builder::new().stack_size(16 << 20).spawn(every_kind_of_account_checked);
+    roomy.expect("a thread to draw them on").join().expect("every kind of account drawn");
+}
+
+fn every_kind_of_account_checked() {
     let mut looks = Vec::new();
     for (name, s, mut d, click) in cases() {
         looks.push((name, look(&s, &mut d, click)));
