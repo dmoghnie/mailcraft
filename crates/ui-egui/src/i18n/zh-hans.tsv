@@ -4657,6 +4657,7 @@ which	{n} messages	{n} 封邮件
 	Remove an MCP server and forget its key	移除 MCP 服务器并删除其密钥
 	Remove from contact group	从联系人组中移除
 	Reopen a loop	重新打开跟进
+	Check a loop's sending status	检查跟进的发送状态
 	Restore a backup	还原备份
 	Restore a plugin revision	恢复插件的修订版本
 	Resume a loop	继续跟进

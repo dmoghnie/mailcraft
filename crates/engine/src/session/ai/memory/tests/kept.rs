@@ -244,7 +244,7 @@ fn outside_agents_neither_read_nor_change_memory() {
     add(&mut s, "Ships on Tuesdays");
     s.run("options.agentsRun", &json!({"on": true})).unwrap();
     let ids: Vec<&str> = s.registry().all().iter().map(|c| c.id).filter(|id| id.starts_with("memory.") || *id == "ai.memory").collect();
-    assert_eq!(ids.len(), 10, "{ids:?}");
+    assert_eq!(ids.len(), 11, "{ids:?}");
     for id in ids {
         let refused = s.agent_may_run(id, &json!({})).unwrap_err();
         assert!(refused.contains("outside AI agents don't read it"), "{id}: {refused}");

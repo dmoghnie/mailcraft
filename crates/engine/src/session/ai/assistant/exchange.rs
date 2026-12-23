@@ -34,12 +34,12 @@ pub(super) use helpers::{DELEGATE, Helpers};
 pub use limits::ReplyProgress;
 pub(super) use limits::cut_keeping_note;
 pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
-pub use standing::{ChatStanding, Recover, ReplyDid, ReplyEnd};
 pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub use review::{ReviewItem, ReviewOrigin};
 pub(super) use scope::PluginScope;
+pub use standing::{ChatStanding, Recover, ReplyDid, ReplyEnd};
 pub use together::{DecidedAlone, DecidedTogether, DecisionSkipped};
-pub use why::{FieldFrom, FieldWhy, WHY_MOST};
+pub use why::{FieldFrom, FieldWhy};
 
 /// Choices that apply when dispatching a message.
 #[derive(Default)]
@@ -472,8 +472,15 @@ impl Session {
     pub(super) fn offered_tools(&self, chat: &Chat, profile: &AiProfile) -> Vec<AiTool> {
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
-        let mut all =
-            tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile) && !chat.memory_out, in_loop);
+        let mut all = tools_for(
+            profile,
+            self.kept_loaded(),
+            &self.mcp_names(profile),
+            self.hub.available(),
+            reach,
+            self.memory_offered(profile) && !chat.memory_out,
+            in_loop,
+        );
         script::tell_secrets(&mut all, &self.secrets_granted(chat), reach.http && self.web_granted(chat) && !chat.started_by_mail);
         // Told once loaded, so the start of each question stays as it was (`helpers/tool.rs`).
         if self.delegate_offered(chat) {

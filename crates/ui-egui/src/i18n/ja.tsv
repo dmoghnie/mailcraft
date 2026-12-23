@@ -4648,6 +4648,7 @@ which	{n} messages	{n} 件のメッセージ
 	Remove an MCP server and forget its key	MCP サーバーを削除してキーを破棄
 	Remove from contact group	連絡先グループから削除
 	Reopen a loop	ループを再び開く
+	Check a loop's sending status	ループの送信状況を確認
 	Restore a backup	バックアップを復元
 	Restore a plugin revision	プラグインのリビジョンを復元
 	Resume a loop	ループを再開

@@ -4665,6 +4665,7 @@ which	{n} messages	wiadomości ({n})
 	Remove an MCP server and forget its key	Usuń serwer MCP i zapomnij jego klucz
 	Remove from contact group	Usuń z grupy kontaktów
 	Reopen a loop	Otwórz ponownie sprawę
+	Check a loop's sending status	Sprawdź stan wysyłania sprawy
 	Restore a backup	Przywróć kopię zapasową
 	Restore a plugin revision	Przywróć wersję wtyczki
 	Resume a loop	Wznów sprawę

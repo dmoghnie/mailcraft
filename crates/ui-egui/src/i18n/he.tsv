@@ -4647,6 +4647,7 @@ which	{n} messages	{n} הודעות
 	Remove an MCP server and forget its key	הסרת שרת MCP ושכחת המפתח שלו
 	Remove from contact group	הסרה מקבוצת אנשי קשר
 	Reopen a loop	פתיחה מחדש של מעקב
+	Check a loop's sending status	בדיקת מצב השליחה של מעקב
 	Restore a backup	שחזור גיבוי
 	Restore a plugin revision	שחזור גרסת תוסף
 	Resume a loop	המשך מעקב

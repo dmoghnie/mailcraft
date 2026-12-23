@@ -110,6 +110,11 @@ fn a_messages_revision_changes_with_what_is_read() {
     // Read back from a file, what the checks found is capped as the rest is.
     let many = Asked { checks: vec!["x".repeat(5_000); CHECKS_SHOWN_MOST + 5], ..asked }.sound();
     assert_eq!((many.checks.len(), many.checks[0].chars().count()), (CHECKS_SHOWN_MOST, 1_000));
-    let long = Asked { signature: format!("  {}", "s".repeat(SIGNATURE_SHOWN_MOST + 50)), bcc: vec!["Audit@Studio.example".into(), "no".into()], ..Asked::default() }.sound();
+    let long = Asked {
+        signature: format!("  {}", "s".repeat(SIGNATURE_SHOWN_MOST + 50)),
+        bcc: vec!["Audit@Studio.example".into(), "no".into()],
+        ..Asked::default()
+    }
+    .sound();
     assert_eq!((long.signature.chars().count(), long.bcc), (SIGNATURE_SHOWN_MOST, vec!["audit@studio.example".to_string()]));
 }

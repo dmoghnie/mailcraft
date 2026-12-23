@@ -4652,6 +4652,7 @@ which	{n} messages	{n} üzenet
 	Remove an MCP server and forget its key	MCP-kiszolgáló eltávolítása és kulcsának elfelejtése
 	Remove from contact group	Eltávolítás a névjegycsoportból
 	Reopen a loop	Ügy újranyitása
+	Check a loop's sending status	Ügy küldési állapotának ellenőrzése
 	Restore a backup	Mentés visszaállítása
 	Restore a plugin revision	Beépülő modul változatának visszaállítása
 	Resume a loop	Ügy folytatása

@@ -4652,6 +4652,7 @@ which	{n} messages	{n} mensagens
 	Remove an MCP server and forget its key	Remover um servidor MCP e esquecer a chave dele
 	Remove from contact group	Remover do grupo de contatos
 	Reopen a loop	Reabrir um acompanhamento
+	Check a loop's sending status	Verificar o status do envio de um acompanhamento
 	Restore a backup	Restaurar um backup
 	Restore a plugin revision	Restaurar uma revisão de um plugin
 	Resume a loop	Retomar um acompanhamento

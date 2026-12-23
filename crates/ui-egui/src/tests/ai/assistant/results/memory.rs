@@ -6,6 +6,19 @@ use super::*;
 
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 1000.0);
 
+/// The fold named `label` opened, and what's drawn then: its card takes its place in its second
+/// frame, and a fold opens over a few.
+fn opened(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Vec<String> {
+    for _ in 0..3 {
+        frame(ctx, a, vec![]);
+    }
+    click_named(ctx, a, label);
+    for _ in 0..8 {
+        frame(ctx, a, vec![]);
+    }
+    texts(ctx, a)
+}
+
 /// `text` remembered by the person, pinned: its id.
 fn pinned(a: &mut MailApp, text: &str) -> String {
     let added = a.session.run("memory.add", &json!({"text": text, "kind": "business", "pinned": true})).unwrap();
@@ -34,9 +47,10 @@ fn memory_used_lists_what_the_answer_was_given_and_forgets_it() {
     assert_eq!(kept, Some(vec![fact]), "kept with the answer");
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "Memory used: 1") && !has(&t, "Ships on Tuesdays"), "folded: {t:?}");
-    click_named(&ctx, &mut a, "Memory used: 1");
-    let t = texts(&ctx, &mut a);
-    for said in ["Ships on Tuesdays", "Given to the model with this answer. That doesn't mean the answer rests on it", "Written by you", "Change…", "Forget"] {
+    let t = opened(&ctx, &mut a, "Memory used: 1");
+    for said in
+        ["Ships on Tuesdays", "Given to the model with this answer. That doesn't mean the answer rests on it", "Written by you", "Change…", "Forget"]
+    {
         assert!(has(&t, said), "{said}: {t:?}");
     }
     click_named(&ctx, &mut a, "Ships on Tuesdays: Change…");
@@ -119,8 +133,7 @@ fn memory_used_reads_in_dark_and_in_german() {
             frame(&ctx, &mut a, vec![]);
         }
         let said = if lang == "de" { ["Verwendetes Gedächtnis: 1", "Vergessen"] } else { ["Memory used: 1", "Forget"] };
-        click_named(&ctx, &mut a, said[0]);
-        let t = texts(&ctx, &mut a);
+        let t = opened(&ctx, &mut a, said[0]);
         for line in said {
             assert!(has(&t, line), "{lang} dark {dark}: {line}: {t:?}");
         }

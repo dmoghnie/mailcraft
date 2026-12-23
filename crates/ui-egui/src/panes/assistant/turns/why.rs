@@ -22,7 +22,7 @@ type Kept = (i64, usize, Arc<Vec<FieldWhy>>);
 
 /// Proposal `call`'s values and where each is found, looked up when the chat changed.
 fn values(ui: &Ui, s: &Session, chat: &Chat, call: &str) -> Arc<Vec<FieldWhy>> {
-    let key = egui::Id::new(("assistant-why-values", &chat.id, call));
+    let key = egui::Id::unique(("assistant-why-values", &chat.id, call));
     let stands = (chat.updated, chat.turns.len());
     if let Some((updated, turns, kept)) = ui.data(|d| d.get_temp::<Kept>(key))
         && (updated, turns) == stands

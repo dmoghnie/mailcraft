@@ -4647,6 +4647,7 @@ which	{n} messages	{n} berichten
 	Remove an MCP server and forget its key	Een MCP-server verwijderen en de sleutel ervan vergeten
 	Remove from contact group	Verwijderen uit contactgroep
 	Reopen a loop	Een lus heropenen
+	Check a loop's sending status	Verzendstatus van een lus controleren
 	Restore a backup	Een back-up terugzetten
 	Restore a plugin revision	Een revisie van een plug-in herstellen
 	Resume a loop	Een lus hervatten

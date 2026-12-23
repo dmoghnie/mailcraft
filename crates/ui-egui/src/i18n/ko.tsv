@@ -4651,6 +4651,7 @@ which	{n} messages	메시지 {n}개
 	Remove an MCP server and forget its key	MCP 서버를 제거하고 키 삭제
 	Remove from contact group	연락처 그룹에서 제거
 	Reopen a loop	루프 다시 열기
+	Check a loop's sending status	루프의 보내기 상태 확인
 	Restore a backup	백업 복원
 	Restore a plugin revision	플러그인의 이전 버전 복원
 	Resume a loop	루프 다시 시작

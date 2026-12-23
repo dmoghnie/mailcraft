@@ -49,7 +49,13 @@ pub struct ReplyDid {
 impl ReplyDid {
     /// Whether there's anything to say of it.
     pub fn is_empty(&self) -> bool {
-        self.made.is_empty() && self.undone == 0 && self.read == 0 && self.failed.is_empty() && self.waiting == 0 && self.declined == 0 && self.left.is_empty()
+        self.made.is_empty()
+            && self.undone == 0
+            && self.read == 0
+            && self.failed.is_empty()
+            && self.waiting == 0
+            && self.declined == 0
+            && self.left.is_empty()
     }
 }
 

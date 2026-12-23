@@ -4652,6 +4652,7 @@ which	{n} messages	{n} ileti
 	Remove an MCP server and forget its key	Bir MCP sunucusunu kaldır ve anahtarını unut
 	Remove from contact group	Kişi grubundan çıkar
 	Reopen a loop	Bir döngüyü yeniden aç
+	Check a loop's sending status	Bir döngünün gönderim durumunu denetle
 	Restore a backup	Bir yedeği geri yükle
 	Restore a plugin revision	Bir eklenti sürümünü geri yükle
 	Resume a loop	Bir döngüyü sürdür

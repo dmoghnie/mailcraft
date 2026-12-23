@@ -55,7 +55,8 @@ fn a_budget_stop_names_the_cap_and_the_model_it_may_go_to() {
     let small = a.session.run("ai.saveProfile", &small).unwrap()["id"].as_str().unwrap().to_string();
     let big = json!({"name": "Big", "api": "openAi", "url": "http://localhost:11434/v1", "model": "big"});
     let big = a.session.run("ai.saveProfile", &big).unwrap()["id"].as_str().unwrap().to_string();
-    let falls = json!({"id": small, "name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "budget": 100, "fallback": big});
+    let falls =
+        json!({"id": small, "name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "budget": 100, "fallback": big});
     a.session.run("ai.saveProfile", &falls).unwrap();
     a.run("assistant.pane", json!({"on": true}));
     a.run("assistant.send", json!({"text": "What came in today?", "profile": small}));
@@ -84,7 +85,14 @@ fn an_unsettled_send_is_checked_before_the_answer_is_asked_again() {
     let (mut a, ctx) = ready("assistant-recover-unsettled");
     let _sized = windows::layout::Dressed::new(SIZE, "");
     let chat = stopped(&mut a);
-    let new = LoopItem::new("l0000000001".into(), "Get the storyboard signed off", "sample", "me@sample.example", CreatedBy::Chat { id: chat.clone() }, NOW - 3_600);
+    let new = LoopItem::new(
+        "l0000000001".into(),
+        "Get the storyboard signed off",
+        "sample",
+        "me@sample.example",
+        CreatedBy::Chat { id: chat.clone() },
+        NOW - 3_600,
+    );
     let unsettled = LoopItem { state: LoopState::Escalated { why: "not known whether its message went: look in Sent".into() }, ..new };
     assert!(send_unsettled(&unsettled), "as the engine says it");
     a.session.loop_keep_for_tests(unsettled).unwrap();
@@ -125,7 +133,8 @@ fn where_a_stopped_chat_stands_reads_in_dark_and_in_german() {
         if lang == "de" {
             assert!(!has(&t, "Retry answer") && !has(&t, "Asks Local"), "{t:?}");
         }
-        let findings: Vec<String> = super::super::chat::layout_findings(&ctx, &mut a).into_iter().filter(|f| said.iter().any(|o| f.contains(o))).collect();
+        let findings: Vec<String> =
+            super::super::chat::layout_findings(&ctx, &mut a).into_iter().filter(|f| said.iter().any(|o| f.contains(o))).collect();
         assert!(findings.is_empty(), "{lang} dark {dark}: {findings:?}");
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);

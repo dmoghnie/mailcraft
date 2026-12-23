@@ -168,7 +168,8 @@ fn a_chat_kept_from_before_that_waits_is_listed_in_the_banner() {
 
 /// The ticks of the review inbox, by what each change does.
 fn ticks(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
-    nodes(ctx, a).into_iter().filter(|n| n.role == egui::accesskit::Role::CheckBox).collect()
+    // The box's Memory switch is a tick box too: not one of the review's.
+    nodes(ctx, a).into_iter().filter(|n| n.role == egui::accesskit::Role::CheckBox && n.label.as_deref() != Some("Memory")).collect()
 }
 
 /// Approve selected and Decline selected are a pair: one height, and both quiet while nothing

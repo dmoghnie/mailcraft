@@ -4656,6 +4656,7 @@ which	{n} messages	{n} رسائل
 	Remove an MCP server and forget its key	إزالة خادم MCP ونسيان مفتاحه
 	Remove from contact group	إزالة من مجموعة جهات الاتصال
 	Reopen a loop	إعادة فتح حلقة
+	Check a loop's sending status	التحقق من حالة إرسال حلقة
 	Restore a backup	استعادة نسخة احتياطية
 	Restore a plugin revision	استعادة مراجعة مكوّن إضافي
 	Resume a loop	استئناف حلقة

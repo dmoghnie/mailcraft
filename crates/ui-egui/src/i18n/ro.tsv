@@ -4654,6 +4654,7 @@ which	{n} messages	mesajele ({n})
 	Remove an MCP server and forget its key	Elimină un server MCP și uită-i cheia
 	Remove from contact group	Elimină din grupul de contacte
 	Reopen a loop	Redeschide o buclă
+	Check a loop's sending status	Verifică starea trimiterii unei bucle
 	Restore a backup	Restaurează un backup
 	Restore a plugin revision	Restaurează o revizie a unui plugin
 	Resume a loop	Reia o buclă

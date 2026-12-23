@@ -4652,6 +4652,7 @@ which	{n} messages	{n} Nachrichten
 	Remove an MCP server and forget its key	MCP-Server entfernen und seinen Schlüssel vergessen
 	Remove from contact group	Aus Kontaktgruppe entfernen
 	Reopen a loop	Vorgang wieder öffnen
+	Check a loop's sending status	Sendestatus eines Vorgangs prüfen
 	Restore a backup	Sicherung wiederherstellen
 	Restore a plugin revision	Plug-in-Revision wiederherstellen
 	Resume a loop	Vorgang fortsetzen

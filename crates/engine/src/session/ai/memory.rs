@@ -38,11 +38,11 @@ pub(crate) use commands::commands;
 pub(crate) use kept::MemoryState;
 pub(super) use people::PEOPLE_HEAD;
 
-pub use given::GIVEN_MOST;
 pub use book::{
     Book, By, CHANGES_DAYS, CHANGES_MOST, Change, FACTS_MOST, Fact, GONE_DAYS, Gone, Kind, LINKS_MOST, Link, PROJECT_MOST, Review, SOURCES_MOST,
     STYLE_SOURCES_MOST, Scope, Style, TALLIES_MOST, TALLY_DAYS, TEXT_MOST, Tally, VERSION, is_fact_id,
 };
+pub use given::GIVEN_MOST;
 pub use learning::{APPROVALS_LEAST, DECLINES_LEAST, Decision, Shape};
 pub use people::{PEOPLE_CHARS_MOST, PEOPLE_FACTS_MOST, PEOPLE_MOST, people_facts, people_said};
 pub use privacy::{looks_secret, sources_for, visible};

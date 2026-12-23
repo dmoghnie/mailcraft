@@ -24,7 +24,9 @@ fn cap_said(end: &ReplyEnd) -> Option<String> {
         ReplyEnd::Limit { limit: ReplyLimit::Steps, cap } => tf!("It stopped at the {n} steps one reply may take", n = n(*cap)),
         ReplyEnd::Limit { limit: ReplyLimit::Tokens, cap } => tf!("It stopped at the {n} tokens one reply may read and write", n = n(*cap)),
         ReplyEnd::Limit { limit: ReplyLimit::Time, cap } => tf!("It stopped at the {n} minutes one reply may take", n = n(cap / 60)),
-        ReplyEnd::Limit { limit: ReplyLimit::Money, cap } => tf!("It stopped at {money}, the most one reply may cost with its model", money = money_said(*cap)),
+        ReplyEnd::Limit { limit: ReplyLimit::Money, cap } => {
+            tf!("It stopped at {money}, the most one reply may cost with its model", money = money_said(*cap))
+        }
         ReplyEnd::Budget { model, budget: BudgetUsed::MonthTokens(cap), .. } => {
             tf!("{model} has used its {n} tokens for this month", model = model.as_str(), n = n(*cap))
         }
@@ -142,7 +144,8 @@ fn allowed(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, end: &ReplyEnd, ac
                         }
                     }
                     None => {
-                        let said = tl!("No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat");
+                        let said =
+                            tl!("No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat");
                         ui.add(egui::Label::new(RichText::new(said).small().color(t.dim)).wrap());
                     }
                 }
@@ -170,7 +173,10 @@ mod tests {
         let budget = |budget| cap_said(&ReplyEnd::Budget { model: "Small".into(), budget, fallback: None });
         assert_eq!(budget(BudgetUsed::MonthTokens(100)).as_deref(), Some("Small has used its 100 tokens for this month"));
         assert_eq!(budget(BudgetUsed::DayTokens(100)).as_deref(), Some("Small has used its 100 tokens for today"));
-        assert!(budget(BudgetUsed::MonthSpend(5_000_000)).is_some_and(|said| said.starts_with("Small has spent its ") && said.ends_with(" for this month")));
+        assert!(
+            budget(BudgetUsed::MonthSpend(5_000_000))
+                .is_some_and(|said| said.starts_with("Small has spent its ") && said.ends_with(" for this month"))
+        );
         assert_eq!(cap_said(&ReplyEnd::Stopped), None);
         assert_eq!(cap_said(&ReplyEnd::Failed), None);
     }
@@ -182,7 +188,8 @@ mod tests {
         assert_eq!(did_said(&ReplyDid::default()), None);
         let did = ReplyDid { made: vec!["k1".into(), "k2".into()], read: 3, failed: vec!["k3".into()], ..ReplyDid::default() };
         assert_eq!(did_said(&did).as_deref(), Some("So far in this reply: Changes made: 2 · Read: 3 · Failed: 1"));
-        let left = ReplyDid { left: ["Sum them up", "File them", "Tell Dana", "Archive"].map(String::from).to_vec(), waiting: 1, ..ReplyDid::default() };
+        let left =
+            ReplyDid { left: ["Sum them up", "File them", "Tell Dana", "Archive"].map(String::from).to_vec(), waiting: 1, ..ReplyDid::default() };
         assert_eq!(
             did_said(&left).as_deref(),
             Some("So far in this reply: Waiting for you: 1 · Still to do: Sum them up; File them; Tell Dana and 1 more")

@@ -4647,6 +4647,7 @@ which	{n} messages	{n} meddelelser
 	Remove an MCP server and forget its key	Fjern en MCP-server, og glem dens nøgle
 	Remove from contact group	Fjern fra kontaktgruppe
 	Reopen a loop	Genåbn en sag
+	Check a loop's sending status	Tjek en sags afsendelsesstatus
 	Restore a backup	Gendan en sikkerhedskopi
 	Restore a plugin revision	Gendan en pluginrevision
 	Resume a loop	Genoptag en sag

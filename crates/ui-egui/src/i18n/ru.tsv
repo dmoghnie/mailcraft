@@ -4665,6 +4665,7 @@ which	{n} messages	письма ({n})
 	Remove an MCP server and forget its key	Удалить сервер MCP и забыть его ключ
 	Remove from contact group	Удалить из группы контактов
 	Reopen a loop	Снова открыть цикл
+	Check a loop's sending status	Проверить состояние отправки цикла
 	Restore a backup	Восстановить резервную копию
 	Restore a plugin revision	Восстановить версию плагина
 	Resume a loop	Возобновить цикл

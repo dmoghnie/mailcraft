@@ -54,7 +54,14 @@ impl Session {
     /// now (the model's call, or a script's run), and so does its card. With `track`, its first
     /// message is taken out of it (its text, subject and whom it went to): what's left follows
     /// the conversation that message answered, and sends nothing.
-    pub(crate) fn loop_start_terms(&mut self, chat: &str, call: &str, follow_ups: Option<i64>, days: Option<i64>, track: bool) -> Result<(), CmdError> {
+    pub(crate) fn loop_start_terms(
+        &mut self,
+        chat: &str,
+        call: &str,
+        follow_ups: Option<i64>,
+        days: Option<i64>,
+        track: bool,
+    ) -> Result<(), CmdError> {
         let set = |input: &mut Value| -> bool {
             let Some(o) = input.as_object_mut() else { return false };
             if track {

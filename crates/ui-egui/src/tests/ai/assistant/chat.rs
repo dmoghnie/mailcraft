@@ -374,6 +374,8 @@ fn a_proposed_open_loop_is_approved_on_its_card_with_its_follow_ups_and_days() {
     }
     assert!(!t.iter().any(|x| x.contains("Start an open loop:")), "not the engine's English line, with what was proposed: {t:?}");
     assert!(a.session.loop_items().is_empty(), "nothing started yet");
+    // The card takes its place in its second frame, its folds under the message laid out.
+    frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Queue first message");
     let l = a.session.loop_items().first().cloned().expect("started");
     let approval = l.approval.expect("approved");
@@ -505,7 +507,8 @@ fn a_first_message_that_answers_can_be_left_out_to_track_alone() {
     click_named(&ctx, &mut a, "What needs my attention today?");
     let chat = a.ui.assistant.chat.clone().expect("a chat begun");
     let m = a.session.list.iter().find(|m| !m.message_id.trim().is_empty()).cloned().expect("a sample message with a Message-ID");
-    let answer = json!({"goal": "Settle the frames", "reply_to": m.key.to_id(), "body": "Thanks: the frames will be with you on Thursday.", "follow_ups": 2});
+    let answer =
+        json!({"goal": "Settle the frames", "reply_to": m.key.to_id(), "body": "Thanks: the frames will be with you on Thursday.", "follow_ups": 2});
     answers(&mut a, &chat, "", &[("start_loop", answer)]);
     let t = texts(&ctx, &mut a);
     for line in [

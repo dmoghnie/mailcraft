@@ -127,7 +127,6 @@ fn where_a_failed_chat_stands_says_what_was_done_and_which_model_is_asked_again(
     assert_eq!((after.end, after.did.made.len(), after.recover), (crate::ReplyEnd::Settled, 1, crate::Recover::Nothing));
 }
 
-
 /// An automation's run that failed is run again as the automation, in a run of its own, not
 /// asked again in its chat (fork issue 191): where it stands names it.
 #[test]

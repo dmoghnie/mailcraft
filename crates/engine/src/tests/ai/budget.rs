@@ -104,7 +104,8 @@ fn a_chat_past_its_models_budget_says_the_cap_and_what_it_may_fall_back_to() {
     let none = crate::ReplyEnd::Budget { model: "Small".into(), budget: cap, fallback: None };
     assert_eq!(s.chat_standing(&c).map(|x| x.end), Some(none), "nothing it may fall back to");
     let big = local(&mut s, "Big");
-    let fallback = json!({"id": small, "name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "budget": 100, "fallback": big});
+    let fallback =
+        json!({"id": small, "name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "budget": 100, "fallback": big});
     s.run("ai.saveProfile", &fallback).unwrap();
     let to = crate::ReplyEnd::Budget { model: "Small".into(), budget: cap, fallback: Some(big.clone()) };
     assert_eq!(s.chat_standing(&c).map(|x| x.end), Some(to), "the model it may go to instead is named");

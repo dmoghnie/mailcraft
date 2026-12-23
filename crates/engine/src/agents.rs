@@ -72,7 +72,7 @@ pub const USERS_ONLY: [&str; 6] = ["pgp.confirmKnown", "pgp.import", "pgp.import
 /// So is making or changing one of MailCraft's own agents, granting it something, or deleting it
 /// (issue #236: `agent.grant` and `agent.delete` are named before they exist, so neither can
 /// arrive reachable); listing them isn't.
-pub const PERSON_ONLY: [&str; 36] = [
+pub const PERSON_ONLY: [&str; 37] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",

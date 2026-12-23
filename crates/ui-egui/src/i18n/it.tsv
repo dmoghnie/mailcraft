@@ -4651,6 +4651,7 @@ which	{n} messages	{n} messaggi
 	Remove an MCP server and forget its key	Rimuovi un server MCP e dimentica la sua chiave
 	Remove from contact group	Rimuovi dal gruppo di contatti
 	Reopen a loop	Riapri un ciclo
+	Check a loop's sending status	Controlla lo stato dell’invio di un ciclo
 	Restore a backup	Ripristina un backup
 	Restore a plugin revision	Ripristina una revisione di un plugin
 	Resume a loop	Riprendi un ciclo

@@ -6,6 +6,19 @@ use super::*;
 
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 1000.0);
 
+/// The fold named `label` opened, and what's drawn then: its card takes its place in its second
+/// frame, and a fold opens over a few.
+fn opened(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Vec<String> {
+    for _ in 0..3 {
+        frame(ctx, a, vec![]);
+    }
+    click_named(ctx, a, label);
+    for _ in 0..8 {
+        frame(ctx, a, vec![]);
+    }
+    texts(ctx, a)
+}
+
 /// A chat begun in the pane by `said`: its id.
 fn begun(a: &mut MailApp, said: &str) -> String {
     a.run("assistant.pane", json!({"on": true}));
@@ -31,8 +44,7 @@ fn why_this_action_says_where_each_value_of_a_proposal_is_found() {
     let t = texts(&ctx, &mut a);
     assert!(has(&t, "Why this action?") && has(&t, "Open draft"), "{t:?}");
     assert!(!has(&t, "You typed it") && !has(&t, "No source found"), "folded: {t:?}");
-    click_named(&ctx, &mut a, "Why this action?");
-    let t = texts(&ctx, &mut a);
+    let t = opened(&ctx, &mut a, "Why this action?");
     for said in [
         "Where each value of this proposal is found in this chat. It says where a value is, not that it's right",
         "To: zoe@sample.mailcraft",
@@ -60,8 +72,7 @@ fn a_value_a_step_read_names_the_step_and_opens_its_message() {
     let chat = begun(&mut a, "Answer the newest message");
     answers(&mut a, &chat, "", &[("read_message", json!({"id": m.key.to_id()}))]);
     answers(&mut a, &chat, "", &[("write_message", json!({"reply_to": m.key.to_id(), "body": "Thank you, received."}))]);
-    click_named(&ctx, &mut a, "Why this action?");
-    let t = texts(&ctx, &mut a);
+    let t = opened(&ctx, &mut a, "Why this action?");
     assert!(has(&t, "Reply to:") && has(&t, "From a step of this chat: ") && has(&t, "Open where it's found"), "{t:?}");
     assert!(!has(&t, &m.key.to_id()), "named by its link, not by what the tools call it: {t:?}");
     a.run("folder.open", json!({"account": "sample", "folder": "Archive"}));
@@ -83,7 +94,7 @@ fn marks(ctx: &egui::Context, a: &mut MailApp, all: &str) -> Vec<(String, bool, 
     job.sections
         .iter()
         .map(|s| {
-            let text = job.text.get(s.byte_range.clone()).unwrap_or_default().trim().to_string();
+            let text = job.text.get(s.byte_range.start.0..s.byte_range.end.0).unwrap_or_default().trim().to_string();
             (text, s.format.underline != egui::Stroke::NONE, s.format.strikethrough != egui::Stroke::NONE)
         })
         .collect()
@@ -114,9 +125,10 @@ fn a_draft_written_again_says_what_changed() {
     assert!(!has(&t, "To: was") && !has(&t, "Subject: was"), "only what changed: {t:?}");
     let marks = marks(&ctx, &mut a, "thanks thank you so much");
     let of = |word: &str| marks.iter().find(|(text, ..)| text == word).map(|(_, under, struck)| (*under, *struck));
+    // Words marked alike are drawn as one run.
     assert_eq!(of("thanks"), Some((false, true)), "removed: {marks:?}");
-    assert_eq!(of("thank"), Some((true, false)), "added: {marks:?}");
-    assert_eq!(of("Zoe,"), Some((false, false)), "kept: {marks:?}");
+    assert_eq!(of("thank you so much"), Some((true, false)), "added: {marks:?}");
+    assert_eq!(of("Hi Zoe,"), Some((false, false)), "kept: {marks:?}");
 }
 
 /// Light, dark and German: the fold opened and a changed draft are drawn, in German in
@@ -132,8 +144,7 @@ fn why_this_action_reads_in_dark_and_in_german() {
             frame(&ctx, &mut a, vec![]);
         }
         let header = if lang == "de" { "Warum diese Aktion?" } else { "Why this action?" };
-        click_named(&ctx, &mut a, header);
-        let t = texts(&ctx, &mut a);
+        let t = opened(&ctx, &mut a, header);
         let said = if lang == "de" { ["Warum diese Aktion?", "Von Ihnen eingegeben"] } else { ["Why this action?", "You typed it"] };
         for line in said {
             assert!(has(&t, line), "{lang} dark {dark}: {line}: {t:?}");

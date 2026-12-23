@@ -4666,6 +4666,7 @@ which	{n} messages	správy ({n})
 	Remove an MCP server and forget its key	Odstrániť server MCP a zabudnúť jeho kľúč
 	Remove from contact group	Odstrániť zo skupiny kontaktov
 	Reopen a loop	Znova otvoriť slučku
+	Check a loop's sending status	Skontrolovať stav odoslania slučky
 	Restore a backup	Obnoviť zálohu
 	Restore a plugin revision	Obnoviť revíziu doplnku
 	Resume a loop	Pokračovať v slučke

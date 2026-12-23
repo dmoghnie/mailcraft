@@ -111,7 +111,11 @@ fn as_proposed(input: &Value) -> StartAudience {
 /// Everyone the first message goes to, or (with none) whom the loop waits on, in a line.
 fn people(a: &StartAudience) -> String {
     let most = mailcraft_engine::loops::PEOPLE_MOST;
-    let all: Vec<&str> = if a.sends { a.to.iter().chain(&a.cc).map(String::as_str).take(most).collect() } else { a.waits_on.iter().map(String::as_str).take(most).collect() };
+    let all: Vec<&str> = if a.sends {
+        a.to.iter().chain(&a.cc).map(String::as_str).take(most).collect()
+    } else {
+        a.waits_on.iter().map(String::as_str).take(most).collect()
+    };
     all.join(", ")
 }
 

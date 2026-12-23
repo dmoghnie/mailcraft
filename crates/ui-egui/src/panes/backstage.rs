@@ -31,8 +31,8 @@ mod security;
 #[cfg(test)]
 mod tests;
 use info::info;
-use options::options;
 pub(crate) use options::memory_said_of;
+use options::options;
 pub(crate) use options::utc_text;
 pub(crate) use options::{missed_said, when_said};
 

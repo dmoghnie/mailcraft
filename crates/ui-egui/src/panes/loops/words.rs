@@ -54,7 +54,9 @@ pub(super) fn cancel_about() -> &'static str {
 
 /// What Pause does, said on the button: the loop's later work, never a message already held.
 pub(super) fn pause_about() -> &'static str {
-    tl!("Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it")
+    tl!(
+        "Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it"
+    )
 }
 
 /// Where a loop stands, in a word or two.
