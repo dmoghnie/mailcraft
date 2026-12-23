@@ -3234,6 +3234,8 @@ count	occurrences	مرات
 	Agent storage carried on from its backup of {when}.	استأنف مخزن الوكلاء عمله من نسخته الاحتياطية بتاريخ {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	تعذّر تحديث النسخة الاحتياطية لمخزن الوكلاء. أغلق MailCraft قبل نسخ مجلد البيانات أو أخذ نسخة احتياطية منه.
 	Agent storage carried on from its backup.	استأنف مخزن الوكلاء عمله من نسخته الاحتياطية.
+	Agent storage opened after all: there's nothing to restore.	فُتح مخزن الوكلاء في النهاية: لا شيء يحتاج إلى الاستعادة.
+	Agent storage is open now.	مخزن الوكلاء مفتوح الآن.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	يستغرق بدء مخزن الوكلاء بعض الوقت. ما زال MailCraft ينتظره.
 	What it had before is kept beside it, set aside.	ما كان فيه من قبل محفوظ بجانبه، منحّى جانبًا.
 	Agent storage can't open here	لا يمكن فتح مخزن الوكلاء هنا

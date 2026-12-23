@@ -3243,6 +3243,8 @@ count	occurrences	повторений
 	Agent storage carried on from its backup of {when}.	Хранилище агентов продолжило работу из резервной копии от {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Не удалось обновить резервную копию хранилища агентов. Закройте MailCraft, прежде чем копировать папку данных или создавать её резервную копию.
 	Agent storage carried on from its backup.	Хранилище агентов продолжило работу из резервной копии.
+	Agent storage opened after all: there's nothing to restore.	Хранилище агентов всё же открылось: восстанавливать нечего.
+	Agent storage is open now.	Хранилище агентов теперь открыто.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	Хранилище агентов запускается дольше обычного. MailCraft всё ещё ждёт его.
 	What it had before is kept beside it, set aside.	То, что было в нём раньше, сохранено рядом и отложено.
 	Agent storage can't open here	Хранилище агентов не открывается здесь

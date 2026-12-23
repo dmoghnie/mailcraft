@@ -105,6 +105,7 @@ fn a_store_slow_to_start_is_waited_for_and_never_offered_its_backup() {
     draw(&ctx, &mut app);
     assert!(app.ui.dialog.is_none(), "nor once it opened");
     assert!(!said(&app, "Agent storage could not open"), "{:?}", notices(&app));
+    assert_eq!(notices(&app).last(), Some(&"Agent storage is open now."), "said, after it was said to be slow");
     assert_eq!(starts(&root), 1, "one helper, waited for");
     drop(store);
     std::fs::remove_dir_all(root).unwrap();
@@ -136,6 +137,13 @@ fn a_start_that_ended_without_a_word_is_tried_again_and_never_offered_its_backup
     let until = Instant::now() + Duration::from_secs(120);
     while !root.join(OPEN_MARKER).is_file() {
         assert!(Instant::now() < until, "never opened");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    // And the window, which said it couldn't open, says that it has.
+    let until = Instant::now() + Duration::from_secs(120);
+    while !said(&app, "Agent storage is open now.") {
+        assert!(Instant::now() < until, "never said to be open: {:?}", notices(&app));
+        store.follow(&mut app);
         std::thread::sleep(Duration::from_millis(50));
     }
     let reply = sessions(&store, &credential);
@@ -181,5 +189,43 @@ fn files_the_helper_calls_damaged_are_offered_their_backup() {
     drop(store);
     assert!(root.join("agent-store").join("PG_VERSION").is_file(), "the store is left where it is");
     assert!(!root.join("agent-store-set-aside-1").exists(), "nothing is set aside unasked while a backup can be offered");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+/// The backup was offered for a store its helper refused; the store then opens after all (what
+/// refused it was put right). The offer, still up, says of an open store that it can't open:
+/// it's withdrawn, and the window says the store opened.
+#[test]
+fn an_offer_still_up_when_the_store_opens_is_withdrawn() {
+    let (root, credential) = store_with_backup("withdrawn").unwrap();
+    // Its files say another version of the database wrote them.
+    let version = root.join("agent-store").join("PG_VERSION");
+    let written = std::fs::read(&version).unwrap();
+    std::fs::write(&version, "16\n").unwrap();
+    let store = Events::start_paced(&root, egui::Context::default(), QUICK).unwrap();
+    let (mut app, ctx) = (app(), egui::Context::default());
+    assert_eq!(sessions(&store, &credential), json!({"ok":false,"error":STORE_UNAVAILABLE}));
+    store.follow(&mut app);
+    draw(&ctx, &mut app);
+    let refused = Some(mailcraft_ui_egui::AgentStoreRefusal::OtherVersion);
+    assert!(matches!(app.ui.dialog, Some(Dialog::AgentStoreBackup { refusal, .. }) if refusal == refused), "the backup is offered");
+    // The store opens, the offer still up.
+    std::fs::write(&version, written).unwrap();
+    let reply = sessions(&store, &credential);
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(reply["result"]["sessions"][0]["agent"], "planner");
+    store.follow(&mut app);
+    draw(&ctx, &mut app);
+    assert!(app.ui.dialog.is_none(), "the offer is withdrawn: {:?}", notices(&app));
+    assert_eq!(notices(&app).last(), Some(&"Agent storage opened after all: there's nothing to restore."));
+    // It doesn't come back, and nothing is carried on from the backup.
+    for _ in 0..5 {
+        store.follow(&mut app);
+        draw(&ctx, &mut app);
+    }
+    assert!(app.ui.dialog.is_none());
+    assert!(!app.take_agent_store_carry_on());
+    drop(store);
+    assert!(!root.join("agent-store-set-aside-1").exists(), "the open store wasn't set aside");
     std::fs::remove_dir_all(root).unwrap();
 }

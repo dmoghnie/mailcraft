@@ -47,6 +47,24 @@ impl MailApp {
         self.session.notice(text.to_owned(), false);
     }
 
+    /// The agents' store opened. An offer of its backup, waiting or up, is withdrawn: it was made
+    /// for a store that didn't open, and there's nothing to restore now. So is a choice to
+    /// restore that the desktop hasn't taken yet. Said when an offer was withdrawn, or when the
+    /// window had said the store didn't open or was slow to start (`after_trouble`).
+    pub fn agent_store_opened(&mut self, after_trouble: bool) {
+        let waiting = self.ui.moved_in.store.take().is_some();
+        let up = matches!(self.ui.dialog, Some(Dialog::AgentStoreBackup { .. }));
+        if up {
+            self.ui.dialog = None;
+        }
+        self.ui.moved_in.carry_on = false;
+        if waiting || up {
+            self.session.notice(tl!("Agent storage opened after all: there's nothing to restore.").to_owned(), false);
+        } else if after_trouble {
+            self.session.notice(tl!("Agent storage is open now.").to_owned(), false);
+        }
+    }
+
     /// The person chose to carry on from the store's backup.
     pub fn carry_on_agent_store(&mut self) {
         self.ui.moved_in.carry_on = true;

@@ -42,6 +42,9 @@ enum Notice {
     /// helper's first answer has its own, fixed wait.)
     #[cfg_attr(windows, allow(dead_code))]
     Starting,
+    /// It opened; `true` when the window had been told it didn't, or was slow to: an offer of
+    /// its backup still up is withdrawn.
+    Opened(bool),
     /// It carried on from its backup, made then (Unix seconds); the folder there before was set
     /// aside (`true`).
     CarriedOn(Option<i64>, bool),
@@ -170,19 +173,20 @@ impl Bridge {
             // Its answer is waited for however long it takes (`starting`): only its helper's own
             // word, never the wait, says the store can't be used.
             #[cfg(unix)]
-            let ready = {
-                let (notices, ctx, stop) = (self.notices.clone(), self.ctx.clone(), self.stop.clone());
+            let (ready, slow) = {
+                let (notices, ctx, stop) = (&self.notices, &self.ctx, &self.stop);
                 let mut said = false;
-                conn.start(first, self.pace.said_after, move || {
+                let ready = conn.start(first, self.pace.said_after, || {
                     if !std::mem::replace(&mut said, true) {
                         let _ = notices.try_send(Notice::Starting);
                         ctx.request_repaint();
                     }
                     !stop.load(Ordering::Acquire)
-                })
+                });
+                (ready, said)
             };
             #[cfg(windows)]
-            let ready = conn.call(first, &Value::Null);
+            let (ready, slow) = (conn.call(first, &Value::Null), false);
             let ready = ready.map_err(|error| {
                 self.start_failed(first, &error);
                 STORE_UNAVAILABLE
@@ -198,6 +202,11 @@ impl Bridge {
                 let _ = self.notices.try_send(Notice::CarriedOn(ready["value"]["made"].as_i64(), ready["value"]["setAside"] == true));
                 self.ctx.request_repaint();
             }
+            // The window may still offer its backup, or have said it's off or slow to start: it
+            // hears that it opened. Carried on from its backup, it was just told so.
+            let troubled = (self.told_unavailable || slow) && ready["value"]["fromBackup"] != true;
+            let _ = self.notices.try_send(Notice::Opened(troubled));
+            self.ctx.request_repaint();
             self.told_unavailable = false;
             self.told_why = false;
             self.retry = None;
@@ -584,6 +593,7 @@ impl Events {
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
                 Notice::Starting => app.agent_store_starting(),
+                Notice::Opened(troubled) => app.agent_store_opened(troubled),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
                 // Waits in the window until the person dismisses it: this runs hidden too.
                 Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),

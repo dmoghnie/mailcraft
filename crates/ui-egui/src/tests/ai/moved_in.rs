@@ -49,6 +49,55 @@ fn the_offer_that_comes_up_by_itself_takes_no_enter() {
     assert!(!a.take_agent_store_carry_on(), "nothing carried on");
 }
 
+/// Fork issue 237: the store opened by itself while its backup was offered (what stopped it had
+/// passed), and the offer stayed up, still saying the store can't open here. It is withdrawn, up
+/// or still waiting behind another dialog, with a choice to restore the desktop hasn't taken
+/// yet, and the window says the store opened.
+#[test]
+fn an_offer_is_withdrawn_when_the_store_opens() {
+    let (mut a, _) = app("moved-in-withdrawn");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|style| style.animation_time = 0.0);
+    frame(&ctx, &mut a, vec![]);
+    let last = |a: &MailApp| a.session.notices.last().map(|n| n.text.clone()).unwrap_or_default();
+    // Up.
+    a.agent_store_unavailable(Some(AgentStoreRefusal::OtherMachine), Some(NOW - 3600));
+    frame(&ctx, &mut a, vec![]);
+    assert!(matches!(a.ui.dialog, Some(Dialog::AgentStoreBackup { .. })));
+    a.agent_store_opened(true);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+        assert!(a.ui.dialog.is_none(), "withdrawn, and not offered again");
+    }
+    assert_eq!(last(&a), "Agent storage opened after all: there's nothing to restore.");
+    assert!(!a.take_agent_store_carry_on());
+    // Waiting behind another dialog: it never comes up.
+    a.ui.dialog = Some(Dialog::AutoArchiveDue);
+    a.agent_store_unavailable(None, Some(NOW));
+    frame(&ctx, &mut a, vec![]);
+    a.agent_store_opened(false);
+    assert!(matches!(a.ui.dialog, Some(Dialog::AutoArchiveDue)), "another dialog stays");
+    a.ui.dialog = None;
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.ui.dialog.is_none());
+    assert_eq!(last(&a), "Agent storage opened after all: there's nothing to restore.");
+    // Restore chosen a moment before it opened: nothing is carried on.
+    a.agent_store_unavailable(Some(AgentStoreRefusal::OtherMachine), Some(NOW));
+    frame(&ctx, &mut a, vec![]);
+    click_named(&ctx, &mut a, "Restore from backup");
+    frame(&ctx, &mut a, vec![]);
+    a.agent_store_opened(true);
+    assert!(!a.take_agent_store_carry_on(), "the open store isn't set aside for its backup");
+    // No offer, only said to be off or slow to start: said to be open. Nothing said before, nothing now.
+    a.agent_store_starting();
+    a.agent_store_opened(true);
+    assert_eq!(last(&a), "Agent storage is open now.");
+    let said = a.session.notices.len();
+    a.agent_store_opened(false);
+    assert_eq!(a.session.notices.len(), said, "an ordinary start says nothing");
+}
+
 #[test]
 fn a_store_refused_without_a_backup_or_for_a_newer_version_offers_nothing() {
     let (mut a, _) = app("moved-in-no-backup");

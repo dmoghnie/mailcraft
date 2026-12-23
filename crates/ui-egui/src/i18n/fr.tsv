@@ -3230,6 +3230,8 @@ count	occurrences	occurrences
 	Agent storage carried on from its backup of {when}.	Le stockage des agents a repris depuis sa sauvegarde du {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	La sauvegarde du stockage des agents n’a pas pu être mise à jour. Quittez MailCraft avant de copier ou de sauvegarder le dossier de données.
 	Agent storage carried on from its backup.	Le stockage des agents a repris depuis sa sauvegarde.
+	Agent storage opened after all: there's nothing to restore.	Le stockage des agents s’est finalement ouvert : il n’y a rien à restaurer.
+	Agent storage is open now.	Le stockage des agents est maintenant ouvert.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	Le stockage des agents met du temps à démarrer. MailCraft l’attend toujours.
 	What it had before is kept beside it, set aside.	Ce qu’il contenait auparavant est conservé à côté, mis de côté.
 	Agent storage can't open here	Le stockage des agents ne peut pas s’ouvrir ici

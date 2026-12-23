@@ -3230,6 +3230,8 @@ count	occurrences	előfordulás
 	Agent storage carried on from its backup of {when}.	Az ügynökök tárhelye a {when} biztonsági mentéséből folytatódott.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Az ügynökök tárhelyének biztonsági mentését nem sikerült frissíteni. Lépjen ki a MailCraftból, mielőtt átmásolja vagy menti az adatmappát.
 	Agent storage carried on from its backup.	Az ügynökök tárhelye a biztonsági mentéséből folytatódott.
+	Agent storage opened after all: there's nothing to restore.	Az ügynökök tárhelye mégis megnyílt: nincs mit visszaállítani.
+	Agent storage is open now.	Az ügynökök tárhelye most már meg van nyitva.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	Az ügynökök tárhelye lassan indul el. A MailCraft továbbra is vár rá.
 	What it had before is kept beside it, set aside.	Ami korábban benne volt, mellette félretéve megmarad.
 	Agent storage can't open here	Az ügynökök tárhelye itt nem nyitható meg

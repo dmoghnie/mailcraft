@@ -3225,6 +3225,8 @@ count	occurrences	פעמים
 	Agent storage carried on from its backup of {when}.	אחסון הסוכנים המשיך מהגיבוי שלו מ־{when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	לא ניתן היה לעדכן את הגיבוי של אחסון הסוכנים. צאו מ־MailCraft לפני שאתם מעתיקים או מגבים את תיקיית הנתונים.
 	Agent storage carried on from its backup.	אחסון הסוכנים המשיך מהגיבוי שלו.
+	Agent storage opened after all: there's nothing to restore.	אחסון הסוכנים נפתח בסופו של דבר: אין מה לשחזר.
+	Agent storage is open now.	אחסון הסוכנים פתוח כעת.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	הפעלת אחסון הסוכנים אורכת זמן מה. MailCraft עדיין ממתין לו.
 	What it had before is kept beside it, set aside.	מה שהיה בו קודם נשמר לצדו, מונח בצד.
 	Agent storage can't open here	לא ניתן לפתוח כאן את אחסון הסוכנים

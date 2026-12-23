@@ -3229,6 +3229,8 @@ count	occurrences	ripetizioni
 	Agent storage carried on from its backup of {when}.	L’archivio degli agenti è ripartito dal suo backup del {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Non è stato possibile aggiornare il backup dell’archivio degli agenti. Esci da MailCraft prima di copiare la cartella dei dati o di farne un backup.
 	Agent storage carried on from its backup.	L’archivio degli agenti è ripartito dal suo backup.
+	Agent storage opened after all: there's nothing to restore.	L’archivio degli agenti si è aperto comunque: non c’è niente da ripristinare.
+	Agent storage is open now.	L’archivio degli agenti ora è aperto.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	L’archivio degli agenti sta impiegando un po’ ad avviarsi. MailCraft lo sta ancora aspettando.
 	What it had before is kept beside it, set aside.	Ciò che conteneva prima è conservato accanto, messo da parte.
 	Agent storage can't open here	L’archivio degli agenti non si può aprire qui

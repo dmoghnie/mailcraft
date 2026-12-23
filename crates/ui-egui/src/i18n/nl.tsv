@@ -3225,6 +3225,8 @@ count	occurrences	keer
 	Agent storage carried on from its backup of {when}.	De agentopslag is verdergegaan vanaf de back-up van {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	De back-up van de agentopslag kon niet worden bijgewerkt. Sluit MailCraft af voordat u de gegevensmap kopieert of er een back-up van maakt.
 	Agent storage carried on from its backup.	De agentopslag is verdergegaan vanaf de back-up.
+	Agent storage opened after all: there's nothing to restore.	De agentopslag is toch geopend: er hoeft niets te worden hersteld.
+	Agent storage is open now.	De agentopslag is nu geopend.
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	De agentopslag doet er even over om te starten. MailCraft wacht er nog op.
 	What it had before is kept beside it, set aside.	Wat er eerder in zat, wordt ernaast bewaard, apart gezet.
 	Agent storage can't open here	De agentopslag kan hier niet worden geopend

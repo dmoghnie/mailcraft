@@ -3235,6 +3235,8 @@ count	occurrences	次
 	Agent storage carried on from its backup of {when}.	代理存储已从 {when} 的备份继续。
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	无法更新代理存储的备份。请先退出 MailCraft，再复制或备份数据文件夹。
 	Agent storage carried on from its backup.	代理存储已从备份继续。
+	Agent storage opened after all: there's nothing to restore.	代理存储最终已打开：无需恢复。
+	Agent storage is open now.	代理存储现已打开。
 	Agent storage is taking a while to start. MailCraft is still waiting for it.	代理存储启动需要一些时间。MailCraft 仍在等待。
 	What it had before is kept beside it, set aside.	它之前的内容已另存在旁边。
 	Agent storage can't open here	无法在此打开代理存储
