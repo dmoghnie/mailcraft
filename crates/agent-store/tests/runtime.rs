@@ -1,7 +1,7 @@
 //! Launch independent processes so every pglite runtime and database used here is private to this test.
 #![cfg(any(target_os = "linux", target_os = "macos"))]
 
-use mailcraft_agent_store::{external, mailbox, open, open_desktop, runtime, unix_worker};
+use mailcraft_agent_store::{backup, external, mailbox, open, open_desktop, runtime, unix_worker};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -31,6 +31,14 @@ fn runtime_worker() -> Result {
             let ready = client.call("local.ready", &serde_json::Value::Null)?;
             assert_eq!(ready["value"]["fromBackup"], false, "{ready}");
             return Ok(());
+        }
+        if action == "afresh" {
+            // The store's control file is damaged, and it has no backup: it starts afresh.
+            let opened = backup::current::open(Path::new(&db_path), Path::new(&extractor)).await;
+            return match opened {
+                Ok((db, backup::current::Opened::Afresh { .. })) => Ok(db.close().await?),
+                other => Err(format!("not started afresh: {:?}", other.map(|(_, opened)| opened)).into()),
+            };
         }
         if action == "unrepaired" {
             assert!(open(Path::new(&db_path)).await.is_err(), "unrepaired extraction unexpectedly booted");
@@ -182,5 +190,37 @@ fn the_runtime_is_kept_in_the_cache_folder_and_refilled_when_files_go() -> Resul
     assert!(start()?.success(), "a start with every file of the runtime gone");
     assert_eq!(files(&runtime)?.len(), whole, "refilled");
     assert_eq!(unpacked_in(&root)?, Vec::<PathBuf>::new(), "still nothing of it in the temporary folder");
+    Ok(())
+}
+
+/// A store PostgreSQL calls damaged stops its server as it starts, as a runtime missing files
+/// does, so the runtime is refilled before that's believed. When the refill can't be made (here
+/// there's no program to unpack it from), PostgreSQL's word on the store's files still stands:
+/// with no backup beside it, it starts afresh. The refill's own failure, taken for the answer,
+/// said nothing of the files, and the store stayed off ("Agent storage could not open").
+#[test]
+fn a_damaged_store_is_still_called_damaged_when_the_runtime_cant_be_refilled() -> Result {
+    let scratch = tempfile::Builder::new().prefix("mc237-").tempdir_in("/tmp")?;
+    let root = scratch.path().join("d".repeat(66usize.saturating_sub(scratch.path().as_os_str().len() + 1)));
+    fs::create_dir(&root)?;
+    let worker = std::env::current_exe()?;
+    let run = |action: &str| {
+        Command::new(&worker)
+            .args(["--exact", "runtime_worker"])
+            .env_remove("PGLITE_RUNTIME_DIR")
+            .env("TMPDIR", &root)
+            .env("MAILCRAFT_TEST_RUNTIME_ACTION", action)
+            .env("MAILCRAFT_TEST_RUNTIME_HELPER", root.join("no-such-program"))
+            .env("MAILCRAFT_TEST_RUNTIME_DB", root.join("store"))
+            .status()
+    };
+    assert!(run("seed")?.success());
+    // Its control file damaged, as a torn write would (past the bytes saying which build wrote it).
+    let control = root.join("store/global/pg_control");
+    let mut bytes = fs::read(&control)?;
+    bytes.iter_mut().skip(16).take(64).for_each(|byte| *byte ^= 0x5a);
+    fs::write(&control, bytes)?;
+    assert!(run("afresh")?.success(), "the damaged store didn't start afresh");
+    assert!(root.join("store-set-aside-1/PG_VERSION").is_file(), "the damaged folder is kept beside the new store");
     Ok(())
 }

@@ -29,7 +29,12 @@ pub(crate) async fn try_open_desktop(path: &std::path::Path, executable: &std::p
     match try_open_with(path, migrations::STEPS).await {
         Ok(db) => Ok(db),
         Err(failed) if runtime::may_be_missing(&failed.error) && runtime::repairable() => {
-            runtime::repair(executable).map_err(StoreError::from)?;
+            // A refill that can't be made leaves the first answer standing, with PostgreSQL's own
+            // word on the store's files: the refill's error says nothing of them, and a damaged
+            // store would then be neither set aside nor offered its backup (fork issue 237).
+            if runtime::repair(executable).is_err() {
+                return Err(failed);
+            }
             // Another process may have published every missing file while this one was extracting.
             try_open_with(path, migrations::STEPS).await
         }

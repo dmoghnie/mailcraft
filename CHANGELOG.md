@@ -270,6 +270,7 @@ on GitHub.
 ### Fixed
 
 - On a Mac or Linux, agent storage keeps the PostgreSQL program files it runs from in your cache folder, where it kept them in the temporary folder: the system clears that of files not read for a few days, so most starts found some gone and put them back first, which took minutes on a busy computer. They're unpacked once for each version of MailCraft, and an older version's go at the next start (#237).
+- On a Mac or Linux, agent storage whose files are damaged starts again empty, or offers its backup, also when its PostgreSQL program files couldn't be put back first: it stayed off then, saying only that it couldn't open (#237).
 - **Approve all** in a chat counted a delete among the changes it approved and made it with them, and **Decline all** also declined an open loop that no count told of; both decided whatever waited by the time they ran, a change proposed after they were shown too. Each now sends the changes it showed, one by one (#184).
 - Holding Enter on **Allow** in **Waiting for you** allowed the next change as well, as it moved up under the key; and a row's buttons moved to another change when the list was listed anew. A key held down presses nothing, and the keyboard stays on the decision it was on (#192).
 - `mailcraft-cli --data FOLDER restore BACKUP` restores into a new or empty data folder: it refused every one, saying the folder already had files in it, as it counted its own lock on the folder (#222). A folder with anything else in it is still refused.
