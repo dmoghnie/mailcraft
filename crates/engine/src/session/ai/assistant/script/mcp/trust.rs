@@ -21,6 +21,26 @@ pub(in crate::session::ai::assistant) fn shape(server: &McpServer, tool: &McpToo
     digest.iter().take(SHAPE_BYTES).map(|b| format!("{b:02x}")).collect()
 }
 
+/// The longest program name or host said of a server, in characters.
+const WHERE_MOST: usize = 60;
+
+/// `server` as a call's card names it before it's approved: its name, and where a call to it
+/// goes: the program it is (by its file's name), or the host of its address. Never an
+/// address's path or query, nor what a program is given.
+pub(super) fn server_said(server: &McpServer) -> String {
+    let goes = match &server.target {
+        mailcraft_model::McpTarget::Program { command, .. } => command.rsplit(['/', '\\']).next().unwrap_or_default().to_string(),
+        mailcraft_model::McpTarget::Web { url, .. } => {
+            let rest = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
+            let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+            host.rsplit_once('@').map_or(host, |(_, host)| host).to_string()
+        }
+    };
+    let goes: String = goes.chars().filter(|c| !c.is_control()).take(WHERE_MOST).collect();
+    let name: String = server.name.chars().take(40).collect();
+    if goes.trim().is_empty() { name } else { format!("{name} ({goes})") }
+}
+
 impl Session {
     /// Why `chat` asks before it calls `tool` of `server`; none when a rule of the person's
     /// lets it be called unasked.

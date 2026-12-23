@@ -180,6 +180,8 @@ impl Session {
                 (RunState::Failed, format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"), Value::Null, None)
             }
             Ok((m, false)) => {
+                // Asked with where the call goes: the server's program, or its address's host.
+                what = phrase!("Call {tool} on {server}", tool = tool.chars().take(64).collect::<String>(), server = trust::server_said(&m));
                 what = phrase!("{call}: {args}", call = what, args = cut(&args.to_string(), ARGS_SHOWN));
                 let wait = script.params.is_some().then(|| Wait::McpApproval { call: made.id.clone(), since: self.clock.now, server: Box::new(m) });
                 (RunState::Proposed, String::new(), json!({"server": server, "tool": tool, "args": args}), wait)

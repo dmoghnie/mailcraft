@@ -41,10 +41,8 @@ fn a_servers_word_that_a_tool_changes_nothing_isnt_enough() {
     assert!(called.is_empty(), "nothing is called on the server's word: {called:?}");
     let run = run_of(&mut s, &chat, "call_mcp_tool");
     assert_eq!(run["state"], "proposed", "{run}");
-    assert!(
-        run["what"].as_str().unwrap().contains("look on desk") && run["what"].as_str().unwrap().contains("storyboard"),
-        "what it would send: {run}"
-    );
+    let what = run["what"].as_str().unwrap();
+    assert!(what.contains("look on desk (desk-mcp)") && what.contains("storyboard"), "where it goes and what it would send: {what}");
     let waiting = s.decisions_waiting(Some(&chat));
     let item = waiting.first().expect("its card waits");
     assert_eq!(item.asked, Some(Why::NoRule));

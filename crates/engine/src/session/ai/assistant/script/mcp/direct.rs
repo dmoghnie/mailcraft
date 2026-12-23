@@ -76,6 +76,8 @@ impl Session {
         {
             return Outcome::failed(&what, format!("{tool} may change something, and {whose}"));
         }
+        // Asked with where the call goes: the server's program, or its address's host.
+        let what = phrase!("Call {tool} on {server}", tool = tool.chars().take(64).collect::<String>(), server = super::trust::server_said(&m));
         Outcome::Proposed { what: phrase!("{call}: {args}", call = what, args = cut(&args.to_string(), ARGS_SHOWN)), messages: Vec::new() }
     }
 
