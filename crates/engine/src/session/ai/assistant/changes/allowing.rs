@@ -91,6 +91,8 @@ impl Session {
             | Change::Keep(..)
             | Change::Retire { .. }
             | Change::Instructions { .. }
+            // Making an agent is never done unasked (`new_agent.rs`).
+            | Change::Agent(_)
             // A message in an open loop goes out through its thread approval (`loops/sending.rs`),
             // never through Always allow: sending is always asked otherwise.
             | Change::LoopSend(_)

@@ -287,6 +287,8 @@ fn what_automations_proposed_is_noted_for_the_window() {
         made: 0,
         waiting: 0,
         proposals: Vec::new(),
+        missed: 0,
+        late_for: None,
     };
     proposals::note(
         &root,

@@ -4878,3 +4878,52 @@ which	{n} messages	{n} رسائل
 	Includes its helper's tokens and cost	يشمل رموز معاونه وتكلفته
 	Includes its {n} helpers' tokens and cost	يشمل رموز معاونيه ({n}) وتكلفتهم
 	Waited for you for {time}	انتظرك لمدة {time}
+	Every minute	كل دقيقة
+	Every hour	كل ساعة
+	Every {n} hours	كل {n} ساعات
+	At {times}	في {times}
+	Every {n} minutes from {from} to {to}	كل {n} دقيقة من {from} إلى {to}
+	Every hour from {from} to {to}	كل ساعة من {from} إلى {to}
+	At minute {minutes} of every hour	في الدقيقة {minutes} من كل ساعة
+	At minute {minutes} of hour {hours}	في الدقيقة {minutes} من الساعة {hours}
+	{when} on weekdays	{when}، من الاثنين إلى الجمعة
+	{when} on {days}	{when}، أيام: {days}
+	{when} on day {days} of the month	{when}، في اليوم {days} من الشهر
+	{when} on the weekday nearest day {day} of the month	{when}، في أقرب يوم عمل (من الاثنين إلى الجمعة) إلى اليوم {day} من الشهر
+	{when} and every {weekdays}	{when}، وكذلك كل {weekdays}
+	{when} in {months}	{when}، في {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	يتكوّن الجدول من خمسة أجزاء: الدقيقة، الساعة، يوم الشهر، الشهر ويوم الأسبوع
+	A schedule is at most {n} characters	الجدول لا يتجاوز {n} حرفًا
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}: من {least} إلى {most}، كرقم واحد، أو نطاق (1-5)، أو خطوات (*/2)، أو قائمة (1,15). لا يصلح: {found}
+	This schedule never runs: no month it names has that day	هذا الجدول لا يعمل أبدًا: لا يوجد هذا اليوم في أي من الأشهر المحددة
+	The minute	الدقيقة
+	The hour	الساعة
+	The day of the month	يوم الشهر
+	The month	الشهر
+	The day of the week	يوم الأسبوع
+	Once	مرة واحدة
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	خمسة أجزاء، كما يكتبها cron: الدقيقة، الساعة، يوم الشهر، الشهر، يوم الأسبوع
+	Next: {times}	التالي: {times}
+	Give it a day and a time	حدّد يومًا ووقتًا
+	That time has passed: give it one to come	هذا الوقت قد مضى: حدّد وقتًا قادمًا
+	Runs in	مكان التشغيل
+	A new conversation	محادثة جديدة
+	Its standing conversation	محادثته الدائمة
+	Only when this search finds mail	فقط عندما يجد هذا البحث بريدًا
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	كما يُكتب في مربع البحث، في البريد الذي وصل منذ آخر تشغيل. فارغ: يعمل دائمًا
+	Once, {when}	مرة واحدة، {when}
+	1 run was missed while MailCraft was closed	فات تشغيل واحد أثناء إغلاق MailCraft
+	{n} runs were missed while MailCraft was closed	عدد مرات التشغيل الفائتة أثناء إغلاق MailCraft: {n}
+	Skipped {when}: its conversation waited for your decision	تم التخطي {when}: كانت محادثته تنتظر قرارك
+	Skipped {when}: no new mail matched its search	تم التخطي {when}: لم يطابق أي بريد جديد بحثه
+	Skipped {when}: MailCraft was closed at its time	تم التخطي {when}: كان MailCraft مغلقًا في موعده
+	Last: skipped · {when}	آخر تشغيل: تم التخطي · {when}
+	It was for {when}	كان موعده {when}
+	Create the agent “{name}”	إنشاء الوكيل «{name}»
+	Runs: {when}, to do “{job}”	يعمل: {when}، لتنفيذ «{job}»
+	Reads no mail	لا يقرأ أي بريد
+	Reads: {accounts}	يقرأ: {accounts}
+	No grants yet	لا شيء ممنوح بعد
+	Its instructions: “{text}”	تعليماته: «{text}»
+	Review first	المراجعة أولًا
+	Makes an agent: approved on its own	ينشئ وكيلًا: يُوافَق عليه منفردًا

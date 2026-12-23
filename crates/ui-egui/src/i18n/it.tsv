@@ -4873,3 +4873,52 @@ which	{n} messages	{n} messaggi
 	Includes its helper's tokens and cost	Include i token e il costo del suo aiutante
 	Includes its {n} helpers' tokens and cost	Include i token e il costo dei suoi {n} aiutanti
 	Waited for you for {time}	Ti ha atteso per {time}
+	Every minute	Ogni minuto
+	Every hour	Ogni ora
+	Every {n} hours	Ogni {n} ore
+	At {times}	Alle {times}
+	Every {n} minutes from {from} to {to}	Ogni {n} minuti, dalle {from} alle {to}
+	Every hour from {from} to {to}	Ogni ora, dalle {from} alle {to}
+	At minute {minutes} of every hour	Al minuto {minutes} di ogni ora
+	At minute {minutes} of hour {hours}	Al minuto {minutes} dell'ora {hours}
+	{when} on weekdays	{when}, dal lunedì al venerdì
+	{when} on {days}	{when}, nei giorni: {days}
+	{when} on day {days} of the month	{when}, il giorno {days} del mese
+	{when} on the weekday nearest day {day} of the month	{when}, nel giorno feriale (dal lunedì al venerdì) più vicino al giorno {day} del mese
+	{when} and every {weekdays}	{when}, e inoltre ogni {weekdays}
+	{when} in {months}	{when}, nei mesi: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Una pianificazione ha cinque parti: minuto, ora, giorno del mese, mese e giorno della settimana
+	A schedule is at most {n} characters	Una pianificazione ha al massimo {n} caratteri
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} va da {least} a {most}, come un numero, un intervallo (1-5), passi (*/2) o un elenco (1,15): {found} non va bene
+	This schedule never runs: no month it names has that day	Questa pianificazione non viene mai eseguita: nessuno dei mesi indicati ha quel giorno
+	The minute	Il minuto
+	The hour	L'ora
+	The day of the month	Il giorno del mese
+	The month	Il mese
+	The day of the week	Il giorno della settimana
+	Once	Una volta
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Cinque parti, come le scrive cron: minuto, ora, giorno del mese, mese, giorno della settimana
+	Next: {times}	Prossime: {times}
+	Give it a day and a time	Indica un giorno e un'ora
+	That time has passed: give it one to come	Quel momento è passato: indicane uno futuro
+	Runs in	Viene eseguita in
+	A new conversation	Una nuova conversazione
+	Its standing conversation	La sua conversazione permanente
+	Only when this search finds mail	Solo quando questa ricerca trova posta
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Come si scrive nella casella di ricerca, sulla posta arrivata dall'ultima esecuzione. Vuoto: viene eseguita sempre
+	Once, {when}	Una volta, {when}
+	1 run was missed while MailCraft was closed	1 esecuzione è stata saltata mentre MailCraft era chiuso
+	{n} runs were missed while MailCraft was closed	{n} esecuzioni sono state saltate mentre MailCraft era chiuso
+	Skipped {when}: its conversation waited for your decision	Saltata {when}: la conversazione attendeva la tua decisione
+	Skipped {when}: no new mail matched its search	Saltata {when}: nessuna nuova posta corrispondeva alla ricerca
+	Skipped {when}: MailCraft was closed at its time	Saltata {when}: MailCraft era chiuso in quel momento
+	Last: skipped · {when}	Ultima: saltata · {when}
+	It was for {when}	Era prevista per {when}
+	Create the agent “{name}”	Crea l'agente «{name}»
+	Runs: {when}, to do “{job}”	Viene eseguito: {when}, per fare «{job}»
+	Reads no mail	Non legge posta
+	Reads: {accounts}	Legge: {accounts}
+	No grants yet	Ancora nulla di concesso
+	Its instructions: “{text}”	Le sue istruzioni: «{text}»
+	Review first	Prima rivedi
+	Makes an agent: approved on its own	Crea un agente: si approva da sola

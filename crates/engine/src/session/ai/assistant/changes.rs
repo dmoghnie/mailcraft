@@ -25,6 +25,7 @@ mod follow_up;
 mod instructions;
 mod loop_send;
 mod loop_start;
+mod new_agent;
 mod new_folder;
 mod new_rule;
 mod rule_changes;
@@ -40,6 +41,8 @@ pub(super) use filing::{FILE_AS_MESSAGE, FiledKept, tool as file_as_message_tool
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 pub(super) use loop_send::card_line as loop_card_line;
+pub use new_agent::AgentProposal;
+pub(super) use new_agent::{PROPOSE_AGENT, ProposedAgent, tool as propose_agent_tool};
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 pub(super) use new_rule::{ADD_RULE, add_rule_schema};
@@ -106,6 +109,8 @@ pub(super) enum Change {
     },
     /// A rule deleted.
     RuleDeleted(Box<mailcraft_model::organize::Rule>),
+    /// An agent made, with nothing granted (`new_agent.rs`).
+    Agent(Box<ProposedAgent>),
     /// A script kept, to run again.
     Keep(Box<script::KeptScript>, bool),
     Retire {
@@ -170,6 +175,7 @@ impl Change {
             | Change::Keep(..)
             | Change::Retire { .. }
             | Change::Instructions { .. }
+            | Change::Agent(_)
             | Change::Folder(_)
             | Change::File(_)
             | Change::Rule(_)
@@ -223,6 +229,7 @@ impl Change {
             Change::StartLoop(start, recipients) => loop_start::card_line(start, recipients),
             Change::Command { label, params, .. } => super::commands::run_command::card_line(label, params),
             Change::Instructions { account, text } => s.instructions_line(account.as_deref(), text),
+            Change::Agent(p) => s.agent_proposal_line(p),
             Change::Folder(f) => f.what(s),
             Change::File(f) => f.what(s),
             Change::Rule(r) => new_rule::card_line(s, r),
@@ -307,6 +314,7 @@ impl Session {
             CHANGE_RULE => self.rule_change_of(chat, input, checked),
             DELETE_RULE => self.rule_deletion_of(chat, input),
             CHANGE_INSTRUCTIONS => self.instructions_change_of(chat, input),
+            PROPOSE_AGENT => self.agent_proposal_of(chat, input),
             "delete_messages" => {
                 let keys = self.keys_of(chat, input)?;
                 if let Some(k) = keys.iter().find(|k| self.in_role(k, FolderRole::Trash)) {
@@ -463,6 +471,7 @@ impl Session {
             }
             Change::Pim { change, .. } => return self.apply_pim(*change),
             Change::Instructions { account, text } => self.instructions_changed(account.as_deref(), &text),
+            Change::Agent(p) => self.agent_proposal_made(*p),
             Change::LoopSend(out) => self.loop_send_approved(&out).map_err(|e| said(&e)),
             Change::StartLoop(start, _) => self.loop_start_approved(&start).map_err(|e| said(&e)),
             Change::Command { id, label, params, .. } => self.command_made(&id, label, &params),

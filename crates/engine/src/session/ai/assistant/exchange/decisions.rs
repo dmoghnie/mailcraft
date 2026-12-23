@@ -111,6 +111,31 @@ impl Session {
         Ok(open.len())
     }
 
+    /// Chat `id`'s proposal `call` settled as `state`, with `result` for its model, by what the
+    /// person did elsewhere than on its card (an agent proposed, made in its editor); then the
+    /// chat goes on, as after a decision. An error where no such proposal waits.
+    pub(in crate::session::ai::assistant) fn assistant_settle(
+        &mut self,
+        id: &str,
+        call: &str,
+        state: RunState,
+        result: String,
+    ) -> Result<(), CmdError> {
+        let mut chat = self.take_chat(id)?;
+        let waits = chat.proposals().iter().any(|c| c.id == call);
+        if waits && let Some(r) = chat.run_mut(call) {
+            r.state = state;
+            r.result = result;
+        }
+        self.put_chat(chat);
+        if !waits {
+            return Err(CmdError::Disabled("nothing proposed waits for that".into()));
+        }
+        self.ai.assistant.traces.decided(id, self.clock.now);
+        self.assistant_go_on(id);
+        Ok(())
+    }
+
     /// The Always allow rule approving chat `id`'s `call` with `always` adds, added: refused
     /// unless it's one call, approved, that Undo could put back.
     fn always_from_decision(&mut self, id: &str, call: Option<&str>, approve: bool) -> Result<(), CmdError> {

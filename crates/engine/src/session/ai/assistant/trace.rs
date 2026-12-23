@@ -440,6 +440,13 @@ impl Session {
         by_chat
     }
 
+    /// What chat `chat`'s replies that began at `since` or later cost, in millionths: those
+    /// whose model's prices are known. An automation's run keeps it.
+    pub(in crate::session::ai::assistant) fn chat_cost_since(&self, chat: &str, since: i64) -> u64 {
+        let replies = self.ai.assistant.traces.replies.iter().filter(|r| r.chat == chat && r.began >= since);
+        replies.filter_map(|r| r.cost).fold(0, u64::saturating_add)
+    }
+
     /// The replies kept, newest first; of chat `chat` alone when named.
     pub fn ai_traces(&self, chat: Option<&str>) -> Vec<ReplyTrace> {
         self.ai.assistant.traces.replies.iter().rev().filter(|r| chat.is_none_or(|c| r.chat == c)).cloned().collect()

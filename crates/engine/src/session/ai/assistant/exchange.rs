@@ -262,7 +262,7 @@ impl Session {
     /// What the person said put in `chat`, after what its open calls came to (those not
     /// decided are declined: the person went on).
     fn assistant_said(&mut self, chat: &mut Chat, text: &str, context: &[ContextItem], profile: Option<Option<String>>) -> Result<(), CmdError> {
-        if chat.turns.len() >= TURNS_MOST || chat.size() >= CHAT_SIZE_MOST {
+        if chat.is_full() {
             return Err(CmdError::Disabled("this chat is as long as a chat gets: begin another".into()));
         }
         if let Some(p) = profile {

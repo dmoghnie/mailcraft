@@ -8,7 +8,7 @@ const APP_RGB: [u8; 3] = [theme::APP_COLOR.r(), theme::APP_COLOR.g(), theme::APP
 mod agents;
 mod ai;
 mod automations;
-pub(crate) use automations::when_said;
+pub(crate) use automations::{missed_said, when_said};
 mod backups;
 pub(super) use backups::{
     about as backups_about, now_button as backup_now_button, restore_about, restore_button, restore_waiting, said_under as backup_said_under,

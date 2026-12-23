@@ -1,11 +1,13 @@
 //! Options' Automations card: the jobs MailCraft's AI does by itself, once there's a model,
-//! each with when it runs and how its last run went; each turned on or off, changed, run now,
-//! its chat opened, or deleted; and one added.
+//! each with when it runs and how its last run went (one skipped, with why; how many of its
+//! times were missed before one that ran); each turned on or off, changed, run now, its chat
+//! opened, or deleted; and one added.
 
 use super::*;
 use crate::dialogs::{AutomationForm, time_shown};
 use mailcraft_engine::model::dates;
-use mailcraft_engine::{Automation, AutomationWhen};
+use mailcraft_engine::model::dates::cron::Cron;
+use mailcraft_engine::{Automation, AutomationRun, AutomationWhen, RunEnd, RunSkip};
 
 /// Every day of the week, Monday the lowest bit.
 const EVERY_DAY: u8 = 0x7f;
@@ -41,7 +43,34 @@ pub(crate) fn when_said(s: &Session, when: &AutomationWhen) -> String {
         }
         AutomationWhen::Arrives { query, .. } if query.is_empty() => tl!("As mail arrives in the Inbox").to_string(),
         AutomationWhen::Arrives { query, .. } => tf!("As mail matching {query} arrives in the Inbox", query = query),
+        // In plain words; one kept that no longer reads, as it's written.
+        AutomationWhen::Cron { expr } => Cron::parse(expr).map_or_else(|_| expr.clone(), |cron| crate::i18n::phrase(&cron.reading(s.clock.style))),
+        AutomationWhen::Once { at } => tf!("Once, {when}", when = crate::i18n::date(&dates::when_text(*at, &s.clock))),
     }
+}
+
+/// How many of a schedule's times came unrun before the run that stood for them.
+pub(crate) fn missed_said(missed: u32) -> String {
+    match missed {
+        1 => tl!("1 run was missed while MailCraft was closed").to_string(),
+        n => tf!("{n} runs were missed while MailCraft was closed", n = crate::i18n::number(u64::from(n))),
+    }
+}
+
+/// A run as its history says it: when it was for, and where it didn't run or couldn't, why;
+/// with how many of its times were missed before it.
+fn run_said(s: &Session, r: &AutomationRun) -> String {
+    let when = crate::i18n::date(&dates::list_time(r.scheduled_for.unwrap_or(r.at), &s.clock));
+    let said = match (&r.ended, &r.error) {
+        (Some(RunEnd::Skipped { why: RunSkip::Waiting { .. } }), _) => {
+            tf!("Skipped {when}: its conversation waited for your decision", when = when)
+        }
+        (Some(RunEnd::Skipped { why: RunSkip::NothingMatched }), _) => tf!("Skipped {when}: no new mail matched its search", when = when),
+        (Some(RunEnd::Skipped { why: RunSkip::TooLate }), _) => tf!("Skipped {when}: MailCraft was closed at its time", when = when),
+        (_, Some(why)) => tf!("Couldn't run {when}: {why}", when = when, why = why),
+        _ => when,
+    };
+    if r.missed == 0 { said } else { format!("{said} · {}", missed_said(r.missed)) }
 }
 
 /// An automation: its name, when it runs and how its last run went; its buttons, and the
@@ -50,8 +79,9 @@ fn automation(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, a: &Automation,
     let mut lines = vec![when_said(s, &a.when)];
     if let Some(r) = &a.last {
         let when = crate::i18n::date(&dates::list_time(r.at, &s.clock));
-        lines.push(match (&r.chat, &r.error) {
-            (None, Some(why)) => tf!("Couldn't run {when}: {why}", when = when, why = why),
+        lines.push(match (&r.chat, &r.error, &r.ended) {
+            (_, _, Some(RunEnd::Skipped { .. })) => run_said(s, r),
+            (None, Some(why), _) => tf!("Couldn't run {when}: {why}", when = when, why = why),
             _ => tf!("Last ran {when}", when = when),
         });
     }
@@ -98,13 +128,8 @@ fn automation(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, a: &Automation,
                 }
                 ui.data_mut(|d| d.insert_temp(id, page));
                 for r in a.history.iter().skip(page * PER_PAGE).take(PER_PAGE) {
-                    let when = crate::i18n::date(&dates::list_time(r.scheduled_for.unwrap_or(r.at), &s.clock));
                     ui.horizontal_wrapped(|ui| {
-                        if let Some(why) = &r.error {
-                            ui.label(tf!("Couldn't run {when}: {why}", when = when, why = why));
-                        } else {
-                            ui.label(when);
-                        }
+                        ui.label(run_said(s, r));
                         if let Some(chat) = &r.chat
                             && ui.button(tl!("Open its chat")).clicked()
                         {

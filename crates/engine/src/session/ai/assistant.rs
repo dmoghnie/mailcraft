@@ -37,7 +37,11 @@ mod tools;
 mod trace;
 mod window;
 
-pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, NOTICE_APPROVE_MOST, ReportProposal, ReportSaid};
+pub use automations::{
+    Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, NOTICE_APPROVE_MOST, ReportProposal, ReportSaid, RunEnd, RunSkip,
+    RunsIn,
+};
+pub use changes::AgentProposal;
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
 pub use context::ChatSummary;
@@ -307,6 +311,11 @@ impl Chat {
     /// How much it holds, in bytes: its turns, with their thinking and what was pointed at.
     pub fn size(&self) -> usize {
         self.turns.iter().map(|t| t.turn.size().saturating_add(t.thinking.len()).saturating_add(t.context_text.len())).fold(0, usize::saturating_add)
+    }
+
+    /// Whether it's as long as a chat gets: nothing more is said in it.
+    pub(in crate::session::ai::assistant) fn is_full(&self) -> bool {
+        self.turns.len() >= TURNS_MOST || self.size() >= CHAT_SIZE_MOST
     }
 
     /// Whether it waits on the person: a change proposed, not decided yet.

@@ -119,11 +119,12 @@ pub(in crate::panes::assistant::agents) fn last_said(s: &Session, run: &AgentRun
         }
         RunSaid::Failed => tf!("Last: failed · {when}", when = when),
         RunSaid::Gone => tf!("Last ran {when}", when = when),
+        RunSaid::Skipped(_) => tf!("Last: skipped · {when}", when = when),
     })
 }
 
 /// Where a model runs, in a word or its provider's server: said once, after its profile's name.
-fn where_said(p: &AiProfile) -> String {
+pub(in crate::panes::assistant::agents) fn where_said(p: &AiProfile) -> String {
     if p.local() { tl!("local").to_string() } else { mailcraft_engine::ai_server(&p.endpoint.url) }
 }
 

@@ -227,7 +227,7 @@ impl Session {
 pub(in crate::session::ai::assistant) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("review.list", "What MailCraft's AI proposed that waits for you", WHERE, |s, v| Ok(json!({"items": s.review_items(p::str(v, "chat"))})))
-            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "alone"?: why not: "loopSend"|"loopStart"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "declineBulk": may be declined with others (what's "bulk", and a loop's message or a proposed loop), "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
+            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "alone"?: why not: "loopSend"|"loopStart"|"newAgent"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "declineBulk": may be declined with others (what's "bulk", and a loop's message, a proposed loop or a proposed agent), "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
             .reads(),
         // The window's: which decision is selected is its own to keep.
         CommandSpec::new("review.next", "Next decision", WHERE, |s, v| {

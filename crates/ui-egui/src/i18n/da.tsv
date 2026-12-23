@@ -4875,3 +4875,52 @@ which	{n} messages	{n} meddelelser
 	Includes its helper's tokens and cost	Omfatter dens hjælpers tokens og udgift
 	Includes its {n} helpers' tokens and cost	Omfatter dens {n} hjælperes tokens og udgift
 	Waited for you for {time}	Ventede på dig i {time}
+	Every minute	Hvert minut
+	Every hour	Hver time
+	Every {n} hours	Hver {n}. time
+	At {times}	Kl. {times}
+	Every {n} minutes from {from} to {to}	Hvert {n}. minut fra {from} til {to}
+	Every hour from {from} to {to}	Hver time fra {from} til {to}
+	At minute {minutes} of every hour	I minut {minutes} i hver time
+	At minute {minutes} of hour {hours}	I minut {minutes} i time {hours}
+	{when} on weekdays	{when}, mandag til fredag
+	{when} on {days}	{when} på {days}
+	{when} on day {days} of the month	{when} på dag {days} i måneden
+	{when} on the weekday nearest day {day} of the month	{when} på den hverdag (man–fre), der ligger nærmest den {day}. i måneden
+	{when} and every {weekdays}	{when} samt hver {weekdays}
+	{when} in {months}	{when} i {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	En tidsplan har fem dele: minut, time, dag i måneden, måned og ugedag
+	A schedule is at most {n} characters	En tidsplan er højst {n} tegn
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} går fra {least} til {most}, som ét tal, et interval (1-5), trin (*/2) eller en liste (1,15): {found} passer ikke
+	This schedule never runs: no month it names has that day	Denne tidsplan kører aldrig: ingen af de nævnte måneder har den dag
+	The minute	Minuttet
+	The hour	Timen
+	The day of the month	Dagen i måneden
+	The month	Måneden
+	The day of the week	Ugedagen
+	Once	Én gang
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Fem dele, som cron skriver dem: minut, time, dag i måneden, måned, ugedag
+	Next: {times}	Næste: {times}
+	Give it a day and a time	Angiv en dag og et klokkeslæt
+	That time has passed: give it one to come	Det tidspunkt er passeret: angiv et, der kommer
+	Runs in	Kører i
+	A new conversation	En ny samtale
+	Its standing conversation	Dens faste samtale
+	Only when this search finds mail	Kun når denne søgning finder mail
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Som skrevet i søgefeltet, i den mail, der er kommet siden sidste kørsel. Tomt: den kører altid
+	Once, {when}	Én gang, {when}
+	1 run was missed while MailCraft was closed	1 kørsel blev sprunget over, mens MailCraft var lukket
+	{n} runs were missed while MailCraft was closed	{n} kørsler blev sprunget over, mens MailCraft var lukket
+	Skipped {when}: its conversation waited for your decision	Sprunget over {when}: samtalen ventede på din beslutning
+	Skipped {when}: no new mail matched its search	Sprunget over {when}: ingen ny mail matchede søgningen
+	Skipped {when}: MailCraft was closed at its time	Sprunget over {when}: MailCraft var lukket på det tidspunkt
+	Last: skipped · {when}	Sidst: sprunget over · {when}
+	It was for {when}	Den var sat til {when}
+	Create the agent “{name}”	Opret agenten ”{name}”
+	Runs: {when}, to do “{job}”	Kører: {when}, for at gøre ”{job}”
+	Reads no mail	Læser ingen mail
+	Reads: {accounts}	Læser: {accounts}
+	No grants yet	Intet tilladt endnu
+	Its instructions: “{text}”	Dens instruktioner: ”{text}”
+	Review first	Gennemse først
+	Makes an agent: approved on its own	Opretter en agent: godkendes for sig

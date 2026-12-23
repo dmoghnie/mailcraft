@@ -4876,3 +4876,52 @@ which	{n} messages	mesajele ({n})
 	Includes its helper's tokens and cost	Include tokenii și costul ajutorului său
 	Includes its {n} helpers' tokens and cost	Include tokenii și costul celor {n} ajutoare ale sale
 	Waited for you for {time}	Te-a așteptat {time}
+	Every minute	În fiecare minut
+	Every hour	În fiecare oră
+	Every {n} hours	La fiecare {n} ore
+	At {times}	La {times}
+	Every {n} minutes from {from} to {to}	La fiecare {n} min, între {from} și {to}
+	Every hour from {from} to {to}	În fiecare oră, între {from} și {to}
+	At minute {minutes} of every hour	La minutul {minutes} al fiecărei ore
+	At minute {minutes} of hour {hours}	La minutul {minutes} al orei {hours}
+	{when} on weekdays	{when}, de luni până vineri
+	{when} on {days}	{when}, în zilele: {days}
+	{when} on day {days} of the month	{when}, în ziua {days} a lunii
+	{when} on the weekday nearest day {day} of the month	{when}, în ziua lucrătoare (de luni până vineri) cea mai apropiată de ziua {day} a lunii
+	{when} and every {weekdays}	{when}, precum și în zilele: {weekdays}
+	{when} in {months}	{when}, în lunile: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	O programare are cinci părți: minut, oră, ziua lunii, lună și ziua săptămânii
+	A schedule is at most {n} characters	O programare are cel mult {n} caractere
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} este de la {least} la {most}, ca un număr, un interval (1-5), pași (*/2) sau o listă (1,15): {found} nu se potrivește
+	This schedule never runs: no month it names has that day	Această programare nu rulează niciodată: nicio lună dintre cele indicate nu are acea zi
+	The minute	Minutul
+	The hour	Ora
+	The day of the month	Ziua lunii
+	The month	Luna
+	The day of the week	Ziua săptămânii
+	Once	O dată
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Cinci părți, așa cum le scrie cron: minut, oră, ziua lunii, lună, ziua săptămânii
+	Next: {times}	Următoarele: {times}
+	Give it a day and a time	Indică o zi și o oră
+	That time has passed: give it one to come	Acel moment a trecut: indică unul viitor
+	Runs in	Rulează în
+	A new conversation	O conversație nouă
+	Its standing conversation	Conversația sa permanentă
+	Only when this search finds mail	Doar când această căutare găsește e-mailuri
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Așa cum se scrie în caseta de căutare, în e-mailurile sosite de la ultima rulare. Nimic: rulează întotdeauna
+	Once, {when}	O dată, {when}
+	1 run was missed while MailCraft was closed	1 rulare a fost ratată cât timp MailCraft a fost închis
+	{n} runs were missed while MailCraft was closed	Rulări ratate cât timp MailCraft a fost închis: {n}
+	Skipped {when}: its conversation waited for your decision	Omisă {when}: conversația aștepta decizia ta
+	Skipped {when}: no new mail matched its search	Omisă {when}: niciun e-mail nou nu se potrivea căutării
+	Skipped {when}: MailCraft was closed at its time	Omisă {when}: MailCraft era închis la acel moment
+	Last: skipped · {when}	Ultima: omisă · {when}
+	It was for {when}	Era programată pentru {when}
+	Create the agent “{name}”	Creează agentul „{name}”
+	Runs: {when}, to do “{job}”	Rulează: {when}, cu sarcina „{job}”
+	Reads no mail	Nu citește niciun e-mail
+	Reads: {accounts}	Citește: {accounts}
+	No grants yet	Încă nimic acordat
+	Its instructions: “{text}”	Instrucțiunile sale: „{text}”
+	Review first	Verifică mai întâi
+	Makes an agent: approved on its own	Creează un agent: se aprobă separat

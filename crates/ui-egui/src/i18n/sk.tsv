@@ -4888,3 +4888,52 @@ which	{n} messages	správy ({n})
 	Includes its helper's tokens and cost	Zahŕňa tokeny a náklady pomocníka
 	Includes its {n} helpers' tokens and cost	Zahŕňa tokeny a náklady pomocníkov ({n})
 	Waited for you for {time}	Čakal na vás {time}
+	Every minute	Každú minútu
+	Every hour	Každú hodinu
+	Every {n} hours	Raz za {n} h
+	At {times}	O {times}
+	Every {n} minutes from {from} to {to}	Raz za {n} min od {from} do {to}
+	Every hour from {from} to {to}	Každú hodinu od {from} do {to}
+	At minute {minutes} of every hour	V minúte {minutes} každej hodiny
+	At minute {minutes} of hour {hours}	V minúte {minutes} hodiny {hours}
+	{when} on weekdays	{when}, od pondelka do piatka
+	{when} on {days}	{when}, v dňoch: {days}
+	{when} on day {days} of the month	{when}, deň v mesiaci: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, v pracovný deň (po–pi) najbližší k {day}. dňu mesiaca
+	{when} and every {weekdays}	{when} a tiež v dňoch: {weekdays}
+	{when} in {months}	{when}, v mesiacoch: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Plán má päť častí: minúta, hodina, deň v mesiaci, mesiac a deň v týždni
+	A schedule is at most {n} characters	Plán má najviac {n} znakov
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} je od {least} do {most}, ako jedno číslo, rozsah (1-5), kroky (*/2) alebo zoznam (1,15): {found} nevyhovuje
+	This schedule never runs: no month it names has that day	Tento plán sa nikdy nespustí: žiadny z uvedených mesiacov nemá taký deň
+	The minute	Minúta
+	The hour	Hodina
+	The day of the month	Deň v mesiaci
+	The month	Mesiac
+	The day of the week	Deň v týždni
+	Once	Raz
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Päť častí, ako ich píše cron: minúta, hodina, deň v mesiaci, mesiac, deň v týždni
+	Next: {times}	Najbližšie: {times}
+	Give it a day and a time	Zadajte deň a čas
+	That time has passed: give it one to come	Tento čas už uplynul: zadajte budúci
+	Runs in	Spúšťa sa v
+	A new conversation	Nová konverzácia
+	Its standing conversation	Jeho stála konverzácia
+	Only when this search finds mail	Len keď toto vyhľadávanie nájde poštu
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Tak, ako sa píše do poľa vyhľadávania, v pošte, ktorá prišla od posledného spustenia. Prázdne: spustí sa vždy
+	Once, {when}	Raz, {when}
+	1 run was missed while MailCraft was closed	1 spustenie sa vynechalo, kým bol MailCraft zatvorený
+	{n} runs were missed while MailCraft was closed	Vynechané spustenia, kým bol MailCraft zatvorený: {n}
+	Skipped {when}: its conversation waited for your decision	Vynechané {when}: konverzácia čakala na vaše rozhodnutie
+	Skipped {when}: no new mail matched its search	Vynechané {when}: vyhľadávaniu nezodpovedala žiadna nová pošta
+	Skipped {when}: MailCraft was closed at its time	Vynechané {when}: MailCraft bol v tom čase zatvorený
+	Last: skipped · {when}	Naposledy: vynechané · {when}
+	It was for {when}	Bolo to naplánované na {when}
+	Create the agent “{name}”	Vytvoriť agenta „{name}“
+	Runs: {when}, to do “{job}”	Spúšťa sa: {when}, s úlohou „{job}“
+	Reads no mail	Nečíta žiadnu poštu
+	Reads: {accounts}	Číta: {accounts}
+	No grants yet	Zatiaľ nič udelené
+	Its instructions: “{text}”	Jeho pokyny: „{text}“
+	Review first	Najprv skontrolovať
+	Makes an agent: approved on its own	Vytvorí agenta: schvaľuje sa samostatne

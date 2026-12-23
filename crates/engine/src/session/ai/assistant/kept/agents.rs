@@ -33,6 +33,7 @@ mod editing;
 mod granting;
 mod reading;
 mod resolving;
+mod standing;
 
 pub(in crate::session::ai::assistant) use commands::agent_commands;
 pub(in crate::session::ai::assistant) use editing::{AgentEdit, Grant};

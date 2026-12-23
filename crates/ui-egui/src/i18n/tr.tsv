@@ -4874,3 +4874,52 @@ which	{n} messages	{n} ileti
 	Includes its helper's tokens and cost	Yardımcısının tokenlarını ve maliyetini içerir
 	Includes its {n} helpers' tokens and cost	{n} yardımcısının tokenlarını ve maliyetini içerir
 	Waited for you for {time}	Sizi {time} bekledi
+	Every minute	Her dakika
+	Every hour	Her saat
+	Every {n} hours	Her {n} saatte
+	At {times}	Saat {times}
+	Every {n} minutes from {from} to {to}	{from} ile {to} arasında her {n} dakikada
+	Every hour from {from} to {to}	{from} ile {to} arasında her saat
+	At minute {minutes} of every hour	Her saat, dakika: {minutes}
+	At minute {minutes} of hour {hours}	Saat: {hours}, dakika: {minutes}
+	{when} on weekdays	{when}, hafta içi
+	{when} on {days}	{when}, günler: {days}
+	{when} on day {days} of the month	{when}, ayın günü: {days}
+	{when} on the weekday nearest day {day} of the month	{when}, ayın {day}. gününe en yakın hafta içi gün
+	{when} and every {weekdays}	{when}, ayrıca her {weekdays}
+	{when} in {months}	{when}, aylar: {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Bir zamanlamanın beş bölümü vardır: dakika, saat, ayın günü, ay ve haftanın günü
+	A schedule is at most {n} characters	Bir zamanlama en çok {n} karakter olabilir
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} {least} ile {most} arasındadır: tek bir sayı, bir aralık (1-5), adımlar (*/2) veya bir liste (1,15). Bu uymuyor: {found}
+	This schedule never runs: no month it names has that day	Bu zamanlama hiç çalışmaz: belirtilen ayların hiçbirinde o gün yok
+	The minute	Dakika
+	The hour	Saat
+	The day of the month	Ayın günü
+	The month	Ay
+	The day of the week	Haftanın günü
+	Once	Bir kez
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Beş bölüm, cron'un yazdığı gibi: dakika, saat, ayın günü, ay, haftanın günü
+	Next: {times}	Sıradaki: {times}
+	Give it a day and a time	Bir gün ve bir saat belirtin
+	That time has passed: give it one to come	Bu zaman geçti: ileri bir zaman belirtin
+	Runs in	Şurada çalışır
+	A new conversation	Yeni bir konuşma
+	Its standing conversation	Kalıcı konuşması
+	Only when this search finds mail	Yalnızca bu arama posta bulduğunda
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Arama kutusuna yazıldığı gibi, son çalışmasından beri gelen postalarda. Boş: her zaman çalışır
+	Once, {when}	Bir kez, {when}
+	1 run was missed while MailCraft was closed	MailCraft kapalıyken 1 çalıştırma kaçırıldı
+	{n} runs were missed while MailCraft was closed	MailCraft kapalıyken {n} çalıştırma kaçırıldı
+	Skipped {when}: its conversation waited for your decision	{when} atlandı: konuşması kararınızı bekliyordu
+	Skipped {when}: no new mail matched its search	{when} atlandı: aramasıyla eşleşen yeni posta yoktu
+	Skipped {when}: MailCraft was closed at its time	{when} atlandı: MailCraft o sırada kapalıydı
+	Last: skipped · {when}	Son: atlandı · {when}
+	It was for {when}	Şu zaman içindi: {when}
+	Create the agent “{name}”	“{name}” aracısını oluştur
+	Runs: {when}, to do “{job}”	Çalışır: {when}, görevi: “{job}”
+	Reads no mail	Hiç posta okumaz
+	Reads: {accounts}	Okur: {accounts}
+	No grants yet	Henüz hiçbir izin verilmedi
+	Its instructions: “{text}”	Talimatları: “{text}”
+	Review first	Önce gözden geçir
+	Makes an agent: approved on its own	Bir aracı oluşturur: ayrı onaylanır

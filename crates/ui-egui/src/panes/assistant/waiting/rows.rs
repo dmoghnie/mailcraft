@@ -149,10 +149,13 @@ pub(super) fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Ite
     let mut out = asks(st, false);
     let review = &st.assistant.review;
     for i in &review.items {
-        let what = if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
+        // An agent proposed is said by its name here: its card says the rest.
+        let agent = s.ai.assistant.chat(&i.chat).and_then(|c| c.proposed_agent(&i.call)).map(|p| turns::agent_card::title(&p));
+        let line = || if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
+        let what = agent.unwrap_or_else(line);
         // The chat shown's is decided on its card. A loop's message is approved on its card,
-        // read in full with whom it goes to and what may follow it: opened there, never allowed
-        // from here. What else goes on its own (a delete, a command's too) is the engine's to
+        // read in full with whom it goes to and what may follow it, and so is an agent proposed
+        // to be made, read part by part: opened there, never allowed or ticked from here. What else goes on its own (a delete, a command's too) is the engine's to
         // say.
         let by = if Some(i.chat.as_str()) == shown {
             By::Card { call: i.call.clone() }

@@ -517,6 +517,34 @@ and `cargo xtask sizes` enforces them.
   and never written over, and a chat naming an agent that couldn't be read is held to nothing
   granted. `agent.list` reads each agent as the Agents board shows it
   (`kept/agents/reading.rs`).
+- **An agent proposed in a chat** (`assistant/changes/new_agent.rs`, the `propose_agent`
+  tool): a change like any other, checked as it's proposed and again as it's made, whose card
+  says all of it (the window draws it part by part from `Chat::proposed_agent`, a read model of
+  the call, in `panes/assistant/turns/agent_card.rs`). Made, the agent has nothing granted and
+  reads at most the accounts whose mail
+  the chat held (`Chat::accounts`), so a chat can't hand an agent mail its own model was never
+  given; a schedule proposed with it is kept as its one trigger. It's approved alone
+  (`DecidedAlone::NewAgent` in `exchange/together.rs`: never by Approve all, several ticked in
+  the review inbox, Always allow, or an outside agent's `assistant.decide`; declined with
+  others, it is), and is withheld from runs arriving mail
+  started and from helpers. **Review first** opens the agent's editor filled in; `agent.save`
+  naming the proposal makes the agent from it, keeps its schedule, and settles the card
+  (`Session::agent_proposal_reviewed`, `assistant_settle`), so the model hears the person made
+  it.
+- **Triggers on the clock** (`assistant/automations/schedule.rs`, `place.rs`): an automation
+  runs each day at a time, on a schedule written as cron's five fields, or once at a moment.
+  The schedule's reader is MailCraft's own, pure and in the model
+  (`model/src/dates/cron.rs`: its fields as bit sets, its next run in a time zone, itself said
+  as a `Phrase` the window translates), so the browser has it too; a daily time is one of
+  those schedules, so both come due the same way. A time the clocks skip runs at the next
+  minute once, one that happens twice runs the first time. Whatever came while MailCraft was
+  closed, a trigger runs **once**, for the latest of its times, and keeps how many were missed
+  (`AutomationRun::missed`); `Automation::after` moves to the time handled. A run is a chat of
+  its own, or said in its agent's standing conversation (`Agent::standing_chat`,
+  `kept/agents/standing.rs`): queued behind what that's answering, and skipped while it waits
+  on the person, since saying it there would decline what waits. How a run ended is kept with
+  it (`RunEnd`: answered, proposed, failed, skipped and why), never what it answered, which
+  stays in its sealed chat.
 - **An agent at work in its conversations** (`kept/agents/applying.rs`): instances pick up a
   change to their blueprint. What a reply goes by (the agent's instructions, model, tools and
   accounts) is read as the reply begins and kept for its steps, for this run of MailCraft: one
