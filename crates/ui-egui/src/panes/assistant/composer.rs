@@ -147,6 +147,7 @@ fn chips(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: 
         }
         pickers::model_chip(s, st, ui, chat, acts);
         pickers::browser_chip(s, st, ui, chat, acts);
+        pickers::memory_switch(s, st, ui, chat, acts);
         skill_chip(s, st, ui, chat);
     });
 }
@@ -252,8 +253,17 @@ pub(super) fn send(st: &UiState, text: &str, context: &[ContextItem]) -> Action 
             v["alternateBrowser"] = json!(true);
         }
     }
+    without_memory(st, &mut v);
     of_agent(st, &mut v);
     Action::Run("assistant.send", v)
+}
+
+/// A new chat begun with the box's Memory switch off leaves memory out: `v`, what's said, says
+/// so. One begun already is changed by the switch itself (`memory.leaveOut`).
+fn without_memory(st: &UiState, v: &mut serde_json::Value) {
+    if st.assistant.new_chat_memory_out && v.get("chat").is_none() {
+        v["memory"] = json!(false);
+    }
 }
 
 /// A new chat begun on the Agents tab, in the box of an agent picked there, is a conversation
@@ -280,6 +290,7 @@ pub(super) fn begin(st: &UiState, skill: &str, said: &str, context: &[ContextIte
             v["alternateBrowser"] = json!(true);
         }
     }
+    without_memory(st, &mut v);
     of_agent(st, &mut v);
     Action::Run("assistant.send", v)
 }

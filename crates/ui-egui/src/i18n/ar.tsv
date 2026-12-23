@@ -3588,6 +3588,7 @@ count	occurrences	مرات
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	هذه المدة تنتظرها الرسالة التي يرسلها الذكاء الاصطناعي في MailCraft في علبة الصادر، حيث يمكنك إلغاؤها
 	A message waits for your approval	رسالة بانتظار موافقتك
 	Add at least one address to send it to	أضف عنوانًا واحدًا على الأقل لإرسالها إليه
+	Added text is underlined, removed text is struck through	النص المضاف مسطّر، والنص المحذوف مشطوب
 	An open loop needs you	حلقة مفتوحة تحتاج إليك
 	Approval taken back	تم سحب الموافقة
 	Approve and send	الموافقة والإرسال
@@ -3619,6 +3620,10 @@ count	occurrences	مرات
 	Follow-ups left without asking: {count}, until {when}	المتابعات المتبقية دون سؤال: {count}، حتى {when}
 	Follow-ups without asking	متابعات دون سؤال
 	For	لمدة
+	Forgotten since: {n}	نُسي منذ ذلك الحين: {n}
+	Found in this chat	موجود في هذه المحادثة
+	From a step of this chat: {what}	من خطوة في هذه المحادثة: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	أُعطي للنموذج مع هذه الإجابة. لا يعني ذلك أن الإجابة تستند إليه
 	Goes on with MailCraft closed: it checks mail and works on this in the background	يستمر العمل و MailCraft مغلق: يتحقق من البريد ويعمل على هذا في الخلفية
 	Goes {when} unless you cancel it	تُرسل {when} ما لم تلغها
 	Held in the Outbox	محجوزة في علبة الصادر
@@ -3626,6 +3631,9 @@ count	occurrences	مرات
 	Held in the Outbox until {when}: a reminder waits for your work hours	محجوزة في علبة الصادر حتى {when}: التذكير ينتظر ساعات عملك
 	Hold messages before they go	حجز الرسائل قبل إرسالها
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	كيف يرسل الذكاء الاصطناعي في MailCraft البريد في الحلقات المفتوحة، وهل يبحث عن التزامات في بريدك
+	In the automation's instructions, or what you typed	في تعليمات الأتمتة، أو فيما كتبته
+	In what MailCraft's AI remembers	فيما يتذكره الذكاء الاصطناعي في MailCraft
+	In what you pointed at	فيما أشرت إليه
 	It didn't go	لم تُرسل
 	it isn't in the Outbox any more	لم تعد في علبة الصادر
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	لا يُعرف هل أُرسلت رسالتها. لا يُرسل شيء آخر، ولا يُسأل الذكاء الاصطناعي في MailCraft هنا مجددًا، حتى يُحسم ذلك
@@ -3642,6 +3650,7 @@ count	occurrences	مرات
 	Its message goes once you approve it	تُرسل رسالته بعد موافقتك
 	Last message, {when}	آخر رسالة، {when}
 	Last report: {what}, {when}	آخر تقرير: {what}، {when}
+	Leave memory out of a chat	استبعاد الذاكرة من محادثة
 	Looks for its copy in Sent Items again	يبحث مجددًا عن نسختها في العناصر المرسلة
 	MailCraft's AI couldn't work on it	لم يتمكن الذكاء الاصطناعي في MailCraft من العمل عليها
 	MailCraft's AI is reading the reply	يقرأ الذكاء الاصطناعي في MailCraft الرد
@@ -3650,6 +3659,9 @@ count	occurrences	مرات
 	MailCraft's AI tries again {when}	يحاول الذكاء الاصطناعي في MailCraft مجددًا {when}
 	MailCraft's AI worked on it	عمل عليها الذكاء الاصطناعي في MailCraft
 	Mark done	وضع علامة منجز
+	Memory can't be read now	تتعذر قراءة الذاكرة الآن
+	Memory is switched for a chat once it has answered	تُبدَّل الذاكرة لمحادثة بعد أن تجيب
+	Memory used: {n}	الذاكرة المستخدمة: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	يتطلب أن يكون MailCraft مفتوحًا: لا يُفحص شيء ولا يُرسل وهو مغلق
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	يتطلب أن يكون MailCraft مفتوحًا: العمل في الخلفية متوقف، في ملف › خيارات › عام
 	New to this conversation: {people}	جدد في هذه المحادثة: {people}
@@ -3657,12 +3669,15 @@ count	occurrences	مرات
 	No copy of it is in Sent Items. If you know whether it went, say so	لا توجد نسخة منها في العناصر المرسلة. إن كنت تعرف هل أُرسلت فقل ذلك
 	no message of the loop waits in the Outbox	لا توجد رسالة للحلقة تنتظر في علبة الصادر
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	لا يوجد نموذج بديل يُسمح له ببريد هذه المحادثة: غيّر حدوده أو اختر نموذجًا آخر لهذه المحادثة
+	No source found: not in what you typed or what this chat read. Check it	لم يُعثر على مصدر: ليس فيما كتبته ولا فيما قرأته هذه المحادثة. تحقق منه
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	لم تُضف إلى قائمة الإرسال: وجدت الفحوص شيئًا جديدًا في ما غيّرته. اقرأها في بطاقتها ثم وافق عليها
 	Nothing is sent now: the loop waits for a reply in this conversation	لا يُرسل شيء الآن: الحلقة تنتظر ردًا في هذه المحادثة
 	Nothing more goes without asking: each later message is asked	لا يُرسل شيء آخر دون سؤال: ستُسأل عن كل رسالة لاحقة
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	لا شيء ينتظر أحدًا. يظهر هنا العمل الذي يؤديه الذكاء الاصطناعي في MailCraft عبر البريد، والبريد المرسل الذي ينتظر ردًا.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	تشغيل: يُعطى نموذج هذه المحادثة ما يتذكره الذكاء الاصطناعي في MailCraft وله أن يضيف إليه. إيقاف: لا يقرأ منه شيئًا ولا يكتب شيئًا، في هذه المحادثة فقط
 	Open MailCraft to see it.	افتح MailCraft لرؤيتها.
 	Open loops	الحلقات المفتوحة
+	Open where it's found	فتح حيث وُجد
 	Passed on: no report comes	تم التمرير: لن يصل تقرير
 	Paused, but its held message still goes {when} unless you cancel it	متوقفة مؤقتًا، لكن الرسالة المحجوزة ستُرسل {when} ما لم تلغها
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	متوقفة مؤقتًا: لا يُرسل شيء ولا يعمل عليها الذكاء الاصطناعي في MailCraft
@@ -3699,8 +3714,10 @@ count	occurrences	مرات
 	The open loops are locked: their key isn't in this computer's keychain.	الحلقات المفتوحة مقفلة: مفتاحها غير موجود في سلسلة مفاتيح هذا الحاسوب.
 	The send is forgotten, and the loop goes back to work	يُنسى الإرسال وتعود الحلقة إلى العمل
 	The server sends no delivery reports	الخادم لا يرسل تقارير التسليم
+	The text changed: it's too long to mark word by word	تغيّر النص: طويل جدًا لتمييزه كلمة كلمة
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	ثم تُرسل متابعة واحدة إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	ثم تُرسل حتى {count} متابعات إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
+	This proposal holds no value to look for	لا يحتوي هذا الاقتراح على قيمة يُبحث عنها
 	Track as an open loop	تتبّع كحلقة مفتوحة
 	Track this thread	تتبّع هذه المحادثة
 	Track without sending	تتبّع دون إرسال
@@ -3714,14 +3731,22 @@ count	occurrences	مرات
 	Waiting on {names}	بانتظار رد من: {names}
 	Waits for a reply	بانتظار رد
 	Waits for a reply until {when}	بانتظار رد حتى {when}
+	What changed from the draft before	ما الذي تغيّر عن المسودة السابقة
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	أين توجد كل قيمة من هذا الاقتراح في هذه المحادثة. يبيّن مكان القيمة، لا أنها صحيحة
+	Where the values of what MailCraft's AI proposed are found	أين توجد قيم ما اقترحه الذكاء الاصطناعي في MailCraft
+	Why this action?	لماذا هذا الإجراء؟
 	With {names}	مع {names}
 	Work MailCraft's AI does by mail, and mail you wait on	العمل الذي يؤديه الذكاء الاصطناعي في MailCraft عبر البريد، والبريد الذي تنتظره
 	Working	قيد العمل
 	Write a subject and a message to send	اكتب موضوعًا ورسالة للإرسال
+	Written by the model: not in what you typed or what this chat read	كتبه النموذج: ليس فيما كتبته ولا فيما قرأته هذه المحادثة
 	You approved it	وافقت عليها
 	You cancelled it	ألغيتها
 	You changed it: it's checked again before it's queued	لقد غيّرتها: تُفحص مرة أخرى قبل إضافتها إلى قائمة الإرسال
 	You declined it	رفضتها
+	You typed it	أنت كتبته
+	{field} was empty	{field} كان فارغًا
+	{field} was {before}	{field} سابقًا: {before}
 	you said it went	قلت إنها أُرسلت
 	{model} has spent its {money} for this month	النموذج {model} أنفق حدّه لهذا الشهر: {money}
 	{model} has spent its {money} for today	النموذج {model} أنفق حدّه لليوم: {money}

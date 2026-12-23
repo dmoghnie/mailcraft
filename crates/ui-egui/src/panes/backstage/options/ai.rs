@@ -22,6 +22,7 @@ pub(super) use chrome::chrome;
 pub(super) use folders::folders;
 pub(super) use instructions::instructions;
 pub(super) use loops::loops;
+pub(crate) use memory::said_of as memory_said_of;
 pub(super) use memory::{changes as memory_changes, memory, remembered as memories, to_review as memory_to_review};
 pub(super) use replies::replies;
 pub(super) use secrets::secrets;

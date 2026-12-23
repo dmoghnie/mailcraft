@@ -28,6 +28,7 @@ mod scope;
 mod standing;
 mod switching;
 mod together;
+mod why;
 pub use helpers::HelperOf;
 pub(super) use helpers::{DELEGATE, Helpers};
 pub use limits::ReplyProgress;
@@ -38,10 +39,13 @@ pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub use review::{ReviewItem, ReviewOrigin};
 pub(super) use scope::PluginScope;
 pub use together::{DecidedAlone, DecidedTogether, DecisionSkipped};
+pub use why::{FieldFrom, FieldWhy, WHY_MOST};
 
 /// Choices that apply when dispatching a message.
 #[derive(Default)]
 pub(crate) struct SendOptions {
+    /// A new chat leaves memory out ([`Chat::memory_out`]).
+    pub(super) memory_out: bool,
     pub(super) queue: bool,
     pub(super) browser: Option<mailcraft_model::job::BrowserTarget>,
     /// The agent a new chat is an instance of, by id; none: the Assistant's.
@@ -236,6 +240,7 @@ impl Session {
                     c.skill = skill.map(|s| s.name);
                     c.alternate_browser = options.browser.is_some();
                     c.browser_override = options.browser;
+                    c.memory_out = options.memory_out;
                 }
                 id
             }
@@ -302,6 +307,7 @@ impl Session {
                     at,
                     sources: Vec::new(),
                     agent_changed: None,
+                    memory: Vec::new(),
                 });
             }
         }
@@ -324,7 +330,9 @@ impl Session {
             // What it's told of memory is taken once, and kept while it holds: the same each step.
             // The mail its facts came from is in the chat now, as a recalled fact's is; and the
             // mail the style it's told was learned from.
-            for source in self.memory_tell(&chat.id, &p).into_iter().chain(self.style_told(&p).1) {
+            // Left out of this chat, none of it is told, so none of its mail is held for it.
+            let told = if chat.memory_out { Vec::new() } else { self.memory_tell(&chat.id, &p) };
+            for source in told.into_iter().chain(self.style_told(&p).1) {
                 chat.holds(&source);
             }
             let (system, tools) = self.asked_with(&chat, &p);
@@ -384,7 +392,8 @@ impl Session {
     pub(crate) fn assistant_fallback_sent(&mut self, q: u64, profile: &AiProfile, request: &AiChat) -> Vec<String> {
         let mut held = Vec::new();
         if let Some(id) = self.ai.assistant.asking.get(&q).cloned() {
-            let scoped = self.ai.assistant.chats.get(&id).and_then(|chat| self.scoped_profile(chat, profile.clone()).ok());
+            let told = self.ai.assistant.chats.get(&id).filter(|chat| !chat.memory_out);
+            let scoped = told.and_then(|chat| self.scoped_profile(chat, profile.clone()).ok());
             held = scoped.map(|p| self.memory_tell(&id, &p)).unwrap_or_default();
             if let Some(chat) = self.ai.assistant.chats.get_mut(&id) {
                 for source in &held {
@@ -425,8 +434,9 @@ impl Session {
         let told = skill.map(|s| skills::told(s, chat.skill_switched)).unwrap_or_default();
         // A loop's run that incoming mail woke may send in its conversation without asking, if it
         // read nothing beyond it (owner decision 5): what's remembered is beyond it, so such a run
-        // isn't told it (it can still recall, which counts as reading outside).
-        let memory = if chat.loop_id.is_some() && chat.started_by_mail { String::new() } else { self.memory_said(&chat.id, profile) };
+        // isn't told it (it can still recall, which counts as reading outside). Nor is a chat the
+        // person left memory out of, which can't recall either.
+        let memory = if chat.memory_untold() { String::new() } else { self.memory_said(&chat.id, profile) };
         let fence = super::looking::fence::TOLD;
         let who = if chat.helper.is_some() { self.helper_system(chat, profile) } else { self.assistant_system(profile, self.steps_most(chat)) };
         // Its agent's instructions, as they were when this reply began (`kept/agents/applying.rs`).
@@ -455,7 +465,7 @@ impl Session {
         let reach = script::Reach { http: self.prefs.ai.script_web_enabled, browser: self.prefs.ai.script_browser_on };
         let in_loop = chat.loop_id.is_some();
         let mut all =
-            tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile), in_loop);
+            tools_for(profile, self.kept_loaded(), &self.mcp_names(profile), self.hub.available(), reach, self.memory_offered(profile) && !chat.memory_out, in_loop);
         script::tell_secrets(&mut all, &self.secrets_granted(chat), reach.http && self.web_granted(chat) && !chat.started_by_mail);
         // Told once loaded, so the start of each question stays as it was (`helpers/tool.rs`).
         if self.delegate_offered(chat) {
@@ -536,6 +546,8 @@ impl Session {
                     reached = self.helper_heard(&chat, before).or(reached);
                 }
                 let sources = chat.sources_of(&a.text);
+                // What memory gave its model for the answer, kept with it once it ends.
+                let memory = if calling { Vec::new() } else { self.memory_given(&chat) };
                 // Its thinking goes back with it, unchanged, as the server asks.
                 let turn = AiTurn { role: AiRole::Assistant, text: a.text, calls, results: Vec::new(), images: Vec::new(), thoughts: a.thoughts };
                 let at = self.clock.now;
@@ -549,6 +561,7 @@ impl Session {
                     at,
                     sources,
                     agent_changed: None,
+                    memory,
                 });
                 // It ends here unless it goes on with what its tools give back; summed up at a
                 // limit, it ends at that limit.
@@ -699,6 +712,7 @@ impl Session {
             at,
             sources: Vec::new(),
             agent_changed: None,
+            memory: Vec::new(),
         });
         self.put_chat(chat);
         if !stopped {

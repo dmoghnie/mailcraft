@@ -3584,6 +3584,7 @@ count	occurrences	kez
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft yapay zekâsının gönderdiği bir ileti, iptal edebileceğiniz Giden Kutusunda bu kadar bekler
 	A message waits for your approval	Bir ileti onayınızı bekliyor
 	Add at least one address to send it to	Göndermek için en az bir adres ekleyin
+	Added text is underlined, removed text is struck through	Eklenen metnin altı, kaldırılan metnin üstü çizilidir
 	An open loop needs you	Açık bir döngü sizi bekliyor
 	Approval taken back	Onay geri alındı
 	Approve and send	Onayla ve gönder
@@ -3615,6 +3616,10 @@ count	occurrences	kez
 	Follow-ups left without asking: {count}, until {when}	Sormadan kalan takip iletileri: {count}, şu tarihe kadar: {when}
 	Follow-ups without asking	Sormadan takip iletileri
 	For	Süre
+	Forgotten since: {n}	O zamandan beri unutulan: {n}
+	Found in this chat	Bu sohbette bulundu
+	From a step of this chat: {what}	Bu sohbetin bir adımından: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	Bu yanıtla birlikte modele verildi. Bu, yanıtın ona dayandığı anlamına gelmez
 	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft kapalıyken de sürer: postayı denetler ve bunun üzerinde arka planda çalışır
 	Goes {when} unless you cancel it	İptal etmezseniz gönderim: {when}
 	Held in the Outbox	Giden Kutusunda bekletiliyor
@@ -3622,6 +3627,9 @@ count	occurrences	kez
 	Held in the Outbox until {when}: a reminder waits for your work hours	{when} zamanına kadar Giden Kutusunda bekletilir: hatırlatma çalışma saatlerinizi bekler
 	Hold messages before they go	İletileri gitmeden önce beklet
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft yapay zekâsının açık döngülerde nasıl posta gönderdiği ve postanızda taahhüt arayıp aramadığı
+	In the automation's instructions, or what you typed	Otomasyonun yönergelerinde veya yazdıklarınızda
+	In what MailCraft's AI remembers	MailCraft yapay zekâsının anımsadıklarında
+	In what you pointed at	İşaret ettiğiniz şeyde
 	It didn't go	Gitmedi
 	it isn't in the Outbox any more	artık Giden Kutusunda değil
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	İletisinin gidip gitmediği bilinmiyor. Bu netleşene kadar başka hiçbir şey gönderilmez ve MailCraft yapay zekâsına burada yeniden sorulmaz
@@ -3638,6 +3646,7 @@ count	occurrences	kez
 	Its message goes once you approve it	Onayladığınızda ileti gönderilir
 	Last message, {when}	Son ileti, {when}
 	Last report: {what}, {when}	Son rapor: {what}, {when}
+	Leave memory out of a chat	Belleği bir sohbetin dışında bırak
 	Looks for its copy in Sent Items again	Kopyasını Gönderilmiş Öğeler içinde yeniden arar
 	MailCraft's AI couldn't work on it	MailCraft yapay zekâsı bunun üzerinde çalışamadı
 	MailCraft's AI is reading the reply	MailCraft yapay zekâsı yanıtı okuyor
@@ -3646,6 +3655,9 @@ count	occurrences	kez
 	MailCraft's AI tries again {when}	MailCraft yapay zekâsı yeniden deneyecek: {when}
 	MailCraft's AI worked on it	MailCraft yapay zekâsı üzerinde çalıştı
 	Mark done	Bitti olarak işaretle
+	Memory can't be read now	Bellek şu anda okunamıyor
+	Memory is switched for a chat once it has answered	Bellek, bir sohbet yanıt verdikten sonra değiştirilir
+	Memory used: {n}	Kullanılan bellek: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft açık olmalı: kapalıyken hiçbir şey denetlenmez veya gönderilmez
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft açık olmalı: arka planda çalışma kapalı, Dosya › Seçenekler › Genel altında
 	New to this conversation: {people}	Bu yazışmada yeni: {people}
@@ -3653,12 +3665,15 @@ count	occurrences	kez
 	No copy of it is in Sent Items. If you know whether it went, say so	Gönderilmiş Öğeler içinde kopyası yok. Gidip gitmediğini biliyorsanız söyleyin
 	no message of the loop waits in the Outbox	döngünün Giden Kutusunda bekleyen iletisi yok
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Hiçbir yedek model bu sohbetin postasını alamaz: sınırlarını değiştirin veya bu sohbet için başka bir model seçin
+	No source found: not in what you typed or what this chat read. Check it	Kaynak bulunamadı: ne yazdıklarınızda ne de bu sohbetin okuduklarında var. Denetleyin
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Sıraya alınmadı: denetimler değiştirdiğiniz yerde yeni bir şey buldu. Kartında okuyun, sonra onaylayın
 	Nothing is sent now: the loop waits for a reply in this conversation	Şimdi hiçbir şey gönderilmez: döngü bu yazışmada bir yanıt bekler
 	Nothing more goes without asking: each later message is asked	Başka hiçbir şey sormadan gitmez: sonraki her ileti için sorulur
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Bekleyen bir şey yok. MailCraft yapay zekâsının e-postayla yaptığı işler ve yanıt bekleyen gönderilmiş postalar burada görünür.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	Açık: bu sohbetin modeline MailCraft yapay zekâsının anımsadıkları verilir ve model bunlara ekleme yapabilir. Kapalı: hiçbirini okumaz ve hiçbir şey yazmaz, yalnızca bu sohbette
 	Open MailCraft to see it.	Görmek için MailCraft’ı açın.
 	Open loops	Açık döngüler
+	Open where it's found	Bulunduğu yerde aç
 	Passed on: no report comes	İletildi: rapor gelmeyecek
 	Paused, but its held message still goes {when} unless you cancel it	Duraklatıldı, ama bekletilen ileti iptal etmezseniz yine de gider: {when}
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Duraklatıldı: hiçbir şey gönderilmez ve MailCraft yapay zekâsı üzerinde çalışmaz
@@ -3695,8 +3710,10 @@ count	occurrences	kez
 	The open loops are locked: their key isn't in this computer's keychain.	Açık döngüler kilitli: anahtarları bu bilgisayarın anahtar zincirinde yok.
 	The send is forgotten, and the loop goes back to work	Gönderim unutulur ve döngü işe geri döner
 	The server sends no delivery reports	Sunucu teslim raporu göndermiyor
+	The text changed: it's too long to mark word by word	Metin değişti: sözcük sözcük işaretlemek için çok uzun
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
+	This proposal holds no value to look for	Bu öneride aranacak bir değer yok
 	Track as an open loop	Açık döngü olarak izle
 	Track this thread	Bu yazışmayı izle
 	Track without sending	Göndermeden izle
@@ -3710,14 +3727,22 @@ count	occurrences	kez
 	Waiting on {names}	Yanıtı beklenenler: {names}
 	Waits for a reply	Yanıt bekliyor
 	Waits for a reply until {when}	Şu tarihe kadar yanıt bekliyor: {when}
+	What changed from the draft before	Önceki taslağa göre neler değişti
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	Bu önerinin her değerinin bu sohbette nerede bulunduğu. Bir değerin nerede olduğunu söyler, doğru olduğunu değil
+	Where the values of what MailCraft's AI proposed are found	MailCraft yapay zekâsının önerdiklerindeki değerlerin nerede bulunduğu
+	Why this action?	Bu eylem neden?
 	With {names}	Kişiler: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft yapay zekâsının e-postayla yaptığı işler ve beklediğiniz postalar
 	Working	Üzerinde çalışılıyor
 	Write a subject and a message to send	Göndermek için bir konu ve bir ileti yazın
+	Written by the model: not in what you typed or what this chat read	Modelin yazdığı: ne yazdıklarınızda ne de bu sohbetin okuduklarında var
 	You approved it	Onayladınız
 	You cancelled it	İptal ettiniz
 	You changed it: it's checked again before it's queued	Değiştirdiniz: sıraya alınmadan önce yeniden denetlenir
 	You declined it	Reddettiniz
+	You typed it	Siz yazdınız
+	{field} was empty	{field} önceden boştu
+	{field} was {before}	{field} önceden: {before}
 	you said it went	gittiğini söylediniz
 	{model} has spent its {money} for this month	{model} bu ayki {money} tutarını harcadı
 	{model} has spent its {money} for today	{model} bugünkü {money} tutarını harcadı

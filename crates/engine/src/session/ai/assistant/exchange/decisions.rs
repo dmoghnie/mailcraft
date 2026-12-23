@@ -160,6 +160,7 @@ impl Session {
                     at,
                     sources,
                     agent_changed: None,
+                    memory: Vec::new(),
                 });
             }
         }
@@ -178,6 +179,7 @@ impl Session {
                 at,
                 sources: Vec::new(),
                 agent_changed: None,
+                memory: Vec::new(),
             });
         }
         self.close_browser_pane(id);

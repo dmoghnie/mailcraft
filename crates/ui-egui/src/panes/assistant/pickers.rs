@@ -25,6 +25,29 @@ pub(super) fn model_chip(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Optio
     }
 }
 
+/// Whether the chat uses memory, as a switch of the box, while memory is on at all: on, its
+/// model is told what's pinned, may recall the rest and may remember; off, it's told none of
+/// it and has none of its tools, in this chat alone (a new chat: as it begins). Not changed
+/// while the chat answers, nor in a helper's chat, which goes by its parent's.
+pub(super) fn memory_switch(s: &Session, st: &mut UiState, ui: &mut Ui, chat: Option<&Chat>, acts: &mut Vec<Action>) {
+    if s.prefs.ai.memory_off || chat.is_some_and(|c| c.helper.is_some()) {
+        return;
+    }
+    let mut used = !chat.map_or(st.assistant.new_chat_memory_out, |c| c.memory_out);
+    let free = !chat.is_some_and(|c| s.assistant_busy(&c.id));
+    let about = tl!(
+        "On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone"
+    );
+    let switch = ui.add_enabled(free, egui::Checkbox::new(&mut used, tl!("Memory")));
+    let switch = switch.on_hover_text(about).on_disabled_hover_text(tl!("Memory is switched for a chat once it has answered"));
+    if switch.changed() {
+        match chat {
+            Some(c) => acts.push(Action::Run("memory.leaveOut", json!({"chat": c.id, "out": !used}))),
+            None => st.assistant.new_chat_memory_out = !used,
+        }
+    }
+}
+
 /// The browsers a chat may use: the default, then the others, each with whether it's picked
 /// over the default.
 fn routes(s: &Session) -> Vec<(String, bool)> {

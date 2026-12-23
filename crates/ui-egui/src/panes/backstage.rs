@@ -32,6 +32,7 @@ mod security;
 mod tests;
 use info::info;
 use options::options;
+pub(crate) use options::memory_said_of;
 pub(crate) use options::utc_text;
 pub(crate) use options::when_said;
 

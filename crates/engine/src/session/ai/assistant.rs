@@ -47,7 +47,7 @@ pub use context::{
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
 pub use exchange::{
-    DecidedAlone, DecidedTogether, DecisionSkipped, HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ChatStanding, Recover, ReplyDid, ReplyEnd, ReplyProgress, ReviewItem,
+    DecidedAlone, DecidedTogether, DecisionSkipped, HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ChatStanding, FieldFrom, FieldWhy, Recover, ReplyDid, ReplyEnd, ReplyProgress, ReviewItem,
     ReviewOrigin,
 };
 use kept::mcp_ungranted;
@@ -167,6 +167,10 @@ pub struct Chat {
     /// The profile it asks; none: the one chat work goes to (AI settings).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// The person left memory out of it (`memory.leaveOut`, or as it began): its model is told
+    /// nothing remembered and has none of memory's tools, so it neither reads nor writes it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub memory_out: bool,
     /// The skill it follows, by name: its instructions told the model, and its tools.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skill: Option<String>,
@@ -374,6 +378,10 @@ pub struct ChatTurn {
     /// chat says, at this turn, that its agent's instructions changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_changed: Option<i64>,
+    /// An answer's memory: the facts its model was given for it, by id, kept as it came
+    /// (`memory/given.rs`). Given, which isn't to say the answer rests on them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub memory: Vec<String>,
 }
 
 impl ChatTurn {

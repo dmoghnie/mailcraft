@@ -116,7 +116,8 @@ impl Session {
     /// people they're about after it: the facts the model may be given that the chat wasn't
     /// given before (`memory/people.rs`). The chat holds the mail those facts came from.
     pub(super) fn people_noted(&mut self, chat: &mut Chat, items: &[ContextItem], profile: &AiProfile, text: String) -> String {
-        if text.is_empty() {
+        // Nothing remembered goes into a chat the person left memory out of.
+        if text.is_empty() || chat.memory_out {
             return text;
         }
         let people = self.people_in(items);

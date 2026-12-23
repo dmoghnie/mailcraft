@@ -630,6 +630,23 @@ and `cargo xtask sizes` enforces them.
   book's epoch moves (the person's own edits, undo, review, deleting all, a removed account) or
   what that model may read changes; the chat then holds the mail of the accounts its facts came
   from, as one that recalled them does.
+  An answer keeps the ids of the facts its model was given (`given.rs`, `ChatTurn::memory`): the
+  summary's, as last told the model its question went to, then those kept of the people its
+  turn was about and those its recalls gave back, read from the chat's own turns; the window
+  lists them under the answer as given, never as its cause. A chat may leave memory out
+  (`Chat::memory_out`, `memory.leaveOut`): it's told no summary and no facts of people, has none
+  of memory's tools (a call made anyway is refused), holds none of its facts' mail, and its
+  helpers go by it.
+- **Why a proposal says what it says** (`session/ai/assistant/exchange/why.rs`,
+  `Session::proposal_why`, `assistant.why`): each text and number of a proposal's input (each
+  address of a field of addresses) is looked for, whole words folded as search folds them and
+  an amount whatever its digit grouping, in what the chat held before the turn that proposed
+  it: what the person typed, what they pointed at, what each tool gave back (the message told
+  by the tool's only one, or by whose part of a search's result has it), then the facts memory
+  gave. Found nowhere, prose (a subject, a text, five words or more) is the model's wording and
+  anything else is unsupported. A tool's own words (`"drafts"`), the chat's files and its
+  accounts aren't looked for; something the chat found is named by its link. Read only: it says
+  where a value is, not that the model took it from there.
 - **Drafted replies** (`session/ai/drafting.rs`, `ai.autoDrafts`): in an account the person
   turned it on for, a message Needs me marks gets a reply written as above (the message it
   answers, the person's style, gaps in brackets for what only they know), built as Reply

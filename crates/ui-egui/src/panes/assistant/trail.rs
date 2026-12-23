@@ -117,6 +117,8 @@ pub(super) fn show(
     for i in &reply.turns {
         if let Some(turn) = chat.turns.get(*i) {
             turns::answer(ui, t, a, chat, (*i, turn), model, acts);
+            // Beside its sources: what memory gave its model for it.
+            turns::remembered::show(ui, s, t, chat, (*i, turn), acts);
         }
     }
     decided(ui, s, t, a, chat, &runs, acts);
@@ -196,6 +198,7 @@ fn loop_card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, a
     let Some(asked) = &l.asked else { return false };
     ui.add_space(sizes::GAP_S / 2.0);
     crate::panes::loops::approval::card(s, t, ui, l, &run.call, asked, acts);
+    turns::why::show(ui, s, t, chat, run, acts);
     true
 }
 
@@ -218,6 +221,7 @@ fn start_card(
     }
     let audience = a.loop_starts.of(&chat.id, &run.call);
     crate::panes::loops::start::card(ui, s, t, audience, chat, run, input, acts);
+    turns::why::show(ui, s, t, chat, run, acts);
     true
 }
 

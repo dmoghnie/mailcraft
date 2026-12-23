@@ -3598,6 +3598,7 @@ count	occurrences	opakovaní
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	Tak dlho čaká správa od AI v MailCraft v pošte na odoslanie, kde ju môžete zrušiť
 	A message waits for your approval	Správa čaká na vaše schválenie
 	Add at least one address to send it to	Pridajte aspoň jednu adresu príjemcu
+	Added text is underlined, removed text is struck through	Pridaný text je podčiarknutý, odstránený je prečiarknutý
 	An open loop needs you	Otvorená slučka potrebuje vašu pozornosť
 	Approval taken back	Schválenie odvolané
 	Approve and send	Schváliť a odoslať
@@ -3629,6 +3630,10 @@ count	occurrences	opakovaní
 	Follow-ups left without asking: {count}, until {when}	Zostávajúce pripomenutia bez pýtania: {count}, do {when}
 	Follow-ups without asking	Pripomenutia bez pýtania
 	For	Počas
+	Forgotten since: {n}	Odvtedy zabudnuté: {n}
+	Found in this chat	Nájdené v tomto chate
+	From a step of this chat: {what}	Z kroku tohto chatu: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	Odovzdané modelu s touto odpoveďou. Neznamená to, že sa o to odpoveď opiera
 	Goes on with MailCraft closed: it checks mail and works on this in the background	Pokračuje aj pri zatvorenom MailCraft: kontroluje poštu a pracuje na tom na pozadí
 	Goes {when} unless you cancel it	Odíde {when}, ak to nezrušíte
 	Held in the Outbox	Zadržané v pošte na odoslanie
@@ -3636,6 +3641,9 @@ count	occurrences	opakovaní
 	Held in the Outbox until {when}: a reminder waits for your work hours	Zadržané v pošte na odoslanie do {when}: pripomenutie čaká na váš pracovný čas
 	Hold messages before they go	Zadržať správy pred odoslaním
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Ako AI v MailCraft posiela poštu v otvorených slučkách a či hľadá záväzky vo vašej pošte
+	In the automation's instructions, or what you typed	V pokynoch automatizácie alebo v tom, čo ste napísali
+	In what MailCraft's AI remembers	V tom, čo si AI v MailCraft pamätá
+	In what you pointed at	V tom, na čo ste ukázali
 	It didn't go	Neodišla
 	it isn't in the Outbox any more	už nie je v pošte na odoslanie
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nie je známe, či správa odišla. Kým sa to nevyjasní, nič ďalšie sa neodošle a AI v MailCraft sa tu znova nepýta
@@ -3652,6 +3660,7 @@ count	occurrences	opakovaní
 	Its message goes once you approve it	Správa odíde, keď ju schválite
 	Last message, {when}	Posledná správa, {when}
 	Last report: {what}, {when}	Posledná správa o doručení: {what}, {when}
+	Leave memory out of a chat	Vynechať pamäť v chate
 	Looks for its copy in Sent Items again	Znova hľadá kópiu v priečinku Odoslaná pošta
 	MailCraft's AI couldn't work on it	AI v MailCraft na tom nemohla pracovať
 	MailCraft's AI is reading the reply	AI v MailCraft číta odpoveď
@@ -3660,6 +3669,9 @@ count	occurrences	opakovaní
 	MailCraft's AI tries again {when}	AI v MailCraft to skúsi znova {when}
 	MailCraft's AI worked on it	AI v MailCraft na tom pracovala
 	Mark done	Označiť ako hotové
+	Memory can't be read now	Pamäť sa teraz nedá prečítať
+	Memory is switched for a chat once it has answered	Pamäť sa pre chat prepína, keď už odpovedal
+	Memory used: {n}	Použitá pamäť: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	Vyžaduje otvorený MailCraft: kým je zatvorený, nič sa nekontroluje ani neodosiela
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Vyžaduje otvorený MailCraft: práca na pozadí je vypnutá, v Súbor › Možnosti › Všeobecné
 	New to this conversation: {people}	Noví v tejto konverzácii: {people}
@@ -3667,12 +3679,15 @@ count	occurrences	opakovaní
 	No copy of it is in Sent Items. If you know whether it went, say so	V priečinku Odoslaná pošta nie je kópia. Ak viete, či odišla, povedzte to
 	no message of the loop waits in the Outbox	v pošte na odoslanie nečaká žiadna správa tejto slučky
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Žiadny záložný model nesmie dostať poštu tohto chatu: zmeňte limity alebo vyberte pre tento chat iný model
+	No source found: not in what you typed or what this chat read. Check it	Nenašiel sa žiadny zdroj: nie je to v tom, čo ste napísali, ani v tom, čo tento chat prečítal. Skontrolujte to
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nezaradené do poradia: kontroly našli niečo nové v tom, čo ste zmenili. Prečítajte si správu na jej karte a potom ju schváľte
 	Nothing is sent now: the loop waits for a reply in this conversation	Teraz sa nič neodosiela: slučka čaká na odpoveď v tejto konverzácii
 	Nothing more goes without asking: each later message is asked	Nič ďalšie neodíde bez pýtania: na každú ďalšiu správu sa opýtame
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nič na nikoho nečaká. Tu sa zobrazí práca, ktorú AI v MailCraft robí cez poštu, a odoslaná pošta čakajúca na odpoveď.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	Zapnuté: model tohto chatu dostane to, čo si AI v MailCraft pamätá, a môže to dopĺňať. Vypnuté: nič z toho nečíta a nič nezapisuje, iba v tomto chate
 	Open MailCraft to see it.	Otvorte MailCraft a pozrite si to.
 	Open loops	Otvorené slučky
+	Open where it's found	Otvoriť tam, kde sa nachádza
 	Passed on: no report comes	Odovzdané ďalej: správa nepríde
 	Paused, but its held message still goes {when} unless you cancel it	Pozastavené, ale zadržaná správa aj tak odíde {when}, ak ju nezrušíte
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Pozastavené: nič sa neodosiela a AI v MailCraft na tom nepracuje
@@ -3709,8 +3724,10 @@ count	occurrences	opakovaní
 	The open loops are locked: their key isn't in this computer's keychain.	Otvorené slučky sú zamknuté: ich kľúč nie je v kľúčenke tohto počítača.
 	The send is forgotten, and the loop goes back to work	Odoslanie sa zabudne a slučka sa vráti k práci
 	The server sends no delivery reports	Server neposiela správy o doručení
+	The text changed: it's too long to mark word by word	Text sa zmenil: je príliš dlhý na označenie slovo po slove
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Potom jedno pripomenutie pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Potom až {count} pripomenutí pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
+	This proposal holds no value to look for	Tento návrh neobsahuje žiadnu hodnotu na vyhľadanie
 	Track as an open loop	Sledovať ako otvorenú slučku
 	Track this thread	Sledovať túto konverzáciu
 	Track without sending	Sledovať bez odoslania
@@ -3724,14 +3741,22 @@ count	occurrences	opakovaní
 	Waiting on {names}	Čaká na odpoveď od: {names}
 	Waits for a reply	Čaká na odpoveď
 	Waits for a reply until {when}	Čaká na odpoveď do {when}
+	What changed from the draft before	Čo sa zmenilo oproti predchádzajúcemu konceptu
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	Kde sa v tomto chate nachádza každá hodnota tohto návrhu. Hovorí, kde hodnota je, nie že je správna
+	Where the values of what MailCraft's AI proposed are found	Kde sa nachádzajú hodnoty toho, čo navrhla AI v MailCraft
+	Why this action?	Prečo táto akcia?
 	With {names}	S: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	Práca, ktorú AI v MailCraft robí cez poštu, a pošta, na ktorú čakáte
 	Working	Rozpracované
 	Write a subject and a message to send	Napíšte predmet a správu na odoslanie
+	Written by the model: not in what you typed or what this chat read	Napísal to model: nie je to v tom, čo ste napísali, ani v tom, čo tento chat prečítal
 	You approved it	Schválili ste
 	You cancelled it	Zrušili ste
 	You changed it: it's checked again before it's queued	Zmenili ste ju: pred zaradením do poradia sa skontroluje znova
 	You declined it	Odmietli ste
+	You typed it	Napísali ste to vy
+	{field} was empty	{field} predtým prázdne
+	{field} was {before}	{field} predtým: {before}
 	you said it went	povedali ste, že odišla
 	{model} has spent its {money} for this month	{model} minul svoj limit na tento mesiac: {money}
 	{model} has spent its {money} for today	{model} minul svoj limit na dnes: {money}

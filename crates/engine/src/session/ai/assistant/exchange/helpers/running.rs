@@ -216,6 +216,8 @@ impl Session {
         }
         let (scope, by_mail, origin, automation) =
             (parent.plugin_scope.clone(), parent.started_by_mail, parent.automation_origin, parent.automation.clone());
+        // Memory left out of its parent is left out of it.
+        let memory_out = parent.memory_out;
         // A helper is part of its parent's instance: its agent is its parent's.
         let agent = self.agent_to_keep(&ask.parent);
         let id = self.assistant_new(&ask.title, None);
@@ -227,6 +229,7 @@ impl Session {
             c.started_by_mail = by_mail;
             c.automation_origin = origin;
             c.automation = automation;
+            c.memory_out = memory_out;
         }
         self.assistant_changed(&id);
         self.ai.assistant.helpers.running.insert(id.clone(), (ask.parent.clone(), ask.call.clone()));

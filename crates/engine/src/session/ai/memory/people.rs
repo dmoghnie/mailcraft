@@ -19,6 +19,9 @@ pub const PEOPLE_MOST: usize = 8;
 /// The most facts given in a turn, and the most characters of them.
 pub const PEOPLE_FACTS_MOST: usize = 16;
 pub const PEOPLE_CHARS_MOST: usize = 2_000;
+/// What begins the facts a turn is given of the people it's about: what follows it in the turn
+/// is memory's, not the mail pointed at (`given.rs`).
+pub(in crate::session::ai) const PEOPLE_HEAD: &str = "What MailCraft remembers of the people here.";
 
 /// The kept facts of `book` about `people` (their addresses, lower case) that `may` lets the
 /// model be given and that weren't `told` already: by person in the order given, pinned first,
@@ -57,7 +60,7 @@ pub fn people_said(facts: &[&Fact]) -> String {
         return String::new();
     }
     let lines: Vec<String> = facts.iter().map(|f| line(f)).collect();
-    format!("What MailCraft remembers of the people here. {FRAMING}\n<memory>\n{}\n</memory>", lines.join("\n"))
+    format!("{PEOPLE_HEAD} {FRAMING}\n<memory>\n{}\n</memory>", lines.join("\n"))
 }
 
 impl Session {

@@ -3579,6 +3579,7 @@ count	occurrences	keer
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	Zo lang wacht een bericht van de AI van MailCraft in Postvak UIT, waar je het kunt annuleren
 	A message waits for your approval	Een bericht wacht op je goedkeuring
 	Add at least one address to send it to	Voeg minstens één adres toe om het naar te sturen
+	Added text is underlined, removed text is struck through	Toegevoegde tekst is onderstreept, verwijderde tekst is doorgehaald
 	An open loop needs you	Een open lus heeft je nodig
 	Approval taken back	Goedkeuring ingetrokken
 	Approve and send	Goedkeuren en verzenden
@@ -3610,6 +3611,10 @@ count	occurrences	keer
 	Follow-ups left without asking: {count}, until {when}	Resterende opvolgingen zonder te vragen: {count}, tot {when}
 	Follow-ups without asking	Opvolgingen zonder te vragen
 	For	Gedurende
+	Forgotten since: {n}	Sindsdien vergeten: {n}
+	Found in this chat	Gevonden in deze chat
+	From a step of this chat: {what}	Uit een stap van deze chat: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	Aan het model gegeven bij dit antwoord. Dat betekent niet dat het antwoord erop berust
 	Goes on with MailCraft closed: it checks mail and works on this in the background	Gaat door als MailCraft gesloten is: het controleert mail en werkt hieraan op de achtergrond
 	Goes {when} unless you cancel it	Gaat {when}, tenzij je het annuleert
 	Held in the Outbox	Vastgehouden in Postvak UIT
@@ -3617,6 +3622,9 @@ count	occurrences	keer
 	Held in the Outbox until {when}: a reminder waits for your work hours	Vastgehouden in Postvak UIT tot {when}: een herinnering wacht op je werktijden
 	Hold messages before they go	Berichten vasthouden voordat ze gaan
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Hoe de AI van MailCraft mail verstuurt in open lussen, en of die in je mail naar toezeggingen zoekt
+	In the automation's instructions, or what you typed	In de instructies van de automatisering, of in wat je hebt getypt
+	In what MailCraft's AI remembers	In wat de AI van MailCraft onthoudt
+	In what you pointed at	In wat je hebt aangewezen
 	It didn't go	Het is niet verzonden
 	it isn't in the Outbox any more	het staat niet meer in Postvak UIT
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Het is niet bekend of het bericht is verzonden. Er wordt niets meer verzonden, en de AI van MailCraft wordt hier niet opnieuw gevraagd, tot dat is opgehelderd
@@ -3633,6 +3641,7 @@ count	occurrences	keer
 	Its message goes once you approve it	Het bericht gaat zodra je het goedkeurt
 	Last message, {when}	Laatste bericht, {when}
 	Last report: {what}, {when}	Laatste melding: {what}, {when}
+	Leave memory out of a chat	Geheugen weglaten uit een chat
 	Looks for its copy in Sent Items again	Zoekt opnieuw naar de kopie in Verzonden items
 	MailCraft's AI couldn't work on it	De AI van MailCraft kon er niet aan werken
 	MailCraft's AI is reading the reply	De AI van MailCraft leest het antwoord
@@ -3641,6 +3650,9 @@ count	occurrences	keer
 	MailCraft's AI tries again {when}	De AI van MailCraft probeert het {when} opnieuw
 	MailCraft's AI worked on it	De AI van MailCraft heeft eraan gewerkt
 	Mark done	Markeren als klaar
+	Memory can't be read now	Het geheugen kan nu niet worden gelezen
+	Memory is switched for a chat once it has answered	Het geheugen wordt voor een chat omgezet zodra die heeft geantwoord
+	Memory used: {n}	Gebruikt geheugen: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft moet open zijn: er wordt niets gecontroleerd of verzonden zolang het gesloten is
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft moet open zijn: werken op de achtergrond staat uit, onder Bestand › Opties › Algemeen
 	New to this conversation: {people}	Nieuw in dit gesprek: {people}
@@ -3648,12 +3660,15 @@ count	occurrences	keer
 	No copy of it is in Sent Items. If you know whether it went, say so	Er staat geen kopie in Verzonden items. Als je weet of het is verzonden, zeg het dan
 	no message of the loop waits in the Outbox	er wacht geen bericht van de lus in Postvak UIT
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Geen reservemodel mag de mail van deze chat krijgen: wijzig de limieten, of kies een ander model voor deze chat
+	No source found: not in what you typed or what this chat read. Check it	Geen bron gevonden: niet in wat je hebt getypt en niet in wat deze chat heeft gelezen. Controleer het
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Niet in de wachtrij gezet: de controles vonden iets nieuws in wat je hebt gewijzigd. Lees het op de kaart en keur het daarna goed
 	Nothing is sent now: the loop waits for a reply in this conversation	Er wordt nu niets verzonden: de lus wacht op een antwoord in dit gesprek
 	Nothing more goes without asking: each later message is asked	Niets meer gaat zonder te vragen: elk later bericht wordt gevraagd
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Niets wacht op iemand. Werk dat de AI van MailCraft per mail doet, en verzonden mail die op antwoord wacht, staan hier.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	Aan: het model van deze chat krijgt wat de AI van MailCraft onthoudt en mag eraan toevoegen. Uit: het leest er niets van en schrijft niets, alleen in deze chat
 	Open MailCraft to see it.	Open MailCraft om het te zien.
 	Open loops	Open lussen
+	Open where it's found	Openen waar het staat
 	Passed on: no report comes	Doorgegeven: er komt geen melding
 	Paused, but its held message still goes {when} unless you cancel it	Gepauzeerd, maar het vastgehouden bericht gaat toch {when}, tenzij je het annuleert
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Gepauzeerd: er wordt niets verzonden en de AI van MailCraft werkt er niet aan
@@ -3690,8 +3705,10 @@ count	occurrences	keer
 	The open loops are locked: their key isn't in this computer's keychain.	De open lussen zijn vergrendeld: hun sleutel staat niet in de sleutelhanger van deze computer.
 	The send is forgotten, and the loop goes back to work	Het verzenden wordt vergeten, en de lus gaat weer aan het werk
 	The server sends no delivery reports	De server stuurt geen afleveringsmeldingen
+	The text changed: it's too long to mark word by word	De tekst is gewijzigd: te lang om woord voor woord te markeren
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Daarna gaat één opvolging naar {people} in dit gesprek zonder te vragen, {days} dagen lang
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Daarna gaan tot {count} opvolgingen naar {people} in dit gesprek zonder te vragen, {days} dagen lang
+	This proposal holds no value to look for	Dit voorstel bevat geen waarde om naar te zoeken
 	Track as an open loop	Volgen als open lus
 	Track this thread	Dit gesprek volgen
 	Track without sending	Volgen zonder te verzenden
@@ -3705,14 +3722,22 @@ count	occurrences	keer
 	Waiting on {names}	Wacht op {names}
 	Waits for a reply	Wacht op een antwoord
 	Waits for a reply until {when}	Wacht tot {when} op een antwoord
+	What changed from the draft before	Wat er is gewijzigd ten opzichte van het vorige concept
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	Waar elke waarde van dit voorstel in deze chat staat. Het zegt waar een waarde staat, niet dat die klopt
+	Where the values of what MailCraft's AI proposed are found	Waar de waarden staan van wat de AI van MailCraft voorstelde
+	Why this action?	Waarom deze actie?
 	With {names}	Met {names}
 	Work MailCraft's AI does by mail, and mail you wait on	Werk dat de AI van MailCraft per mail doet, en mail waarop je wacht
 	Working	Bezig
 	Write a subject and a message to send	Schrijf een onderwerp en een bericht om te verzenden
+	Written by the model: not in what you typed or what this chat read	Geschreven door het model: niet in wat je hebt getypt en niet in wat deze chat heeft gelezen
 	You approved it	Je hebt het goedgekeurd
 	You cancelled it	Je hebt het geannuleerd
 	You changed it: it's checked again before it's queued	Je hebt het gewijzigd: het wordt opnieuw gecontroleerd voordat het in de wachtrij komt
 	You declined it	Je hebt het geweigerd
+	You typed it	Je hebt het getypt
+	{field} was empty	{field} was leeg
+	{field} was {before}	{field} eerst: {before}
 	you said it went	je zei dat het is verzonden
 	{model} has spent its {money} for this month	{model} heeft zijn {money} voor deze maand uitgegeven
 	{model} has spent its {money} for today	{model} heeft zijn {money} voor vandaag uitgegeven

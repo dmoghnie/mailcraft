@@ -3592,6 +3592,7 @@ count	occurrences	次
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft 的 AI 傳送的郵件會在寄件匣中等待這麼久，期間你可以取消
 	A message waits for your approval	有一封郵件等待你的核准
 	Add at least one address to send it to	請至少新增一個收件地址
+	Added text is underlined, removed text is struck through	新增的文字加底線，刪除的文字加刪除線
 	An open loop needs you	有一個進行中的跟進需要你處理
 	Approval taken back	已撤回核准
 	Approve and send	核准並傳送
@@ -3623,6 +3624,10 @@ count	occurrences	次
 	Follow-ups left without asking: {count}, until {when}	無需詢問的剩餘跟進：{count}，截至 {when}
 	Follow-ups without asking	無需詢問的跟進
 	For	期限
+	Forgotten since: {n}	此後已忘記：{n}
+	Found in this chat	在此聊天中找到
+	From a step of this chat: {what}	來自此聊天的一個步驟：{what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	已隨此回答提供給模型。這並不表示回答以此為依據
 	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft 關閉後仍會繼續：它會在背景檢查郵件並處理此事
 	Goes {when} unless you cancel it	將於 {when} 送出，除非你取消
 	Held in the Outbox	暫存在寄件匣
@@ -3630,6 +3635,9 @@ count	occurrences	次
 	Held in the Outbox until {when}: a reminder waits for your work hours	暫存在寄件匣至 {when}：催促郵件會等到你的工作時間
 	Hold messages before they go	傳送前暫存郵件
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft 的 AI 在進行中的跟進裡如何傳送郵件，以及是否在你的郵件中尋找承諾
+	In the automation's instructions, or what you typed	在自動化的指示中，或在你輸入的內容中
+	In what MailCraft's AI remembers	在 MailCraft 的 AI 記住的內容中
+	In what you pointed at	在你指向的內容中
 	It didn't go	未送出
 	it isn't in the Outbox any more	它已不在寄件匣中
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	不清楚它的郵件是否已送出。在弄清之前，不會再傳送任何內容，也不會在這裡再次詢問 MailCraft 的 AI
@@ -3646,6 +3654,7 @@ count	occurrences	次
 	Its message goes once you approve it	你核准後郵件即送出
 	Last message, {when}	最後一封郵件，{when}
 	Last report: {what}, {when}	最新報告：{what}，{when}
+	Leave memory out of a chat	在聊天中不使用記憶
 	Looks for its copy in Sent Items again	在「寄件備份」中再次尋找其副本
 	MailCraft's AI couldn't work on it	MailCraft 的 AI 無法處理
 	MailCraft's AI is reading the reply	MailCraft 的 AI 正在閱讀回覆
@@ -3654,6 +3663,9 @@ count	occurrences	次
 	MailCraft's AI tries again {when}	MailCraft 的 AI 將於 {when} 重試
 	MailCraft's AI worked on it	MailCraft 的 AI 已處理
 	Mark done	標示為完成
+	Memory can't be read now	現在無法讀取記憶
+	Memory is switched for a chat once it has answered	聊天回答後才能切換記憶
+	Memory used: {n}	使用的記憶：{n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	需要保持 MailCraft 開啟：關閉期間不會檢查或傳送任何內容
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	需要保持 MailCraft 開啟：背景工作已關閉，位於「檔案 › 選項 › 一般」
 	New to this conversation: {people}	此對話中的新收件者：{people}
@@ -3661,12 +3673,15 @@ count	occurrences	次
 	No copy of it is in Sent Items. If you know whether it went, say so	「寄件備份」中沒有它的副本。如果你知道它是否已送出，請說明
 	no message of the loop waits in the Outbox	寄件匣中沒有此跟進的郵件
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	沒有可接收此聊天郵件的備用模型：請變更其限額，或為此聊天選擇其他模型
+	No source found: not in what you typed or what this chat read. Check it	找不到來源：不在你輸入的內容中，也不在此聊天讀取的內容中。請核對
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	未加入待寄佇列：檢查在你修改的內容中發現了新問題。請在其卡片上重新閱讀，然後再核准
 	Nothing is sent now: the loop waits for a reply in this conversation	現在不傳送任何內容：此跟進會等待這個對話中的回覆
 	Nothing more goes without asking: each later message is asked	此後不會未經詢問就傳送：之後每封郵件都會先詢問
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	沒有待處理的事項。MailCraft 的 AI 透過郵件進行的工作，以及等待回覆的已傳送郵件，會顯示在這裡。
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	開：此聊天的模型會取得 MailCraft 的 AI 記住的內容，並可新增。關：僅在此聊天中，它不讀取也不寫入任何記憶
 	Open MailCraft to see it.	開啟 MailCraft 查看。
 	Open loops	進行中的跟進
+	Open where it's found	在找到的位置開啟
 	Passed on: no report comes	已轉交：不會收到報告
 	Paused, but its held message still goes {when} unless you cancel it	已暫停，但暫存的郵件仍會在 {when} 送出，除非你取消
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	已暫停：不會傳送任何郵件，MailCraft 的 AI 也不會處理
@@ -3703,8 +3718,10 @@ count	occurrences	次
 	The open loops are locked: their key isn't in this computer's keychain.	進行中的跟進已鎖定：此電腦的鑰匙圈中沒有它們的金鑰。
 	The send is forgotten, and the loop goes back to work	這次傳送不再計入，此跟進會繼續處理
 	The server sends no delivery reports	伺服器不傳送送達報告
+	The text changed: it's too long to mark word by word	文字已變更：太長，無法逐字標記
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的一封跟進郵件無需詢問即可傳送
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的跟進郵件最多 {count} 封無需詢問即可傳送
+	This proposal holds no value to look for	此提議沒有可尋找的值
 	Track as an open loop	作為進行中的跟進來追蹤
 	Track this thread	追蹤此對話
 	Track without sending	只追蹤，不傳送
@@ -3718,14 +3735,22 @@ count	occurrences	次
 	Waiting on {names}	等待回覆的對象：{names}
 	Waits for a reply	等待回覆
 	Waits for a reply until {when}	等待回覆，截至 {when}
+	What changed from the draft before	與之前的草稿相比有何變更
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	此提議的每個值在此聊天中的位置。它說明值在哪裡，而不是值是否正確
+	Where the values of what MailCraft's AI proposed are found	MailCraft 的 AI 所提議內容中各值的出處
+	Why this action?	為什麼執行此動作？
 	With {names}	對方：{names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft 的 AI 透過郵件進行的工作，以及你在等的郵件
 	Working	處理中
 	Write a subject and a message to send	請填寫要傳送的主旨和內文
+	Written by the model: not in what you typed or what this chat read	由模型撰寫：不在你輸入的內容中，也不在此聊天讀取的內容中
 	You approved it	你已核准
 	You cancelled it	你已取消
 	You changed it: it's checked again before it's queued	你已修改：加入待寄佇列前會再次檢查
 	You declined it	你已拒絕
+	You typed it	由你輸入
+	{field} was empty	{field} 之前為空
+	{field} was {before}	{field} 之前：{before}
 	you said it went	你說它已送出
 	{model} has spent its {money} for this month	{model} 已用完本月的 {money} 額度
 	{model} has spent its {money} for today	{model} 已用完今天的 {money} 額度

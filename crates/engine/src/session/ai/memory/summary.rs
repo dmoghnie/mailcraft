@@ -6,7 +6,9 @@
 //! keeping what was to review, deleting all, a removed account), when what that model may read
 //! changed, or when memory was turned off or on. What the assistant writes meanwhile doesn't
 //! change it: the model saw what it wrote in the tool's result. Facts written by a run an
-//! arriving message started are to review, and never in it (owner decision 6).
+//! arriving message started are to review, and never in it (owner decision 6). Which model a
+//! chat's summary was last taken for is kept too, so an answer can say which facts its model
+//! was given (`given.rs`).
 
 use std::collections::HashMap;
 
@@ -97,6 +99,9 @@ pub(crate) struct Told {
 pub(crate) struct TellState {
     told: HashMap<(String, String), Told>,
     taken: u64,
+    /// The model each chat's summary was last taken for, by profile id: the one whose
+    /// question went last, a model it fell back to among them.
+    last: HashMap<String, String>,
 }
 
 impl Session {
@@ -124,6 +129,7 @@ impl Session {
     pub(in crate::session::ai) fn memory_tell(&mut self, chat: &str, profile: &AiProfile) -> Vec<String> {
         self.memory_load();
         let key = (chat.to_string(), profile.id.clone());
+        self.ai.memory.tell.last.insert(chat.to_string(), profile.id.clone());
         if let Some(told) = self.memory_told(&key, profile) {
             return told.sources.clone();
         }
@@ -137,7 +143,24 @@ impl Session {
         {
             tell.told.remove(&oldest);
         }
+        // No more chats are kept here than summaries are.
+        let TellState { told, last, .. } = tell;
+        last.retain(|chat, profile| told.contains_key(&(chat.clone(), profile.clone())));
         sources
+    }
+
+    /// The pinned facts chat `chat`'s model was last told in its instructions, by id, in the
+    /// order told: those of the summary taken for the model its last question went to. None
+    /// where it was told none (memory off, locked, or not asked yet).
+    pub(super) fn memory_told_ids(&self, chat: &str) -> Vec<String> {
+        let tell = &self.ai.memory.tell;
+        let Some(told) = tell.last.get(chat).and_then(|profile| tell.told.get(&(chat.to_string(), profile.clone()))) else {
+            return Vec::new();
+        };
+        // A fact's line begins with its id ([`line`]); a fact's text is one paragraph, so no
+        // other line of the summary begins as one does.
+        let ids = told.text.lines().filter_map(|l| l.strip_prefix("- ")).filter_map(|l| l.split(' ').next());
+        ids.filter(|id| super::book::is_fact_id(id)).map(str::to_string).collect()
     }
 
     /// What `key`'s chat was told for `profile`, while it still holds.

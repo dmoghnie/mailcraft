@@ -3579,6 +3579,7 @@ count	occurrences	פעמים
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	זה הזמן שהודעה שה-AI של MailCraft שולח ממתינה בדואר היוצא, שם אפשר לבטל אותה
 	A message waits for your approval	הודעה ממתינה לאישורכם
 	Add at least one address to send it to	הוסיפו לפחות כתובת אחת לשליחה
+	Added text is underlined, removed text is struck through	טקסט שנוסף מסומן בקו תחתון, טקסט שהוסר מסומן בקו חוצה
 	An open loop needs you	מעקב פתוח זקוק לכם
 	Approval taken back	האישור בוטל
 	Approve and send	אשר ושלח
@@ -3610,6 +3611,10 @@ count	occurrences	פעמים
 	Follow-ups left without asking: {count}, until {when}	מעקבים שנותרו ללא שאלה: {count}, עד {when}
 	Follow-ups without asking	מעקבים ללא שאלה
 	For	למשך
+	Forgotten since: {n}	נשכחו מאז: {n}
+	Found in this chat	נמצא בצ'אט הזה
+	From a step of this chat: {what}	משלב בצ'אט הזה: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	נמסר למודל עם התשובה הזו. אין פירוש הדבר שהתשובה נשענת עליו
 	Goes on with MailCraft closed: it checks mail and works on this in the background	ממשיך גם כש-MailCraft סגור: הוא בודק דואר ועובד על זה ברקע
 	Goes {when} unless you cancel it	נשלחת {when} אלא אם תבטלו
 	Held in the Outbox	מוחזקת בדואר היוצא
@@ -3617,6 +3622,9 @@ count	occurrences	פעמים
 	Held in the Outbox until {when}: a reminder waits for your work hours	מוחזקת בדואר היוצא עד {when}: תזכורת ממתינה לשעות העבודה שלך
 	Hold messages before they go	החזק הודעות לפני שהן נשלחות
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	איך ה-AI של MailCraft שולח דואר במעקבים פתוחים, והאם הוא מחפש התחייבויות בדואר שלך
+	In the automation's instructions, or what you typed	בהוראות האוטומציה, או במה שהקלדת
+	In what MailCraft's AI remembers	במה שה-AI של MailCraft זוכר
+	In what you pointed at	במה שהצבעת עליו
 	It didn't go	היא לא נשלחה
 	it isn't in the Outbox any more	היא כבר לא בדואר היוצא
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	לא ידוע אם ההודעה נשלחה. עד שהדבר יתברר, שום דבר נוסף לא נשלח, וה-AI של MailCraft לא נשאל כאן שוב
@@ -3633,6 +3641,7 @@ count	occurrences	פעמים
 	Its message goes once you approve it	ההודעה תישלח לאחר שתאשרו
 	Last message, {when}	הודעה אחרונה, {when}
 	Last report: {what}, {when}	דוח אחרון: {what}, {when}
+	Leave memory out of a chat	השאר את הזיכרון מחוץ לצ'אט
 	Looks for its copy in Sent Items again	מחפש שוב את העותק בפריטים שנשלחו
 	MailCraft's AI couldn't work on it	ה-AI של MailCraft לא הצליח לעבוד על זה
 	MailCraft's AI is reading the reply	ה-AI של MailCraft קורא את התשובה
@@ -3641,6 +3650,9 @@ count	occurrences	פעמים
 	MailCraft's AI tries again {when}	ה-AI של MailCraft ינסה שוב {when}
 	MailCraft's AI worked on it	ה-AI של MailCraft עבד על זה
 	Mark done	סמן כבוצע
+	Memory can't be read now	לא ניתן לקרוא את הזיכרון כעת
+	Memory is switched for a chat once it has answered	הזיכרון מוחלף לצ'אט לאחר שענה
+	Memory used: {n}	זיכרון שנעשה בו שימוש: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	נדרש ש-MailCraft יהיה פתוח: שום דבר לא נבדק או נשלח כשהוא סגור
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	נדרש ש-MailCraft יהיה פתוח: העבודה ברקע כבויה, תחת קובץ › אפשרויות › כללי
 	New to this conversation: {people}	חדשים בשיחה הזו: {people}
@@ -3648,12 +3660,15 @@ count	occurrences	פעמים
 	No copy of it is in Sent Items. If you know whether it went, say so	אין עותק שלה בפריטים שנשלחו. אם ידוע לך אם נשלחה, אמור זאת
 	no message of the loop waits in the Outbox	אין הודעה של המעקב שממתינה בדואר היוצא
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	אף מודל חלופי אינו רשאי לקבל את הדואר של הצ'אט הזה: שנה את המגבלות שלו או בחר מודל אחר לצ'אט הזה
+	No source found: not in what you typed or what this chat read. Check it	לא נמצא מקור: לא במה שהקלדת ולא במה שהצ'אט הזה קרא. כדאי לבדוק
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	לא נוספה לתור: הבדיקות מצאו משהו חדש במה ששינית. קרא אותה בכרטיס שלה ואז אשר אותה
 	Nothing is sent now: the loop waits for a reply in this conversation	שום דבר לא נשלח כעת: המעקב ממתין לתשובה בשיחה הזו
 	Nothing more goes without asking: each later message is asked	שום דבר נוסף לא יישלח בלי לשאול: כל הודעה בהמשך תישאל
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	שום דבר לא ממתין לאף אחד. כאן מופיעים העבודה שה-AI של MailCraft עושה בדואר, ודואר שנשלח וממתין לתשובה.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	פועל: המודל של הצ'אט הזה מקבל את מה שה-AI של MailCraft זוכר ורשאי להוסיף עליו. כבוי: הוא לא קורא ממנו דבר ולא כותב דבר, בצ'אט הזה בלבד
 	Open MailCraft to see it.	פתחו את MailCraft כדי לראות.
 	Open loops	מעקבים פתוחים
+	Open where it's found	פתח היכן שנמצא
 	Passed on: no report comes	הועבר הלאה: לא יגיע דוח
 	Paused, but its held message still goes {when} unless you cancel it	מושהה, אבל ההודעה המוחזקת עדיין תישלח {when} אלא אם תבטלו
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	מושהה: שום דבר לא נשלח וה-AI של MailCraft לא עובד על זה
@@ -3690,8 +3705,10 @@ count	occurrences	פעמים
 	The open loops are locked: their key isn't in this computer's keychain.	המעקבים הפתוחים נעולים: המפתח שלהם אינו במחזיק המפתחות של המחשב הזה.
 	The send is forgotten, and the loop goes back to work	השליחה נשכחת, והמעקב חוזר לעבודה
 	The server sends no delivery reports	השרת אינו שולח דוחות מסירה
+	The text changed: it's too long to mark word by word	הטקסט השתנה: הוא ארוך מכדי לסמן מילה במילה
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	לאחר מכן מעקב אחד אל {people} בשיחה הזו יישלח בלי לשאול, למשך {days} ימים
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	לאחר מכן עד {count} מעקבים אל {people} בשיחה הזו יישלחו בלי לשאול, למשך {days} ימים
+	This proposal holds no value to look for	בהצעה הזו אין ערך לחפש
 	Track as an open loop	עקוב כמעקב פתוח
 	Track this thread	עקוב אחר השיחה הזו
 	Track without sending	עקוב בלי לשלוח
@@ -3705,14 +3722,22 @@ count	occurrences	פעמים
 	Waiting on {names}	ממתין לתשובה מאת: {names}
 	Waits for a reply	ממתין לתשובה
 	Waits for a reply until {when}	ממתין לתשובה עד {when}
+	What changed from the draft before	מה השתנה לעומת הטיוטה הקודמת
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	היכן נמצא בצ'אט הזה כל ערך של ההצעה הזו. זה אומר היכן הערך נמצא, לא שהוא נכון
+	Where the values of what MailCraft's AI proposed are found	היכן נמצאים הערכים של מה שה-AI של MailCraft הציע
+	Why this action?	למה הפעולה הזו?
 	With {names}	עם {names}
 	Work MailCraft's AI does by mail, and mail you wait on	העבודה שה-AI של MailCraft עושה בדואר, ודואר שאתם ממתינים לו
 	Working	בעבודה
 	Write a subject and a message to send	כתוב נושא והודעה לשליחה
+	Written by the model: not in what you typed or what this chat read	נכתב על ידי המודל: לא במה שהקלדת ולא במה שהצ'אט הזה קרא
 	You approved it	אישרתם
 	You cancelled it	ביטלתם
 	You changed it: it's checked again before it's queued	שינית אותה: היא נבדקת שוב לפני שהיא נכנסת לתור
 	You declined it	דחיתם
+	You typed it	הקלדת זאת
+	{field} was empty	{field} היה ריק
+	{field} was {before}	{field} קודם: {before}
 	you said it went	אמרת שהיא נשלחה
 	{model} has spent its {money} for this month	המודל {model} הוציא את {money} שלו לחודש הזה
 	{model} has spent its {money} for today	המודל {model} הוציא את {money} שלו להיום

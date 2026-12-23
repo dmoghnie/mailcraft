@@ -1,13 +1,17 @@
 //! A message the model wrote, as a card: who it's to (and copied to), its subject, its text and
 //! the files it carries. Proposed, Open draft approves it (it opens to be checked and sent; nothing is sent) and
 //! Change it… asks in the box what to change, after what's typed there; opened, Open draft
-//! brings it back while it's still being written.
+//! brings it back while it's still being written. A draft written again says what changed from
+//! the one before (`changed`), and a proposed one where each of its values is found
+//! (`turns/why.rs`).
 
 use egui::{Margin, RichText, Ui};
 use mailcraft_engine::{Chat, RunState, Session, ToolRun};
 use serde_json::{Value, json};
 
 use super::AssistantUi;
+
+mod changed;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::{Action, widgets};
@@ -53,8 +57,13 @@ pub(super) fn show(ui: &mut Ui, s: &Session, t: &Tokens, a: &mut AssistantUi, ch
         let more = if body.chars().count() > BODY_SHOWN { "…" } else { "" };
         ui.add(egui::Label::new(RichText::new(format!("{shown}{more}")).color(t.text)).wrap().selectable(true));
         files(ui, t, chat, input, acts);
+        // Written again after one before it: what's different.
+        changed::show(ui, t, chat, run, input);
         ui.add_space(4.0);
         super::turns::always::asked_why(ui, t, chat, run, a.review.item(&chat.id, &run.call));
+        if proposed {
+            super::turns::why::show(ui, s, t, chat, run, acts);
+        }
         ui.horizontal_wrapped(|ui| buttons(ui, s, t, a, chat, run, (&subject, &body), acts));
     });
 }

@@ -176,7 +176,7 @@ fn row(s: &Session, t: &Tokens, ui: &mut Ui, first: bool, fact: &Fact, acts: &mu
 
 /// A memory's line under its text: its kind, what it's about, the accounts whose mail it came
 /// from, who wrote it and when it last changed.
-fn said_of(s: &Session, fact: &Fact) -> String {
+pub(crate) fn said_of(s: &Session, fact: &Fact) -> String {
     let mut parts = vec![memory_kind_said(fact.kind).to_string(), scope_said(s, &fact.scope)];
     if !fact.sources.is_empty() {
         let names: Vec<String> = fact.sources.iter().map(|a| memory_account_said(s, a)).collect();

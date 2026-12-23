@@ -3584,6 +3584,7 @@ count	occurrences	Terminen
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	So lange wartet eine Nachricht der KI von MailCraft im Postausgang, wo Sie sie abbrechen können
 	A message waits for your approval	Eine Nachricht wartet auf Ihre Genehmigung
 	Add at least one address to send it to	Fügen Sie mindestens eine Empfängeradresse hinzu
+	Added text is underlined, removed text is struck through	Hinzugefügter Text ist unterstrichen, entfernter Text durchgestrichen
 	An open loop needs you	Ein offener Vorgang braucht Sie
 	Approval taken back	Genehmigung zurückgenommen
 	Approve and send	Genehmigen und senden
@@ -3615,6 +3616,10 @@ count	occurrences	Terminen
 	Follow-ups left without asking: {count}, until {when}	Verbleibende Nachfassungen ohne Rückfrage: {count}, bis {when}
 	Follow-ups without asking	Nachfassungen ohne Rückfrage
 	For	Für
+	Forgotten since: {n}	Seither vergessen: {n}
+	Found in this chat	In diesem Chat gefunden
+	From a step of this chat: {what}	Aus einem Schritt dieses Chats: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	Dem Modell mit dieser Antwort mitgegeben. Das heißt nicht, dass die Antwort darauf beruht
 	Goes on with MailCraft closed: it checks mail and works on this in the background	Läuft weiter, wenn MailCraft geschlossen ist: Es prüft E-Mails und arbeitet im Hintergrund daran
 	Goes {when} unless you cancel it	Geht {when}, wenn Sie es nicht abbrechen
 	Held in the Outbox	Im Postausgang zurückgehalten
@@ -3622,6 +3627,9 @@ count	occurrences	Terminen
 	Held in the Outbox until {when}: a reminder waits for your work hours	Bis {when} im Postausgang zurückgehalten: Eine Erinnerung wartet auf Ihre Arbeitszeit
 	Hold messages before they go	Nachrichten vor dem Senden zurückhalten
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Wie die KI von MailCraft in offenen Vorgängen E-Mails sendet und ob sie in Ihren E-Mails nach Zusagen sucht
+	In the automation's instructions, or what you typed	In den Anweisungen der Automatisierung oder in Ihrer Eingabe
+	In what MailCraft's AI remembers	In dem, was die KI von MailCraft sich merkt
+	In what you pointed at	In dem, worauf Sie gezeigt haben
 	It didn't go	Sie wurde nicht gesendet
 	it isn't in the Outbox any more	sie ist nicht mehr im Postausgang
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Es ist nicht bekannt, ob die Nachricht gesendet wurde. Bis das geklärt ist, wird nichts weiter gesendet und die KI von MailCraft hier nicht erneut gefragt
@@ -3638,6 +3646,7 @@ count	occurrences	Terminen
 	Its message goes once you approve it	Die Nachricht geht, sobald Sie sie genehmigen
 	Last message, {when}	Letzte Nachricht, {when}
 	Last report: {what}, {when}	Letzter Bericht: {what}, {when}
+	Leave memory out of a chat	Gedächtnis in einem Chat weglassen
 	Looks for its copy in Sent Items again	Sucht erneut nach der Kopie in Gesendete Elemente
 	MailCraft's AI couldn't work on it	Die KI von MailCraft konnte nicht daran arbeiten
 	MailCraft's AI is reading the reply	Die KI von MailCraft liest die Antwort
@@ -3646,6 +3655,9 @@ count	occurrences	Terminen
 	MailCraft's AI tries again {when}	Die KI von MailCraft versucht es {when} erneut
 	MailCraft's AI worked on it	Die KI von MailCraft hat daran gearbeitet
 	Mark done	Als erledigt markieren
+	Memory can't be read now	Das Gedächtnis kann gerade nicht gelesen werden
+	Memory is switched for a chat once it has answered	Das Gedächtnis wird für einen Chat umgeschaltet, sobald er geantwortet hat
+	Memory used: {n}	Verwendetes Gedächtnis: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft muss geöffnet sein: Solange es geschlossen ist, wird nichts geprüft oder gesendet
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft muss geöffnet sein: Die Arbeit im Hintergrund ist ausgeschaltet, unter Datei › Optionen › Allgemein
 	New to this conversation: {people}	Neu in dieser Unterhaltung: {people}
@@ -3653,12 +3665,15 @@ count	occurrences	Terminen
 	No copy of it is in Sent Items. If you know whether it went, say so	In Gesendete Elemente ist keine Kopie. Wenn Sie wissen, ob sie gesendet wurde, sagen Sie es
 	no message of the loop waits in the Outbox	keine Nachricht des Vorgangs wartet im Postausgang
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Kein Ausweichmodell darf die E-Mails dieses Chats erhalten: Ändern Sie die Limits oder wählen Sie ein anderes Modell für diesen Chat
+	No source found: not in what you typed or what this chat read. Check it	Keine Quelle gefunden: weder in Ihrer Eingabe noch in dem, was dieser Chat gelesen hat. Bitte prüfen
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nicht eingereiht: Die Prüfungen haben in Ihrer Änderung etwas Neues gefunden. Lesen Sie sie auf ihrer Karte und genehmigen Sie sie dann
 	Nothing is sent now: the loop waits for a reply in this conversation	Jetzt wird nichts gesendet: Der Vorgang wartet auf eine Antwort in dieser Unterhaltung
 	Nothing more goes without asking: each later message is asked	Nichts weiter geht ohne Rückfrage: Jede weitere Nachricht wird angefragt
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nichts wartet auf jemanden. Hier erscheinen die Arbeit, die die KI von MailCraft per E-Mail erledigt, und gesendete E-Mails, die auf eine Antwort warten.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	Ein: Das Modell dieses Chats erhält, was die KI von MailCraft sich merkt, und darf es ergänzen. Aus: Es liest nichts davon und schreibt nichts, nur in diesem Chat
 	Open MailCraft to see it.	Öffnen Sie MailCraft, um es zu sehen.
 	Open loops	Offene Vorgänge
+	Open where it's found	Fundstelle öffnen
 	Passed on: no report comes	Weitergegeben: Es kommt kein Bericht
 	Paused, but its held message still goes {when} unless you cancel it	Pausiert, aber die zurückgehaltene Nachricht geht trotzdem {when}, wenn Sie sie nicht abbrechen
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Pausiert: Es wird nichts gesendet, und die KI von MailCraft arbeitet nicht daran
@@ -3695,8 +3710,10 @@ count	occurrences	Terminen
 	The open loops are locked: their key isn't in this computer's keychain.	Die offenen Vorgänge sind gesperrt: Ihr Schlüssel ist nicht im Schlüsselbund dieses Computers.
 	The send is forgotten, and the loop goes back to work	Das Senden wird vergessen, und der Vorgang arbeitet weiter
 	The server sends no delivery reports	Der Server sendet keine Zustellberichte
+	The text changed: it's too long to mark word by word	Der Text wurde geändert: Er ist zu lang, um ihn Wort für Wort zu markieren
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Danach geht eine Nachfassung an {people} in dieser Unterhaltung ohne Rückfrage, {days} Tage lang
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Danach gehen bis zu {count} Nachfassungen an {people} in dieser Unterhaltung ohne Rückfrage, {days} Tage lang
+	This proposal holds no value to look for	Dieser Vorschlag enthält keinen Wert, nach dem gesucht werden kann
 	Track as an open loop	Als offenen Vorgang verfolgen
 	Track this thread	Diese Unterhaltung verfolgen
 	Track without sending	Ohne Senden verfolgen
@@ -3710,14 +3727,22 @@ count	occurrences	Terminen
 	Waiting on {names}	Wartet auf {names}
 	Waits for a reply	Wartet auf eine Antwort
 	Waits for a reply until {when}	Wartet bis {when} auf eine Antwort
+	What changed from the draft before	Änderungen gegenüber dem vorherigen Entwurf
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	Wo jeder Wert dieses Vorschlags in diesem Chat zu finden ist. Das sagt, wo ein Wert steht, nicht, dass er stimmt
+	Where the values of what MailCraft's AI proposed are found	Wo die Werte eines Vorschlags der KI von MailCraft zu finden sind
+	Why this action?	Warum diese Aktion?
 	With {names}	Mit {names}
 	Work MailCraft's AI does by mail, and mail you wait on	Arbeit, die die KI von MailCraft per E-Mail erledigt, und E-Mails, auf die Sie warten
 	Working	In Arbeit
 	Write a subject and a message to send	Schreiben Sie einen Betreff und eine Nachricht zum Senden
+	Written by the model: not in what you typed or what this chat read	Vom Modell formuliert: weder in Ihrer Eingabe noch in dem, was dieser Chat gelesen hat
 	You approved it	Von Ihnen genehmigt
 	You cancelled it	Von Ihnen abgebrochen
 	You changed it: it's checked again before it's queued	Sie haben sie geändert: Sie wird vor dem Einreihen erneut geprüft
 	You declined it	Von Ihnen abgelehnt
+	You typed it	Von Ihnen eingegeben
+	{field} was empty	{field} war leer
+	{field} was {before}	{field} vorher: {before}
 	you said it went	Sie sagten, sie wurde gesendet
 	{model} has spent its {money} for this month	{model} hat seine {money} für diesen Monat ausgegeben
 	{model} has spent its {money} for today	{model} hat seine {money} für heute ausgegeben

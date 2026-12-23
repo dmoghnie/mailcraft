@@ -14,6 +14,8 @@ pub(super) mod always;
 pub(super) mod helpers;
 pub(super) mod made;
 mod recover;
+pub(super) mod remembered;
+pub(super) mod why;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::widgets::ButtonKind;
@@ -366,6 +368,8 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
         always::asked_why(ui, t, chat, run, item);
         always::made_unasked(ui, chat, run, acts);
         if proposed {
+            // Where each value it holds is found in the chat, before it's decided.
+            why::show(ui, s, t, chat, run, acts);
             ui.add_space(sizes::GAP_S / 2.0);
             ui.horizontal_wrapped(|ui| {
                 if widgets::pane_button(ui, approve_kind(&run.tool), &approve_label(chat, run), t, true).clicked() {

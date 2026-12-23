@@ -96,6 +96,8 @@ pub(crate) struct AssistantUi {
     delete_all: bool,
     new_chat_alternate_browser: bool,
     new_browser_route: Option<String>,
+    /// Memory is left out of the chat about to begin (the box's Memory switch, off).
+    new_chat_memory_out: bool,
     /// Use Chrome here was pressed: the chat holding it, to move from once the person says so.
     chrome_move: Option<String>,
     browser: browser::BrowserUi,
@@ -168,6 +170,7 @@ impl AssistantUi {
         if origin.is_none() {
             self.new_chat_alternate_browser = false;
             self.new_browser_route = None;
+            self.new_chat_memory_out = false;
             self.skill = None;
         }
         if origin == self.chat {

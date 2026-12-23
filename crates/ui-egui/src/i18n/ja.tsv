@@ -3580,6 +3580,7 @@ count	occurrences	回
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft の AI が送るメッセージは、この時間だけ送信トレイで待ち、その間に取り消せます
 	A message waits for your approval	メッセージが承認を待っています
 	Add at least one address to send it to	送信先のアドレスを 1 つ以上追加してください
+	Added text is underlined, removed text is struck through	追加したテキストは下線、削除したテキストは取り消し線で示します
 	An open loop needs you	進行中のループに対応が必要です
 	Approval taken back	承認を取り消しました
 	Approve and send	承認して送信
@@ -3611,6 +3612,10 @@ count	occurrences	回
 	Follow-ups left without asking: {count}, until {when}	確認なしで送れる残りのフォローアップ: {count}、{when} まで
 	Follow-ups without asking	確認なしのフォローアップ
 	For	期間
+	Forgotten since: {n}	その後削除された記憶: {n}
+	Found in this chat	このチャットで見つかった項目
+	From a step of this chat: {what}	このチャットのステップから: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	この回答とともにモデルに渡されました。回答がこれに基づいているとは限りません
 	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft を閉じても続きます: バックグラウンドでメールを確認し、この作業を進めます
 	Goes {when} unless you cancel it	{when} に送信されます (取り消さない限り)
 	Held in the Outbox	送信トレイで保留中
@@ -3618,6 +3623,9 @@ count	occurrences	回
 	Held in the Outbox until {when}: a reminder waits for your work hours	{when} まで送信トレイで保留: 催促は勤務時間を待ちます
 	Hold messages before they go	送信前にメッセージを保留する
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft の AI が進行中のループでメールを送る方法と、メールから約束を探すかどうか
+	In the automation's instructions, or what you typed	自動処理の指示、または入力した内容の中
+	In what MailCraft's AI remembers	MailCraft の AI の記憶の中
+	In what you pointed at	指定した項目の中
 	It didn't go	送信されていない
 	it isn't in the Outbox any more	もう送信トレイにありません
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	メッセージが送信されたかどうかわかりません。これが解決するまで、これ以上は何も送信されず、ここで MailCraft の AI に再度尋ねることもありません
@@ -3634,6 +3642,7 @@ count	occurrences	回
 	Its message goes once you approve it	承認するとメッセージが送信されます
 	Last message, {when}	最後のメッセージ、{when}
 	Last report: {what}, {when}	最新の通知: {what}、{when}
+	Leave memory out of a chat	チャットで記憶を使わない
 	Looks for its copy in Sent Items again	送信済みアイテムでコピーをもう一度探します
 	MailCraft's AI couldn't work on it	MailCraft の AI は作業できませんでした
 	MailCraft's AI is reading the reply	MailCraft の AI が返信を読んでいます
@@ -3642,6 +3651,9 @@ count	occurrences	回
 	MailCraft's AI tries again {when}	MailCraft の AI が {when} に再試行します
 	MailCraft's AI worked on it	MailCraft の AI が作業しました
 	Mark done	完了にする
+	Memory can't be read now	現在、記憶を読み取れません
+	Memory is switched for a chat once it has answered	記憶の切り替えは、チャットが回答した後に行えます
+	Memory used: {n}	使用した記憶: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft を開いておく必要があります: 閉じている間は確認も送信も行われません
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft を開いておく必要があります: バックグラウンドでの動作はオフです ([ファイル] › [オプション] › [全般])
 	New to this conversation: {people}	この会話に新しく加わる宛先: {people}
@@ -3649,12 +3661,15 @@ count	occurrences	回
 	No copy of it is in Sent Items. If you know whether it went, say so	送信済みアイテムにコピーがありません。送信されたかどうかわかる場合は指定してください
 	no message of the loop waits in the Outbox	このループのメッセージは送信トレイにありません
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	このチャットのメールを渡せる予備のモデルがありません: 上限を変更するか、このチャットに別のモデルを選んでください
+	No source found: not in what you typed or what this chat read. Check it	出典が見つかりません: 入力した内容にも、このチャットが読んだ内容にもありません。確認してください
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	送信待ちにしませんでした: 変更した内容にチェックで新しい問題が見つかりました。カードで読み直してから承認してください
 	Nothing is sent now: the loop waits for a reply in this conversation	今は何も送信されません: ループはこの会話での返信を待ちます
 	Nothing more goes without asking: each later message is asked	これ以降は確認なしでは送信されません。後のメッセージはすべて確認されます
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	待っているものはありません。MailCraft の AI がメールで行う作業と、返信を待っている送信済みメールがここに表示されます。
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	オン: このチャットのモデルは MailCraft の AI の記憶を受け取り、追加もできます。オフ: このチャットに限り、記憶を読まず、書き込みもしません
 	Open MailCraft to see it.	MailCraft を開いて確認してください。
 	Open loops	進行中のループ
+	Open where it's found	見つかった場所を開く
 	Passed on: no report comes	転送済み: 通知は届きません
 	Paused, but its held message still goes {when} unless you cancel it	一時停止中ですが、保留中のメッセージは取り消さない限り {when} に送信されます
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	一時停止中: 何も送信されず、MailCraft の AI も作業しません
@@ -3691,8 +3706,10 @@ count	occurrences	回
 	The open loops are locked: their key isn't in this computer's keychain.	進行中のループはロックされています。このコンピューターのキーチェーンに鍵がありません。
 	The send is forgotten, and the loop goes back to work	送信はなかったことにして、ループは作業に戻ります
 	The server sends no delivery reports	サーバーは配信通知を送りません
+	The text changed: it's too long to mark word by word	テキストが変更されました: 長すぎて単語ごとに示せません
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップ 1 通は確認なしで送信されます
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップを最大 {count} 通まで確認なしで送信します
+	This proposal holds no value to look for	この提案には調べる値がありません
 	Track as an open loop	進行中のループとして追跡
 	Track this thread	このスレッドを追跡する
 	Track without sending	送信せずに追跡する
@@ -3706,14 +3723,22 @@ count	occurrences	回
 	Waiting on {names}	返信待ちの相手: {names}
 	Waits for a reply	返信を待っています
 	Waits for a reply until {when}	{when} まで返信を待ちます
+	What changed from the draft before	前の下書きからの変更点
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	この提案の各値がこのチャットのどこにあるか。値の場所を示すもので、正しいことを示すものではありません
+	Where the values of what MailCraft's AI proposed are found	MailCraft の AI が提案した値の出どころ
+	Why this action?	この操作の理由
 	With {names}	相手: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft の AI がメールで行う作業と、返事を待っているメール
 	Working	作業中
 	Write a subject and a message to send	送信する件名とメッセージを書いてください
+	Written by the model: not in what you typed or what this chat read	モデルが書いた内容: 入力した内容にも、このチャットが読んだ内容にもありません
 	You approved it	承認しました
 	You cancelled it	取り消しました
 	You changed it: it's checked again before it's queued	変更されました: 送信待ちにする前にもう一度チェックされます
 	You declined it	辞退しました
+	You typed it	自分で入力した内容
+	{field} was empty	{field} 以前は空
+	{field} was {before}	{field} 以前: {before}
 	you said it went	送信されたと指定されました
 	{model} has spent its {money} for this month	{model} は今月分の上限額 {money} を使い切りました
 	{model} has spent its {money} for today	{model} は今日分の上限額 {money} を使い切りました

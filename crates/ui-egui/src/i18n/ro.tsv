@@ -3586,6 +3586,7 @@ count	occurrences	apariții
 	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	Atât așteaptă în Outbox un mesaj trimis de AI-ul MailCraft, unde îl poți anula
 	A message waits for your approval	Un mesaj așteaptă aprobarea ta
 	Add at least one address to send it to	Adaugă cel puțin o adresă căreia să-i fie trimis
+	Added text is underlined, removed text is struck through	Textul adăugat este subliniat, cel eliminat este tăiat
 	An open loop needs you	O buclă deschisă are nevoie de tine
 	Approval taken back	Aprobare retrasă
 	Approve and send	Aprobă și trimite
@@ -3617,6 +3618,10 @@ count	occurrences	apariții
 	Follow-ups left without asking: {count}, until {when}	Reveniri rămase fără întrebare: {count}, până la {when}
 	Follow-ups without asking	Reveniri fără întrebare
 	For	Timp de
+	Forgotten since: {n}	Uitate de atunci: {n}
+	Found in this chat	Găsit în acest chat
+	From a step of this chat: {what}	Dintr-un pas al acestui chat: {what}
+	Given to the model with this answer. That doesn't mean the answer rests on it	Dat modelului odată cu acest răspuns. Asta nu înseamnă că răspunsul se bazează pe el
 	Goes on with MailCraft closed: it checks mail and works on this in the background	Continuă cu MailCraft închis: verifică e-mailurile și lucrează la aceasta în fundal
 	Goes {when} unless you cancel it	Pleacă {when}, dacă nu îl anulezi
 	Held in the Outbox	Reținut în Outbox
@@ -3624,6 +3629,9 @@ count	occurrences	apariții
 	Held in the Outbox until {when}: a reminder waits for your work hours	Reținut în Outbox până {when}: o revenire așteaptă orele tale de lucru
 	Hold messages before they go	Reține mesajele înainte să plece
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Cum trimite AI-ul MailCraft e-mailuri în buclele deschise și dacă el caută angajamente în e-mailurile tale
+	In the automation's instructions, or what you typed	În instrucțiunile automatizării sau în ce ai tastat
+	In what MailCraft's AI remembers	În ce își amintește AI-ul MailCraft
+	In what you pointed at	În ce ai indicat
 	It didn't go	Nu a plecat
 	it isn't in the Outbox any more	nu mai este în Outbox
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nu se știe dacă mesajul a plecat. Nu se mai trimite nimic, iar AI-ul MailCraft nu mai este întrebat aici, până când acest lucru este lămurit
@@ -3640,6 +3648,7 @@ count	occurrences	apariții
 	Its message goes once you approve it	Mesajul pleacă după ce îl aprobi
 	Last message, {when}	Ultimul mesaj, {when}
 	Last report: {what}, {when}	Ultimul raport: {what}, {when}
+	Leave memory out of a chat	Lasă memoria în afara unui chat
 	Looks for its copy in Sent Items again	Caută din nou copia în Elemente trimise
 	MailCraft's AI couldn't work on it	AI-ul MailCraft nu a putut lucra la asta
 	MailCraft's AI is reading the reply	AI-ul MailCraft citește răspunsul
@@ -3648,6 +3657,9 @@ count	occurrences	apariții
 	MailCraft's AI tries again {when}	AI-ul MailCraft încearcă din nou {when}
 	MailCraft's AI worked on it	AI-ul MailCraft a lucrat la asta
 	Mark done	Marchează ca terminat
+	Memory can't be read now	Memoria nu poate fi citită acum
+	Memory is switched for a chat once it has answered	Memoria se schimbă pentru un chat după ce a răspuns
+	Memory used: {n}	Memorie folosită: {n}
 	Needs MailCraft open: nothing is checked or sent while it's closed	Are nevoie de MailCraft deschis: nimic nu este verificat sau trimis cât timp este închis
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Are nevoie de MailCraft deschis: lucrul în fundal este dezactivat, în Fișier › Opțiuni › General
 	New to this conversation: {people}	Nou în această conversație: {people}
@@ -3655,12 +3667,15 @@ count	occurrences	apariții
 	No copy of it is in Sent Items. If you know whether it went, say so	Nu există o copie în Elemente trimise. Dacă știi dacă a plecat, spune
 	no message of the loop waits in the Outbox	niciun mesaj al buclei nu așteaptă în Outbox
 	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Niciun model de rezervă nu poate primi e-mailurile acestui chat: schimbă-i limitele sau alege alt model pentru acest chat
+	No source found: not in what you typed or what this chat read. Check it	Nicio sursă găsită: nu este în ce ai tastat și nici în ce a citit acest chat. Verifică
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nu a fost pus în așteptare: verificările au găsit ceva nou în ce ai modificat. Citește-l pe cardul lui, apoi aprobă-l
 	Nothing is sent now: the loop waits for a reply in this conversation	Nu se trimite nimic acum: bucla așteaptă un răspuns în această conversație
 	Nothing more goes without asking: each later message is asked	Nimic altceva nu pleacă fără întrebare: fiecare mesaj ulterior va fi întrebat
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nimic nu așteaptă pe nimeni. Aici apar munca pe care AI-ul MailCraft o face prin e-mail și mesajele trimise care așteaptă un răspuns.
+	On: this chat's model is given what MailCraft's AI remembers and may add to it. Off: it reads none of it and writes none, in this chat alone	Pornit: modelul acestui chat primește ce își amintește AI-ul MailCraft și poate adăuga. Oprit: nu citește nimic din ea și nu scrie nimic, doar în acest chat
 	Open MailCraft to see it.	Deschide MailCraft ca să vezi.
 	Open loops	Bucle deschise
+	Open where it's found	Deschide unde se găsește
 	Passed on: no report comes	Transmis mai departe: nu vine niciun raport
 	Paused, but its held message still goes {when} unless you cancel it	În pauză, dar mesajul reținut pleacă totuși {when}, dacă nu îl anulezi
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	În pauză: nu se trimite nimic și AI-ul MailCraft nu lucrează la asta
@@ -3697,8 +3712,10 @@ count	occurrences	apariții
 	The open loops are locked: their key isn't in this computer's keychain.	Buclele deschise sunt blocate: cheia lor nu se află în breloc pe acest computer.
 	The send is forgotten, and the loop goes back to work	Trimiterea este uitată, iar bucla revine la lucru
 	The server sends no delivery reports	Serverul nu trimite rapoarte de livrare
+	The text changed: it's too long to mark word by word	Textul s-a schimbat: este prea lung pentru a fi marcat cuvânt cu cuvânt
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Apoi o revenire către {people} în această conversație pleacă fără întrebare, timp de {days} zile
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Apoi până la {count} reveniri către {people} în această conversație pleacă fără întrebare, timp de {days} zile
+	This proposal holds no value to look for	Această propunere nu are nicio valoare de căutat
 	Track as an open loop	Urmărește ca buclă deschisă
 	Track this thread	Urmărește această conversație
 	Track without sending	Urmărește fără a trimite
@@ -3712,14 +3729,22 @@ count	occurrences	apariții
 	Waiting on {names}	Așteaptă răspuns de la {names}
 	Waits for a reply	Așteaptă un răspuns
 	Waits for a reply until {when}	Așteaptă un răspuns până la {when}
+	What changed from the draft before	Ce s-a schimbat față de ciorna anterioară
+	Where each value of this proposal is found in this chat. It says where a value is, not that it's right	Unde se găsește în acest chat fiecare valoare a acestei propuneri. Spune unde se află o valoare, nu că este corectă
+	Where the values of what MailCraft's AI proposed are found	Unde se găsesc valorile din ce a propus AI-ul MailCraft
+	Why this action?	De ce această acțiune?
 	With {names}	Cu {names}
 	Work MailCraft's AI does by mail, and mail you wait on	Munca pe care AI-ul MailCraft o face prin e-mail și mesajele pe care le aștepți
 	Working	În lucru
 	Write a subject and a message to send	Scrie un subiect și un mesaj de trimis
+	Written by the model: not in what you typed or what this chat read	Scris de model: nu este în ce ai tastat și nici în ce a citit acest chat
 	You approved it	L-ai aprobat
 	You cancelled it	L-ai anulat
 	You changed it: it's checked again before it's queued	L-ai modificat: este verificat din nou înainte de a fi pus în așteptare
 	You declined it	L-ai refuzat
+	You typed it	Ai tastat tu
+	{field} was empty	{field} era gol
+	{field} was {before}	{field} înainte: {before}
 	you said it went	ai spus că a plecat
 	{model} has spent its {money} for this month	{model} și-a cheltuit cei {money} pentru luna aceasta
 	{model} has spent its {money} for today	{model} și-a cheltuit cei {money} pentru azi

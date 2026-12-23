@@ -282,6 +282,10 @@ impl Session {
         if profile.agent {
             return failed(name, "outside agents don't use MailCraft's memory");
         }
+        // A script's call, or a tool loaded before the person left memory out.
+        if chat.memory_out {
+            return failed(name, "memory is left out of this chat: the person chose that, so nothing is recalled or remembered here");
+        }
         if self.memory_locked() {
             return failed(name, super::kept::LOCKED);
         }

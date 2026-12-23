@@ -7,12 +7,15 @@
 //! only where it may be given those accounts' mail (`privacy.rs`). The model recalls and writes
 //! it with tools (`tools.rs`, ranked by `recall.rs`, by meaning too where the facts have vectors,
 //! `vectors.rs`), and each chat's instructions hold a summary of what's pinned, the same at each
-//! step (`summary.rs`); a turn about someone holds what's kept about them (`people.rs`). What the
+//! step (`summary.rs`); a turn about someone holds what's kept about them (`people.rs`). An
+//! answer keeps which facts its model was given (`given.rs`), and a chat can leave memory out
+//! ([`assistant::Chat::memory_out`]). What the
 //! person approves and declines is counted, and suggests preferences for them to keep
 //! (`learning.rs`).
 
 mod book;
 mod commands;
+mod given;
 mod kept;
 mod learning;
 mod merging;
@@ -33,7 +36,9 @@ use super::{AiTask, assistant};
 
 pub(crate) use commands::commands;
 pub(crate) use kept::MemoryState;
+pub(super) use people::PEOPLE_HEAD;
 
+pub use given::GIVEN_MOST;
 pub use book::{
     Book, By, CHANGES_DAYS, CHANGES_MOST, Change, FACTS_MOST, Fact, GONE_DAYS, Gone, Kind, LINKS_MOST, Link, PROJECT_MOST, Review, SOURCES_MOST,
     STYLE_SOURCES_MOST, Scope, Style, TALLIES_MOST, TALLY_DAYS, TEXT_MOST, Tally, VERSION, is_fact_id,
