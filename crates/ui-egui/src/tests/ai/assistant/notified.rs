@@ -101,6 +101,7 @@ fn a_low_risk_change_is_approved_from_its_notification() {
     frame(&ctx, &mut a, vec![]);
     assert!(!a.session.list.iter().any(|x| x.key == m.key), "approved: moved");
     assert!(a.session.notice_proposals(&chat).is_empty(), "nothing waits");
+    assert!(!a.ui.notices.iter().any(|(n, _)| *n == id), "it answered: its buttons are let go");
     a.proposed_while_closed(&[(chat.clone(), 1)]);
     assert_eq!(told(&a), 1, "approved from its notification, it isn't told of again");
     // Pressed again (a stale notification): nothing more happens.
@@ -139,7 +140,7 @@ fn a_run_with_anything_else_is_opened_not_approved() {
     assert_eq!(buttons, ["open"]);
     seen.lock().unwrap().pressed.push((id, "open".into()));
     frame(&ctx, &mut a, vec![]);
-    assert_eq!(seen.lock().unwrap().opened, [Opens::Chat(chat)]);
+    assert_eq!(seen.lock().unwrap().opened, [Opens::Proposed { chat, calls: vec!["call_0".into()] }], "at what it told of");
 }
 
 /// With no window here, a dialog only the window answers is told of once, a kind at a time,
@@ -213,4 +214,59 @@ fn an_open_loops_notification_opens_it_in_open_loops() {
             assert_eq!(a.ui.loop_shown, None, "brought into view once");
         }
     }
+}
+
+/// Open, on a notification of what a run proposed, lands on the very change that still waits:
+/// its card, in its chat. One of the two decided since, it's the other's card; both decided, the
+/// chat is shown and it's said that it was decided already (fork issue 187).
+#[test]
+fn open_lands_on_the_change_that_still_waits_or_says_it_was_decided() {
+    let (mut a, ctx, seen) = notified("notified-exact", false);
+    let m = a.session.list.first().cloned().expect("the sample's mail");
+    let tools = [("mark_messages", json!({"ids": [m.key.to_id()], "flagged": true})), ("delete_messages", json!({"ids": [m.key.to_id()]}))];
+    let (chat, (id, _, _)) = proposes(&mut a, &ctx, &seen, "Tidy", &tools);
+    let calls = ["call_0".to_string(), "call_1".to_string()];
+    a.ui.assistant.show_chat(None);
+    a.show_proposed(&chat, &calls);
+    assert_eq!(a.ui.assistant.card_shown, Some((chat.clone(), "call_0".to_string())), "the first that waits");
+    assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()));
+    // The first declined from the window meanwhile: the other's card.
+    a.run("assistant.decide", json!({"chat": chat, "call": "call_0", "approve": false}));
+    a.show_proposed(&chat, &calls);
+    assert_eq!(a.ui.assistant.card_shown, Some((chat.clone(), "call_1".to_string())), "what still waits");
+    // Both decided: the notification's Open shows the chat, and says so.
+    a.run("assistant.decide", json!({"chat": chat, "call": "call_1", "approve": false}));
+    a.ui.assistant.show_chat(None);
+    a.ui.assistant.card_shown = None;
+    seen.lock().unwrap().pressed.push((id, "open".into()));
+    frame(&ctx, &mut a, vec![]);
+    assert_eq!(a.ui.assistant.chat.as_deref(), Some(chat.as_str()), "its chat");
+    assert_eq!(a.ui.assistant.card_shown, None);
+    assert!(a.session.notices.iter().any(|n| n.text == "That was already decided"), "{:?}", a.session.notices.last().map(|n| n.text.clone()));
+}
+
+/// Runs that only answered, ended together, are told of in one notification that names them;
+/// one that proposes a change beside them keeps its own, with its buttons.
+#[test]
+fn runs_that_only_answered_are_told_of_together() {
+    let (mut a, ctx, seen) = notified("notified-grouped", false);
+    let m = a.session.list.first().cloned().expect("the sample's mail");
+    let mut chats = Vec::new();
+    for name in ["Morning sort", "Evening sort", "Tidy"] {
+        a.run("automation.save", json!({"name": name, "job": "Look at the Inbox", "when": {"kind": "daily", "at": "08:00"}}));
+        a.run("automation.run", json!({"name": name}));
+        let list = a.session.run("automation.list", &json!({})).unwrap();
+        let chat = list["automations"].as_array().unwrap().iter().find(|x| x["name"] == name).unwrap()["last"]["chat"].as_str().unwrap().to_string();
+        chats.push(chat);
+    }
+    answers(&mut a, &chats[0], "Nothing new this morning.", &[]);
+    answers(&mut a, &chats[1], "Nothing new this evening.", &[]);
+    answers(&mut a, &chats[2], "", &[("mark_messages", json!({"ids": [m.key.to_id()], "flagged": true}))]);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let shown = seen.lock().unwrap().shown.clone();
+    let plain: Vec<&str> = shown.iter().filter(|(_, buttons, _)| buttons.is_empty()).map(|(_, _, body)| body.as_str()).collect();
+    assert_eq!(plain, ["Morning sort, Evening sort"], "one for the two that answered: {shown:?}");
+    assert_eq!(shown.iter().filter(|(_, buttons, _)| buttons.contains(&"approve".to_string())).count(), 1, "the change proposed, on its own: {shown:?}");
 }

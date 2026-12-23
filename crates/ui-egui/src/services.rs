@@ -227,6 +227,9 @@ pub enum Opens {
     Reply(mailcraft_engine::model::MessageKey),
     /// This chat with MailCraft's AI, in its pane (what it proposed, to approve).
     Chat(String),
+    /// What a notification told of in this chat, by its calls: the card of the first that still
+    /// waits, or, with none waiting, the chat, said to be decided already.
+    Proposed { chat: String, calls: Vec<String> },
     /// This open loop, in Open loops (it needs the person).
     Loop(String),
 }

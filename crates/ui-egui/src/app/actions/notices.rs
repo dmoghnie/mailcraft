@@ -8,6 +8,13 @@
 //! notification), which a click does too, at the loop in Open loops. On an outside AI agent's
 //! proposal: Approve only where Undo puts its change back, and Open, at the asking window. The
 //! system says which was pressed ([`crate::Services::notices_pressed`]).
+//!
+//! A button that decides (fork issue 187) is only on a notification that says in full what it
+//! decides ([`said_in_full`]), is asked again as it's pressed, and answers once: the
+//! notification's buttons are let go as it does. Open lands on the very change that still waits
+//! (its card), or says it was decided already, from the window and from work in the background
+//! alike ([`Opens::Proposed`]). Runs that only answered, ended together, are told of in one
+//! notification. No notification brings the window forward by itself.
 
 use mailcraft_engine::model::MessageKey;
 use mailcraft_engine::{AutomationReport, NOTICE_APPROVE_MOST, ReportSaid};
@@ -62,6 +69,17 @@ pub(crate) fn command(button: &str, keys: &[MessageKey]) -> Option<(&'static str
     }
 }
 
+/// The most a notification's text may hold and still be read whole where the system shows it:
+/// past it the system cuts it, and what's cut can't be approved from there.
+pub(crate) const SAID_MOST: usize = 600;
+
+/// Whether a notification's `body` says all of the `changes` it tells of, each in a line of its
+/// own that isn't empty, within what the system shows: only then may a button decide them.
+fn said_in_full(body: &str, changes: usize) -> bool {
+    let lines = body.lines().filter(|l| !l.trim().is_empty()).count();
+    changes > 0 && lines >= changes && body.chars().count() <= SAID_MOST
+}
+
 /// What a notification of what a run proposed says: each change's line (a message's names every
 /// recipient), the most a run may have approved from its notification, then how many more.
 fn proposals_said(r: &AutomationReport) -> String {
@@ -103,8 +121,10 @@ impl MailApp {
             self.notify_mail(ctx, &title, &body, Vec::new(), None, false, false);
             return;
         };
-        let approve = !private && !r.proposals.is_empty() && r.proposals.iter().all(|p| p.here);
         let body = if private || r.proposals.is_empty() { self.automation_said(r, private) } else { proposals_said(r) };
+        // Approve only where every change is low risk (owner decision 7) and the notification
+        // says each of them in full.
+        let approve = !private && r.proposals.iter().all(|p| p.here) && said_in_full(&body, r.proposals.len());
         let calls = r.proposals.iter().map(|p| p.call.clone()).collect();
         let buttons = proposal_buttons(approve);
         self.notify_with(ctx, &title, &body, NoticeFor::Proposals { chat, calls }, &buttons, None, false);
@@ -184,17 +204,31 @@ impl MailApp {
                     }
                 }
                 NoticeFor::Proposals { chat, calls } => match button.as_str() {
-                    "approve" => self.approve_noticed(ctx, &chat, &calls),
-                    "open" => self.bring_forward(ctx, Opens::Chat(chat)),
+                    // It answers once: approved, its buttons are let go, and pressed again
+                    // (shown twice, or kept on the lock screen) they do nothing more.
+                    "approve" => {
+                        if self.approve_noticed(ctx, &chat, &calls) {
+                            self.ui.notices.retain(|(n, _)| *n != notice);
+                        }
+                    }
+                    "open" => self.bring_forward(ctx, Opens::Proposed { chat, calls }),
                     _ => continue,
                 },
                 NoticeFor::Loop(id) if button == "open" => self.bring_forward(ctx, Opens::Loop(id)),
                 NoticeFor::Loop(_) => continue,
                 // Approve asked again as it's pressed: else the proposal is shown, to decide there.
-                NoticeFor::AgentProposal(ticket) if button == "approve" && self.proposal_approvable(ticket) => self.agent_decide(ticket, true, false),
+                NoticeFor::AgentProposal(ticket) if button == "approve" && self.proposal_approvable(ticket) => {
+                    self.ui.notices.retain(|(n, _)| *n != notice);
+                    self.agent_decide(ticket, true, false);
+                }
                 NoticeFor::AgentProposal(ticket) => {
                     self.bring_forward(ctx, Opens::Window);
-                    self.proposal_show(ticket);
+                    // Answered, withdrawn or expired since: said, not left to be looked for.
+                    if self.ui.agents.asks.iter().any(|a| a.ticket == ticket) {
+                        self.proposal_show(ticket);
+                    } else {
+                        self.session.notice(tl!("That was already decided").to_string(), false);
+                    }
                 }
             }
             ctx.request_repaint();
@@ -204,21 +238,22 @@ impl MailApp {
 
     /// A notification's Approve: each of `calls` that still waits in chat `chat` approved, as on
     /// its card (`assistant.decide`, which checks it again). Asked again first: when any no
-    /// longer may be approved from a notification (the chat changed since), none is, and the
-    /// chat is opened instead.
-    fn approve_noticed(&mut self, ctx: &egui::Context, chat: &str, calls: &[String]) {
+    /// longer may be approved from a notification (the chat changed since), none is, and what
+    /// still waits is shown instead. Whether it approved (its notification has answered).
+    fn approve_noticed(&mut self, ctx: &egui::Context, chat: &str, calls: &[String]) -> bool {
         let now = self.session.notice_proposals(chat);
         let waiting: Vec<String> = now.iter().filter(|p| calls.contains(&p.call)).map(|p| p.call.clone()).collect();
         if now.iter().any(|p| calls.contains(&p.call) && !p.here) {
             log::info!("a notification's Approve no longer applies: its chat is opened");
-            self.bring_forward(ctx, Opens::Chat(chat.to_string()));
-            return;
+            self.bring_forward(ctx, Opens::Proposed { chat: chat.to_string(), calls: calls.to_vec() });
+            return false;
         }
         // One is approved as on its card; several are a set decided together, call by call as
         // the notification named them (`review.decide`: stricter here, the engine's set still
         // rules, and what no longer may go with others is skipped, never made).
         let decided = match waiting.as_slice() {
-            [] => return,
+            // Decided already, from the window or another notification: nothing to do twice.
+            [] => return true,
             [call] => self.ran("assistant.decide", &json!({"chat": chat, "call": call, "approve": true})),
             several => {
                 let items: Vec<Value> = several.iter().map(|call| json!({"chat": chat, "call": call})).collect();
@@ -229,6 +264,7 @@ impl MailApp {
         if decided.is_err() || left {
             log::warn!("a change approved from a notification couldn't be made (its chat says why)");
         }
+        true
     }
 
     /// MailCraft's window brought forward at `opens`: where there's none here (work in the
@@ -243,7 +279,39 @@ impl MailApp {
             Opens::Message(key) => self.run("message.reveal", json!({"key": key.to_id()})),
             Opens::Reply(key) => self.reply_when_opened(&key),
             Opens::Chat(chat) => self.open_chat(chat),
+            Opens::Proposed { chat, calls } => self.show_proposed(&chat, &calls),
             Opens::Loop(id) => self.open_loop(id),
+        }
+    }
+
+    /// What a notification told of in chat `chat` (`calls`), shown: the card of the first of
+    /// them that still waits, its chat scrolled to it; or, with none of them waiting any more,
+    /// the chat, and said that it was decided already. The window started from work in the
+    /// background does this at start (`--cmd ui.openChat`, with its calls).
+    pub fn show_proposed(&mut self, chat: &str, calls: &[String]) {
+        let waiting = self.session.notice_proposals(chat);
+        match waiting.iter().find(|p| calls.contains(&p.call)) {
+            Some(p) => self.decision(crate::panes::assistant::ToDecision::Card { chat: chat.to_string(), call: p.call.clone() }),
+            None => {
+                self.open_chat(chat.to_string());
+                self.session.notice(tl!("That was already decided").to_string(), false);
+            }
+        }
+    }
+
+    /// The runs of automations that ended in this pass, told of: each that proposed changes or
+    /// failed in a notification of its own; those that only answered, when several ended
+    /// together, in one that names them (routine news, told of once).
+    pub(crate) fn notify_automations(&mut self, ctx: &egui::Context, reports: &[AutomationReport]) {
+        let routine = |r: &AutomationReport| matches!(r.said, ReportSaid::Answered(_));
+        let answered: Vec<&AutomationReport> = reports.iter().filter(|r| routine(r)).collect();
+        for r in reports.iter().filter(|r| !routine(r) || answered.len() < 2) {
+            self.notify_automation(ctx, r);
+        }
+        if answered.len() > 1 {
+            let title = tf!("{n} automations ran", n = answered.len());
+            let names = answered.iter().map(|r| r.name.as_str()).collect::<Vec<_>>().join(", ");
+            self.notify_mail(ctx, &title, &names, Vec::new(), None, false, false);
         }
     }
 

@@ -322,6 +322,53 @@ fn a_proposal_is_notified_with_approve_only_where_undo_puts_it_back() {
     assert_eq!(a.session.module, mailcraft_engine::Module::Mail);
 }
 
+/// A proposal whose notification can't say all of what it's about has Open alone, though Undo
+/// would put its change back: a button there decides only what the notification says in full
+/// (fork issue 187).
+#[test]
+fn a_proposal_not_said_in_full_is_opened_not_approved() {
+    let (mut a, ctx) = let_in("proposal-not-whole");
+    let noticed = std::sync::Arc::new(std::sync::Mutex::new(Noticed::default()));
+    a.services = Box::new(Notifying(noticed.clone()));
+    let key = first_key(&a);
+    propose(&mut a, "mail.flag", json!({"keys": [key]}));
+    // More to say of it than a notification shows.
+    let ask = a.ui.agents.asks.last_mut().expect("it waits");
+    ask.about = vec!["Message: ".to_string() + &"long ".repeat(200)];
+    frame(&ctx, &mut a, vec![]);
+    let noticed = noticed.lock().unwrap();
+    assert_eq!(noticed.shown[0].1, ["open"], "Open alone");
+    assert!(!noticed.bodies[0].contains("long long"), "what doesn't fit isn't cut mid-way: {:?}", noticed.bodies[0]);
+}
+
+/// What an agent asks for now is said in its notification under the same policy as what it
+/// proposes: nothing of what it names where an account kept online only is in it. It named the
+/// message, its sender and whom it's for.
+#[test]
+fn a_live_request_of_mail_kept_online_only_names_no_message_in_its_notification() {
+    let (mut a, ctx) = let_in("ask-online-only");
+    let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    a.services = Box::new(Recorder(said.clone()));
+    let key = first_key(&a);
+    let message = a.session.summary(&mailcraft_engine::model::MessageKey::from_id(&key).unwrap()).unwrap();
+    let (subject, from, name) = (message.subject.clone(), message.from.email.clone(), message.from.name.clone());
+    // Named in full while its account's mail is kept here.
+    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "mail.delete", "params": {"keys": [key]}})), AgentAnswer::Asking(_)));
+    frame(&ctx, &mut a, vec![]);
+    let body = said.lock().unwrap().last().map(|(_, body): &(String, String)| body.clone()).expect("told of");
+    assert!(body.contains(subject.as_str()), "what it's about: {body}");
+    a.agents_refuse_all(crate::AGENTS_OFF);
+    // Kept online only: the notification says what the agent wants, and nothing of the message.
+    a.session.accounts[0].config.imap.host = "imap.studio.example".into();
+    a.session.accounts[0].config.online_only = true;
+    assert!(a.session.accounts[0].config.keeps_online());
+    assert!(matches!(a.agent_request("engine.execute", &json!({"command": "mail.delete", "params": {"keys": [key]}})), AgentAnswer::Asking(_)));
+    frame(&ctx, &mut a, vec![]);
+    let body = said.lock().unwrap().last().map(|(_, body)| body.clone()).expect("told of");
+    assert!([subject, from, name].iter().all(|said| !body.contains(said.as_str())), "{body}");
+    assert!(body.starts_with("An AI agent wants to: "), "{body}");
+}
+
 /// File › Options › AI agents lists the rules for outside agents, each forgotten there.
 #[test]
 fn the_rules_for_outside_agents_are_listed_and_forgotten_in_options() {

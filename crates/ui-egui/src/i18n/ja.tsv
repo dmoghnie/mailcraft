@@ -4850,3 +4850,5 @@ which	{n} messages	{n} 件のメッセージ
 	Forget it under File › Options › AI agents	ファイル › オプション › AI エージェント で削除できます
 	Without asking: it's on your list	確認なし: 一覧にあります
 	Without asking: your rule covers it	確認なし: ルールの対象です
+	That was already decided	すでに判断済みです
+	{n} automations ran	{n} 件の自動処理を実行しました

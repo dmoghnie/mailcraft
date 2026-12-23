@@ -4867,3 +4867,5 @@ which	{n} messages	письма ({n})
 	Forget it under File › Options › AI agents	Забыть можно в разделе Файл › Параметры › ИИ-агенты
 	Without asking: it's on your list	Без вопроса: есть в вашем списке
 	Without asking: your rule covers it	Без вопроса: это охватывает ваше правило
+	That was already decided	Это уже решено
+	{n} automations ran	Выполнено автоматизаций: {n}

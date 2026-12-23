@@ -121,11 +121,9 @@ impl MailApp {
         if ask.ticket != self.ui.agents.announced {
             self.ui.agents.announced = ask.ticket;
             ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(egui::UserAttentionType::Critical));
-            let mut body = tf!("An AI agent wants to: {command}", command = tl!(ask.label));
-            for line in ask.about.iter().take(3) {
-                body.push('\n');
-                body.push_str(line);
-            }
+            // What it's about, as a proposal's notification says it: nothing of an account
+            // kept online only.
+            let (body, _) = self.ask_said(&ask, tf!("An AI agent wants to: {command}", command = tl!(ask.label)));
             self.services.notify(tl!("An AI agent asks"), &body);
         }
         let t = self.ui.tokens;

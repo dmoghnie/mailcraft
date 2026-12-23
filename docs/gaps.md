@@ -833,7 +833,7 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)). A notification's **Approve**
   can be pressed with the Mac locked, as its other buttons can. **Approve** on a notification
   the background process showed before it let the data folder go does nothing: a click opens
-  MailCraft, where the chat or Open loops show what still waits. With no window, a keychain the
+  MailCraft at the change that still waits, or says it was decided already. With no window, a keychain the
   system won't read (locked) isn't told in a notification; only what the window would ask in a
   dialog is. A window waits 30 s at most for the background process to let go; should it still
   be sealing its data files then, the window says they're open in another copy.
