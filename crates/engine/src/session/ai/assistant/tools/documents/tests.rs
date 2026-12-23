@@ -60,7 +60,7 @@ fn page(text: &str) -> String {
 fn held(s: &Session) -> Vec<(String, DocKind, String)> {
     let book = &s.ai.assistant.documents.book;
     let mut all: Vec<(String, DocKind, String)> = book.all().map(|d| (d.path.clone(), d.kind, book.text(&d.id).to_string())).collect();
-    all.sort();
+    all.sort_by(|a, b| a.0.cmp(&b.0));
     all
 }
 

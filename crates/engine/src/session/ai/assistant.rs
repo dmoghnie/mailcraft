@@ -519,8 +519,9 @@ pub struct ChatHead {
 pub struct Assistant {
     /// What it filed as messages, so the same item isn't filed twice (`changes/filing/ledger.rs`).
     filed: changes::FiledKept,
-    /// The documents in the folders granted, indexed (`tools/documents.rs`).
-    documents: tools::Documents,
+    /// The documents in the folders granted, indexed (`tools/documents.rs`). Boxed: a session is
+    /// built on the stack, many at once in some tests, and this adds a pointer to each.
+    documents: Box<tools::Documents>,
     /// Each chat's Chrome connection, by chat (`window/chrome.rs`).
     chrome_tabs: HashMap<String, window::ChromeLink>,
     /// Chrome's request to connect, while it waits for the person.

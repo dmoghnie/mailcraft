@@ -4852,3 +4852,4 @@ which	{n} messages	{n} 封郵件
 	The folder couldn't be read	無法讀取此資料夾
 	Choose whether the files already in a folder are indexed for MailCraft's AI	選擇是否為資料夾中已有的檔案建立索引，供 MailCraft 的 AI 使用
 	Look through the folders' files again for MailCraft's AI	為 MailCraft 的 AI 重新查看資料夾中的檔案
+	Indexed documents	已建立索引的文件

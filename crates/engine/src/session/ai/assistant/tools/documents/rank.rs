@@ -74,7 +74,7 @@ pub(super) struct Hit<'a> {
 /// Whether one of the words `typed` is the item's id `doc` has at its source, whole.
 fn names_id(doc: &Document, typed: &[String]) -> bool {
     let id = doc.source_id.trim().trim_start_matches('#').to_lowercase();
-    !id.is_empty() && typed.iter().any(|w| *w == id)
+    !id.is_empty() && typed.contains(&id)
 }
 
 /// `docs`, each with what it says, ranked for `q`: those with some of its words or the item's
@@ -123,7 +123,7 @@ pub(super) fn ranked<'a>(q: &DocQuery, docs: &[(&'a Document, &'a str)]) -> Vec<
             .sum();
         let by_id = names_id(doc, &q.typed);
         if score > 0.0 || by_id {
-            hits.push(Hit { doc: *doc, score: if by_id { score + ID_SCORE } else { score }, by_id });
+            hits.push(Hit { doc, score: if by_id { score + ID_SCORE } else { score }, by_id });
         }
     }
     hits.sort_by(|a, b| b.score.total_cmp(&a.score).then(b.doc.date.cmp(&a.doc.date)).then_with(|| a.doc.id.cmp(&b.doc.id)));

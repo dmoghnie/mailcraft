@@ -4840,3 +4840,4 @@ which	{n} messages	{n} 件のメッセージ
 	The folder couldn't be read	フォルダーを読み取れませんでした
 	Choose whether the files already in a folder are indexed for MailCraft's AI	フォルダーに既にあるファイルを MailCraft の AI 用にインデックス登録するかどうかを選択
 	Look through the folders' files again for MailCraft's AI	MailCraft の AI 用にフォルダーのファイルをもう一度確認
+	Indexed documents	インデックス登録済みのドキュメント
