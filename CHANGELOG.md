@@ -334,6 +334,7 @@ on GitHub.
 - On Linux with Wayland, a scheduled automation runs on time, and says it ran, while the desktop keeps MailCraft's window out of sight without telling it, where it waited until the window was shown again.
 - Search by meaning keeps the vectors of a folder whose list couldn't be read for a moment, where it took that folder's mail for gone and sent it to the embedding model again.
 - The assistant's search by meaning, limited to some folders, finds the messages likest the question in those folders, where it took the 200 likest in the whole account and kept those in the folders, so could find few or none.
+- In the docked **Agents** list, an agent's count line ("0 running · 0 waiting · 61 done") is no longer cut off at the row's end while its line has room: it's said whole, and what the agent is doing takes the room that's left.
 
 ## 0.46.0
 

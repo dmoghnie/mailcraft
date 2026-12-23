@@ -15,6 +15,7 @@ use crate::{DirectoryRequest, DirectoryRow, DirectoryView, StorageReply, Storage
 
 mod board;
 mod editor;
+mod list;
 mod proposal;
 mod triggers;
 
