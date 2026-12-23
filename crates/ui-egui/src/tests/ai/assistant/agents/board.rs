@@ -13,11 +13,13 @@ use super::*;
 use crate::panes::assistant::agents::{Key, box_id};
 
 /// The boxes on the board a screen reader is told of (buttons named by an agent's name and
-/// state, and described by the rest: several lines, where the list's row has its counts alone),
-/// in reading order (line by line, from the start of each).
+/// state, and described by the rest: its model and whose mail it reads after its conversations,
+/// counted, where the list's row ends with those), in reading order (line by line, from the
+/// start of each).
 fn boxes(ctx: &egui::Context, a: &mut MailApp) -> Vec<Named> {
     let a_box = |n: &Named| {
-        let lines = n.description.as_deref().is_some_and(|d| d.contains(", "));
+        let ends_counted = |d: &str| d.rsplit(", ").next().is_some_and(|last| last.contains(" running · "));
+        let lines = n.description.as_deref().is_some_and(|d| d.contains(", ") && !ends_counted(d));
         n.role == Role::Button && lines && n.rect.is_some() && n.name().is_some_and(|x| x.contains(", "))
     };
     let mut found: Vec<Named> = named(ctx, a, size()).into_iter().filter(a_box).collect();
@@ -144,7 +146,11 @@ fn the_board_is_shown_when_wide_and_the_list_when_narrow() {
         .collect();
     let (one, two) = (rows[0].rect.expect("on screen"), rows[1].rect.expect("on screen"));
     assert!(one.top() < two.top() && one.left() == two.left(), "one under the other: {one:?} {two:?}");
-    assert_eq!(rows[0].description.as_deref(), Some("Your own chats, 0 running · 0 waiting · 1 done"), "what it's for, and its conversations, counted");
+    assert_eq!(
+        rows[0].description.as_deref(),
+        Some("Your own chats, 0 running · 0 waiting · 1 done"),
+        "what it's for, and its conversations, counted"
+    );
 }
 
 /// A row of the list tells a screen reader what it paints under the agent's name: what the

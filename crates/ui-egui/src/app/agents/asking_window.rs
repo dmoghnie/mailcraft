@@ -216,7 +216,9 @@ impl MailApp {
                 // the command on the list agents run without asking.
                 let rule = ask.offer.as_ref().filter(|_| ask.offers_always() && !self.session.prefs.ai.always_paused);
                 let covers = match rule {
-                    Some(offer) => Some(tf!("From now on, without asking: {rule}", rule = crate::panes::assistant::allowed_offer_said(&self.session, offer))),
+                    Some(offer) => {
+                        Some(tf!("From now on, without asking: {rule}", rule = crate::panes::assistant::allowed_offer_said(&self.session, offer)))
+                    }
                     None => safe_always.then(|| tl!("Agents run this command from now on without asking").to_string()),
                 };
                 // Before it's made, what it covers and where it's taken back; then the one button

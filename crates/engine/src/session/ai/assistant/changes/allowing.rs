@@ -184,7 +184,8 @@ impl Session {
         for c in open {
             let Ok(change) = self.change_to_make(chat, &c.name, &c.input, &planned) else { continue };
             let Verdict::Run { rules } = self.verdict_on(chat, &c, &change) else { continue };
-            let under = rules.first().and_then(|at| self.prefs.ai.always.get(*at)).map(|r| MadeUnder { action: r.action.clone(), source: r.source.clone() });
+            let under =
+                rules.first().and_then(|at| self.prefs.ai.always.get(*at)).map(|r| MadeUnder { action: r.action.clone(), source: r.source.clone() });
             if !chat.has_room() {
                 break;
             }

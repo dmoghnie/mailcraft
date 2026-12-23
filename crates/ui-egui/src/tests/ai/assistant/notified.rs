@@ -268,5 +268,9 @@ fn runs_that_only_answered_are_told_of_together() {
     let shown = seen.lock().unwrap().shown.clone();
     let plain: Vec<&str> = shown.iter().filter(|(_, buttons, _)| buttons.is_empty()).map(|(_, _, body)| body.as_str()).collect();
     assert_eq!(plain, ["Morning sort, Evening sort"], "one for the two that answered: {shown:?}");
-    assert_eq!(shown.iter().filter(|(_, buttons, _)| buttons.contains(&"approve".to_string())).count(), 1, "the change proposed, on its own: {shown:?}");
+    assert_eq!(
+        shown.iter().filter(|(_, buttons, _)| buttons.contains(&"approve".to_string())).count(),
+        1,
+        "the change proposed, on its own: {shown:?}"
+    );
 }

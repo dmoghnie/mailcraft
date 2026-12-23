@@ -81,8 +81,7 @@ fn a_model_asked_in_place_of_another_is_recorded_with_why() {
     let (mut s, m, _) = ready("usage-fallback");
     let spare = json!({"name": "Spare", "api": "openAi", "url": "http://localhost:8080/v1/", "model": "small"});
     let spare = s.run("ai.saveProfile", &spare).unwrap()["id"].as_str().unwrap().to_string();
-    let local =
-        json!({"id": m.local, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "fallback": spare, "budget": 1_000});
+    let local = json!({"id": m.local, "name": "Local", "api": "openAi", "url": "http://localhost:11434/v1/", "model": "llama3.2", "fallback": spare, "budget": 1_000});
     s.run("ai.saveProfile", &local).unwrap();
     s.take_jobs();
     // Its question fails: the model it falls back to is asked.

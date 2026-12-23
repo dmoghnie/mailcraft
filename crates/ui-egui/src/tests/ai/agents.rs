@@ -96,7 +96,8 @@ fn agents_wait_for_the_user_before_running_a_command() {
     frame(&ctx, &mut a, vec![]);
     assert!(a.agent_decisions().is_empty() && a.session.prefs.ai.always.is_empty(), "not yet");
     let shown = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
-    for line in ["From now on, without asking: Flagging in riley@studio.example, for outside AI agents", "Forget it under File › Options › AI agents"] {
+    for line in ["From now on, without asking: Flagging in riley@studio.example, for outside AI agents", "Forget it under File › Options › AI agents"]
+    {
         assert!(shown.iter().any(|s| s == line), "{line}: {shown:?}");
     }
     click_named(&ctx, &mut a, "Allow from now on");

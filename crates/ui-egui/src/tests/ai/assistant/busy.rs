@@ -53,7 +53,9 @@ fn one_status_says_what_a_reply_does_with_its_steps_and_stop() {
     assert!(!t.iter().any(|x| x.starts_with("Working for")), "the trail doesn't say it again: {t:?}");
     answers(&mut a, &chat, "The revised frames are in.", &[]);
     let t = settle(&ctx, &mut a);
-    assert!(statuses(&ctx, &mut a).is_empty() && !has(&t, "Stop") && !has(&t, "Thinking…"), "{t:?}");
+    // Its line is gone; what it came to is said to a screen reader, once.
+    assert_eq!(statuses(&ctx, &mut a), ["Answered"], "{t:?}");
+    assert!(!has(&t, "Stop") && !has(&t, "Thinking…"), "{t:?}");
 }
 
 /// What Steer and Queue say on hover and to a screen reader: what each does and its key. Enter
@@ -148,7 +150,14 @@ fn the_usage_detail_opens_from_the_keyboard() {
     frame(&ctx, &mut a, vec![]);
     frame(&ctx, &mut a, vec![key(Key::Space, Modifiers::NONE)]);
     let t = settle(&ctx, &mut a);
-    for detail in ["Latest input: ", "Local · small", "Usage", "Tokens read: ", "Cost not known: no prices are set for this model", "No cost limit for one reply"] {
+    for detail in [
+        "Latest input: ",
+        "Local · small",
+        "Usage",
+        "Tokens read: ",
+        "Cost not known: no prices are set for this model",
+        "No cost limit for one reply",
+    ] {
         assert!(has(&t, detail), "{detail}: {t:?}");
     }
 }
@@ -174,8 +183,17 @@ fn a_replys_usage_is_folded_under_its_steps() {
     click_named(&ctx, &mut a, &head);
     settle(&ctx, &mut a);
     click_named(&ctx, &mut a, "Usage");
+    // The fold opens over a few frames: its last line shows once it's open.
+    settle(&ctx, &mut a);
+    settle(&ctx, &mut a);
     let t = settle(&ctx, &mut a);
-    for line in ["small at localhost:11434", "Tokens written: ", "Cost not known: no prices are set for this model", "No cost limit for one reply", "Waited for you for 1 min"] {
+    for line in [
+        "small at localhost:11434",
+        "Tokens written: ",
+        "Cost not known: no prices are set for this model",
+        "No cost limit for one reply",
+        "Waited for you for 1 min",
+    ] {
         assert!(has(&t, line), "{line}: {t:?}");
     }
 }

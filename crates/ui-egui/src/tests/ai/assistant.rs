@@ -115,6 +115,8 @@ fn the_assistant_asks_about_whats_selected_and_a_change_is_approved_on_its_card(
         assert!(has(&t, line), "{line}: {t:?}");
     }
     assert!(a.session.list.iter().any(|x| x.key == m.key), "nothing moved before it's approved");
+    // The card takes its place in its second frame, its lines under the change laid out.
+    frame(&ctx, &mut a, vec![]);
     click_named(&ctx, &mut a, "Approve");
     assert!(!a.session.list.iter().any(|x| x.key == m.key), "approved: moved");
     // Made, a step of the reply, whose trail opens as the model goes on.

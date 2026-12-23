@@ -55,10 +55,14 @@ fn a_reversible_change_offers_always_allow_this_and_a_delete_does_not() {
     click_named(&ctx, &mut a, "Always allow this");
     settle(&ctx, &mut a);
     let t = texts(&ctx, &mut a);
-    for line in ["From now on, without asking: Flagging in riley@studio.example, in chats", "Pause or forget the rule in AI settings › Always allowed"] {
+    for line in
+        ["From now on, without asking: Flagging in riley@studio.example, in chats", "Pause or forget the rule in AI settings › Always allowed"]
+    {
         assert!(has(&t, line), "{line}: {t:?}");
     }
-    let proposed = |a: &MailApp| a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).is_some_and(|r| r.state == mailcraft_engine::RunState::Proposed);
+    let proposed = |a: &MailApp| {
+        a.session.ai.assistant.chat(&chat).and_then(|c| c.run("call_0")).is_some_and(|r| r.state == mailcraft_engine::RunState::Proposed)
+    };
     assert!(a.session.prefs.ai.always.is_empty() && proposed(&a), "not yet");
     // Cancel: no rule, the change still waits.
     click_named(&ctx, &mut a, "Cancel");

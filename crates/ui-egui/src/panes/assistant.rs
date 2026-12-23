@@ -38,13 +38,13 @@ pub(crate) use composer::short_tokens;
 pub(crate) use pickers::where_it_is;
 pub(crate) use turns::always::offer_said as allowed_offer_said;
 pub(crate) use turns::always::why_said;
-pub(crate) use turns::usage::more_lines as usage_more;
-pub(crate) use turns::who::{Who, show as who_show};
 pub(crate) use turns::always::{accounts_said as allowed_accounts_said, action_said as allowed_action_said, source_said as allowed_source_said};
 pub(crate) use turns::run_line;
 #[cfg(test)]
 #[cfg(test)]
 pub(crate) use turns::step_said;
+pub(crate) use turns::usage::more_lines as usage_more;
+pub(crate) use turns::who::{Who, show as who_show};
 pub(crate) use waiting::{Batch, Segment, ToDecision, count as decisions_count, listed_now as decisions_listed};
 
 #[derive(Default)]

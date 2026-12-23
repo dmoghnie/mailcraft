@@ -103,7 +103,6 @@ fn summing_up_a_chats_start_shows_until_its_question_goes() {
     assert!(!has(&t, "Summing up the start of the chat…") && has(&t, "Thinking…"), "{t:?}");
 }
 
-
 /// The announcements a screen reader is given as `words`, by their nodes: the same node, said
 /// once; another, said again.
 fn said(ctx: &egui::Context, a: &mut MailApp, words: &str) -> Vec<egui::accesskit::NodeId> {
