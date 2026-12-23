@@ -4836,3 +4836,21 @@ which	{n} messages	{n} messages
 	This agent's instructions changed {when}	Les instructions de cet agent ont changé : {when}
 	in agent “{name}”	dans l’agent « {name} »
 	Review all	Tout examiner
+	Always allow is paused: each change is asked	Toujours autoriser est en pause : chaque modification est demandée
+	Always asked: no rule can cover this	Toujours demandé : aucune règle ne peut le couvrir
+	No Always allow rule covers this	Aucune règle Toujours autoriser ne couvre ceci
+	This reply made as many changes unasked as it may: the rest are asked	Cette réponse a fait autant de modifications sans demander qu’elle le peut : le reste est demandé
+	Its model may no longer read an account this touches: asked	Son modèle ne peut plus lire un compte concerné : demandé
+	Its plugin no longer permits this unasked: asked	Son extension ne le permet plus sans demander : demandé
+	By your rule: {change} {where}	Selon votre règle : {change} {where}
+	Change or forget it	La modifier ou l’oublier
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Chaque modification peut être annulée depuis sa discussion. Mettez la règle en pause ou oubliez-la dans Paramètres de l’IA › Toujours autorisé
+	Allow from now on	Autoriser désormais
+	Search through {provider}	Recherche via {provider}
+	Pages by their links	Pages par leurs liens
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Posez vos questions sur vos messages : elle peut les trouver, les lire, les résumer, y répondre et les ranger
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Tant que c’est activé, rien ne s’exécute selon une règle : chaque modification proposée par l’IA de MailCraft ou par un agent IA externe attend votre approbation, et les règles sont conservées. Les commandes que les agents externes exécutent sans demander (Fichier › Options › Agents IA) ne sont pas mises en pause
+	Not on the list of commands agents run without asking	Absent de la liste des commandes que les agents exécutent sans demander
+	Forget it under File › Options › AI agents	Oubliez-le dans Fichier › Options › Agents IA
+	Without asking: it's on your list	Sans demander : elle est sur votre liste
+	Without asking: your rule covers it	Sans demander : votre règle le couvre

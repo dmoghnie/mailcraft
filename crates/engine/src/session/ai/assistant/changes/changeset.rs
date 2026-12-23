@@ -46,6 +46,19 @@ pub struct Made {
     pub messages: usize,
     pub undo: Vec<Value>,
     pub undone: bool,
+    /// Made under Always allow: the rule that let it be, as it was then (fork issue 188), for
+    /// its card to say and lead to where the rule is forgotten.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub under: Option<MadeUnder>,
+}
+
+/// The Always allow rule a change was made under: its kind of change and where it applies.
+/// Its accounts are the rule's own, which the person may have changed since.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MadeUnder {
+    pub action: crate::allowing::Allowable,
+    pub source: crate::allowing::AllowSource,
 }
 
 /// How a change came to be made.
@@ -108,6 +121,19 @@ impl Chat {
         })
     }
 
+    /// The Always allow rule call `call`'s change was made under, where one was (the newest
+    /// made by that call: a call's id comes again in another version of the chat).
+    pub fn allowed_under(&self, call: &str) -> Option<&MadeUnder> {
+        self.changesets.iter().rev().flat_map(|set| set.made.iter().rev()).find(|m| m.call == call).and_then(|m| m.under.as_ref())
+    }
+
+    /// The change call `call` just made was made under rule `under`: kept with it.
+    pub(in crate::session::ai::assistant) fn keep_under(&mut self, call: &str, under: MadeUnder) {
+        if let Some(made) = self.changesets.iter_mut().rev().flat_map(|set| set.made.iter_mut().rev()).find(|m| m.call == call) {
+            made.under = Some(under);
+        }
+    }
+
     /// Whether the run going on now has room to keep one more change.
     pub(in crate::session::ai::assistant) fn has_room(&self) -> bool {
         let turn = run_turn(self);
@@ -161,7 +187,7 @@ impl Session {
             self.undo_given = given;
         }
         if done.is_ok() || !records.is_empty() {
-            let made = Made { call: call.to_string(), what: what.to_string(), by, messages, undo: records, undone: false };
+            let made = Made { call: call.to_string(), what: what.to_string(), by, messages, undo: records, undone: false, under: None };
             chat.keep_made(made, self.clock.now);
         }
         done

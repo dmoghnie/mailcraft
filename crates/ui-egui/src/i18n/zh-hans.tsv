@@ -4841,3 +4841,21 @@ which	{n} messages	{n} 封邮件
 	This agent's instructions changed {when}	此代理的指令已更改：{when}
 	in agent “{name}”	在代理“{name}”中
 	Review all	全部查看
+	Always allow is paused: each change is asked	“始终允许”已暂停：每项更改都会询问
+	Always asked: no rule can cover this	始终询问：没有规则可以涵盖此项
+	No Always allow rule covers this	没有“始终允许”规则涵盖此项
+	This reply made as many changes unasked as it may: the rest are asked	此回复未经询问所做的更改已达上限：其余更改会询问
+	Its model may no longer read an account this touches: asked	其模型已不能读取涉及的帐户：需询问
+	Its plugin no longer permits this unasked: asked	其插件已不允许不经询问执行此项：需询问
+	By your rule: {change} {where}	依据你的规则：{change} {where}
+	Change or forget it	更改或忘记
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	每项更改都可以在其对话中撤消。可在 AI 设置 › 始终允许 中暂停或忘记该规则
+	Allow from now on	从现在起允许
+	Search through {provider}	通过 {provider} 搜索
+	Pages by their links	按链接读取网页
+	Ask about your mail: it can find, read, sum up, answer and tidy it	询问你的邮件：它可以查找、阅读、总结、回复和整理邮件
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	开启期间，不会按规则执行任何操作：MailCraft 的 AI 或外部 AI 代理提议的每项更改都等待你批准，规则会保留。外部代理不经询问即运行的命令（文件 › 选项 › AI 代理）不会暂停
+	Not on the list of commands agents run without asking	不在代理不经询问即运行的命令列表中
+	Forget it under File › Options › AI agents	可在 文件 › 选项 › AI 代理 中忘记
+	Without asking: it's on your list	未经询问：在你的列表中
+	Without asking: your rule covers it	未经询问：你的规则涵盖此项

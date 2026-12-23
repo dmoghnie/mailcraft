@@ -182,6 +182,9 @@ pub(in crate::panes::backstage) fn log(s: &Session, t: &Tokens, agents: &crate::
                 ui.label(RichText::new(crate::calendar::hm(l.at, s)).color(t.dim));
                 ui.label(RichText::new(l.what.as_str()).monospace());
                 ui.label(RichText::new(l.outcome.text()).color(t.dim));
+                if let Some(unasked) = l.unasked {
+                    ui.label(RichText::new(unasked.text()).color(t.dim));
+                }
             });
         }
     });

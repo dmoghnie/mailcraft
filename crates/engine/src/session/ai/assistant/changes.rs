@@ -32,7 +32,7 @@ mod rule_changes;
 pub(super) use allowing::NEVER as NEVER_UNASKED;
 pub(in crate::session::ai::assistant) use allowing::offer_of;
 pub(super) use changeset::MADE_BY_ALWAYS;
-pub use changeset::{Changeset, MadeBy};
+pub use changeset::{Changeset, MadeBy, MadeUnder};
 pub(super) use draft::SAVE_DRAFTS;
 use draft::Written;
 use filing::Filing;

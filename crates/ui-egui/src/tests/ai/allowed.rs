@@ -57,6 +57,10 @@ fn the_always_allowed_page_lists_the_rules_in_light_dark_and_german() {
             assert!(has(&shown, "Immer zugelassen") && !has(&shown, "Moving messages"), "translated: {shown:?}");
         } else {
             assert!(has(&shown, "In chats") && has(&shown, "In automation “Morning sort”"), "grouped: {shown:?}");
+            // Pause says what it covers: every rule, MailCraft's AI's and outside agents'; not their list.
+            for covers in ["nothing runs under a rule", "an outside AI agent proposes", "aren't paused"] {
+                assert!(has(&shown, covers), "{covers}: {shown:?}");
+            }
         }
     }
     a.ui.dark = Some(false);

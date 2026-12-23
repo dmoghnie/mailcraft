@@ -4849,3 +4849,21 @@ which	{n} messages	wiadomości ({n})
 	This agent's instructions changed {when}	Instrukcje tego agenta zmieniono: {when}
 	in agent “{name}”	w agencie „{name}”
 	Review all	Przejrzyj wszystko
+	Always allow is paused: each change is asked	Zawsze zezwalaj jest wstrzymane: o każdą zmianę pyta
+	Always asked: no rule can cover this	Zawsze pyta: żadna reguła tego nie obejmie
+	No Always allow rule covers this	Żadna reguła Zawsze zezwalaj tego nie obejmuje
+	This reply made as many changes unasked as it may: the rest are asked	Ta odpowiedź wprowadziła bez pytania tyle zmian, ile może: o resztę pyta
+	Its model may no longer read an account this touches: asked	Jego model nie może już czytać konta, którego to dotyczy: pyta
+	Its plugin no longer permits this unasked: asked	Jego wtyczka nie pozwala już na to bez pytania: pyta
+	By your rule: {change} {where}	Według Twojej reguły: {change} {where}
+	Change or forget it	Zmień lub zapomnij
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Każdą zmianę można cofnąć z jej czatu. Regułę wstrzymasz lub zapomnisz w Ustawienia AI › Zawsze dozwolone
+	Allow from now on	Zezwalaj od teraz
+	Search through {provider}	Wyszukiwanie przez {provider}
+	Pages by their links	Strony po ich linkach
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Pytaj o swoją pocztę: może ją znaleźć, przeczytać, podsumować, odpowiedzieć i uporządkować
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Dopóki jest włączone, nic nie działa według reguły: każda zmiana proponowana przez AI MailCraft lub zewnętrznego agenta AI czeka na Twoją zgodę, a reguły zostają zachowane. Polecenia, które zewnętrzni agenci uruchamiają bez pytania (Plik › Opcje › Agenci AI), nie są wstrzymywane
+	Not on the list of commands agents run without asking	Nie ma go na liście poleceń, które agenci uruchamiają bez pytania
+	Forget it under File › Options › AI agents	Zapomnisz to w Plik › Opcje › Agenci AI
+	Without asking: it's on your list	Bez pytania: jest na Twojej liście
+	Without asking: your rule covers it	Bez pytania: obejmuje to Twoja reguła

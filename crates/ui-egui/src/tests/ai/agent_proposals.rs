@@ -217,6 +217,9 @@ fn a_rule_for_outside_agents_runs_a_proposal_at_once_but_never_after_new_mail() 
     let made = now(&mut a, "engine.propose", json!({"command": "mail.flag", "params": {"keys": [key]}})).unwrap();
     assert_eq!(made["state"], "ran", "{made}");
     assert!(flagged(&a, &key));
+    // The log says what let it run unasked.
+    let unasked = a.ui.agents.log.back().and_then(|l| l.unasked).map(|u| u.text());
+    assert_eq!(unasked, Some("Without asking: your rule covers it"));
     // Nor for a delete, whatever the rules.
     a.run("assistant.allow", json!({"action": "moveMessages", "accounts": ["sample"], "source": {"kind": "outsideAgents"}}));
     for (command, params) in [("mail.move", json!({"keys": [key], "folder": "Trash"})), ("mail.delete", json!({"keys": [key]}))] {

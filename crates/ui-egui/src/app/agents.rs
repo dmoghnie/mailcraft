@@ -120,6 +120,28 @@ pub struct AgentLogLine {
     /// The tool, or the command's id.
     pub what: String,
     pub outcome: AgentOutcome,
+    /// It ran without the person being asked, and what let it (fork issue 188).
+    pub unasked: Option<Unasked>,
+}
+
+/// What let an agent's command run without asking: both are the person's, listed with Forget
+/// under File › Options › AI agents.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unasked {
+    /// It's on the list of commands agents run without asking.
+    Listed,
+    /// An Always allow rule for outside agents covers the change.
+    Rule,
+}
+
+impl Unasked {
+    /// As the log says it, after what came of the command.
+    pub fn text(self) -> &'static str {
+        match self {
+            Unasked::Listed => tl!("Without asking: it's on your list"),
+            Unasked::Rule => tl!("Without asking: your rule covers it"),
+        }
+    }
 }
 
 /// What came of an agent's request.
@@ -160,6 +182,9 @@ pub struct Agents {
     next: u64,
     /// The ask last brought to the user's attention.
     announced: u64,
+    /// The ask whose Always allow was pressed: what it would allow from now on is said in the
+    /// asking window before it's made (fork issue 188).
+    granting: Option<u64>,
     /// The ask in front last frame, and since when, at the window's time: Allow waits
     /// [`ALLOW_HOLD`] after another comes to the front (found in review: a double-click on one
     /// allowed the next).
@@ -487,6 +512,10 @@ impl MailApp {
                 self.agent_always_counted(messages);
             }
             let ran = self.agent_run(command, &params);
+            // What let it run unasked, on the line just noted for it.
+            if let Some(line) = self.ui.agents.log.back_mut() {
+                line.unasked = Some(if ruled.is_some() { Unasked::Rule } else { Unasked::Listed });
+            }
             if awaits_server(command, &ran) {
                 self.ui.agents.next = self.ui.agents.next.wrapping_add(1);
                 let ticket = self.ui.agents.next;
@@ -731,7 +760,7 @@ impl MailApp {
         };
         self.session.record_agent_activity(&what, code);
         let what = what.chars().take(80).collect();
-        self.ui.agents.log.push_back(AgentLogLine { at: self.session.clock.now, what, outcome });
+        self.ui.agents.log.push_back(AgentLogLine { at: self.session.clock.now, what, outcome, unasked: None });
         while self.ui.agents.log.len() > LOG_KEPT {
             self.ui.agents.log.pop_front();
         }

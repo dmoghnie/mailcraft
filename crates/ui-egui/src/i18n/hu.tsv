@@ -4836,3 +4836,21 @@ which	{n} messages	{n} üzenet
 	This agent's instructions changed {when}	Az ügynök utasításai módosultak: {when}
 	in agent “{name}”	a(z) „{name}” ügynökben
 	Review all	Összes áttekintése
+	Always allow is paused: each change is asked	A Mindig engedélyez szünetel: minden módosításra rákérdez
+	Always asked: no rule can cover this	Mindig rákérdez: ezt egy szabály sem fedheti le
+	No Always allow rule covers this	Ezt egyetlen Mindig engedélyez szabály sem fedi le
+	This reply made as many changes unasked as it may: the rest are asked	Ez a válasz annyi módosítást végzett kérdés nélkül, amennyit lehet: a többire rákérdez
+	Its model may no longer read an account this touches: asked	A modellje már nem olvashat egy érintett fiókot: rákérdez
+	Its plugin no longer permits this unasked: asked	A bővítménye ezt már nem engedi kérdés nélkül: rákérdez
+	By your rule: {change} {where}	Az Ön szabálya szerint: {change} {where}
+	Change or forget it	Módosítás vagy elfelejtés
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Minden módosítás visszavonható a csevegéséből. A szabály az MI-beállítások › Mindig engedélyezett alatt szüneteltethető vagy felejthető el
+	Allow from now on	Engedélyezés mostantól
+	Search through {provider}	Keresés ezzel: {provider}
+	Pages by their links	Oldalak a hivatkozásaik alapján
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Kérdezzen a leveleiről: meg tudja keresni, elolvasni, összefoglalni, megválaszolni és rendezni őket
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Amíg be van kapcsolva, semmi sem fut szabály alapján: a MailCraft MI-je vagy egy külső MI-ügynök által javasolt minden módosítás az Ön jóváhagyására vár, a szabályok pedig megmaradnak. A külső ügynökök által kérdés nélkül futtatott parancsok (Fájl › Beállítások › MI-ügynökök) nem szünetelnek
+	Not on the list of commands agents run without asking	Nincs az ügynökök által kérdés nélkül futtatott parancsok listáján
+	Forget it under File › Options › AI agents	Elfelejthető itt: Fájl › Beállítások › MI-ügynökök
+	Without asking: it's on your list	Kérdés nélkül: szerepel a listáján
+	Without asking: your rule covers it	Kérdés nélkül: az Ön szabálya lefedi

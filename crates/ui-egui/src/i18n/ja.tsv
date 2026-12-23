@@ -4832,3 +4832,21 @@ which	{n} messages	{n} 件のメッセージ
 	This agent's instructions changed {when}	このエージェントの指示が変更されました: {when}
 	in agent “{name}”	エージェント「{name}」で
 	Review all	すべて確認
+	Always allow is paused: each change is asked	「常に許可」は一時停止中です: 変更ごとに確認します
+	Always asked: no rule can cover this	常に確認します: ルールでは対象にできません
+	No Always allow rule covers this	これを対象とする「常に許可」のルールはありません
+	This reply made as many changes unasked as it may: the rest are asked	この返信は確認なしで行える変更の上限に達しました: 残りは確認します
+	Its model may no longer read an account this touches: asked	モデルが対象のアカウントを読めなくなりました: 確認します
+	Its plugin no longer permits this unasked: asked	プラグインが確認なしの実行を許可しなくなりました: 確認します
+	By your rule: {change} {where}	あなたのルールによる: {change} {where}
+	Change or forget it	変更または削除
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	各変更はそのチャットから取り消せます。ルールの一時停止や削除は AI 設定 › 常に許可 で行えます
+	Allow from now on	今後は許可
+	Search through {provider}	{provider} で検索
+	Pages by their links	リンクからページを読む
+	Ask about your mail: it can find, read, sum up, answer and tidy it	メールについて質問できます。検索、閲覧、要約、返信、整理ができます
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	オンの間はルールによる実行は行われません。MailCraft の AI や外部の AI エージェントが提案する変更はすべて承認を待ち、ルールは保持されます。外部エージェントが確認なしで実行するコマンド（ファイル › オプション › AI エージェント）は一時停止されません
+	Not on the list of commands agents run without asking	エージェントが確認なしで実行するコマンドの一覧にありません
+	Forget it under File › Options › AI agents	ファイル › オプション › AI エージェント で削除できます
+	Without asking: it's on your list	確認なし: 一覧にあります
+	Without asking: your rule covers it	確認なし: ルールの対象です

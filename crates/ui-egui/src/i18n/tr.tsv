@@ -4836,3 +4836,21 @@ which	{n} messages	{n} ileti
 	This agent's instructions changed {when}	Bu aracının talimatları değişti: {when}
 	in agent “{name}”	“{name}” aracısında
 	Review all	Tümünü gözden geçir
+	Always allow is paused: each change is asked	Her zaman izin ver duraklatıldı: her değişiklik sorulur
+	Always asked: no rule can cover this	Her zaman sorulur: hiçbir kural bunu kapsayamaz
+	No Always allow rule covers this	Hiçbir Her zaman izin ver kuralı bunu kapsamıyor
+	This reply made as many changes unasked as it may: the rest are asked	Bu yanıt sormadan yapabileceği kadar değişiklik yaptı: gerisi sorulur
+	Its model may no longer read an account this touches: asked	Modeli artık ilgili bir hesabı okuyamıyor: sorulur
+	Its plugin no longer permits this unasked: asked	Eklentisi artık buna sormadan izin vermiyor: sorulur
+	By your rule: {change} {where}	Kuralınıza göre: {change} {where}
+	Change or forget it	Değiştir veya unut
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Her değişiklik kendi sohbetinden geri alınabilir. Kuralı Yapay zekâ ayarları › Her zaman izinli bölümünde duraklatın veya unutun
+	Allow from now on	Bundan sonra izin ver
+	Search through {provider}	{provider} ile arama
+	Pages by their links	Bağlantılarıyla sayfalar
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Postanız hakkında soru sorun: postalarınızı bulabilir, okuyabilir, özetleyebilir, yanıtlayabilir ve düzenleyebilir
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Açıkken hiçbir şey bir kurala göre çalışmaz: MailCraft'ın yapay zekâsının veya dış bir yapay zekâ ajanının önerdiği her değişiklik onayınızı bekler ve kurallar korunur. Dış ajanların sormadan çalıştırdığı komutlar (Dosya › Seçenekler › Yapay zekâ ajanları) duraklatılmaz
+	Not on the list of commands agents run without asking	Ajanların sormadan çalıştırdığı komutlar listesinde değil
+	Forget it under File › Options › AI agents	Dosya › Seçenekler › Yapay zekâ ajanları bölümünde unutun
+	Without asking: it's on your list	Sormadan: listenizde
+	Without asking: your rule covers it	Sormadan: kuralınız kapsıyor

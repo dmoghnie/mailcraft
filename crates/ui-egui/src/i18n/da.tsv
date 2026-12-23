@@ -4837,3 +4837,21 @@ which	{n} messages	{n} meddelelser
 	This agent's instructions changed {when}	Denne agents instruktioner er ændret: {when}
 	in agent “{name}”	i agenten ”{name}”
 	Review all	Gennemgå alle
+	Always allow is paused: each change is asked	Tillad altid er sat på pause: der spørges om hver ændring
+	Always asked: no rule can cover this	Spørges altid: ingen regel kan dække dette
+	No Always allow rule covers this	Ingen Tillad altid-regel dækker dette
+	This reply made as many changes unasked as it may: the rest are asked	Dette svar har foretaget så mange ændringer uden at spørge, som det må: der spørges om resten
+	Its model may no longer read an account this touches: asked	Dens model må ikke længere læse en konto, dette berører: der spørges
+	Its plugin no longer permits this unasked: asked	Dens plugin tillader ikke længere dette uden at spørge: der spørges
+	By your rule: {change} {where}	Efter din regel: {change} {where}
+	Change or forget it	Ændr eller glem den
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Hver ændring kan fortrydes fra sin chat. Sæt reglen på pause, eller glem den, i AI-indstillinger › Altid tilladt
+	Allow from now on	Tillad fra nu af
+	Search through {provider}	Søgning gennem {provider}
+	Pages by their links	Sider via deres links
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Spørg om din mail: Den kan finde, læse, opsummere, besvare og rydde op i den
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Mens det er slået til, kører intet efter en regel: hver ændring, som MailCrafts AI eller en ekstern AI-agent foreslår, venter på din godkendelse, og reglerne bevares. De kommandoer, eksterne agenter kører uden at spørge (Filer › Indstillinger › AI-agenter), sættes ikke på pause
+	Not on the list of commands agents run without asking	Ikke på listen over kommandoer, agenter kører uden at spørge
+	Forget it under File › Options › AI agents	Glem det under Filer › Indstillinger › AI-agenter
+	Without asking: it's on your list	Uden at spørge: den er på din liste
+	Without asking: your rule covers it	Uden at spørge: din regel dækker det

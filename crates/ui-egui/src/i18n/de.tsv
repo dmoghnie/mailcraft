@@ -4836,3 +4836,21 @@ which	{n} messages	{n} Nachrichten
 	This agent's instructions changed {when}	Die Anweisungen dieses Agenten wurden geändert: {when}
 	in agent “{name}”	im Agenten „{name}“
 	Review all	Alle prüfen
+	Always allow is paused: each change is asked	„Immer zulassen“ ist pausiert: Jede Änderung wird nachgefragt
+	Always asked: no rule can cover this	Wird immer nachgefragt: Keine Regel kann das abdecken
+	No Always allow rule covers this	Keine „Immer zulassen“-Regel deckt das ab
+	This reply made as many changes unasked as it may: the rest are asked	Diese Antwort hat so viele Änderungen ohne Nachfrage vorgenommen, wie sie darf: Der Rest wird nachgefragt
+	Its model may no longer read an account this touches: asked	Sein Modell darf ein betroffenes Konto nicht mehr lesen: wird nachgefragt
+	Its plugin no longer permits this unasked: asked	Sein Plug-in erlaubt das nicht mehr ohne Nachfrage: wird nachgefragt
+	By your rule: {change} {where}	Nach Ihrer Regel: {change} {where}
+	Change or forget it	Ändern oder vergessen
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Jede Änderung lässt sich in ihrem Chat rückgängig machen. Pausieren oder vergessen Sie die Regel unter KI-Einstellungen › Immer zugelassen
+	Allow from now on	Ab jetzt zulassen
+	Search through {provider}	Suche über {provider}
+	Pages by their links	Seiten über ihre Links
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Fragen Sie zu Ihren E-Mails: Es kann sie finden, lesen, zusammenfassen, beantworten und aufräumen
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Solange es an ist, läuft nichts nach einer Regel: Jede Änderung, die MailCrafts KI oder ein externer KI-Agent vorschlägt, wartet auf Ihre Genehmigung, und die Regeln bleiben erhalten. Die Befehle, die externe Agenten ohne Nachfrage ausführen (Datei › Optionen › KI-Agenten), werden nicht pausiert
+	Not on the list of commands agents run without asking	Nicht auf der Liste der Befehle, die Agenten ohne Nachfrage ausführen
+	Forget it under File › Options › AI agents	Vergessen lässt es sich unter Datei › Optionen › KI-Agenten
+	Without asking: it's on your list	Ohne Nachfrage: Er steht auf Ihrer Liste
+	Without asking: your rule covers it	Ohne Nachfrage: Ihre Regel deckt es ab

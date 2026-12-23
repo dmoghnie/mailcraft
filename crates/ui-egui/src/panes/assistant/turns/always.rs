@@ -1,14 +1,16 @@
 //! Always allow on a chat's cards (design C): a change Undo puts back offers "Always allow this"
 //! beside Approve, its tooltip naming what it would allow from then on (never for a message sent,
 //! a loop's message, a delete, Junk Email, rules or settings, nor in a run arriving mail started,
-//! whose cards say each change is asked, nor while Always allow is paused). A change made under a
-//! rule says so, with Undo; and under a reply, what it changed is counted, with Undo all. The
-//! words naming a rule are shared with AI settings › Always allowed.
+//! whose cards say each change is asked, nor while Always allow is paused). Pressed, it says
+//! what the rule would cover before it's made (Allow from now on, or Cancel). A proposal's card
+//! says why it's asked; a change made under a rule says so, with the rule, the way to forget it
+//! and Undo; and under a reply, what it changed is counted, with Undo all. The words naming a
+//! rule are shared with AI settings › Always allowed.
 
 use std::collections::BTreeSet;
 
 use egui::{RichText, Ui};
-use mailcraft_engine::allowing::{AllowSource, Allowable, Offer};
+use mailcraft_engine::allowing::{AllowSource, Allowable, Offer, Why};
 use mailcraft_engine::{Chat, ReviewItem, RunState, Session, ToolRun};
 use serde_json::json;
 
@@ -90,6 +92,111 @@ pub(in crate::panes::assistant) fn offer_button(
     if r.clicked() {
         acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": true, "always": true})));
     }
+}
+
+/// Why a change is asked rather than made under an Always allow rule, in a line (a run
+/// arriving mail started says so on its card already, [`asked_why`]).
+pub(crate) fn why_said(why: Why) -> &'static str {
+    match why {
+        Why::Paused => tl!("Always allow is paused: each change is asked"),
+        Why::StartedByMail => tl!("Started by an arriving message: each change is asked"),
+        Why::NotReversible => tl!("Always asked: no rule can cover this"),
+        Why::NoRule => tl!("No Always allow rule covers this"),
+        Why::OverRunCap => tl!("This reply made as many changes unasked as it may: the rest are asked"),
+        Why::AccountOutside => tl!("Its model may no longer read an account this touches: asked"),
+        Why::PluginRefuses => tl!("Its plugin no longer permits this unasked: asked"),
+    }
+}
+
+/// Where the Always allow rules are changed, paused and forgotten: AI settings › Always allowed.
+fn rules_page() -> Action {
+    Action::Run("ui.aiSettings", json!({"section": "allowed"}))
+}
+
+/// Under a proposal's card: why it's asked rather than made under a rule (fork issue 188), as
+/// the engine lists it; paused, with the way to where that's switched.
+pub(in crate::panes::assistant) fn why_asked(ui: &mut Ui, t: &Tokens, run: &ToolRun, item: Option<&ReviewItem>, acts: &mut Vec<Action>) {
+    let Some(why) = item.and_then(|i| i.asked).filter(|why| run.state == RunState::Proposed && *why != Why::StartedByMail) else { return };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(why_said(why)).small().color(t.dim));
+        if why == Why::Paused && ui.link(RichText::new(tl!("Always allowed")).small()).clicked() {
+            acts.push(rules_page());
+        }
+    });
+}
+
+/// Under the card of a change made unasked: the rule that let it be, and the way to where it's
+/// changed or forgotten.
+pub(in crate::panes::assistant) fn made_under(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, acts: &mut Vec<Action>) {
+    if !run.by_always || run.state != RunState::Done {
+        return;
+    }
+    let Some(under) = chat.allowed_under(&run.call) else { return };
+    let rule = tf!("By your rule: {change} {where}", change = action_said(s, &under.action), where = source_said(s, &under.source));
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(rule).small().color(t.dim));
+        if ui.link(RichText::new(tl!("Change or forget it")).small()).clicked() {
+            acts.push(rules_page());
+        }
+    });
+}
+
+/// Whether the summary of the rule "Always allow this" would make is open for `run`'s card:
+/// kept by the card's chat and call while it waits.
+fn summary_id(chat: &Chat, run: &ToolRun) -> egui::Id {
+    egui::Id::unique(("always-summary", &chat.id, &run.call))
+}
+
+/// "Always allow this", beside a proposal's Approve where its change may be: it opens what the
+/// rule would cover ([`offer_summary`]) and decides nothing yet. Not while Always allow is
+/// paused: every change is asked then, and a rule added would make nothing unasked.
+pub(in crate::panes::assistant) fn offer_asked(ui: &mut Ui, s: &Session, chat: &Chat, run: &ToolRun, item: Option<&ReviewItem>) {
+    let offered = run.state == RunState::Proposed && !chat.started_by_mail && !s.prefs.ai.always_paused;
+    let Some(offer) = item.and_then(|i| i.offer.as_ref()).filter(|_| offered) else { return };
+    let scope = offer_said(s, offer);
+    let r = ui.button(tl!("Always allow this")).on_hover_text(&scope);
+    ui.ctx().accesskit_node_builder(r.id, |node| node.set_description(scope.as_str()));
+    if r.clicked() {
+        ui.data_mut(|d| d.insert_temp(summary_id(chat, run), true));
+    }
+}
+
+/// Before the rule is made (fork issue 188): what it would let MailCraft's AI do from then on
+/// without asking, where, and how it's undone and taken back; then Allow from now on, which
+/// approves this change and makes the rule, or Cancel. Shown once Always allow this was pressed.
+pub(in crate::panes::assistant) fn offer_summary(
+    ui: &mut Ui,
+    s: &Session,
+    t: &Tokens,
+    chat: &Chat,
+    (run, item): (&ToolRun, Option<&ReviewItem>),
+    acts: &mut Vec<Action>,
+) {
+    let id = summary_id(chat, run);
+    if !ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
+        return;
+    }
+    let offered = run.state == RunState::Proposed && !chat.started_by_mail && !s.prefs.ai.always_paused;
+    let Some(offer) = item.and_then(|i| i.offer.as_ref()).filter(|_| offered) else {
+        ui.data_mut(|d| d.remove_temp::<bool>(id));
+        return;
+    };
+    let covers = tf!("From now on, without asking: {rule}", rule = offer_said(s, offer));
+    let said = ui.add(egui::Label::new(RichText::new(&covers).small().color(t.text)).wrap());
+    ui.ctx().accesskit_node_builder(said.id, |node| node.set_live(egui::accesskit::Live::Polite));
+    let undone = tl!("Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed");
+    ui.add(egui::Label::new(RichText::new(undone).small().color(t.dim)).wrap());
+    ui.horizontal_wrapped(|ui| {
+        let allow = ui.button(tl!("Allow from now on"));
+        ui.ctx().accesskit_node_builder(allow.id, |node| node.set_description(covers.as_str()));
+        if allow.clicked() {
+            acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": true, "always": true})));
+            ui.data_mut(|d| d.remove_temp::<bool>(id));
+        }
+        if ui.button(tl!("Cancel")).clicked() {
+            ui.data_mut(|d| d.remove_temp::<bool>(id));
+        }
+    });
 }
 
 /// What a proposal's card says of where it came from: in a run arriving mail started, that each

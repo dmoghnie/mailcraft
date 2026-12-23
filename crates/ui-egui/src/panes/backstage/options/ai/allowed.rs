@@ -17,7 +17,9 @@ pub(in crate::panes::backstage::options) fn allowed(s: &Session, t: &Tokens, ui:
     card(ui, t, tl!("Always allowed"), Some(about), |ui| {
         let pause = Switch {
             label: tl!("Pause Always allow"),
-            about: Some(tl!("Every change waits for your approval again; the rules are kept")),
+            about: Some(tl!(
+                "While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused"
+            )),
             on: s.prefs.ai.always_paused,
             cmd: "assistant.allowPause",
         };

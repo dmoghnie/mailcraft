@@ -4835,3 +4835,21 @@ which	{n} messages	메시지 {n}개
 	This agent's instructions changed {when}	이 에이전트의 지시 사항이 변경됨: {when}
 	in agent “{name}”	에이전트 “{name}”에서
 	Review all	모두 검토
+	Always allow is paused: each change is asked	항상 허용이 일시 중지됨: 변경마다 묻습니다
+	Always asked: no rule can cover this	항상 묻습니다: 어떤 규칙도 적용할 수 없습니다
+	No Always allow rule covers this	이를 포함하는 항상 허용 규칙이 없습니다
+	This reply made as many changes unasked as it may: the rest are asked	이 답변은 묻지 않고 할 수 있는 만큼 변경했습니다: 나머지는 묻습니다
+	Its model may no longer read an account this touches: asked	모델이 관련 계정을 더 이상 읽을 수 없습니다: 묻습니다
+	Its plugin no longer permits this unasked: asked	플러그인이 더 이상 묻지 않고 하는 것을 허용하지 않습니다: 묻습니다
+	By your rule: {change} {where}	내 규칙에 따라: {change} {where}
+	Change or forget it	변경 또는 삭제
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	각 변경은 해당 채팅에서 취소할 수 있습니다. 규칙은 AI 설정 › 항상 허용에서 일시 중지하거나 삭제하세요
+	Allow from now on	이제부터 허용
+	Search through {provider}	{provider}(으)로 검색
+	Pages by their links	링크로 페이지 읽기
+	Ask about your mail: it can find, read, sum up, answer and tidy it	메일에 대해 물어보세요. 찾기, 읽기, 요약, 답장, 정리를 할 수 있습니다
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	켜져 있는 동안에는 규칙에 따라 실행되는 것이 없습니다. MailCraft의 AI나 외부 AI 에이전트가 제안하는 모든 변경이 승인을 기다리며, 규칙은 유지됩니다. 외부 에이전트가 묻지 않고 실행하는 명령(파일 › 옵션 › AI 에이전트)은 일시 중지되지 않습니다
+	Not on the list of commands agents run without asking	에이전트가 묻지 않고 실행하는 명령 목록에 없습니다
+	Forget it under File › Options › AI agents	파일 › 옵션 › AI 에이전트에서 삭제할 수 있습니다
+	Without asking: it's on your list	묻지 않음: 목록에 있습니다
+	Without asking: your rule covers it	묻지 않음: 내 규칙이 적용됩니다

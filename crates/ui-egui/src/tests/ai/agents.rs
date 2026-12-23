@@ -77,7 +77,9 @@ fn agents_wait_for_the_user_before_running_a_command() {
     // that changes no data, such as a view.
     let AgentAnswer::Asking(t) = a.agent_request("engine.execute", &json!({"command": "view.mail"})) else { panic!("asked") };
     frame(&ctx, &mut a, vec![]);
-    assert!(drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)).iter().any(|s| s == "Always allow"), "one for a view");
+    let shown = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    assert!(shown.iter().any(|s| s == "Always allow"), "one for a view");
+    assert!(shown.iter().any(|s| s == "Not on the list of commands agents run without asking"), "why it's asked: {shown:?}");
     a.agent_decide(t, true, false);
     a.agent_decisions();
     a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
@@ -87,7 +89,17 @@ fn agents_wait_for_the_user_before_running_a_command() {
     for _ in 0..70 {
         frame(&ctx, &mut a, vec![]);
     }
+    let shown = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    assert!(shown.iter().any(|s| s == "No Always allow rule covers this"), "why it's asked: {shown:?}");
+    // Always allow says what it would allow first: nothing is allowed or made by that click.
     click_named(&ctx, &mut a, "Always allow");
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.agent_decisions().is_empty() && a.session.prefs.ai.always.is_empty(), "not yet");
+    let shown = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
+    for line in ["From now on, without asking: Flagging in riley@studio.example, for outside AI agents", "Forget it under File › Options › AI agents"] {
+        assert!(shown.iter().any(|s| s == line), "{line}: {shown:?}");
+    }
+    click_named(&ctx, &mut a, "Allow from now on");
     frame(&ctx, &mut a, vec![]);
     assert!(a.agent_decisions().first().is_some_and(|(_, r)| r.is_ok()));
     let rule = a.session.prefs.ai.always.first().cloned().unwrap();

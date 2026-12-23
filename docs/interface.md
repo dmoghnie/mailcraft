@@ -143,6 +143,12 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`Tokens::card`) with what it is in dim caption, its goal, who it waits on, when it's looked at
   again, and its buttons in one wrapping row (`panes/loops/on_thread.rs`). What can be cancelled
   has its button on the line that says when it happens.
+- **Why a change is asked, and what lets one run unasked,** is said where it's decided: a
+  proposal's card says why no rule made it (`always::why_said`), a change made under a rule
+  names the rule with the way to **AI settings › Always allowed**, and granting a rule takes two
+  steps: **Always allow this** says what it would cover, then **Allow from now on** or
+  **Cancel**. Where a reply may reach (model, web, browser, helpers, MCP servers) is listed
+  under **This chat**.
 - **Waiting for you** counts every decision once, the chat shown's too, and Activity says the
   same number. A decision has its buttons in one place in view: the chat shown's on its card
   (its row in the rail has **Show in chat**), an agent's ask in front in the window that asks.

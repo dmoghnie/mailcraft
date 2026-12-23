@@ -418,8 +418,9 @@ fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) ->
             if button(ui, tl!("Allow")) {
                 st.agents.answered.push((*ticket, true, false));
             }
+            // What it would allow from now on is said in the asking window before it's made.
             if *always && button(ui, tl!("Always allow")) {
-                st.agents.answered.push((*ticket, true, true));
+                st.agents.show_granting(*ticket);
             }
             if button(ui, tl!("Deny")) {
                 st.agents.answered.push((*ticket, false, false));
@@ -435,8 +436,10 @@ fn answer(ui: &mut Ui, st: &mut UiState, item: &Item, acts: &mut Vec<Action>) ->
     focused
 }
 
-/// The chat shown's model, the mail it may read, its browser and how its changes are asked.
-fn facts(s: &Session, st: &UiState, ui: &mut Ui) {
+/// The chat shown's model and the mail it may read, then where else a reply of it may reach
+/// (the web, a browser, the model its helpers ask, the MCP servers turned on: fork issue 188),
+/// and how its changes are asked. The rail's, and a new chat's in the narrow pane.
+pub(super) fn facts(s: &Session, st: &UiState, ui: &mut Ui) {
     let t = st.tokens;
     let mut new = Chat::default();
     new.profile.clone_from(&st.assistant.profile);
@@ -458,6 +461,25 @@ fn facts(s: &Session, st: &UiState, ui: &mut Ui) {
     let browser = pickers::chat_route(s, &st.assistant, Some(chat).filter(|c| !c.id.is_empty()))
         .map_or_else(|| tl!("Off").to_string(), |r| pickers::route_label(&r));
     fact(ui, tl!("Browser"), &browser);
+    let ai = &s.prefs.ai;
+    let web: Vec<String> = [
+        ai.web_search.map(|provider| tf!("Search through {provider}", provider = provider.label())),
+        ai.web_fetch.then(|| tl!("Pages by their links").to_string()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    fact(ui, tl!("Web"), &if web.is_empty() { tl!("Off").to_string() } else { web.join(" · ") });
+    // A helper asks the model for quick decisions, where one is chosen: else the chat's own.
+    let decides = ai.uses.get(&mailcraft_engine::AiTask::Decision).and_then(|id| ai.profile(id));
+    let own = s.assistant_model(chat).ok();
+    let helpers = match (ai.helpers_off, decides.or(own.as_ref())) {
+        (false, Some(p)) => format!("{} · {}", p.name, pickers::where_it_is(p)),
+        _ => tl!("Off").to_string(),
+    };
+    fact(ui, tl!("Helpers"), &helpers);
+    let servers: Vec<&str> = ai.mcp.iter().filter(|m| m.on).map(|m| m.name.as_str()).collect();
+    fact(ui, tl!("MCP servers"), &if servers.is_empty() { tl!("None").to_string() } else { servers.join(", ") });
     fact(ui, tl!("Changes"), changes_asked(s, chat));
 }
 
@@ -475,6 +497,14 @@ fn mail_it_reads(s: &Session, p: &AiProfile) -> Vec<String> {
             if by_address { a.config.email.clone() } else { a.config.name.clone() }
         })
         .collect()
+}
+
+/// How a new chat's changes would be asked, as the chat shown would be were it one: said where
+/// a chat is begun, beside what it may be asked.
+pub(super) fn new_chat_changes(s: &Session, st: &UiState) -> &'static str {
+    let mut new = Chat::default();
+    new.profile.clone_from(&st.assistant.profile);
+    changes_asked(s, &new)
 }
 
 /// How `chat`'s changes are asked: each, or (rules covering where it's from, not paused, not

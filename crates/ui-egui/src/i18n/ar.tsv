@@ -4840,3 +4840,21 @@ which	{n} messages	{n} رسائل
 	This agent's instructions changed {when}	تغيّرت تعليمات هذا الوكيل: {when}
 	in agent “{name}”	في الوكيل „{name}“
 	Review all	مراجعة الكل
+	Always allow is paused: each change is asked	السماح دائمًا متوقف مؤقتًا: يُسأل عن كل تغيير
+	Always asked: no rule can cover this	يُسأل دائمًا: لا يمكن لأي قاعدة أن تشمله
+	No Always allow rule covers this	لا توجد قاعدة سماح دائم تشمل هذا
+	This reply made as many changes unasked as it may: the rest are asked	أجرى هذا الرد أقصى ما يُسمح به من تغييرات دون سؤال: يُسأل عن الباقي
+	Its model may no longer read an account this touches: asked	لم يعد لنموذجه أن يقرأ حسابًا يمسّه هذا: يُسأل عنه
+	Its plugin no longer permits this unasked: asked	لم تعد إضافته تسمح بهذا دون سؤال: يُسأل عنه
+	By your rule: {change} {where}	بموجب قاعدتك: {change} {where}
+	Change or forget it	تغييرها أو نسيانها
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	يمكن التراجع عن كل تغيير من محادثته. أوقف القاعدة مؤقتًا أو انسها في إعدادات الذكاء الاصطناعي › مسموح به دائمًا
+	Allow from now on	السماح من الآن فصاعدًا
+	Search through {provider}	البحث عبر {provider}
+	Pages by their links	الصفحات عبر روابطها
+	Ask about your mail: it can find, read, sum up, answer and tidy it	اسأل عن بريدك: يمكنه البحث فيه وقراءته وتلخيصه والرد عليه وترتيبه
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	ما دام مفعّلًا لا يُنفَّذ شيء بموجب قاعدة: كل تغيير يقترحه ذكاء MailCraft الاصطناعي أو وكيل ذكاء اصطناعي خارجي ينتظر موافقتك، وتبقى القواعد محفوظة. الأوامر التي يشغّلها الوكلاء الخارجيون دون سؤال (ملف › خيارات › وكلاء الذكاء الاصطناعي) لا تتوقف
+	Not on the list of commands agents run without asking	ليس في قائمة الأوامر التي يشغّلها الوكلاء دون سؤال
+	Forget it under File › Options › AI agents	انسها من ملف › خيارات › وكلاء الذكاء الاصطناعي
+	Without asking: it's on your list	دون سؤال: إنه في قائمتك
+	Without asking: your rule covers it	دون سؤال: تشمله قاعدتك

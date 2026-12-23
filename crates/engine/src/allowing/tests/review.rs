@@ -197,3 +197,43 @@ fn what_deletes_is_said_so_a_commands_too() {
     let said: Vec<bool> = (0..6).map(|n| deletes(&format!("call_{n}"))).collect();
     assert_eq!(said, [false, true, true, true, false, false], "{items:?}");
 }
+
+/// Each proposal that waits says why it's asked rather than made under a rule (fork issue 188),
+/// and a change a rule made keeps which rule: nothing covers a mark; a delete is always asked,
+/// paused or not; with Always allow paused, that's why a move is asked; and a run arriving mail
+/// started asks each change.
+#[test]
+fn a_proposal_says_why_its_asked_and_a_change_made_keeps_its_rule() {
+    use crate::allowing::{AllowSource, Allowable, Why};
+    let mut s = ready("review-why");
+    let story = id_of(&mut s, STORYBOARD);
+    let other = s.list.iter().find(|m| m.subject != STORYBOARD).map(|m| m.key.to_id()).unwrap();
+    s.run("assistant.allow", &json!({"action": "moveMessages", "accounts": ["sample"]})).unwrap();
+    let tools = [
+        ("move_messages", json!({"ids": [story], "folder": "archive"})),
+        ("mark_messages", json!({"ids": [other], "flagged": true})),
+        ("delete_messages", json!({"ids": [other]})),
+    ];
+    let c = proposing(&mut s, &tools);
+    let under = s.ai.assistant.chat(&c).and_then(|k| k.allowed_under("call_0")).map(|u| (u.action.clone(), u.source.clone()));
+    assert_eq!(under, Some((Allowable::MoveMessages, AllowSource::Chats)), "made under the rule for moves in chats");
+    assert!(s.ai.assistant.chat(&c).is_some_and(|k| k.allowed_under("call_1").is_none()), "the mark wasn't made");
+    let why = |s: &mut Session, chat: &str, call: &str| s.review_waiting().into_iter().find(|i| i.chat == chat && i.call == call).map(|i| i.asked);
+    assert_eq!(why(&mut s, &c, "call_1"), Some(Some(Why::NoRule)));
+    assert_eq!(why(&mut s, &c, "call_2"), Some(Some(Why::NotReversible)));
+    // A rule made since covers the mark as things are now: nothing to say of why it's asked.
+    s.run("assistant.allow", &json!({"action": "flag", "accounts": ["sample"]})).unwrap();
+    assert_eq!(why(&mut s, &c, "call_1"), Some(None));
+    // Paused: that's why a mark is asked; a delete is asked whatever is paused.
+    s.run("assistant.allowPause", &json!({"on": true})).unwrap();
+    assert_eq!(why(&mut s, &c, "call_1"), Some(Some(Why::Paused)));
+    assert_eq!(why(&mut s, &c, "call_2"), Some(Some(Why::NotReversible)));
+    s.run("assistant.allowPause", &json!({"on": false})).unwrap();
+    // A run arriving mail started: each change is asked, whatever the rules.
+    s.run("automation.save", &json!({"name": "Bills", "job": "File the bills", "when": {"kind": "arrives"}})).unwrap();
+    arrives(&mut s, 9_001, "Invoice 42");
+    let (q, _) = questions(&mut s).pop().expect("the run asks its model");
+    let by_mail = newest(&mut s);
+    calls(&mut s, q, "", &[("mark_messages", json!({"ids": [other], "flagged": false}))]);
+    assert_eq!(why(&mut s, &by_mail, "call_0"), Some(Some(Why::StartedByMail)));
+}

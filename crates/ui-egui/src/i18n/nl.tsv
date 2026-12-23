@@ -4831,3 +4831,21 @@ which	{n} messages	{n} berichten
 	This agent's instructions changed {when}	De instructies van deze agent zijn gewijzigd: {when}
 	in agent “{name}”	in agent ‘{name}’
 	Review all	Alles bekijken
+	Always allow is paused: each change is asked	Altijd toestaan is gepauzeerd: elke wijziging wordt gevraagd
+	Always asked: no rule can cover this	Wordt altijd gevraagd: geen regel kan dit dekken
+	No Always allow rule covers this	Geen regel voor Altijd toestaan dekt dit
+	This reply made as many changes unasked as it may: the rest are asked	Dit antwoord heeft zoveel wijzigingen zonder vragen gedaan als mag: de rest wordt gevraagd
+	Its model may no longer read an account this touches: asked	Het model mag een betrokken account niet meer lezen: wordt gevraagd
+	Its plugin no longer permits this unasked: asked	De plug-in staat dit niet meer toe zonder vragen: wordt gevraagd
+	By your rule: {change} {where}	Volgens je regel: {change} {where}
+	Change or forget it	Wijzigen of vergeten
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Elke wijziging kan vanuit de chat ongedaan worden gemaakt. Pauzeer of vergeet de regel in AI-instellingen › Altijd toegestaan
+	Allow from now on	Voortaan toestaan
+	Search through {provider}	Zoeken via {provider}
+	Pages by their links	Pagina's via hun links
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Stel vragen over je mail: het kan je mail vinden, lezen, samenvatten, beantwoorden en opruimen
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Zolang het aanstaat, wordt niets volgens een regel uitgevoerd: elke wijziging die de AI van MailCraft of een externe AI-agent voorstelt, wacht op je goedkeuring, en de regels blijven bewaard. De opdrachten die externe agents zonder vragen uitvoeren (Bestand › Opties › AI-agents) worden niet gepauzeerd
+	Not on the list of commands agents run without asking	Niet op de lijst met opdrachten die agents zonder vragen uitvoeren
+	Forget it under File › Options › AI agents	Vergeet het onder Bestand › Opties › AI-agents
+	Without asking: it's on your list	Zonder vragen: staat op je lijst
+	Without asking: your rule covers it	Zonder vragen: je regel dekt het

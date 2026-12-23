@@ -4836,3 +4836,21 @@ which	{n} messages	{n} mensagens
 	This agent's instructions changed {when}	As instruções deste agente mudaram: {when}
 	in agent “{name}”	no agente “{name}”
 	Review all	Revisar tudo
+	Always allow is paused: each change is asked	Permitir sempre está em pausa: cada alteração é perguntada
+	Always asked: no rule can cover this	Sempre perguntado: nenhuma regra pode cobrir isto
+	No Always allow rule covers this	Nenhuma regra de Permitir sempre cobre isto
+	This reply made as many changes unasked as it may: the rest are asked	Esta resposta fez todas as alterações sem perguntar que pode: o restante é perguntado
+	Its model may no longer read an account this touches: asked	O modelo não pode mais ler uma conta afetada: é perguntado
+	Its plugin no longer permits this unasked: asked	O plug-in não permite mais isto sem perguntar: é perguntado
+	By your rule: {change} {where}	Pela sua regra: {change} {where}
+	Change or forget it	Alterar ou esquecer
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Cada alteração pode ser desfeita na conversa. Pause ou esqueça a regra em Configurações de IA › Sempre permitido
+	Allow from now on	Permitir a partir de agora
+	Search through {provider}	Pesquisa com {provider}
+	Pages by their links	Páginas pelos links
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Pergunte sobre seus e-mails: ele pode encontrar, ler, resumir, responder e organizar
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Enquanto estiver ativado, nada é executado por uma regra: cada alteração proposta pela IA do MailCraft ou por um agente de IA externo aguarda sua aprovação, e as regras são mantidas. Os comandos que os agentes externos executam sem perguntar (Arquivo › Opções › Agentes de IA) não são pausados
+	Not on the list of commands agents run without asking	Não está na lista de comandos que os agentes executam sem perguntar
+	Forget it under File › Options › AI agents	Esqueça em Arquivo › Opções › Agentes de IA
+	Without asking: it's on your list	Sem perguntar: está na sua lista
+	Without asking: your rule covers it	Sem perguntar: sua regra cobre

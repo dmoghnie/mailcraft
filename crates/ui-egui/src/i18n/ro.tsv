@@ -4838,3 +4838,21 @@ which	{n} messages	mesajele ({n})
 	This agent's instructions changed {when}	Instrucțiunile acestui agent s-au schimbat: {when}
 	in agent “{name}”	în agentul „{name}”
 	Review all	Revizuiește tot
+	Always allow is paused: each change is asked	Permite întotdeauna este în pauză: se întreabă pentru fiecare modificare
+	Always asked: no rule can cover this	Se întreabă întotdeauna: nicio regulă nu poate acoperi asta
+	No Always allow rule covers this	Nicio regulă Permite întotdeauna nu acoperă asta
+	This reply made as many changes unasked as it may: the rest are asked	Acest răspuns a făcut fără să întrebe câte modificări are voie: pentru rest se întreabă
+	Its model may no longer read an account this touches: asked	Modelul său nu mai are voie să citească un cont afectat: se întreabă
+	Its plugin no longer permits this unasked: asked	Pluginul său nu mai permite asta fără să întrebe: se întreabă
+	By your rule: {change} {where}	După regula ta: {change} {where}
+	Change or forget it	Modifică sau uită
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Fiecare modificare poate fi anulată din conversația ei. Pune regula în pauză sau uit-o în Setări IA › Permis întotdeauna
+	Allow from now on	Permite de acum încolo
+	Search through {provider}	Căutare prin {provider}
+	Pages by their links	Pagini după linkurile lor
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Întreabă despre e-mailurile tale: le poate găsi, citi, rezuma, le poate răspunde și le poate ordona
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Cât timp este activat, nimic nu rulează după o regulă: fiecare modificare propusă de IA din MailCraft sau de un agent IA extern așteaptă aprobarea ta, iar regulile sunt păstrate. Comenzile pe care agenții externi le rulează fără să întrebe (Fișier › Opțiuni › Agenți IA) nu sunt puse în pauză
+	Not on the list of commands agents run without asking	Nu este în lista comenzilor pe care agenții le rulează fără să întrebe
+	Forget it under File › Options › AI agents	Uită în Fișier › Opțiuni › Agenți IA
+	Without asking: it's on your list	Fără să întrebe: este în lista ta
+	Without asking: your rule covers it	Fără să întrebe: regula ta o acoperă

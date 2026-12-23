@@ -4850,3 +4850,21 @@ which	{n} messages	správy ({n})
 	This agent's instructions changed {when}	Pokyny tohto agenta sa zmenili: {when}
 	in agent “{name}”	v agentovi „{name}“
 	Review all	Skontrolovať všetko
+	Always allow is paused: each change is asked	Povoliť vždy je pozastavené: na každú zmenu sa pýta
+	Always asked: no rule can cover this	Vždy sa pýta: žiadne pravidlo to nemôže pokryť
+	No Always allow rule covers this	Žiadne pravidlo Povoliť vždy to nepokrýva
+	This reply made as many changes unasked as it may: the rest are asked	Táto odpoveď urobila bez pýtania toľko zmien, koľko smie: na zvyšok sa pýta
+	Its model may no longer read an account this touches: asked	Jeho model už nesmie čítať dotknutý účet: pýta sa
+	Its plugin no longer permits this unasked: asked	Jeho doplnok to už bez pýtania nepovoľuje: pýta sa
+	By your rule: {change} {where}	Podľa vášho pravidla: {change} {where}
+	Change or forget it	Zmeniť alebo zabudnúť
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Každú zmenu možno zrušiť v jej konverzácii. Pravidlo pozastavíte alebo zabudnete v Nastavenia AI › Vždy povolené
+	Allow from now on	Povoliť odteraz
+	Search through {provider}	Vyhľadávanie cez {provider}
+	Pages by their links	Stránky podľa ich odkazov
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Pýtajte sa na svoju poštu: dokáže ju nájsť, prečítať, zhrnúť, odpovedať na ňu a upratať
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Kým je zapnuté, nič sa nevykonáva podľa pravidla: každá zmena, ktorú navrhne AI MailCraftu alebo externý agent AI, čaká na vaše schválenie a pravidlá sa zachovajú. Príkazy, ktoré externí agenti spúšťajú bez pýtania (Súbor › Možnosti › Agenti AI), sa nepozastavujú
+	Not on the list of commands agents run without asking	Nie je v zozname príkazov, ktoré agenti spúšťajú bez pýtania
+	Forget it under File › Options › AI agents	Zabudnete to v Súbor › Možnosti › Agenti AI
+	Without asking: it's on your list	Bez pýtania: je vo vašom zozname
+	Without asking: your rule covers it	Bez pýtania: pokrýva to vaše pravidlo

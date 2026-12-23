@@ -4849,3 +4849,21 @@ which	{n} messages	письма ({n})
 	This agent's instructions changed {when}	Инструкции этого агента изменены: {when}
 	in agent “{name}”	в агенте «{name}»
 	Review all	Просмотреть все
+	Always allow is paused: each change is asked	«Разрешать всегда» приостановлено: о каждом изменении спрашивают
+	Always asked: no rule can cover this	Спрашивают всегда: ни одно правило не может это охватить
+	No Always allow rule covers this	Ни одно правило «Разрешать всегда» это не охватывает
+	This reply made as many changes unasked as it may: the rest are asked	Этот ответ внёс без вопроса столько изменений, сколько можно: об остальных спрашивают
+	Its model may no longer read an account this touches: asked	Его модель больше не может читать затронутую учётную запись: спрашивают
+	Its plugin no longer permits this unasked: asked	Его плагин больше не разрешает это без вопроса: спрашивают
+	By your rule: {change} {where}	По вашему правилу: {change} {where}
+	Change or forget it	Изменить или забыть
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	Каждое изменение можно отменить в его чате. Приостановить или забыть правило можно в разделе Настройки ИИ › Всегда разрешено
+	Allow from now on	Разрешать с этого момента
+	Search through {provider}	Поиск через {provider}
+	Pages by their links	Страницы по их ссылкам
+	Ask about your mail: it can find, read, sum up, answer and tidy it	Спрашивайте о почте: ИИ может находить, читать, кратко пересказывать письма, отвечать на них и наводить порядок
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	Пока включено, по правилам ничего не выполняется: каждое изменение, которое предлагает ИИ MailCraft или внешний ИИ-агент, ждёт вашего одобрения, а правила сохраняются. Команды, которые внешние агенты выполняют без вопроса (Файл › Параметры › ИИ-агенты), не приостанавливаются
+	Not on the list of commands agents run without asking	Нет в списке команд, которые агенты выполняют без вопроса
+	Forget it under File › Options › AI agents	Забыть можно в разделе Файл › Параметры › ИИ-агенты
+	Without asking: it's on your list	Без вопроса: есть в вашем списке
+	Without asking: your rule covers it	Без вопроса: это охватывает ваше правило

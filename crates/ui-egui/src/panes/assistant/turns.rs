@@ -362,6 +362,8 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             acts.push(Action::Run("memory.undoCall", json!({"chat": chat.id, "call": run.call})));
         }
         always::asked_why(ui, t, chat, run, item);
+        always::why_asked(ui, t, run, item, acts);
+        always::made_under(ui, s, t, chat, run, acts);
         always::made_unasked(ui, chat, run, acts);
         if proposed {
             ui.add_space(sizes::GAP_S / 2.0);
@@ -372,8 +374,9 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
                 if widgets::pane_button(ui, ButtonKind::Secondary, tl!("Decline"), t, true).clicked() {
                     acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
                 }
-                always::offer_button(ui, s, chat, run, item, acts);
+                always::offer_asked(ui, s, chat, run, item);
             });
+            always::offer_summary(ui, s, t, chat, (run, item), acts);
         }
     });
     // From this step on the reply is another model's: the one for scripts and the browser.

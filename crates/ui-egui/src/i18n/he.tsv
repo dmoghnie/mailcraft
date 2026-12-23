@@ -4831,3 +4831,21 @@ which	{n} messages	{n} הודעות
 	This agent's instructions changed {when}	ההוראות של הסוכן הזה השתנו: {when}
 	in agent “{name}”	בסוכן „{name}”
 	Review all	סקירת הכול
+	Always allow is paused: each change is asked	'אפשר תמיד' מושהה: כל שינוי נשאל
+	Always asked: no rule can cover this	נשאל תמיד: אף כלל לא יכול לכסות זאת
+	No Always allow rule covers this	אף כלל 'אפשר תמיד' לא מכסה זאת
+	This reply made as many changes unasked as it may: the rest are asked	התשובה הזו ביצעה את מרב השינויים המותר בלי לשאול: השאר נשאלים
+	Its model may no longer read an account this touches: asked	המודל שלו כבר אינו רשאי לקרוא חשבון שהדבר נוגע בו: נשאל
+	Its plugin no longer permits this unasked: asked	התוסף שלו כבר אינו מתיר זאת בלי לשאול: נשאל
+	By your rule: {change} {where}	לפי הכלל שלך: {change} {where}
+	Change or forget it	שינוי או שכחה
+	Each change can be undone from its chat. Pause or forget the rule in AI settings › Always allowed	כל שינוי ניתן לביטול מהשיחה שלו. השהו או שכחו את הכלל בהגדרות בינה מלאכותית › מותר תמיד
+	Allow from now on	אפשר מעכשיו
+	Search through {provider}	חיפוש דרך {provider}
+	Pages by their links	דפים לפי הקישורים שלהם
+	Ask about your mail: it can find, read, sum up, answer and tidy it	שאלו על הדואר שלכם: הוא יכול למצוא, לקרוא, לסכם, לענות ולסדר אותו
+	While it's on, nothing runs under a rule: every change MailCraft's AI or an outside AI agent proposes waits for your approval, and the rules are kept. The commands outside agents run without asking (File › Options › AI agents) aren't paused	כל עוד זה פועל, דבר אינו רץ לפי כלל: כל שינוי שהבינה המלאכותית של MailCraft או סוכן בינה מלאכותית חיצוני מציעים ממתין לאישורכם, והכללים נשמרים. הפקודות שסוכנים חיצוניים מריצים בלי לשאול (קובץ › אפשרויות › סוכני בינה מלאכותית) אינן מושהות
+	Not on the list of commands agents run without asking	לא ברשימת הפקודות שסוכנים מריצים בלי לשאול
+	Forget it under File › Options › AI agents	שכחו זאת בקובץ › אפשרויות › סוכני בינה מלאכותית
+	Without asking: it's on your list	בלי לשאול: זה ברשימה שלך
+	Without asking: your rule covers it	בלי לשאול: הכלל שלך מכסה זאת
