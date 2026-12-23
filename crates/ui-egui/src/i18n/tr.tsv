@@ -3230,6 +3230,7 @@ count	occurrences	kez
 	Agent storage carried on from its backup of {when}.	Aracı depolama alanı {when} tarihli yedeğinden devam etti.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Aracı depolama alanının yedeği güncellenemedi. Veri klasörünü kopyalamadan veya yedeklemeden önce MailCraft'tan çıkın.
 	Agent storage carried on from its backup.	Aracı depolama alanı yedeğinden devam etti.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Aracı depolama alanının başlaması biraz zaman alıyor. MailCraft hâlâ bekliyor.
 	What it had before is kept beside it, set aside.	Önceden içinde olanlar yanında, bir kenara ayrılmış olarak tutuluyor.
 	Agent storage can't open here	Aracı depolama alanı burada açılamıyor
 	Its files were made on a computer with a different kind of processor.	Dosyaları, farklı türde işlemcisi olan bir bilgisayarda oluşturuldu.

@@ -40,6 +40,13 @@ impl MailApp {
         self.ui.moved_in.store = Some((refusal, made));
     }
 
+    /// The agents' store hasn't answered yet as it starts (a busy computer, its database program
+    /// being unpacked): it's still waited for. Not a failure, and no backup is offered for it.
+    pub fn agent_store_starting(&mut self) {
+        let text = tl!("Agent storage is taking a while to start. MailCraft is still waiting for it.");
+        self.session.notice(text.to_owned(), false);
+    }
+
     /// The person chose to carry on from the store's backup.
     pub fn carry_on_agent_store(&mut self) {
         self.ui.moved_in.carry_on = true;

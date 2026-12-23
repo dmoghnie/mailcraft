@@ -3226,6 +3226,7 @@ count	occurrences	回
 	Agent storage carried on from its backup of {when}.	エージェントのストレージを {when} のバックアップから引き継ぎました。
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	エージェントのストレージのバックアップを最新にできませんでした。データフォルダーをコピーまたはバックアップする前に MailCraft を終了してください。
 	Agent storage carried on from its backup.	エージェントのストレージをバックアップから引き継ぎました。
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	エージェントのストレージの起動に時間がかかっています。MailCraft は引き続き待機しています。
 	What it had before is kept beside it, set aside.	以前の内容は、別の名前で横に保管してあります。
 	Agent storage can't open here	ここではエージェントのストレージを開けません
 	Its files were made on a computer with a different kind of processor.	ファイルは、種類の異なるプロセッサーを搭載したコンピューターで作成されました。

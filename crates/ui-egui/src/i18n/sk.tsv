@@ -3244,6 +3244,7 @@ count	occurrences	opakovaní
 	Agent storage carried on from its backup of {when}.	Úložisko agentov pokračuje zo zálohy z {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Zálohu úložiska agentov sa nepodarilo aktualizovať. Pred kopírovaním alebo zálohovaním priečinka s údajmi ukončite MailCraft.
 	Agent storage carried on from its backup.	Úložisko agentov pokračuje zo zálohy.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Úložisko agentov sa spúšťa dlhšie než zvyčajne. MailCraft naň stále čaká.
 	What it had before is kept beside it, set aside.	To, čo obsahovalo predtým, sa uchováva vedľa neho, odložené bokom.
 	Agent storage can't open here	Úložisko agentov sa tu nedá otvoriť
 	Its files were made on a computer with a different kind of processor.	Jeho súbory boli vytvorené v počítači s iným typom procesora.

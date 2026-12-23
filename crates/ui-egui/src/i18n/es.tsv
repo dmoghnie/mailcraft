@@ -3230,6 +3230,7 @@ count	occurrences	repeticiones
 	Agent storage carried on from its backup of {when}.	El almacenamiento de los agentes continuó desde su copia de seguridad del {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	No se pudo actualizar la copia de seguridad del almacenamiento de los agentes. Cierra MailCraft antes de copiar la carpeta de datos o hacer una copia de seguridad de ella.
 	Agent storage carried on from its backup.	El almacenamiento de los agentes continuó desde su copia de seguridad.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	El almacenamiento de los agentes está tardando en iniciarse. MailCraft sigue esperándolo.
 	What it had before is kept beside it, set aside.	Lo que tenía antes se conserva a su lado, apartado.
 	Agent storage can't open here	El almacenamiento de los agentes no se puede abrir aquí
 	Its files were made on a computer with a different kind of processor.	Sus archivos se crearon en un equipo con otro tipo de procesador.

@@ -3232,6 +3232,7 @@ count	occurrences	apariții
 	Agent storage carried on from its backup of {when}.	Spațiul de stocare al agenților a continuat din backupul său din {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Backupul spațiului de stocare al agenților nu a putut fi actualizat. Închideți MailCraft înainte de a copia dosarul de date sau de a face o copie de rezervă a acestuia.
 	Agent storage carried on from its backup.	Spațiul de stocare al agenților a continuat din backupul său.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Spațiul de stocare al agenților pornește mai greu. MailCraft îl așteaptă în continuare.
 	What it had before is kept beside it, set aside.	Ce conținea înainte este păstrat alături, pus deoparte.
 	Agent storage can't open here	Spațiul de stocare al agenților nu se poate deschide aici
 	Its files were made on a computer with a different kind of processor.	Fișierele lui au fost create pe un computer cu un alt tip de procesor.

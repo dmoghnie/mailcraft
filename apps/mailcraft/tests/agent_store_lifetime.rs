@@ -16,7 +16,9 @@ const EXE: &str = env!("CARGO_BIN_EXE_mailcraft");
 fn desktop_owner() {
     let root = std::path::PathBuf::from(std::env::var_os("MAILCRAFT_TEST_STORE_OWNER").unwrap());
     let mut client = Client::open(Path::new(EXE), &root.join("agent-store"), None).unwrap();
-    client.call("local.ready", &Value::Null).unwrap();
+    // Waited for as the window waits: a first start unpacks PostgreSQL and makes the database,
+    // minutes of work on a busy computer.
+    client.start("local.ready", Duration::from_secs(60), || true).unwrap();
     let credential = root.join("fixture-session.json");
     let session: Value = if credential.exists() {
         serde_json::from_slice(&std::fs::read(&credential).unwrap()).unwrap()

@@ -17,6 +17,8 @@ mod statements;
 
 pub const ARGUMENT: &str = "--serve-agent-store";
 const LIMIT: usize = 4 * 1024 * 1024;
+/// How long a request's answer is waited for.
+const ANSWER_WAIT: Duration = Duration::from_secs(120);
 /// The window showed where the folders `{"folders":[…]}`, set aside for a new store, are kept.
 pub const SHOWN: &str = "local.afreshShown";
 /// The most folders named in one [`SHOWN`].
@@ -29,15 +31,21 @@ fn shown(args: &Value) -> Vec<std::path::PathBuf> {
 }
 
 fn receive(stream: &mut BufReader<UnixStream>) -> io::Result<Option<Value>> {
-    let mut line = Vec::new();
-    let size = stream.take((LIMIT + 1) as u64).read_until(b'\n', &mut line)?;
-    if size == 0 {
+    receive_more(stream, &mut Vec::new())
+}
+
+/// [`receive`], into `line`: what was read of a message before a wait for the rest ran out
+/// stays there, and the next call goes on from it.
+fn receive_more(stream: &mut BufReader<UnixStream>, line: &mut Vec<u8>) -> io::Result<Option<Value>> {
+    let room = (LIMIT + 1).saturating_sub(line.len());
+    let size = stream.take(room as u64).read_until(b'\n', line)?;
+    if size == 0 && line.is_empty() {
         return Ok(None);
     }
-    if size > LIMIT || line.last() != Some(&b'\n') {
+    if line.len() > LIMIT || line.last() != Some(&b'\n') {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    serde_json::from_slice(&line).map(Some).map_err(Into::into)
+    serde_json::from_slice(line).map(Some).map_err(Into::into)
 }
 
 fn send(stream: &mut UnixStream, value: &Value) -> io::Result<()> {
@@ -124,6 +132,8 @@ fn outcome(reply: Value) -> io::Result<Value> {
         Err(io::ErrorKind::ResourceBusy.into())
     } else if let Some(refusal) = reply["error"].as_str().and_then(crate::Refusal::from_code) {
         Err(io::Error::other(refusal))
+    } else if reply["error"] == crate::Damaged::CODE {
+        Err(io::Error::other(crate::Damaged))
     } else if reply.get("error").is_some() {
         Err(io::ErrorKind::PermissionDenied.into())
     } else {
@@ -157,7 +167,7 @@ impl Client {
     pub fn spawn(mut command: Command) -> io::Result<Self> {
         // An inherited socket pair grants exactly this app access to the helper. There is no listening port or pathname.
         let (parent, worker) = UnixStream::pair()?;
-        parent.set_read_timeout(Some(Duration::from_secs(120)))?;
+        parent.set_read_timeout(Some(ANSWER_WAIT))?;
         parent.set_write_timeout(Some(Duration::from_secs(30)))?;
         let (notifications, publisher) = UnixStream::pair()?;
         let child = command.stdin(Stdio::from(OwnedFd::from(worker))).stdout(Stdio::from(OwnedFd::from(publisher))).spawn()?;
@@ -201,6 +211,36 @@ impl Client {
     pub fn call(&mut self, method: &str, args: &Value) -> io::Result<Value> {
         send(self.reader.get_mut(), &json!({"method":method,"args":args}))?;
         outcome(receive(&mut self.reader)?.ok_or(io::ErrorKind::UnexpectedEof)?)
+    }
+
+    /// Ask the helper to start the store (`local.ready`, `local.carryOn`) and wait for its
+    /// answer however long that takes. Making a store, unpacking its database program again or
+    /// carrying on from a backup takes minutes on a busy computer; a helper given up on at a
+    /// fixed wait had only to be started over, and the wait was taken for a store that can't
+    /// open (fork issue 237). Each `patience` without an answer, `still` is asked whether to go
+    /// on waiting, and can say so to the person; a helper that ended is an error at once.
+    pub fn start(&mut self, first: &str, patience: Duration, mut still: impl FnMut() -> bool) -> io::Result<Value> {
+        self.reader.get_ref().set_read_timeout(Some(patience))?;
+        let answer = self.first_answer(first, &mut still);
+        // The requests after it wait as they did.
+        self.reader.get_ref().set_read_timeout(Some(ANSWER_WAIT))?;
+        answer
+    }
+
+    fn first_answer(&mut self, first: &str, still: &mut impl FnMut() -> bool) -> io::Result<Value> {
+        send(self.reader.get_mut(), &json!({"method":first,"args":Value::Null}))?;
+        let mut line = Vec::new();
+        loop {
+            match receive_more(&mut self.reader, &mut line) {
+                Ok(reply) => return outcome(reply.ok_or(io::ErrorKind::UnexpectedEof)?),
+                Err(waited) if matches!(waited.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
+                    if !still() {
+                        return Err(waited);
+                    }
+                }
+                Err(error) => return Err(error),
+            }
+        }
     }
 
     /// Send a statement (`agents.sqlQuery`, `agents.sqlExecute`) without waiting for it: the
@@ -278,15 +318,24 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
     let _runtime = crate::runtime::hold();
     pollster::block_on(async {
         let mut lifetime = publisher.try_clone()?;
-        let opened = if carry_on { current::carry_on(cluster, executable).await } else { current::open(cluster, executable).await };
+        let opened = if carry_on {
+            current::carry_on(cluster, executable).await.map_err(crate::Failed::own)
+        } else {
+            current::try_open(cluster, executable).await
+        };
         let (db, opened) = match opened {
             Ok(opened) => opened,
-            Err(error) => {
+            Err(failed) => {
                 // Say why, when it is a reason the window can explain; the store then stays off.
-                if let Some(refusal) = crate::refusal(&error) {
+                // Without a word (the computer's failures, the runtime's, a store still open
+                // elsewhere) nothing says the store's files can't be used, and no backup is
+                // offered for them.
+                if let Some(refusal) = crate::refusal(&failed.error) {
                     let _ = send(reader.get_mut(), &json!({"error":refusal.code()}));
+                } else if failed.damaged {
+                    let _ = send(reader.get_mut(), &json!({"error":crate::Damaged::CODE}));
                 }
-                return Err(io::Error::other(error));
+                return Err(io::Error::other(failed.error));
             }
         };
         // A copy of the data folder taken from now on carries on from the backup, not from

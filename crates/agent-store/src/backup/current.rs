@@ -233,6 +233,17 @@ pub async fn open(cluster: &Path, executable: &Path) -> Result<(PGlite, Opened),
 
 /// [`open`] on the computer `here`.
 pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> Result<(PGlite, Opened), Error> {
+    try_open_on(cluster, executable, here).await.map_err(|failed| failed.error)
+}
+
+/// [`open`], saying when it fails whether PostgreSQL said the store's files are damaged: the
+/// helper tells the window so, which offers the backup beside them only then.
+pub(crate) async fn try_open(cluster: &Path, executable: &Path) -> Result<(PGlite, Opened), crate::Failed> {
+    try_open_on(cluster, executable, this_computer().as_deref()).await
+}
+
+async fn try_open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> Result<(PGlite, Opened), crate::Failed> {
+    use crate::Failed;
     // Guard: a store another MailCraft is still closing is waited for, not refused (and then
     // offered to be carried on from its backup) nor moved from under its server. Work in the
     // background leaves its store to end by itself past a while, as the window opens.
@@ -240,7 +251,7 @@ pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> R
     // A start afresh that stopped part way is finished, or undone, first, as its record says:
     // the backup beside a missing folder may be the one that doesn't restore.
     if let Some(finished) = afresh::finish_unfinished(cluster, executable).await {
-        return finished;
+        return finished.map_err(Failed::own);
     }
     let backed_up = path(cluster).is_some_and(|p| p.is_file());
     let has_database = cluster.join("PG_VERSION").is_file();
@@ -249,7 +260,7 @@ pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> R
             Ok(carried) => return Ok(carried),
             // A backup that doesn't restore left the folder as it was: its own files are tried.
             Err(_) if has_database => {}
-            Err(error) => return Err(error),
+            Err(error) => return Err(Failed::own(error)),
         }
     }
     match crate::try_open_desktop(cluster, executable).await {
@@ -258,8 +269,8 @@ pub async fn open_on(cluster: &Path, executable: &Path, here: Option<&str>) -> R
             Some(aside) => Ok((db, Opened::Afresh { aside })),
             None => Ok((db, Opened::AsItWas)),
         },
-        Err(failed) if afresh::to_set_aside(cluster, &failed) => afresh::start_afresh(cluster, executable).await.map_err(|_| failed.error),
-        Err(failed) => Err(failed.error),
+        Err(failed) if afresh::to_set_aside(cluster, &failed) => afresh::start_afresh(cluster, executable).await.map_err(|_| failed),
+        Err(failed) => Err(failed),
     }
 }
 

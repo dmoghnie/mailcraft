@@ -3683,6 +3683,7 @@ count	occurrences	forekomster
 	Agent storage carried on from its backup of {when}.	Agentlageret fortsatte fra sin sikkerhedskopi fra {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Agentlagerets sikkerhedskopi kunne ikke opdateres. Afslut MailCraft, før du kopierer eller sikkerhedskopierer datamappen.
 	Agent storage carried on from its backup.	Agentlageret fortsatte fra sin sikkerhedskopi.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Agentlageret er længe om at starte. MailCraft venter stadig på det.
 	What it had before is kept beside it, set aside.	Det, lageret indeholdt før, gemmes ved siden af, lagt til side.
 	Agent storage can't open here	Agentlageret kan ikke åbnes her
 	Its files were made on a computer with a different kind of processor.	Dets filer blev lavet på en computer med en anden slags processor.

@@ -92,7 +92,7 @@ pub(crate) struct Failed {
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]
 impl Failed {
     /// A failure of MailCraft's own steps (its schema, its upgrades): never the files' damage.
-    fn own(error: StoreError) -> Self {
+    pub(crate) fn own(error: StoreError) -> Self {
         Self { error, damaged: false }
     }
 }
@@ -314,6 +314,28 @@ impl std::fmt::Display for Refusal {
 }
 
 impl std::error::Error for Refusal {}
+
+/// The helper's word that the store's own files can't be read as PostgreSQL wrote them (a page,
+/// an index, its control file), and were left where they are. With a [`Refusal`] for another
+/// processor or database version, the only failures to start that say the store's files can't
+/// be used here, and so the only ones the window offers the backup beside them for. A start
+/// that timed out, lost its connection or failed on the database program's own files never
+/// says it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Damaged;
+
+impl Damaged {
+    /// The word the helper sends for it.
+    pub const CODE: &'static str = "damaged";
+}
+
+impl std::fmt::Display for Damaged {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(Self::CODE)
+    }
+}
+
+impl std::error::Error for Damaged {}
 
 /// The refusal behind an error from opening a store, if it was one.
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "android", target_os = "ios", windows_store_helper))]

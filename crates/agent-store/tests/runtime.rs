@@ -28,7 +28,8 @@ fn runtime_worker() -> Result {
             // The window's side: the helper started as MailCraft starts it, and asked to open.
             let server = std::env::var_os("MAILCRAFT_TEST_RUNTIME_SERVER").ok_or("missing server")?;
             let mut client = unix_worker::Client::open(Path::new(&server), Path::new(&db_path), None)?;
-            let ready = client.call("local.ready", &serde_json::Value::Null)?;
+            // Waited for however long it takes: a first start makes the store's database.
+            let ready = client.start("local.ready", std::time::Duration::from_secs(60), || true)?;
             assert_eq!(ready["value"]["fromBackup"], false, "{ready}");
             return Ok(());
         }

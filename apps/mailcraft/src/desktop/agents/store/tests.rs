@@ -251,6 +251,7 @@ fn a_store_event_reaches_the_windows_agent_activity_list() {
 #[ignore = "entry point for the private test helper"]
 fn private_database_helper() {
     let cluster = std::env::var_os("MAILCRAFT_TEST_STORE_DIR").unwrap();
+    start_tests::as_the_test_says(std::path::Path::new(&cluster));
     let result = mailcraft_agent_store::unix_worker::serve(std::path::Path::new(&cluster), &std::env::current_exe().unwrap());
     // The parent owns stdout as a notification socket; the test harness must not write a summary into it.
     std::process::exit(i32::from(result.is_err()));
@@ -268,7 +269,10 @@ fn parked_mailbox_reads_only_query_after_a_message_or_deadline() {
         socket: Arc::new(Mutex::new(None)),
         client: None,
         told_unavailable: false,
+        told_why: false,
         told_behind: false,
+        pace: Pace::default(),
+        retry: None,
         notices: sync_channel(1).0,
         ctx: egui::Context::default(),
     };
