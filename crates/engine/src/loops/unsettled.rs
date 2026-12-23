@@ -34,7 +34,7 @@ impl Session {
     pub fn loop_unsettled_of(&self, chat: &Chat) -> Option<&LoopItem> {
         let theirs = |l: &&LoopItem| {
             chat.loop_id.as_deref() == Some(l.id.as_str())
-                || l.chats.iter().any(|c| *c == chat.id)
+                || l.chats.contains(&chat.id)
                 || matches!(&l.created_by, CreatedBy::Chat { id } if *id == chat.id)
         };
         self.loops.items.iter().filter(|l| send_unsettled(l)).find(theirs)
