@@ -44,6 +44,10 @@ pub use wake::{
     WakeCause, Wakes, chaser_at, wake_text,
 };
 
+/// What's said of a write to an open loop, or of its chat's reply asked again, while it isn't
+/// known whether the loop's message went.
+pub const CHECK_SEND_FIRST: &str = "it isn't known whether its message went: check its sending status first";
+
 /// The document open loops are kept in.
 pub const LOOPS_DOC: &str = "loops.json";
 /// The longest goal, in characters.

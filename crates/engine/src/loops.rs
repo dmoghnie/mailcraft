@@ -37,7 +37,6 @@ pub use on_thread::OnThread;
 pub use open::{LoopsView, WaitingOn};
 pub use sending::{Asker, LoopSent, Release};
 pub use starting::StartAudience;
-pub(crate) use unsettled::CHECK_FIRST;
 pub use unsettled::send_unsettled;
 
 /// Every reason a loop gives in MailCraft's own words that's always the same, for the window to

@@ -20,7 +20,7 @@ pub(super) const FOUND_IN_SENT: &str = "its copy was found in Sent";
 /// What it says of one the person said went.
 pub(super) const SAID_SENT: &str = "you said it went";
 /// Why a loop isn't reopened, or its chat asked again, while its send is unsettled.
-pub(crate) const CHECK_FIRST: &str = "it isn't known whether its message went: check its sending status first";
+pub(crate) const CHECK_FIRST: &str = mailcraft_model::loops::CHECK_SEND_FIRST;
 
 /// Whether it isn't known if `l`'s last message went.
 pub fn send_unsettled(l: &LoopItem) -> bool {

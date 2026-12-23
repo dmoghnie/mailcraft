@@ -225,7 +225,7 @@ impl Session {
             return Err(CmdError::Disabled("MailCraft's AI is still answering in this chat: wait for it, or stop it".into()));
         }
         if self.ai.assistant.chats.get(id).is_some_and(|c| self.send_unsettled_for(c)) {
-            return Err(CmdError::Disabled(crate::loops::CHECK_FIRST.into()));
+            return Err(CmdError::Disabled(mailcraft_model::loops::CHECK_SEND_FIRST.into()));
         }
         let chat = self.assistant_chat(id)?;
         if !chat.can_ask_again() {
