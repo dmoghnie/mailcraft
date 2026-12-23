@@ -3679,7 +3679,7 @@ count	occurrences	回
 	Proposed	提案
 	Queue 1 now	今すぐ 1 通を送信待ちにする
 	Queue first message	最初のメッセージを送信待ちにする
-	Read by them	相手が開封しました
+	Read receipt received	開封確認を受信しました
 	Read receipt came back	開封確認が届きました
 	Read: {n}	読み取り: {n}
 	Recently done	最近完了

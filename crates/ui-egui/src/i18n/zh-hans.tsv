@@ -3688,7 +3688,7 @@ count	occurrences	次
 	Proposed	提议
 	Queue 1 now	现在将 1 封加入待发队列
 	Queue first message	将第一封邮件加入待发队列
-	Read by them	对方已读
+	Read receipt received	已收到已读回执
 	Read receipt came back	已收到已读回执
 	Read: {n}	已读取：{n}
 	Recently done	最近完成

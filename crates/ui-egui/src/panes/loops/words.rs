@@ -67,7 +67,8 @@ pub(super) fn state(s: &LoopState) -> &'static str {
         LoopState::Sending { .. } => tl!("Held in the Outbox"),
         LoopState::Sent => tl!("Message sent"),
         LoopState::Delivered => tl!("Delivered"),
-        LoopState::Read => tl!("Read by them"),
+        // What came is a receipt: whether a person read it, nothing here knows.
+        LoopState::Read => tl!("Read receipt received"),
         LoopState::Replied => tl!("Reply came"),
         LoopState::Waiting => tl!("Waiting"),
         LoopState::Escalated { .. } => tl!("Needs you"),
@@ -205,7 +206,7 @@ pub(super) fn event(kind: EventKind) -> &'static str {
         EventKind::Delayed => tl!("Delivery delayed"),
         EventKind::DeliveryFailed => tl!("Delivery failed"),
         EventKind::NoReports => tl!("The server sends no delivery reports"),
-        EventKind::Read => tl!("Read by them"),
+        EventKind::Read => tl!("Read receipt received"),
         EventKind::Disposition => tl!("Read receipt came back"),
         EventKind::Reply => tl!("Reply came"),
         EventKind::Stranger => tl!("Someone else wrote"),
