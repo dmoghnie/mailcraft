@@ -69,6 +69,7 @@ pub use ai::{
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub use ai::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
+pub use ai::{CapStatus, FallbackCause, ModelFallback, RunUsage};
 pub use ai::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]

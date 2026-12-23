@@ -4864,3 +4864,21 @@ which	{n} messages	{n} 封郵件
 	Without asking: your rule covers it	未經詢問：你的規則涵蓋此項
 	That was already decided	此項已有決定
 	{n} automations ran	已執行 {n} 項自動化
+	Usage	用量
+	Who and usage	請求方與用量
+	Requested by: {who}	請求方：{who}
+	Working for: {who}	服務對象：{who}
+	Decision owner: {who}	決定者：{who}
+	An outside AI agent (request {n})	外部 AI 代理（請求 {n}）
+	Not known: MailCraft can't check whom an outside agent works for	未知：MailCraft 無法核實外部代理為誰工作
+	Limit for one reply: {cost}	單次回覆上限：{cost}
+	Held to the limits of the reply it works for	受其所服務回覆的上限約束
+	No cost limit for one reply	單次回覆無費用上限
+	{from} failed: {to} was asked instead	{from} 失敗：改為詢問 {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from} 容納不下此對話：改為詢問 {to}
+	{from} had used its budget: {to} was asked instead	{from} 已用完預算：改為詢問 {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from} 不得接收此對話的郵件：改為詢問 {to}
+	Cost not known: no prices are set for this model	費用未知：未為此模型設定價格
+	Includes its helper's tokens and cost	包含其協助者的權杖和費用
+	Includes its {n} helpers' tokens and cost	包含其 {n} 個協助者的權杖和費用
+	Waited for you for {time}	等待你 {time}

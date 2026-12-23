@@ -41,6 +41,7 @@ pub use assistant::{
 };
 pub use assistant::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
+pub use assistant::{CapStatus, FallbackCause, ModelFallback, RunUsage};
 pub use assistant::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]

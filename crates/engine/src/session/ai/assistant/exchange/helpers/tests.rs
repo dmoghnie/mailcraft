@@ -12,6 +12,7 @@ mod lifting;
 mod running;
 mod scenario;
 mod spending;
+mod usage;
 
 /// The models: one on this computer, the chat's; one in the cloud, for quick decisions.
 pub(super) struct Models {

@@ -132,7 +132,10 @@ fn asks(st: &UiState, proposals: bool) -> Vec<Item> {
             later: ask.later,
             front: front == Some(ask.ticket),
         };
-        out.push(Item { id: DecisionId::Ticket(ask.ticket), chat: None, what, about: ask.about.clone(), by: By::Ticket(ticket), kind: Segment::Agents });
+        // What it's about, then how it came: the name its app gives itself (its own say), and
+        // that arriving mail woke it, as the asking window says them.
+        let about = ask.about.iter().cloned().chain(crate::app::asked_how(&ask.origin)).collect();
+        out.push(Item { id: DecisionId::Ticket(ask.ticket), chat: None, what, about, by: By::Ticket(ticket), kind: Segment::Agents });
     }
     out
 }

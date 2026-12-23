@@ -369,6 +369,33 @@ fn a_live_request_of_mail_kept_online_only_names_no_message_in_its_notification(
     assert!(body.starts_with("An AI agent wants to: "), "{body}");
 }
 
+/// The asking window's Details say who is behind a request, as a change's card does (fork issue
+/// 193): the request by its own number, MailCraft's, apart from the name its app gives itself;
+/// that MailCraft can't check whom it works for; and that the person decides.
+#[test]
+fn the_asking_window_says_who_is_behind_a_request() {
+    let (mut a, ctx) = let_in("proposal-who");
+    let key = first_key(&a);
+    propose(&mut a, "mail.flag", json!({"keys": [key]}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let ticket = a.ui.agents.asks.first().map(|ask| ask.ticket).expect("it waits");
+    click_named(&ctx, &mut a, "Details");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let size = super::windows::layout::SIZE.with(std::cell::Cell::get);
+    let texts = drawn_strings(&ctx, &mut a, size);
+    let requested = format!("Requested by: An outside AI agent (request {ticket})");
+    let unknown = "Working for: Not known: MailCraft can't check whom an outside agent works for";
+    for want in [requested.as_str(), unknown, "Decision owner: You"] {
+        assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
+    }
+    let claimed = texts.iter().filter(|t| t.as_str() == "Its app says it is Claude Code").count();
+    assert_eq!(claimed, 2, "its own say, beside the request and in its details, never in MailCraft's name for it: {texts:?}");
+}
+
 /// File › Options › AI agents lists the rules for outside agents, each forgotten there.
 #[test]
 fn the_rules_for_outside_agents_are_listed_and_forgotten_in_options() {

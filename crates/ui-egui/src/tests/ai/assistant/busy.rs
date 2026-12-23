@@ -127,6 +127,78 @@ fn the_context_line_is_compact_and_its_details_are_a_click_away() {
     }
 }
 
+/// The context line's panel opens from the keyboard (fork issue 193): the line is a button, and
+/// Space on it shows the figures, the model and what the latest reply used.
+#[test]
+fn the_usage_detail_opens_from_the_keyboard() {
+    use egui::accesskit::{Action, ActionRequest, TreeId};
+    let (mut a, ctx) = ready("assistant-usage-keys");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "What did Zoe send?"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat");
+    answers(&mut a, &chat, "The revised frames.", &[]);
+    let t = settle(&ctx, &mut a);
+    let line = t.iter().find(|x| x.ends_with("· localhost:11434")).cloned().unwrap_or_else(|| panic!("the compact line: {t:?}"));
+    assert!(!has(&t, "Latest input") && !has(&t, "Tokens read"), "closed: {t:?}");
+    let size = windows::layout::SIZE.with(std::cell::Cell::get);
+    let tree = sized_frame(&ctx, &mut a, size, vec![]).platform_output.accesskit_update.expect("AccessKit is on");
+    let (id, _) = tree.nodes.iter().find(|(_, n)| n.label() == Some(line.as_str())).expect("the line is a button");
+    let focus = egui::Event::AccessKitActionRequest(ActionRequest { action: Action::Focus, target_node: *id, target_tree: TreeId::ROOT, data: None });
+    frame(&ctx, &mut a, vec![focus]);
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![key(Key::Space, Modifiers::NONE)]);
+    let t = settle(&ctx, &mut a);
+    for detail in ["Latest input: ", "Local · small", "Usage", "Tokens read: ", "Cost not known: no prices are set for this model", "No cost limit for one reply"] {
+        assert!(has(&t, detail), "{detail}: {t:?}");
+    }
+}
+
+/// What a reply used is folded under its steps: Usage, opened as any fold, says its model and
+/// where that is, its tokens, its cost where priced, its limit and how long it waited on the
+/// person apart from the time it worked (fork issue 193).
+#[test]
+fn a_replys_usage_is_folded_under_its_steps() {
+    let (mut a, ctx) = ready("assistant-usage-fold");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Flag the first"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat");
+    let id = a.session.list.first().map(|m| m.key.to_id()).expect("the sample's mail");
+    answers(&mut a, &chat, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    // The person decides a minute later: the reply waited on them that long.
+    a.session.set_clock(a.session.clock.now + 60, 0);
+    a.run("assistant.decide", json!({"chat": chat, "call": "call_0", "approve": true}));
+    answers(&mut a, &chat, "Flagged.", &[]);
+    let t = settle(&ctx, &mut a);
+    let head = t.iter().find(|x| x.contains("1 step")).cloned().unwrap_or_else(|| panic!("the trail's line: {t:?}"));
+    assert!(!has(&t, "Tokens written"), "folded: {t:?}");
+    click_named(&ctx, &mut a, &head);
+    settle(&ctx, &mut a);
+    click_named(&ctx, &mut a, "Usage");
+    let t = settle(&ctx, &mut a);
+    for line in ["small at localhost:11434", "Tokens written: ", "Cost not known: no prices are set for this model", "No cost limit for one reply", "Waited for you for 1 min"] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+}
+
+/// A change's card says, folded, who is behind it: who asks, whom that one works for, and who
+/// decides; then its reply's model and what it used (fork issue 193).
+#[test]
+fn a_changes_card_says_who_is_behind_it() {
+    let (mut a, ctx) = ready("assistant-card-who");
+    a.run("assistant.pane", json!({"on": true}));
+    a.run("assistant.send", json!({"text": "Flag the first"}));
+    let chat = a.ui.assistant.chat.clone().expect("a chat");
+    let id = a.session.list.first().map(|m| m.key.to_id()).expect("the sample's mail");
+    answers(&mut a, &chat, "", &[("mark_messages", json!({"ids": [id], "flagged": true}))]);
+    let t = settle(&ctx, &mut a);
+    assert!(has(&t, "Who and usage") && !has(&t, "Requested by"), "folded: {t:?}");
+    click_named(&ctx, &mut a, "Who and usage");
+    let t = settle(&ctx, &mut a);
+    for line in ["Requested by: Assistant", "Working for: You", "Decision owner: You", "Local · small", "Tokens read: "] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+}
+
 /// A token count in a few figures, the decimal sign the language's.
 #[test]
 fn token_counts_are_short() {

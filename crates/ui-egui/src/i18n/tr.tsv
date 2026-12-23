@@ -4856,3 +4856,21 @@ which	{n} messages	{n} ileti
 	Without asking: your rule covers it	Sormadan: kuralınız kapsıyor
 	That was already decided	Buna zaten karar verildi
 	{n} automations ran	{n} otomasyon çalıştı
+	Usage	Kullanım
+	Who and usage	Kim ve kullanım
+	Requested by: {who}	İsteyen: {who}
+	Working for: {who}	Kimin için çalışıyor: {who}
+	Decision owner: {who}	Karar veren: {who}
+	An outside AI agent (request {n})	Dış bir yapay zekâ ajanı (istek {n})
+	Not known: MailCraft can't check whom an outside agent works for	Bilinmiyor: MailCraft, dış bir ajanın kimin için çalıştığını doğrulayamaz
+	Limit for one reply: {cost}	Tek yanıt için sınır: {cost}
+	Held to the limits of the reply it works for	Çalıştığı yanıtın sınırlarına bağlı
+	No cost limit for one reply	Tek yanıt için maliyet sınırı yok
+	{from} failed: {to} was asked instead	{from} başarısız oldu: yerine {to} soruldu
+	{from} couldn't take the chat in: {to} was asked instead	{from} sohbeti alamadı: yerine {to} soruldu
+	{from} had used its budget: {to} was asked instead	{from} bütçesini tüketmişti: yerine {to} soruldu
+	{from} may not have this chat's mail: {to} was asked instead	{from} bu sohbetin postasını alamaz: yerine {to} soruldu
+	Cost not known: no prices are set for this model	Maliyet bilinmiyor: bu model için fiyat belirlenmemiş
+	Includes its helper's tokens and cost	Yardımcısının tokenlarını ve maliyetini içerir
+	Includes its {n} helpers' tokens and cost	{n} yardımcısının tokenlarını ve maliyetini içerir
+	Waited for you for {time}	Sizi {time} bekledi

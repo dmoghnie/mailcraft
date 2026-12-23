@@ -4856,3 +4856,21 @@ which	{n} messages	{n} üzenet
 	Without asking: your rule covers it	Kérdés nélkül: az Ön szabálya lefedi
 	That was already decided	Erről már döntés született
 	{n} automations ran	{n} automatizálás lefutott
+	Usage	Felhasználás
+	Who and usage	Ki és felhasználás
+	Requested by: {who}	Kérte: {who}
+	Working for: {who}	Megbízó: {who}
+	Decision owner: {who}	Döntéshozó: {who}
+	An outside AI agent (request {n})	Egy külső MI-ügynök ({n}. kérés)
+	Not known: MailCraft can't check whom an outside agent works for	Ismeretlen: a MailCraft nem tudja ellenőrizni, kinek dolgozik egy külső ügynök
+	Limit for one reply: {cost}	Egy válasz korlátja: {cost}
+	Held to the limits of the reply it works for	Annak a válasznak a korlátai kötik, amelynek dolgozik
+	No cost limit for one reply	Nincs költségkorlát egy válaszra
+	{from} failed: {to} was asked instead	{from} nem sikerült: helyette {to} kapta a kérdést
+	{from} couldn't take the chat in: {to} was asked instead	{from} nem tudta befogadni a csevegést: helyette {to} kapta a kérdést
+	{from} had used its budget: {to} was asked instead	{from} elhasználta a keretét: helyette {to} kapta a kérdést
+	{from} may not have this chat's mail: {to} was asked instead	{from} nem kaphatja meg ennek a csevegésnek a leveleit: helyette {to} kapta a kérdést
+	Cost not known: no prices are set for this model	A költség nem ismert: ehhez a modellhez nincsenek árak megadva
+	Includes its helper's tokens and cost	Tartalmazza a segítője tokenjeit és költségét
+	Includes its {n} helpers' tokens and cost	Tartalmazza {n} segítője tokenjeit és költségét
+	Waited for you for {time}	{time} ideig várt rád

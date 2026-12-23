@@ -4860,3 +4860,21 @@ which	{n} messages	{n} رسائل
 	Without asking: your rule covers it	دون سؤال: تشمله قاعدتك
 	That was already decided	تم البتّ في ذلك من قبل
 	{n} automations ran	تم تشغيل {n} من الأتمتات
+	Usage	الاستخدام
+	Who and usage	من يطلب وما استُخدم
+	Requested by: {who}	الطالب: {who}
+	Working for: {who}	يعمل لصالح: {who}
+	Decision owner: {who}	صاحب القرار: {who}
+	An outside AI agent (request {n})	وكيل ذكاء اصطناعي خارجي (الطلب {n})
+	Not known: MailCraft can't check whom an outside agent works for	غير معروف: لا يستطيع MailCraft التحقق ممن يعمل الوكيل الخارجي لصالحه
+	Limit for one reply: {cost}	الحد لكل رد: {cost}
+	Held to the limits of the reply it works for	يخضع لحدود الرد الذي يعمل لصالحه
+	No cost limit for one reply	لا حد للتكلفة لكل رد
+	{from} failed: {to} was asked instead	فشل {from}: سُئل {to} بدلاً منه
+	{from} couldn't take the chat in: {to} was asked instead	لم يستوعب {from} المحادثة: سُئل {to} بدلاً منه
+	{from} had used its budget: {to} was asked instead	استنفد {from} ميزانيته: سُئل {to} بدلاً منه
+	{from} may not have this chat's mail: {to} was asked instead	لا يُسمح بإرسال بريد هذه المحادثة إلى {from}: سُئل {to} بدلاً منه
+	Cost not known: no prices are set for this model	التكلفة غير معروفة: لم تُحدَّد أسعار لهذا النموذج
+	Includes its helper's tokens and cost	يشمل رموز معاونه وتكلفته
+	Includes its {n} helpers' tokens and cost	يشمل رموز معاونيه ({n}) وتكلفتهم
+	Waited for you for {time}	انتظرك لمدة {time}

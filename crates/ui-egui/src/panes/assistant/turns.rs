@@ -13,6 +13,8 @@ use super::{AssistantUi, markdown, reasoning, trail};
 pub(super) mod always;
 pub(super) mod helpers;
 pub(super) mod made;
+pub(super) mod usage;
+pub(super) mod who;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::widgets::ButtonKind;
@@ -365,6 +367,7 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
         always::why_asked(ui, t, run, item, acts);
         always::made_under(ui, s, t, chat, run, acts);
         always::made_unasked(ui, chat, run, acts);
+        behind(ui, s, t, chat, run, item);
         if proposed {
             ui.add_space(sizes::GAP_S / 2.0);
             ui.horizontal_wrapped(|ui| {
@@ -385,6 +388,26 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             tf!("{model} ({provider}) takes the next steps: the model for scripts and the browser", model = next.name, provider = next.provider);
         ui.add(egui::Label::new(RichText::new(said).small().color(t.dim)).wrap());
     }
+}
+
+/// Under a change's card, folded (fork issue 193): who is behind it (who asks, working for
+/// whom, and who decides), then what the reply that made it used: its model and where that is,
+/// its tokens and cost. On a change that waits or was decided, never on a step that only read.
+fn behind(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, run: &ToolRun, item: Option<&ReviewItem>) {
+    if !matches!(run.state, RunState::Proposed | RunState::Done | RunState::Declined) {
+        return;
+    }
+    egui::CollapsingHeader::new(RichText::new(tl!("Who and usage")).small().color(t.dim)).id_salt(("assistant-behind", &chat.id, &run.call)).show(
+        ui,
+        |ui| {
+            who::show(ui, t, &who::of_change(s, chat, run, item));
+            // A script's own call is its script's step's.
+            let owner = run.part_of.as_deref().unwrap_or(&run.call);
+            if let Some(r) = s.trace_of_call(&chat.id, owner) {
+                usage::listed(ui, t, &usage::lines(s, r));
+            }
+        },
+    );
 }
 
 /// The tools whose change deletes: their Approve is red and says Delete, as every button that

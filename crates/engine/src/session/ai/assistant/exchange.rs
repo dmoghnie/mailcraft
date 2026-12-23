@@ -352,6 +352,10 @@ impl Session {
             Ok((p, Fitted { request: c, .. })) => {
                 let estimated = estimate(&c);
                 let now = self.clock.now;
+                // Asked in place of the model the chat would ask first: the record says why.
+                if let Some((first, cause)) = self.passed_over(id, &p) {
+                    self.ai.assistant.traces.fell_back(id, &first, &p.name, cause);
+                }
                 self.ai.assistant.traces.ask(id, &p, estimated, c.max_tokens, turns.saturating_sub(c.turns.len()), shortened, now);
                 let q = self.ai_ask_profile(&p, accounts, purpose, c, true);
                 self.ai.assistant.asking.insert(q, id.to_string());
@@ -401,6 +405,8 @@ impl Session {
             let omitted = self.ai.assistant.chats.get(id).map_or(0, |c| c.turns.len().saturating_sub(request.turns.len()));
             let shortened = self.ai.assistant.chats.get(id).map_or(0, |chat| shortened_count(chat, request));
             let now = self.clock.now;
+            // The model asked before it failed: the record says this one is asked for that.
+            self.ai.assistant.traces.failed_over(id, &profile.name);
             self.ai.assistant.traces.ask(id, profile, estimated, request.max_tokens, omitted, shortened, now);
         }
         held

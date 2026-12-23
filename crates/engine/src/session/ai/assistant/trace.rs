@@ -18,10 +18,12 @@ use crate::Session;
 use super::*;
 
 mod steps;
+mod usage;
 
 #[cfg(test)]
 pub(crate) use steps::shape;
 pub use steps::{ArgShape, StepOutcome, TraceStep};
+pub use usage::{CapStatus, FallbackCause, ModelFallback, RunUsage};
 
 pub(crate) const TRACE_DOC: &str = "ai-trace.json";
 /// The most replies kept, the newest.
@@ -173,9 +175,21 @@ pub struct ReplyTrace {
     /// The helpers this reply started, by chat: their replies count in its own.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub helpers: Vec<String>,
+    /// Where the model last asked is: its server's host (none in a record kept before it was).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub server: String,
+    /// How long it waited on the person to decide what it proposed, in seconds.
+    #[serde(skip_serializing_if = "is_zero_i64")]
+    pub waited: i64,
+    /// Each time another model was asked in place of the one wanted, and why (`usage`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fallbacks: Vec<ModelFallback>,
     /// Where the chat's tool runs stood as it began: those after it are its.
     #[serde(skip)]
     from: usize,
+    /// When its model last answered.
+    #[serde(skip)]
+    heard: i64,
     /// When the person last said or decided something in it.
     #[serde(skip)]
     since: i64,
@@ -206,6 +220,10 @@ pub struct RequestContext {
 }
 
 fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
+fn is_zero_i64(n: &i64) -> bool {
     *n == 0
 }
 
@@ -296,6 +314,7 @@ impl Traces {
         r.asks = r.asks.saturating_add(1);
         r.profile.clone_from(&profile.name);
         r.model.clone_from(&profile.endpoint.model);
+        r.server = crate::session::ai::ai_server(&profile.endpoint.url);
         if let Some(previous) = r.context.take() {
             // Cap history even if a configured fallback chain is unusually long.
             if r.previous_requests.len() >= TOOLS_KEPT {
@@ -330,7 +349,10 @@ impl Traces {
     /// The person decided something in chat `chat`'s reply at `now`: its time goes from then.
     pub(super) fn decided(&mut self, chat: &str, now: i64) {
         if let Some(r) = self.going(chat) {
+            // It waited on them until now (`usage`).
+            r.waited_until(now);
             r.since = now;
+            self.changed = true;
         }
     }
 
@@ -351,6 +373,7 @@ impl Traces {
             context.remaining = Some(u64::from(context.window).saturating_sub(u64::from(context.output_reserve)).saturating_sub(taken));
         }
         r.step_answered(a, calls, (read, written, bounds.cost), now);
+        r.heard = now;
         r.read = r.read.saturating_add(read);
         r.written = r.written.saturating_add(written);
         if !calls.is_empty() {

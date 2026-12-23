@@ -4869,3 +4869,21 @@ which	{n} messages	письма ({n})
 	Without asking: your rule covers it	Без вопроса: это охватывает ваше правило
 	That was already decided	Это уже решено
 	{n} automations ran	Выполнено автоматизаций: {n}
+	Usage	Использование
+	Who and usage	Кто и использование
+	Requested by: {who}	Запросил: {who}
+	Working for: {who}	Работает для: {who}
+	Decision owner: {who}	Решает: {who}
+	An outside AI agent (request {n})	Внешний ИИ-агент (запрос {n})
+	Not known: MailCraft can't check whom an outside agent works for	Неизвестно: MailCraft не может проверить, для кого работает внешний агент
+	Limit for one reply: {cost}	Предел на один ответ: {cost}
+	Held to the limits of the reply it works for	Ограничен пределами ответа, для которого работает
+	No cost limit for one reply	Нет предела стоимости на один ответ
+	{from} failed: {to} was asked instead	{from}: сбой, вместо него спрошена модель {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from}: чат не поместился, вместо него спрошена модель {to}
+	{from} had used its budget: {to} was asked instead	{from}: бюджет исчерпан, вместо него спрошена модель {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from}: почту этого чата передавать нельзя, вместо него спрошена модель {to}
+	Cost not known: no prices are set for this model	Стоимость неизвестна: для этой модели не заданы цены
+	Includes its helper's tokens and cost	Включает токены и стоимость исполнителя
+	Includes its {n} helpers' tokens and cost	Включает токены и стоимость исполнителей ({n})
+	Waited for you for {time}	Ожидал вас {time}

@@ -149,6 +149,14 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   steps: **Always allow this** says what it would cover, then **Allow from now on** or
   **Cancel**. Where a reply may reach (model, web, browser, helpers, MCP servers) is listed
   under **This chat**.
+- **Who is behind a decision** is said the same wherever one is made (`turns/who.rs`):
+  **Requested by**, **Working for** and **Decision owner**, a line each, folded on a change's
+  card (**Who and usage**) and under **Details** where an outside agent asks. What MailCraft
+  knows comes first (the request's own number); what the requester says of itself follows as
+  its own say. What a reply used is one list of lines (`turns/usage.rs`) wherever it's shown:
+  under a reply's steps, in the panel of the line beside **Send** and in **How the replies
+  went**; a helper's tokens and cost are in its parent's, never added again. That line keeps
+  where the model is at every width.
 - **Waiting for you** counts every decision once, the chat shown's too, and Activity says the
   same number. A decision has its buttons in one place in view: the chat shown's on its card
   (its row in the rail has **Show in chat**), an agent's ask in front in the window that asks.

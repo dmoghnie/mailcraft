@@ -4870,3 +4870,21 @@ which	{n} messages	správy ({n})
 	Without asking: your rule covers it	Bez pýtania: pokrýva to vaše pravidlo
 	That was already decided	O tom sa už rozhodlo
 	{n} automations ran	Spustené automatizácie: {n}
+	Usage	Spotreba
+	Who and usage	Kto a spotreba
+	Requested by: {who}	Požiadal: {who}
+	Working for: {who}	Pracuje pre: {who}
+	Decision owner: {who}	Rozhoduje: {who}
+	An outside AI agent (request {n})	Externý agent AI (žiadosť {n})
+	Not known: MailCraft can't check whom an outside agent works for	Neznáme: MailCraft nedokáže overiť, pre koho externý agent pracuje
+	Limit for one reply: {cost}	Limit na jednu odpoveď: {cost}
+	Held to the limits of the reply it works for	Platia preň limity odpovede, pre ktorú pracuje
+	No cost limit for one reply	Žiadny limit nákladov na jednu odpoveď
+	{from} failed: {to} was asked instead	{from} zlyhal: namiesto neho bol oslovený {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from} nedokázal pojať konverzáciu: namiesto neho bol oslovený {to}
+	{from} had used its budget: {to} was asked instead	{from} vyčerpal rozpočet: namiesto neho bol oslovený {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from} nesmie dostať poštu tejto konverzácie: namiesto neho bol oslovený {to}
+	Cost not known: no prices are set for this model	Náklady neznáme: pre tento model nie sú nastavené ceny
+	Includes its helper's tokens and cost	Zahŕňa tokeny a náklady pomocníka
+	Includes its {n} helpers' tokens and cost	Zahŕňa tokeny a náklady pomocníkov ({n})
+	Waited for you for {time}	Čakal na vás {time}

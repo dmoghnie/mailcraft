@@ -194,6 +194,10 @@ impl MailApp {
                 egui::CollapsingHeader::new(tl!("Details")).id_salt(("agent-ask", ask.ticket)).default_open(ask.open || ask.about.is_empty()).show(
                     ui,
                     |ui| {
+                        // Who is behind it, as a change's card says it: the request's own
+                        // number, MailCraft's, apart from the name its app gives itself.
+                        let who = crate::panes::assistant::Who::outside(ask.ticket, asked_how(&ask.origin));
+                        crate::panes::assistant::who_show(ui, &t, &who);
                         ui.label(egui::RichText::new(ask.command.as_str()).monospace().color(t.dim));
                         if ask.params.as_object().is_some_and(|o| !o.is_empty()) {
                             egui::ScrollArea::vertical().max_height(crate::sizes::SCROLLED_MAX_H).show(ui, |ui| {

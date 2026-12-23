@@ -4857,3 +4857,21 @@ which	{n} messages	{n} meddelelser
 	Without asking: your rule covers it	Uden at spørge: din regel dækker det
 	That was already decided	Det var allerede afgjort
 	{n} automations ran	{n} automatiseringer kørte
+	Usage	Forbrug
+	Who and usage	Hvem og forbrug
+	Requested by: {who}	Anmodet af: {who}
+	Working for: {who}	Arbejder for: {who}
+	Decision owner: {who}	Beslutter: {who}
+	An outside AI agent (request {n})	En ekstern AI-agent (anmodning {n})
+	Not known: MailCraft can't check whom an outside agent works for	Ukendt: MailCraft kan ikke kontrollere, hvem en ekstern agent arbejder for
+	Limit for one reply: {cost}	Grænse for ét svar: {cost}
+	Held to the limits of the reply it works for	Holdt inden for grænserne for det svar, den arbejder for
+	No cost limit for one reply	Ingen udgiftsgrænse for ét svar
+	{from} failed: {to} was asked instead	{from} mislykkedes: {to} blev spurgt i stedet
+	{from} couldn't take the chat in: {to} was asked instead	{from} kunne ikke rumme chatten: {to} blev spurgt i stedet
+	{from} had used its budget: {to} was asked instead	{from} havde brugt sit budget: {to} blev spurgt i stedet
+	{from} may not have this chat's mail: {to} was asked instead	{from} må ikke få denne chats mail: {to} blev spurgt i stedet
+	Cost not known: no prices are set for this model	Udgift ukendt: der er ikke angivet priser for denne model
+	Includes its helper's tokens and cost	Omfatter dens hjælpers tokens og udgift
+	Includes its {n} helpers' tokens and cost	Omfatter dens {n} hjælperes tokens og udgift
+	Waited for you for {time}	Ventede på dig i {time}

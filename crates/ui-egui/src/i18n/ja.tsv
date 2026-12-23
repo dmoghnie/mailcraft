@@ -4852,3 +4852,21 @@ which	{n} messages	{n} 件のメッセージ
 	Without asking: your rule covers it	確認なし: ルールの対象です
 	That was already decided	すでに判断済みです
 	{n} automations ran	{n} 件の自動処理を実行しました
+	Usage	使用量
+	Who and usage	依頼元と使用量
+	Requested by: {who}	依頼元: {who}
+	Working for: {who}	作業の依頼主: {who}
+	Decision owner: {who}	判断する人: {who}
+	An outside AI agent (request {n})	外部の AI エージェント（依頼 {n}）
+	Not known: MailCraft can't check whom an outside agent works for	不明: 外部のエージェントが誰のために動いているかを MailCraft は確認できません
+	Limit for one reply: {cost}	1 回の応答の上限: {cost}
+	Held to the limits of the reply it works for	依頼元の応答の上限に従います
+	No cost limit for one reply	1 回の応答の費用上限なし
+	{from} failed: {to} was asked instead	{from} が失敗したため、代わりに {to} に問い合わせました
+	{from} couldn't take the chat in: {to} was asked instead	{from} にはチャットが収まらなかったため、代わりに {to} に問い合わせました
+	{from} had used its budget: {to} was asked instead	{from} が予算を使い切ったため、代わりに {to} に問い合わせました
+	{from} may not have this chat's mail: {to} was asked instead	{from} にはこのチャットのメールを渡せないため、代わりに {to} に問い合わせました
+	Cost not known: no prices are set for this model	費用は不明です: このモデルの価格が設定されていません
+	Includes its helper's tokens and cost	ヘルパーのトークンと費用を含みます
+	Includes its {n} helpers' tokens and cost	ヘルパー {n} 件のトークンと費用を含みます
+	Waited for you for {time}	{time} の間、あなたの判断を待ちました

@@ -112,7 +112,7 @@ pub(super) fn show(
     let steps: Vec<_> = runs.iter().filter(|(_, r)| r.state != RunState::Proposed).collect();
     if !steps.is_empty() {
         let head = heading(s, reply, (steps.len(), live), (model, traces), chat);
-        trail(ui, s, t, a, chat, (reply, live), &head, &steps, acts);
+        trail(ui, s, t, a, chat, (reply, live), (&head, reply.trace(traces)), &steps, acts);
     }
     for i in &reply.turns {
         if let Some(turn) = chat.turns.get(*i) {
@@ -146,7 +146,7 @@ fn heading(s: &Session, reply: &Reply, (n, live): (usize, bool), (model, traces)
 }
 
 /// The steps, folded under `head`: open while `live`, folded as it answers, as the person left
-/// it otherwise.
+/// it otherwise. Under them, what the reply used (`used`: its record), folded too.
 #[allow(clippy::too_many_arguments)]
 fn trail(
     ui: &mut Ui,
@@ -155,7 +155,7 @@ fn trail(
     a: &mut AssistantUi,
     chat: &Chat,
     (reply, live): (&Reply, bool),
-    head: &str,
+    (head, used): (&str, Option<&ReplyTrace>),
     steps: &[&(&AiToolCall, &ToolRun)],
     acts: &mut Vec<Action>,
 ) {
@@ -182,6 +182,9 @@ fn trail(
             if run.tool == turns::SCRIPT || run.tool == turns::KEEP || parts {
                 turns::script_parts(ui, s, t, chat, &call.id, call.input.get("script").and_then(|v| v.as_str()).unwrap_or_default(), acts);
             }
+        }
+        if let Some(r) = used {
+            turns::usage::fold(ui, s, t, r);
         }
     });
 }

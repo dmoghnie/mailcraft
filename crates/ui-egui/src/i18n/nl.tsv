@@ -4851,3 +4851,21 @@ which	{n} messages	{n} berichten
 	Without asking: your rule covers it	Zonder vragen: je regel dekt het
 	That was already decided	Dat was al beslist
 	{n} automations ran	{n} automatiseringen uitgevoerd
+	Usage	Verbruik
+	Who and usage	Wie en verbruik
+	Requested by: {who}	Aangevraagd door: {who}
+	Working for: {who}	Werkt voor: {who}
+	Decision owner: {who}	Beslisser: {who}
+	An outside AI agent (request {n})	Een AI-agent van buiten (verzoek {n})
+	Not known: MailCraft can't check whom an outside agent works for	Onbekend: MailCraft kan niet nagaan voor wie een agent van buiten werkt
+	Limit for one reply: {cost}	Limiet voor één antwoord: {cost}
+	Held to the limits of the reply it works for	Gebonden aan de limieten van het antwoord waarvoor hij werkt
+	No cost limit for one reply	Geen kostenlimiet voor één antwoord
+	{from} failed: {to} was asked instead	{from} is mislukt: in plaats daarvan is {to} gevraagd
+	{from} couldn't take the chat in: {to} was asked instead	{from} kon de chat niet bevatten: in plaats daarvan is {to} gevraagd
+	{from} had used its budget: {to} was asked instead	{from} had zijn budget verbruikt: in plaats daarvan is {to} gevraagd
+	{from} may not have this chat's mail: {to} was asked instead	{from} mag de mail van deze chat niet krijgen: in plaats daarvan is {to} gevraagd
+	Cost not known: no prices are set for this model	Kosten onbekend: voor dit model zijn geen prijzen ingesteld
+	Includes its helper's tokens and cost	Inclusief de tokens en kosten van zijn helper
+	Includes its {n} helpers' tokens and cost	Inclusief de tokens en kosten van zijn {n} helpers
+	Waited for you for {time}	Heeft {time} op je gewacht

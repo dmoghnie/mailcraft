@@ -4851,3 +4851,21 @@ which	{n} messages	{n} הודעות
 	Without asking: your rule covers it	בלי לשאול: הכלל שלך מכסה זאת
 	That was already decided	זה כבר הוחלט
 	{n} automations ran	הופעלו {n} אוטומציות
+	Usage	שימוש
+	Who and usage	מי ושימוש
+	Requested by: {who}	מבקש: {who}
+	Working for: {who}	עובד עבור: {who}
+	Decision owner: {who}	מחליט: {who}
+	An outside AI agent (request {n})	סוכן בינה מלאכותית חיצוני (בקשה {n})
+	Not known: MailCraft can't check whom an outside agent works for	לא ידוע: MailCraft אינו יכול לבדוק עבור מי עובד סוכן חיצוני
+	Limit for one reply: {cost}	מגבלה לתשובה אחת: {cost}
+	Held to the limits of the reply it works for	כפוף למגבלות התשובה שעבורה הוא עובד
+	No cost limit for one reply	אין מגבלת עלות לתשובה אחת
+	{from} failed: {to} was asked instead	{from} נכשל: במקומו נשאל {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from} לא הצליח להכיל את השיחה: במקומו נשאל {to}
+	{from} had used its budget: {to} was asked instead	{from} ניצל את התקציב שלו: במקומו נשאל {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from} אינו רשאי לקבל את הדואר של השיחה הזאת: במקומו נשאל {to}
+	Cost not known: no prices are set for this model	העלות אינה ידועה: לא הוגדרו מחירים למודל הזה
+	Includes its helper's tokens and cost	כולל את האסימונים והעלות של העוזר שלה
+	Includes its {n} helpers' tokens and cost	כולל את האסימונים והעלות של {n} העוזרים שלה
+	Waited for you for {time}	המתין לך במשך {time}

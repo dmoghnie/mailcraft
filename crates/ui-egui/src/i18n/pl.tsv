@@ -4869,3 +4869,21 @@ which	{n} messages	wiadomości ({n})
 	Without asking: your rule covers it	Bez pytania: obejmuje to Twoja reguła
 	That was already decided	To zostało już rozstrzygnięte
 	{n} automations ran	Uruchomiono automatyzacje: {n}
+	Usage	Zużycie
+	Who and usage	Kto i zużycie
+	Requested by: {who}	Na prośbę: {who}
+	Working for: {who}	Pracuje dla: {who}
+	Decision owner: {who}	Decyduje: {who}
+	An outside AI agent (request {n})	Zewnętrzny agent AI (prośba {n})
+	Not known: MailCraft can't check whom an outside agent works for	Nieznane: MailCraft nie może sprawdzić, dla kogo pracuje zewnętrzny agent
+	Limit for one reply: {cost}	Limit na jedną odpowiedź: {cost}
+	Held to the limits of the reply it works for	Obowiązują go limity odpowiedzi, dla której pracuje
+	No cost limit for one reply	Brak limitu kosztu na jedną odpowiedź
+	{from} failed: {to} was asked instead	{from} zawiódł: zamiast niego zapytano {to}
+	{from} couldn't take the chat in: {to} was asked instead	{from} nie pomieścił czatu: zamiast niego zapytano {to}
+	{from} had used its budget: {to} was asked instead	{from} wyczerpał budżet: zamiast niego zapytano {to}
+	{from} may not have this chat's mail: {to} was asked instead	{from} nie może otrzymać poczty z tego czatu: zamiast niego zapytano {to}
+	Cost not known: no prices are set for this model	Koszt nieznany: dla tego modelu nie ustawiono cen
+	Includes its helper's tokens and cost	Obejmuje tokeny i koszt pomocnika
+	Includes its {n} helpers' tokens and cost	Obejmuje tokeny i koszt pomocników ({n})
+	Waited for you for {time}	Czekał na Ciebie przez {time}

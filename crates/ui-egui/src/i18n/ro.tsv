@@ -4858,3 +4858,21 @@ which	{n} messages	mesajele ({n})
 	Without asking: your rule covers it	Fără să întrebe: regula ta o acoperă
 	That was already decided	S-a decis deja
 	{n} automations ran	Au rulat {n} automatizări
+	Usage	Utilizare
+	Who and usage	Cine și utilizare
+	Requested by: {who}	Solicitat de: {who}
+	Working for: {who}	Lucrează pentru: {who}
+	Decision owner: {who}	Decide: {who}
+	An outside AI agent (request {n})	Un agent IA din afară (cererea {n})
+	Not known: MailCraft can't check whom an outside agent works for	Necunoscut: MailCraft nu poate verifica pentru cine lucrează un agent din afară
+	Limit for one reply: {cost}	Limită pentru un răspuns: {cost}
+	Held to the limits of the reply it works for	Supus limitelor răspunsului pentru care lucrează
+	No cost limit for one reply	Nicio limită de cost pentru un răspuns
+	{from} failed: {to} was asked instead	{from} a eșuat: a fost întrebat {to} în loc
+	{from} couldn't take the chat in: {to} was asked instead	{from} nu a putut cuprinde conversația: a fost întrebat {to} în loc
+	{from} had used its budget: {to} was asked instead	{from} își epuizase bugetul: a fost întrebat {to} în loc
+	{from} may not have this chat's mail: {to} was asked instead	{from} nu are voie să primească mesajele acestei conversații: a fost întrebat {to} în loc
+	Cost not known: no prices are set for this model	Cost necunoscut: nu sunt stabilite prețuri pentru acest model
+	Includes its helper's tokens and cost	Include tokenii și costul ajutorului său
+	Includes its {n} helpers' tokens and cost	Include tokenii și costul celor {n} ajutoare ale sale
+	Waited for you for {time}	Te-a așteptat {time}
