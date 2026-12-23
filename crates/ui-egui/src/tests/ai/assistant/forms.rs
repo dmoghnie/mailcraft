@@ -15,6 +15,8 @@ fn calling(name: &str) -> (MailApp, egui::Context, String, u64) {
     let server = a.session.prefs.ai.mcp.first().expect("saved").id.clone();
     let tool = McpTool { name: "log_time".into(), read_only: true, schema: json!({"type": "object"}), ..McpTool::default() };
     a.session.apply(MailEvent::Mcp { done: McpDone::Listed { server: server.clone(), tools: vec![tool], error: None } });
+    // The person always allows that tool: it's called at once (a server's word isn't enough).
+    a.run("assistant.allow", json!({"action": {"kind": "mcpTool", "server": "tracker", "tool": "log_time"}, "accounts": "all"}));
     a.run("assistant.pane", json!({"on": true}));
     a.run("assistant.send", json!({"text": "Log my time on the shot list"}));
     let chat = a.ui.assistant.chat.clone().expect("a chat begun");
