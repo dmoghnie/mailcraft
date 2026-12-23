@@ -57,6 +57,10 @@ impl Owner {
             Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "desktop_owner", "--ignored"])
                 .env("MAILCRAFT_TEST_STORE_OWNER", root)
+                // The helper keeps its PostgreSQL runtime in the user's cache folder: this test's
+                // own, never the one the MailCraft installed here keeps its in.
+                .env("HOME", root.with_file_name("home"))
+                .env("XDG_CACHE_HOME", root.with_file_name("home").join("cache"))
                 .stdin(Stdio::piped())
                 .spawn()
                 .unwrap(),

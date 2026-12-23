@@ -28,7 +28,7 @@ pub async fn open_desktop(path: &std::path::Path, executable: &std::path::Path) 
 pub(crate) async fn try_open_desktop(path: &std::path::Path, executable: &std::path::Path) -> Result<pglite::PGlite, Failed> {
     match try_open_with(path, migrations::STEPS).await {
         Ok(db) => Ok(db),
-        Err(failed) if runtime::may_be_missing(&failed.error) && std::env::var_os("PGLITE_RUNTIME_DIR").is_none() => {
+        Err(failed) if runtime::may_be_missing(&failed.error) && runtime::repairable() => {
             runtime::repair(executable).map_err(StoreError::from)?;
             // Another process may have published every missing file while this one was extracting.
             try_open_with(path, migrations::STEPS).await

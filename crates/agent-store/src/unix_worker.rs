@@ -149,6 +149,8 @@ impl Client {
     pub fn open(exe: &Path, cluster: &Path, _: Option<&AtomicBool>) -> io::Result<Self> {
         let mut command = Command::new(exe);
         command.arg(ARGUMENT).arg(cluster);
+        // Its PostgreSQL runtime where the system doesn't clear it (fork issue 237).
+        crate::runtime::keep(&mut command, exe);
         Self::spawn(command)
     }
 
@@ -272,6 +274,8 @@ pub fn serve(cluster: &Path, executable: &Path) -> io::Result<()> {
     if !cluster.is_absolute() {
         return Err(io::ErrorKind::InvalidInput.into());
     }
+    // Its runtime folder stays while this helper runs; those no helper uses go.
+    let _runtime = crate::runtime::hold();
     pollster::block_on(async {
         let mut lifetime = publisher.try_clone()?;
         let opened = if carry_on { current::carry_on(cluster, executable).await } else { current::open(cluster, executable).await };
