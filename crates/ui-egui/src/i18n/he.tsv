@@ -4810,3 +4810,9 @@ which	{n} messages	{n} הודעות
 	Skipped {when}: MailCraft was closed at its time	דילוג ב-{when}: MailCraft היה סגור באותו מועד
 	Last: skipped · {when}	אחרון: דילוג · {when}
 	It was for {when}	המועד שנקבע: {when}
+	Create the agent “{name}”	צור את הסוכן „{name}”
+	Runs: {when}, to do “{job}”	רץ: {when}, כדי לבצע „{job}”
+	Reads no mail	לא קורא דואר
+	Reads: {accounts}	קורא: {accounts}
+	No grants yet	עדיין לא הוענק דבר
+	Its instructions: “{text}”	ההוראות שלו: „{text}”

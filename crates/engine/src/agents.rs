@@ -353,8 +353,9 @@ impl Session {
 
     /// Why an outside agent can't have `assistant.decide` approve with `params`: the call it
     /// names sends a loop's message or starts a proposed loop ([`mailcraft_model::loops::APPROVED_ALONE`]), which
-    /// only the person approves, on its card; or the chat isn't read yet to tell. None when it
-    /// declines, approves all (the loops' are left out of that), or names another proposal.
+    /// only the person approves, on its card, as they alone approve an agent it proposes to make;
+    /// or the chat isn't read yet to tell. None when it declines, approves all (those are left
+    /// out of that), or names another proposal.
     fn agent_decides_loop_send(&self, params: &Value) -> Option<String> {
         let named = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim);
         if params.get("approve").and_then(Value::as_bool) != Some(true) {
@@ -365,7 +366,11 @@ impl Session {
             return Some("that chat isn't read yet: assistant.chat reads it, then ask again".into());
         };
         let alone = |tool: &str| mailcraft_model::loops::APPROVED_ALONE.contains(&tool);
-        c.runs.iter().any(|r| r.call == call && alone(&r.tool)).then(|| LOOPS_PERSON_ONLY_SAID.to_string())
+        if c.runs.iter().any(|r| r.call == call && alone(&r.tool)) {
+            return Some(LOOPS_PERSON_ONLY_SAID.to_string());
+        }
+        // An agent proposed in a chat is made by the person alone, as `agent.save` is theirs.
+        c.runs.iter().any(|r| r.call == call && Session::proposes_agent(&r.tool)).then(|| AGENT_PERSON_ONLY_SAID.to_string())
     }
 
     /// Run an AI agent's command (allowed by the user, or let run without asking): as

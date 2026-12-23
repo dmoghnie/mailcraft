@@ -4815,3 +4815,9 @@ which	{n} messages	{n} ileti
 	Skipped {when}: MailCraft was closed at its time	{when} atlandı: MailCraft o sırada kapalıydı
 	Last: skipped · {when}	Son: atlandı · {when}
 	It was for {when}	Şu zaman içindi: {when}
+	Create the agent “{name}”	“{name}” aracısını oluştur
+	Runs: {when}, to do “{job}”	Çalışır: {when}, görevi: “{job}”
+	Reads no mail	Hiç posta okumaz
+	Reads: {accounts}	Okur: {accounts}
+	No grants yet	Henüz hiçbir izin verilmedi
+	Its instructions: “{text}”	Talimatları: “{text}”

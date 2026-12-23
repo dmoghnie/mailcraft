@@ -4810,3 +4810,9 @@ which	{n} messages	{n} berichten
 	Skipped {when}: MailCraft was closed at its time	Overgeslagen {when}: MailCraft was op dat moment gesloten
 	Last: skipped · {when}	Laatst: overgeslagen · {when}
 	It was for {when}	Het stond gepland voor {when}
+	Create the agent “{name}”	De agent ‘{name}’ maken
+	Runs: {when}, to do “{job}”	Draait: {when}, met als taak ‘{job}’
+	Reads no mail	Leest geen mail
+	Reads: {accounts}	Leest: {accounts}
+	No grants yet	Nog niets verleend
+	Its instructions: “{text}”	Zijn instructies: ‘{text}’

@@ -4814,3 +4814,9 @@ which	{n} messages	메시지 {n}개
 	Skipped {when}: MailCraft was closed at its time	{when} 건너뜀: 그 시간에 MailCraft가 닫혀 있었습니다
 	Last: skipped · {when}	마지막: 건너뜀 · {when}
 	It was for {when}	예정 시간: {when}
+	Create the agent “{name}”	에이전트 “{name}” 만들기
+	Runs: {when}, to do “{job}”	실행: {when}, 할 일: “{job}”
+	Reads no mail	메일을 읽지 않음
+	Reads: {accounts}	읽기: {accounts}
+	No grants yet	아직 부여된 것이 없음
+	Its instructions: “{text}”	지시: “{text}”

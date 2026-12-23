@@ -4811,3 +4811,9 @@ which	{n} messages	{n} 件のメッセージ
 	Skipped {when}: MailCraft was closed at its time	{when} はスキップ: その時刻に MailCraft は閉じていました
 	Last: skipped · {when}	前回: スキップ · {when}
 	It was for {when}	予定は {when} でした
+	Create the agent “{name}”	エージェント「{name}」を作成
+	Runs: {when}, to do “{job}”	実行: {when}、内容は「{job}」
+	Reads no mail	メールを読みません
+	Reads: {accounts}	読み取り: {accounts}
+	No grants yet	まだ何も付与されていません
+	Its instructions: “{text}”	指示: 「{text}」

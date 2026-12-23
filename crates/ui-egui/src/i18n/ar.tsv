@@ -4819,3 +4819,9 @@ which	{n} messages	{n} رسائل
 	Skipped {when}: MailCraft was closed at its time	تم التخطي {when}: كان MailCraft مغلقًا في موعده
 	Last: skipped · {when}	آخر تشغيل: تم التخطي · {when}
 	It was for {when}	كان موعده {when}
+	Create the agent “{name}”	إنشاء الوكيل «{name}»
+	Runs: {when}, to do “{job}”	يعمل: {when}، لتنفيذ «{job}»
+	Reads no mail	لا يقرأ أي بريد
+	Reads: {accounts}	يقرأ: {accounts}
+	No grants yet	لا شيء ممنوح بعد
+	Its instructions: “{text}”	تعليماته: «{text}»

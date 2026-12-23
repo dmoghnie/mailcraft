@@ -4817,3 +4817,9 @@ which	{n} messages	mesajele ({n})
 	Skipped {when}: MailCraft was closed at its time	Omisă {when}: MailCraft era închis la acel moment
 	Last: skipped · {when}	Ultima: omisă · {when}
 	It was for {when}	Era programată pentru {when}
+	Create the agent “{name}”	Creează agentul „{name}”
+	Runs: {when}, to do “{job}”	Rulează: {when}, cu sarcina „{job}”
+	Reads no mail	Nu citește niciun e-mail
+	Reads: {accounts}	Citește: {accounts}
+	No grants yet	Încă nimic acordat
+	Its instructions: “{text}”	Instrucțiunile sale: „{text}”

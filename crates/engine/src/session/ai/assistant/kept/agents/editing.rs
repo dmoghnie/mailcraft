@@ -192,6 +192,16 @@ impl Session {
         Ok(new)
     }
 
+    /// Agent `id`, just made from the card chat `chat` proposed, says so: where it came from.
+    /// Kept as it was where that can't be written.
+    pub(in crate::session::ai::assistant) fn agent_from_card(&mut self, id: &str, chat: &str) {
+        let (list, next) = (self.ai.assistant.agents.list.clone(), self.ai.assistant.agents.next);
+        let from_card = |a: &Agent| if a.id == id { Agent { origin: AgentOrigin::Card { chat: chat.to_string() }, ..a.clone() } } else { a.clone() };
+        if let Err(e) = self.agents_put(list.iter().map(from_card).collect(), next) {
+            log::info!("an agent made from a card is kept as the person's own: {e}");
+        }
+    }
+
     /// Agent `id` deleted, with its triggers and what they and it were always allowed to do.
     /// Its conversations are kept: they name an agent there no longer is, so they're the
     /// Assistant's from their next reply. The triggers that went, by name.

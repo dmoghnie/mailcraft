@@ -512,6 +512,7 @@ pub(super) fn tool_title(tool: &str) -> &str {
         "write_message" => tl!("Write a message"),
         "make_file" => tl!("Made a file"),
         "change_instructions" => tl!("Standing instructions"),
+        "propose_agent" => tl!("New agent"),
         "add_event" => tl!("New event"),
         "add_person" => tl!("New contact"),
         "add_task" => tl!("New task"),

@@ -4820,3 +4820,9 @@ which	{n} messages	{n} 封邮件
 	Skipped {when}: MailCraft was closed at its time	{when} 已跳过：当时 MailCraft 已关闭
 	Last: skipped · {when}	上次: 已跳过 · {when}
 	It was for {when}	原定时间：{when}
+	Create the agent “{name}”	创建代理“{name}”
+	Runs: {when}, to do “{job}”	运行：{when}，任务是“{job}”
+	Reads no mail	不读取任何邮件
+	Reads: {accounts}	读取：{accounts}
+	No grants yet	尚未授予任何权限
+	Its instructions: “{text}”	其指令：“{text}”

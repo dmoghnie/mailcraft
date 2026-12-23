@@ -4815,3 +4815,9 @@ which	{n} messages	{n} üzenet
 	Skipped {when}: MailCraft was closed at its time	Kihagyva ({when}): a MailCraft akkor be volt zárva
 	Last: skipped · {when}	Legutóbb: kihagyva · {when}
 	It was for {when}	Erre az időpontra szólt: {when}
+	Create the agent “{name}”	A(z) „{name}” ügynök létrehozása
+	Runs: {when}, to do “{job}”	Futás: {when}, feladata: „{job}”
+	Reads no mail	Nem olvas leveleket
+	Reads: {accounts}	Olvassa: {accounts}
+	No grants yet	Még nincs megadott engedély
+	Its instructions: “{text}”	Utasításai: „{text}”

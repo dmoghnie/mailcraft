@@ -4815,3 +4815,9 @@ which	{n} messages	{n} Nachrichten
 	Skipped {when}: MailCraft was closed at its time	{when} übersprungen: MailCraft war zu dieser Zeit geschlossen
 	Last: skipped · {when}	Zuletzt: übersprungen · {when}
 	It was for {when}	Geplant war sie für {when}
+	Create the agent “{name}”	Den Agenten „{name}“ erstellen
+	Runs: {when}, to do “{job}”	Läuft: {when}, mit der Aufgabe „{job}“
+	Reads no mail	Liest keine E-Mails
+	Reads: {accounts}	Liest: {accounts}
+	No grants yet	Noch nichts freigegeben
+	Its instructions: “{text}”	Seine Anweisungen: „{text}“

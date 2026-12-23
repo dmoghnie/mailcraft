@@ -4816,3 +4816,9 @@ which	{n} messages	{n} meddelelser
 	Skipped {when}: MailCraft was closed at its time	Sprunget over {when}: MailCraft var lukket på det tidspunkt
 	Last: skipped · {when}	Sidst: sprunget over · {when}
 	It was for {when}	Den var sat til {when}
+	Create the agent “{name}”	Opret agenten ”{name}”
+	Runs: {when}, to do “{job}”	Kører: {when}, for at gøre ”{job}”
+	Reads no mail	Læser ingen mail
+	Reads: {accounts}	Læser: {accounts}
+	No grants yet	Intet tilladt endnu
+	Its instructions: “{text}”	Dens instruktioner: ”{text}”

@@ -99,6 +99,12 @@ impl RunsIn {
 }
 
 impl Automation {
+    /// One called `name` that does `job` on the schedule `expr` (cron's five fields): as it's
+    /// given to be saved, which checks it.
+    pub(super) fn on_schedule(name: String, job: String, expr: String) -> Automation {
+        Automation { name, job, when: AutomationWhen::Cron { expr }, ..Automation::default() }
+    }
+
     /// It, a trigger of agent `agent` where one is named; of the one it had where none is.
     pub(super) fn of_agent(self, agent: Option<String>) -> Automation {
         Automation { agent: agent.or(self.agent.clone()), ..self }
@@ -434,7 +440,7 @@ impl Session {
     /// times from now on, and keeps its last run. `agent`: the agent it's a trigger of from now
     /// on, by id (one the person made or changed, never the Assistant); none: the one it had,
     /// or, new, an agent of its own name.
-    fn automation_save(&mut self, a: Automation, was: Option<&str>, agent: Option<&str>) -> Result<Automation, CmdError> {
+    pub(super) fn automation_save(&mut self, a: Automation, was: Option<&str>, agent: Option<&str>) -> Result<Automation, CmdError> {
         let a = checked(a).map_err(CmdError::Params)?;
         if let Some(id) = agent {
             self.agents_load();

@@ -4,7 +4,8 @@
 //! as each card's own Approve and Decline make it. Only what Undo puts back may be approved
 //! together with others ("bulk"): a message sent, something deleted for good, and anything Undo
 //! can't put back from a run arriving mail started are approved one at a time, on their own; so
-//! is a loop's message, its first (starting the loop) too. Deciding is the person's alone
+//! is a loop's message, its first (starting the loop) too, and an agent proposed to be made
+//! (`changes::approved_alone`). Deciding is the person's alone
 //! (`review.decide` is in `crate::agents::PERSON_ONLY`).
 
 use serde::Serialize;
@@ -143,9 +144,9 @@ impl Session {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),
         };
-        let sends = mailcraft_model::loops::APPROVED_ALONE.contains(&call.name.as_str());
+        let alone = changes::approved_alone(&call.name);
         let gone = GONE_FOR_GOOD.contains(&call.name.as_str());
-        let bulk = !sends && !gone && (reversible || !chat.started_by_mail);
+        let bulk = !alone && !gone && (reversible || !chat.started_by_mail);
         let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);
         ReviewItem {
             chat: chat.id.clone(),

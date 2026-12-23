@@ -4829,3 +4829,9 @@ which	{n} messages	správy ({n})
 	Skipped {when}: MailCraft was closed at its time	Vynechané {when}: MailCraft bol v tom čase zatvorený
 	Last: skipped · {when}	Naposledy: vynechané · {when}
 	It was for {when}	Bolo to naplánované na {when}
+	Create the agent “{name}”	Vytvoriť agenta „{name}“
+	Runs: {when}, to do “{job}”	Spúšťa sa: {when}, s úlohou „{job}“
+	Reads no mail	Nečíta žiadnu poštu
+	Reads: {accounts}	Číta: {accounts}
+	No grants yet	Zatiaľ nič udelené
+	Its instructions: “{text}”	Jeho pokyny: „{text}“

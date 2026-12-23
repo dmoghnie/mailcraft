@@ -4828,3 +4828,9 @@ which	{n} messages	письма ({n})
 	Skipped {when}: MailCraft was closed at its time	Пропущено {when}: MailCraft в это время был закрыт
 	Last: skipped · {when}	Последний: пропущен · {when}
 	It was for {when}	Было назначено на {when}
+	Create the agent “{name}”	Создать агента «{name}»
+	Runs: {when}, to do “{job}”	Запускается: {when}, задание: «{job}»
+	Reads no mail	Не читает почту
+	Reads: {accounts}	Читает: {accounts}
+	No grants yet	Пока ничего не выдано
+	Its instructions: “{text}”	Его инструкции: «{text}»

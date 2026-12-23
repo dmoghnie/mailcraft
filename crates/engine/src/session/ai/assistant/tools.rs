@@ -330,6 +330,7 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "series": {"type": "boolean", "description": "For an event that repeats: every time, not only the one named"}}, "required": ["ids"]}),
         ),
         changes::instructions_tool(),
+        changes::propose_agent_tool(),
         made::tool(),
         changes::file_as_message_tool(),
     ]
