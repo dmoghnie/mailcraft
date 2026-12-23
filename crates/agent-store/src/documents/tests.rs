@@ -35,16 +35,16 @@ fn records_are_kept_found_by_their_source_and_let_go() -> Outcome {
         let db = open(&cluster).await?;
         let ledger = record("s0000000001", "2026/Quartz/ledger.pdf", "197299");
         let letter = record("s0000000002", "2026/Quartz/letter.pdf", "197300");
-        assert_eq!(documents::apply(&db, &[Write::Reset, Write::Put(ledger.clone()), Write::Put(letter.clone())]).await?, 2);
+        assert_eq!(documents::apply(&db, &[Write::Reset, Write::Put(Box::new(ledger.clone())), Write::Put(Box::new(letter.clone()))]).await?, 2);
 
         // By its source, and by the item's id there.
-        assert_eq!(documents::by_source(&db, "postscan-mail", Some("197299"), 10).await?, [ledger.clone()]);
+        assert_eq!(documents::by_source(&db, "postscan-mail", Some("197299"), 10).await?, std::slice::from_ref(&ledger));
         assert_eq!(documents::by_source(&db, "postscan-mail", None, 10).await?.len(), 2);
         assert!(documents::by_source(&db, "drive", None, 10).await?.is_empty());
 
         // Read again, a record takes the place of the one with its id.
         let again = Record { size: 8_192, cut: true, pages: None, ..ledger.clone() };
-        assert_eq!(documents::apply(&db, &[Write::Put(again.clone())]).await?, 2);
+        assert_eq!(documents::apply(&db, &[Write::Put(Box::new(again.clone()))]).await?, 2);
         assert_eq!(documents::by_source(&db, "postscan-mail", Some("197299"), 10).await?, [again]);
 
         // All or none: a record out of bounds takes the batch's other writes with it.
@@ -56,7 +56,7 @@ fn records_are_kept_found_by_their_source_and_let_go() -> Outcome {
             Record { size: -1, ..record("s0000000003", "x.pdf", "1") },
             Record { folder: String::new(), ..record("s0000000003", "x.pdf", "1") },
         ] {
-            let refused = documents::apply(&db, &[Write::Drop("s0000000002".into()), Write::Put(bad)]).await;
+            let refused = documents::apply(&db, &[Write::Drop("s0000000002".into()), Write::Put(Box::new(bad))]).await;
             assert!(refused.is_err());
             assert_eq!(documents::count(&db).await?, 2, "nothing of a refused batch is kept");
         }

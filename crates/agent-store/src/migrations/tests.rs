@@ -198,7 +198,7 @@ fn a_version_8_store_moves_to_9_and_its_backups_hold_no_documents() -> Outcome {
             pages: Some(2),
             ..Record::default()
         };
-        assert_eq!(apply(&db, &[Write::Reset, Write::Put(record)]).await?, 1);
+        assert_eq!(apply(&db, &[Write::Reset, Write::Put(Box::new(record))]).await?, 1);
 
         let saved = backup::save(&db).await?;
         let envelope: Value = serde_json::from_slice(&saved)?;

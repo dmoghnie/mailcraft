@@ -54,7 +54,7 @@ pub(super) async fn local(db: &PGlite, p: &Value) -> Result<Value, &'static str>
         .iter()
         .map(|w| match w["op"].as_str() {
             Some("reset") => Ok(Write::Reset),
-            Some("put") => Ok(Write::Put(record(&w["document"])?)),
+            Some("put") => Ok(Write::Put(Box::new(record(&w["document"])?))),
             Some("drop") => Ok(Write::Drop(w["id"].as_str().ok_or("Invalid document")?.to_owned())),
             _ => Err("Invalid document write"),
         })

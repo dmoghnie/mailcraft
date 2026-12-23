@@ -52,7 +52,7 @@ pub enum Write {
     /// Every record let go: what follows is all there is.
     Reset,
     /// A record kept, in place of the one with its id (or at its folder and path).
-    Put(Record),
+    Put(Box<Record>),
     /// The record with this id let go.
     Drop(String),
 }
