@@ -183,6 +183,8 @@ fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
         let line = ui.available_rect_before_wrap();
         ui.painter().line_segment([egui::pos2(line.left() + 24.0, edge), egui::pos2(line.right() - 24.0, edge)], egui::Stroke::new(1.0, t.border));
     }
+    // Where the work on its conversation stands: its loop, and the commitments found in it.
+    let on_thread = s.loop_on_thread(&r.key);
     // The conversation's cards keep their place as another of them opens.
     let scroll = cards.as_deref().and_then(conversation::scroll_key).unwrap_or_else(|| r.key.to_id());
     egui::ScrollArea::vertical().auto_shrink(false).id_salt(("reading", in_window, scroll, viewing)).show(ui, |ui| {
@@ -196,6 +198,7 @@ fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
         let top = if pinned.is_some() { 12 } else { READING_TOP };
         egui::Frame::new().inner_margin(Margin { left: 24, right: 24, top, bottom: 24 }).show(ui, |ui| {
             if let Some(cards) = &cards {
+                crate::panes::loops::on_thread::show(s, st, ui, &on_thread, acts);
                 crate::panes::assistant::about::card(s, st, ui, &r.key, acts);
                 conversation::cards(s, st, ui, &r, summary.as_ref(), cards, getting_ready, acts);
                 return;
@@ -206,6 +209,7 @@ fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
             };
             let o = Open { r: &r, p, summary: summary.as_ref(), in_window, fold_from: None };
             if pinned.is_some() {
+                crate::panes::loops::on_thread::show(s, st, ui, &on_thread, acts);
                 crate::panes::assistant::about::card(s, st, ui, &r.key, acts);
                 let below_edge = ui.cursor().top();
                 header::header(s, st, ui, &o, header::Part::Scrolled, acts);
@@ -223,6 +227,7 @@ fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
             }
             if viewing.is_none() {
                 let _ = header::header(s, st, ui, &o, header::Part::All, acts);
+                crate::panes::loops::on_thread::show(s, st, ui, &on_thread, acts);
                 crate::panes::assistant::about::card(s, st, ui, &r.key, acts);
             }
 

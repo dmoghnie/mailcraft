@@ -3595,6 +3595,7 @@ count	occurrences	opakovaní
 	Gave back: {size}	Vrátil: {size}
 	Tools and your decisions: {n} s	Nástroje a vaše rozhodnutia: {n} s
 	Open loop	Otvorené sledovanie
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	Tak dlho čaká správa od AI v MailCraft v pošte na odoslanie, kde ju môžete zrušiť
 	A message waits for your approval	Správa čaká na vaše schválenie
 	Add at least one address to send it to	Pridajte aspoň jednu adresu príjemcu
 	An open loop needs you	Otvorená slučka potrebuje vašu pozornosť
@@ -3602,6 +3603,7 @@ count	occurrences	opakovaní
 	Approve and send	Schváliť a odoslať
 	Approve the first message	Schváliť prvú správu
 	Approve this message	Schváliť túto správu
+	Ask before every message is on: each later message is asked, whatever is allowed here	Pýtanie sa pred každou správou je zapnuté: na každú ďalšiu správu sa opýta, nech je tu povolené čokoľvek
 	Ask before every message the AI sends	Pýtať sa pred každou správou, ktorú AI pošle
 	Ask for read receipts	Žiadať potvrdenia o prečítaní
 	Asked because {why}	Opýtané, pretože {why}
@@ -3612,14 +3614,25 @@ count	occurrences	opakovaní
 	Delivery delayed	Doručenie meškané
 	Delivery failed	Doručenie zlyhalo
 	Delivery failed: {why}	Doručenie zlyhalo: {why}
+	Delivery unknown: no report yet	Doručenie neznáme: zatiaľ bez správy
+	Delivery unknown: the server sends no delivery reports	Doručenie neznáme: server neposiela správy o doručení
 	Due {day}	Termín {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	Každá správa, ktorú AI v MailCraft napíše, čaká na vaše schválenie, nech schválenie konverzácie povoľuje čokoľvek
+	Files added: {names}	Pridané súbory: {names}
+	Find commitments in mail: {email}	Hľadať záväzky v pošte: {email}
 	Flagged to follow up, sent {when}	Označené na spracovanie, odoslané {when}
 	Follow-ups left without asking: {count}, until {when}	Zostávajúce pripomenutia bez pýtania: {count}, do {when}
 	Follow-ups without asking	Pripomenutia bez pýtania
 	For	Počas
+	Goes on with MailCraft closed: it checks mail and works on this in the background	Pokračuje aj pri zatvorenom MailCraft: kontroluje poštu a pracuje na tom na pozadí
 	Goes {when} unless you cancel it	Odíde {when}, ak to nezrušíte
 	Held in the Outbox	Zadržané v pošte na odoslanie
+	Held in the Outbox until {when}, then sent unless you cancel it	Zadržané v pošte na odoslanie do {when}, potom sa odošle, ak to nezrušíte
+	Held in the Outbox until {when}: a reminder waits for your work hours	Zadržané v pošte na odoslanie do {when}: pripomenutie čaká na váš pracovný čas
+	Hold messages before they go	Zadržať správy pred odoslaním
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Ako AI v MailCraft posiela poštu v otvorených slučkách a či hľadá záväzky vo vašej pošte
 	Its approval is used up: its next message is asked	Schválenie je vyčerpané: na ďalšiu správu sa opýtame
+	Its mail may not go to the model for quick decisions, so nothing is read	Pošta tohto účtu nemôže ísť modelu na rýchle rozhodnutia, takže sa nič nečíta
 	Its message goes once you approve it	Správa odíde, keď ju schválite
 	Last message, {when}	Posledná správa, {when}
 	Last report: {what}, {when}	Posledná správa o doručení: {what}, {when}
@@ -3630,14 +3643,20 @@ count	occurrences	opakovaní
 	MailCraft's AI tries again {when}	AI v MailCraft to skúsi znova {when}
 	MailCraft's AI worked on it	AI v MailCraft na tom pracovala
 	Mark done	Označiť ako hotové
+	Needs MailCraft open: nothing is checked or sent while it's closed	Vyžaduje otvorený MailCraft: kým je zatvorený, nič sa nekontroluje ani neodosiela
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	Vyžaduje otvorený MailCraft: práca na pozadí je vypnutá, v Súbor › Možnosti › Všeobecné
+	New to this conversation: {people}	Noví v tejto konverzácii: {people}
 	No answer yet, sent {when}	Zatiaľ bez odpovede, odoslané {when}
-	No report yet	Zatiaľ bez správy
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nezaradené do poradia: kontroly našli niečo nové v tom, čo ste zmenili. Prečítajte si správu na jej karte a potom ju schváľte
+	Nothing is sent now: the loop waits for a reply in this conversation	Teraz sa nič neodosiela: slučka čaká na odpoveď v tejto konverzácii
 	Nothing more goes without asking: each later message is asked	Nič ďalšie neodíde bez pýtania: na každú ďalšiu správu sa opýtame
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	Nič na nikoho nečaká. Tu sa zobrazí práca, ktorú AI v MailCraft robí cez poštu, a odoslaná pošta čakajúca na odpoveď.
 	Open MailCraft to see it.	Otvorte MailCraft a pozrite si to.
 	Open loops	Otvorené slučky
 	Passed on: no report comes	Odovzdané ďalej: správa nepríde
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Pozastavené: nič sa neodosiela a AI v MailCraft na tom nepracuje
+	Proposed	Navrhnuté
+	Queue first message	Zaradiť prvú správu do poradia
 	Read by them	Prečítané príjemcom
 	Read receipt came back	Prišlo potvrdenie o prečítaní
 	Recently done	Nedávno dokončené
@@ -3645,23 +3664,37 @@ count	occurrences	opakovaní
 	Reopened	Znova otvorené
 	Reply came	Prišla odpoveď
 	Resumed	Obnovené
+	Show a loop in Open loops	Zobraziť slučku v Otvorených slučkách
 	Show in Inbox	Zobraziť v doručenej pošte
+	Show the open loop	Zobraziť otvorenú slučku
 	Someone else wrote	Napísal niekto iný
 	Started	Začaté
+	The message wasn't cancelled: {why}	Správa nebola zrušená: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Model na rýchle rozhodnutia číta novú poštu tohto účtu, aby zistil, kto čo komu sľúbil, kam môže pošta účtu ísť
 	The open loops are locked: their key isn't in this computer's keychain.	Otvorené slučky sú zamknuté: ich kľúč nie je v kľúčenke tohto počítača.
 	The server sends no delivery reports	Server neposiela správy o doručení
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Potom jedno pripomenutie pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Potom až {count} pripomenutí pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
+	This allowance ends {when}	Toto povolenie sa končí {when}
 	Track as an open loop	Sledovať ako otvorenú slučku
+	Track this thread	Sledovať túto konverzáciu
+	Waiting for its held message to go	Čaká na odoslanie zadržanej správy
+	Waiting on MailCraft's AI	Čaká na AI v MailCraft
 	Waiting on others	Čaká sa na iných
+	Waiting on the other side	Čaká na druhú stranu
+	Waiting on you	Čaká na vás
+	Waiting on {names}	Čaká na odpoveď od: {names}
 	Waits for a reply	Čaká na odpoveď
 	Waits for a reply until {when}	Čaká na odpoveď do {when}
 	With {names}	S: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	Práca, ktorú AI v MailCraft robí cez poštu, a pošta, na ktorú čakáte
 	Working	Rozpracované
+	Write a subject and a message to send	Napíšte predmet a správu na odoslanie
 	You approved it	Schválili ste
 	You cancelled it	Zrušili ste
+	You changed it: it's checked again before it's queued	Zmenili ste ju: pred zaradením do poradia sa skontroluje znova
 	You declined it	Odmietli ste
+	{done} of {all} steps confirmed by what happened	Kroky potvrdené tým, čo sa stalo: {done} z {all}
 	answered {when}	odpovedané {when}
 	read {when}	prečítané {when}
 	{names} and {n} more	{names} a ďalší {n}
@@ -4739,6 +4772,34 @@ which	{n} messages	správy ({n})
 	Rename an agent, or say what it's for	Premenovať agenta alebo uviesť, na čo slúži
 	Delete {n}	Odstrániť {n}
 	Ran {name}	Spustil {name}
+	Sends a message: approved on its own	Odošle správu: schvaľuje sa samostatne
+	Starts an open loop: approved on its own	Spustí otvorené sledovanie: schvaľuje sa samostatne
+	Deletes: decided on its own	Odstraňuje: rozhoduje sa samostatne
+	Approves a site in Chrome: decided on its own	Schváli lokalitu v Chrome: rozhoduje sa samostatne
+	Submits a form: decided on its own	Odošle formulár: rozhoduje sa samostatne
+	Saves into a folder that asks: decided on its own	Ukladá do priečinka, ktorý sa pýta: rozhoduje sa samostatne
+	Files another copy: decided on its own	Uloží ďalšiu kópiu: rozhoduje sa samostatne
+	Undo can't put it back: decided on its own	Zrušenie to nevráti späť: rozhoduje sa samostatne
+	No longer waiting	Už nečaká
+	Approved: {n}	Schválené: {n}
+	Declined: {n}	Odmietnuté: {n}
+	Skipped: {n}	Preskočené: {n}
+	Couldn't be done: {n}	Nepodarilo sa: {n}
+	Still waiting: {n}	Stále čaká: {n}
+	Allow or deny it here	Povoliť alebo zamietnuť tu
+	Decide it in this chat	Rozhodnúť v tejto konverzácii
+	Open the chat to decide it	Otvoriť konverzáciu a rozhodnúť
+	Open the loop to decide it	Otvoriť sledovanie a rozhodnúť
+	Answer it in the window that asks	Odpovedať v okne s otázkou
+	Show it to answer it	Zobraziť a odpovedať
+	Withdrawn: nothing ran	Stiahnuté: nič sa nevykonalo
+	Expired: nothing ran	Vypršalo: nič sa nevykonalo
+	In this chat	V tejto konverzácii
+	No other requests	Žiadne ďalšie žiadosti
+	Show in chat	Zobraziť v konverzácii
+	Decline all {n}	Odmietnuť všetky ({n})
+	It stays listed with what waits for you	Zostáva v zozname toho, čo na vás čaká
+	Next decision	Ďalšie rozhodnutie
 	Make or change an agent of MailCraft's AI	Vytvoriť alebo zmeniť agenta AI MailCraftu
 	Delete an agent of MailCraft's AI	Odstrániť agenta AI MailCraftu
 	Pause or resume an agent of MailCraft's AI	Pozastaviť alebo znova spustiť agenta AI MailCraftu

@@ -232,6 +232,8 @@ pub enum Action {
     OpenChat(String),
     /// Show what waits for the person, the review inbox, in the assistant (`ui.review`).
     Review,
+    /// What a row of Waiting for you, or a set decided together, asks for (`ToDecision`).
+    Decision(crate::panes::assistant::ToDecision),
     /// An outside AI agent's proposal waiting under this ticket answered: allowed (`Some(true)`),
     /// denied (`Some(false)`), or shown in the asking window to decide there (`None`).
     AgentProposal(u64, Option<bool>),
@@ -514,6 +516,7 @@ impl MailApp {
             Action::KeepPasted(f) => self.keep_pasted(&f),
             Action::OpenChat(chat) => self.open_chat(chat),
             Action::Review => self.open_review(),
+            Action::Decision(to) => self.decision(to),
             Action::AgentProposal(ticket, Some(allow)) => self.ui.agents.answered.push((ticket, allow, false)),
             Action::AgentProposal(ticket, None) => self.proposal_show(ticket),
             Action::AnswerChrome(Some(chat)) => {

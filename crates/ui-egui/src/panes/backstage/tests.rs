@@ -456,3 +456,37 @@ fn addresses_read_as_written() {
     assert_eq!(readable_url("https://p.example/%FF%"), "https://p.example/%FF%", "not UTF-8 once decoded");
     assert_eq!(readable_url("%4"), "%4");
 }
+
+/// Fork issue 186: how long the AI's messages are held, and reading an account's mail for
+/// commitments, are settings in the window (AI settings › Automations › Open loops), found by a
+/// search from any page too. (What they run, and light, dark and German:
+/// `tests/ai/loops/settings.rs`.)
+#[test]
+fn the_hold_and_commitment_detection_are_settings_in_the_window() {
+    use crate::tests::*;
+    let size = egui::vec2(1280.0, 2400.0);
+    let (mut a, _) = app("settings-open-loops");
+    a.session.run("ai.saveProfile", &serde_json::json!({"name":"Local","api":"openAi","url":"http://localhost:9999/v1","model":"local"})).unwrap();
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.ui.backstage = Some(Backstage::new(Page::Ai(AiSection::Automations)));
+    for _ in 0..3 {
+        let _ = drawn_text(&ctx, &mut a, size);
+    }
+    let email = a.session.account("sample").map(|x| x.config.email.clone()).unwrap_or_default();
+    let find = format!("Find commitments in mail: {email}");
+    let texts = drawn_strings(&ctx, &mut a, size);
+    for said in ["Open loops", "Hold messages before they go", find.as_str(), "Ask before every message the AI sends", "5 min"] {
+        assert!(has(&texts, said), "{said}: {texts:?}");
+    }
+    // Found by what it does, from any page.
+    let mut b = Backstage::new(Page::Options);
+    b.find = "commitments".into();
+    a.ui.backstage = Some(b);
+    for _ in 0..2 {
+        let _ = drawn_text(&ctx, &mut a, size);
+    }
+    let found = drawn_strings(&ctx, &mut a, size);
+    assert!(has(&found, "AI settings › Automations") && has(&found, &find), "{found:?}");
+    assert!(!has(&found, "Hold messages before they go"), "only what was looked for: {found:?}");
+}

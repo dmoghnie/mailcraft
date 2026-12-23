@@ -44,6 +44,7 @@ pub use assistant::{ArgShape, StepOutcome, TraceStep};
 pub use assistant::{
     DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
 };
+pub use assistant::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]
 pub use assistant::{run_script_against, script_answer_against};

@@ -307,7 +307,8 @@ impl MailApp {
         let writing = self.session.compose.as_ref().map(|c| c.id);
         let ran = self.session.run(id, params);
         // A message the assistant wrote, opened as it's approved, is shown to be checked.
-        let draft_opened = id == "assistant.decide" && self.session.compose.as_ref().is_some_and(|c| Some(c.id) != writing);
+        let decides = matches!(id, "assistant.decide" | "review.decide");
+        let draft_opened = decides && self.session.compose.as_ref().is_some_and(|c| Some(c.id) != writing);
         if ran.is_ok()
             && (draft_opened
                 || matches!(
@@ -318,6 +319,7 @@ impl MailApp {
                         | "folder.unified"
                         | "folder.vip"
                         | "folder.outbox"
+                        | "loop.show"
                         | "searchFolder.open"
                         | "view.module"
                 ))
@@ -421,11 +423,20 @@ impl MailApp {
             Ok(_) if id == "assistant.decide" && params.get("always").and_then(Value::as_bool) == Some(true) => {
                 self.session.notice(tl!("Always allowed from now on: AI settings › Always allowed lists it").to_string(), false);
             }
-            // Decided together from the review inbox: what couldn't be, said.
+            // Decided together (a chat's Approve all, the review inbox): what couldn't be made,
+            // said; what was skipped is said where the set was decided (`Batch`).
             Ok(v) if id == "review.decide" => {
                 if let Some(why) = v["failed"].as_array().and_then(|f| f.first()).and_then(|f| f["why"].as_str()) {
                     self.session.notice(crate::i18n::error(why), true);
                 }
+            }
+            // A loop's message the person revised, held back: the checks before sending found
+            // something new in it, so it waits on its card to be read as it is now.
+            Ok(v) if id == "loop.approve" && v["queued"] == false => {
+                self.session.notice(
+                    tl!("Not queued: the checks found something new in what you changed. Read it on its card, then approve it").to_string(),
+                    true,
+                );
             }
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
@@ -453,6 +464,11 @@ impl MailApp {
                     && let Some(b) = self.session.compose_send_block() =>
             {
                 self.alert_over_this(reading::ComposeAlert::Blocked(b));
+            }
+            // A held message that could no longer be taken back (it went as Cancel send was
+            // pressed, or isn't the loop's to cancel now): said, never left to look cancelled.
+            Err(CmdError::Disabled(m)) if id == "loop.cancelSend" => {
+                self.session.notice(tf!("The message wasn't cancelled: {why}", why = crate::i18n::error(m)), true);
             }
             Err(CmdError::Disabled(_)) => {}
             // What went wrong with the message being written is said over it, in its own

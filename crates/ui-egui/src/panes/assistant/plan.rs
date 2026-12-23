@@ -1,6 +1,7 @@
 //! The model's plan for a reply, above it: a checklist it writes and updates as it works
 //! (`update_plan`), each item not started, in progress or done, under how many are done. It
 //! changes as the model updates it, so the person sees what's left and can stop or steer it.
+//! A step it marks done with nothing seen to happen for it is said to be proposed, not done.
 
 use egui::{Margin, RichText, Stroke, Ui, vec2};
 use mailcraft_engine::{Plan, PlanState};
@@ -12,8 +13,11 @@ use crate::theme::Tokens;
 /// The mark before each item, in points: as a tool card's icon.
 const MARK: f32 = 14.0;
 
-/// `plan`, in a card of its own.
-pub(super) fn show(ui: &mut Ui, t: &Tokens, plan: &Plan) {
+/// `plan`, in a card of its own. It's the model's own writing: a step it marks done counts as
+/// done only while what happened in the chat bears it out (`confirmed` of them, the first it
+/// marked: [`mailcraft_engine::Chat::plan_confirmed`]); the others it marked are said to be
+/// proposed, and drawn as not done yet.
+pub(super) fn show(ui: &mut Ui, t: &Tokens, plan: &Plan, confirmed: usize) {
     ui.add_space(6.0);
     let frame = egui::Frame::new()
         .fill(t.chrome)
@@ -22,22 +26,33 @@ pub(super) fn show(ui: &mut Ui, t: &Tokens, plan: &Plan) {
         .inner_margin(Margin::symmetric(8, 6));
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
+        let done = confirmed.min(plan.done());
         ui.horizontal(|ui| {
             ui.label(RichText::new(tl!("Plan")).small().strong().color(t.text));
-            ui.label(RichText::new(tf!("{done} of {all} done", done = plan.done(), all = plan.items.len())).small().color(t.dim));
+            ui.label(RichText::new(tf!("{done} of {all} done", done = done, all = plan.items.len())).small().color(t.dim));
         });
+        let mut left = done;
         for item in &plan.items {
+            // Marked done by the model with nothing seen to happen for it: its proposal still.
+            let proposed = item.state == PlanState::Done && left == 0;
+            if item.state == PlanState::Done {
+                left = left.saturating_sub(1);
+            }
             ui.horizontal(|ui| {
                 let (rect, _) = ui.allocate_exact_size(vec2(MARK, MARK), egui::Sense::hover());
-                mark(ui, t, rect, item.state);
+                mark(ui, t, rect, if proposed { PlanState::Pending } else { item.state });
+                if proposed {
+                    ui.label(RichText::new(tl!("Proposed")).small().color(t.dim));
+                }
                 let text = match item.state {
-                    PlanState::Done => RichText::new(&item.text).small().color(t.dim).strikethrough(),
+                    PlanState::Done if !proposed => RichText::new(&item.text).small().color(t.dim).strikethrough(),
                     PlanState::InProgress => RichText::new(&item.text).small().strong().color(t.text),
-                    PlanState::Pending => RichText::new(&item.text).small().color(t.text),
+                    PlanState::Done | PlanState::Pending => RichText::new(&item.text).small().color(t.text),
                 };
                 let said = ui.add(egui::Label::new(text).wrap());
                 // A screen reader hears how far it's come, which the mark shows.
-                let read = format!("{}: {}", state_said(item.state), item.text);
+                let standing = if proposed { tl!("Proposed") } else { state_said(item.state) };
+                let read = format!("{standing}: {}", item.text);
                 said.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &read));
             });
         }

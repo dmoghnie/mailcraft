@@ -137,6 +137,12 @@ pub(super) enum Change {
 }
 
 impl Change {
+    /// Whether it files another copy of a document filed before: the person's to decide each
+    /// time, on its own card.
+    pub(super) fn files_again(&self) -> bool {
+        matches!(self, Change::File(f) if f.again())
+    }
+
     /// How many messages it may change, for Always allow's cap on a run: those it names, or a
     /// command's, however many its folder holds.
     pub(super) fn touches(&self) -> usize {

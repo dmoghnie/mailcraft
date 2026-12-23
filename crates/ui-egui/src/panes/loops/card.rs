@@ -1,9 +1,10 @@
 //! One loop, as a card: its goal and where it stands, the account it writes from and to whom,
-//! its next step, the last report on its mail (shown in the Inbox with a click, `loop.reportToInbox`),
-//! what's left of its approval, a message of it waiting for approval (`approval.rs`), and what
-//! can be done: open its chat, cancel its held message, pause or resume it, mark it done or
-//! reopen it. Its details fold out: whom its last message went to and what's known of each, and
-//! what happened to it.
+//! its next step (a message held in the Outbox with Cancel send beside it), what's known of its
+//! last message's delivery where no report settles it (unknown, never taken as arrived), the
+//! last report on its mail (shown in the Inbox with a click, `loop.reportToInbox`), what's left
+//! of its approval, a message of it waiting for approval (`approval.rs`), and what can be done:
+//! open its chat, pause or resume it, mark it done or reopen it. Its details fold out: whom its
+//! last message went to and what's known of each, and what happened to it.
 
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::Session;
@@ -15,8 +16,6 @@ use crate::Action;
 use crate::sizes::{BODY, CAPTION, GAP_S, SURFACE_RADIUS};
 use crate::theme::{self, Tokens};
 
-/// The people named in a card's line, at most; the rest are counted.
-const PEOPLE_SHOWN: usize = 3;
 /// What happened, at most, newest first, in its details.
 const TIMELINE_SHOWN: usize = 20;
 
@@ -32,18 +31,22 @@ pub(super) fn show(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mu
             ui.set_width(ui.available_width());
             title(t, ui, l);
             ui.label(RichText::new(facts(s, l)).font(theme::regular(CAPTION)).color(t.dim));
-            let next = words::next_step(l, &s.clock);
-            if !next.is_empty() {
-                let ink = if matches!(l.state, LoopState::Escalated { .. } | LoopState::Failed { .. }) { t.warn } else { t.text };
-                ui.add(egui::Label::new(RichText::new(next).font(theme::regular(BODY)).color(ink)).wrap());
+            next_step(s, t, ui, l, acts);
+            if let Some(known) = words::delivery(l) {
+                ui.label(RichText::new(known).font(theme::regular(CAPTION)).color(t.dim));
             }
             report(s, t, ui, l, acts);
-            if let Some(left) = approval_left(s, l) {
+            // Its approval card says what's left itself, with what approving it would allow.
+            let asked = match (&l.state, &l.asked) {
+                (LoopState::AwaitingApproval { call, .. }, Some(asked)) => Some((call, asked)),
+                _ => None,
+            };
+            if let Some(left) = words::approval_left(s, l).filter(|_| asked.is_none()) {
                 ui.label(RichText::new(left).font(theme::regular(CAPTION)).color(t.dim));
             }
-            if let (LoopState::AwaitingApproval { call, .. }, Some(asked)) = (&l.state, &l.asked) {
+            if let Some((call, asked)) = asked {
                 ui.add_space(GAP_S);
-                approval::card(t, ui, l, call, asked, acts);
+                approval::card(s, t, ui, l, call, asked, acts);
             }
             ui.add_space(GAP_S);
             actions(ui, l, acts);
@@ -53,7 +56,7 @@ pub(super) fn show(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mu
 }
 
 /// Its goal, and where it stands at the row's end.
-fn title(t: &Tokens, ui: &mut Ui, l: &LoopItem) {
+pub(super) fn title(t: &Tokens, ui: &mut Ui, l: &LoopItem) {
     let ink = match l.state {
         LoopState::AwaitingApproval { .. } | LoopState::Escalated { .. } => t.accent,
         LoopState::Failed { .. } => t.danger,
@@ -67,15 +70,37 @@ fn title(t: &Tokens, ui: &mut Ui, l: &LoopItem) {
     );
 }
 
+/// What comes next for it, in a line; a message held in the Outbox has Cancel send beside it,
+/// where the time it goes is said.
+pub(super) fn next_step(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
+    let next = words::next_step(l, &s.clock);
+    if next.is_empty() {
+        return;
+    }
+    let ink = if matches!(l.state, LoopState::Escalated { .. } | LoopState::Failed { .. }) { t.warn } else { t.text };
+    if !matches!(l.state, LoopState::Sending { .. }) {
+        ui.add(egui::Label::new(RichText::new(next).font(theme::regular(BODY)).color(ink)).wrap());
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.add(egui::Label::new(RichText::new(next).font(theme::regular(BODY)).color(ink)).wrap());
+        cancel_send(ui, l, acts);
+    });
+}
+
+/// Cancel send, for a loop whose message is held in the Outbox: it never goes.
+fn cancel_send(ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
+    if ui.button(tl!("Cancel send")).clicked() {
+        acts.push(Action::Run("loop.cancelSend", json!({"loop": l.id})));
+    }
+}
+
 /// The account it writes from, and to whom.
 fn facts(s: &Session, l: &LoopItem) -> String {
     let account = s.account(&l.account).map_or(l.account.as_str(), |a| a.mailbox_name());
     let mut said = vec![account.to_string()];
     if !l.people.is_empty() {
-        let named = l.people.iter().take(PEOPLE_SHOWN).map(String::as_str).collect::<Vec<_>>().join(", ");
-        let more = l.people.len().saturating_sub(PEOPLE_SHOWN);
-        let names = if more > 0 { tf!("{names} and {n} more", names = named, n = more) } else { named };
-        said.push(tf!("With {names}", names = names));
+        said.push(tf!("With {names}", names = words::named(&l.people)));
     }
     said.join(" · ")
 }
@@ -95,15 +120,6 @@ fn report(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Act
     });
 }
 
-/// What's left of what the person approved it to send without asking.
-fn approval_left(s: &Session, l: &LoopItem) -> Option<String> {
-    let a = l.approval.as_ref().filter(|_| !l.state.closed())?;
-    if a.spent(s.clock.now) {
-        return Some(tl!("Its approval is used up: its next message is asked").to_string());
-    }
-    Some(tf!("Follow-ups left without asking: {count}, until {when}", count = a.sends_left, when = words::when(a.expires_at, &s.clock)))
-}
-
 /// What can be done to it now.
 fn actions(ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
     let id = json!({"loop": l.id});
@@ -116,9 +132,6 @@ fn actions(ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
             && ui.button(tl!("Open the chat")).clicked()
         {
             acts.push(Action::OpenChat(chat.clone()));
-        }
-        if matches!(l.state, LoopState::Sending { .. }) && ui.button(tl!("Cancel send")).clicked() {
-            acts.push(Action::Run("loop.cancelSend", id.clone()));
         }
         if l.state.closed() {
             if ui.button(tl!("Reopen")).clicked() {

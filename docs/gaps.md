@@ -744,8 +744,7 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   asked, and so are changes a script proposes after it waited for a message. Undo all doesn't
   put back mail a sync or the person moved on since, nor its marks: it says which. A rule
   naming a command (`run_command`) is made from a card's **Always allow this** or the command
-  line, not from AI settings' drop-downs. A delete to Deleted Items is approved on its own in
-  the window's review inbox, though `review.decide` takes it with others. A card's line and the
+  line, not from AI settings' drop-downs. A card's line and the
   summary of decisions made earlier quote a message's subject (80 characters at most) outside
   the marks that fence mail off as data.
 - **Workaround:** Ask it to write a message to the guests, and make the other changes by hand
@@ -869,13 +868,11 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   server offers them (many submission servers don't); a loop on a JMAP, Microsoft 365 or Exchange
   account never learns that a message was delivered, and a report wrapped inside another message
   isn't found. Read receipts are up to the recipient's mail program, so **Read** often stays
-  unknown. Reading mail for commitments, and how long the AI's messages wait in the Outbox, have
-  no switch in the window yet. On Windows, a loop's notification brings MailCraft forward but
-  doesn't open the loop. The daily counts of the agent's wakes and of commitment questions start
-  again when MailCraft restarts.
-- **Workaround:** Treat a delivery state of "No report yet" as unknown, not failed. Use
-  `options.commitments` and `options.agentSendHold` from `mailcraft-cli run`. Open Open loops
-  from the folder pane after a notification on Windows.
+  unknown. On Windows, a loop's notification brings MailCraft forward but doesn't open the loop.
+  The daily counts of the agent's wakes and of commitment questions start again when MailCraft
+  restarts.
+- **Workaround:** **Delivery unknown** on a loop means no report came, not that the message
+  failed. Open Open loops from the folder pane after a notification on Windows.
 - **Cause:** RFC 3461's parameters are SMTP's; JMAP's `EmailSubmission` delivery status, and
   Graph's and EWS's receipt flags, aren't wired in yet. Windows' toasts carry a link that names a
   message, not a loop, and no buttons ([gap 42](#42-windows-no-buttons-on-new-mail-notifications)).

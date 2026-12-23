@@ -293,6 +293,9 @@ impl MailApp {
         if let Some(section) = self.session.ai.settings_requested.take() {
             self.ui.backstage = Some(backstage::Backstage::new(backstage::Page::Ai(section)));
         }
+        if let Some(back) = self.session.ai.review_step.take() {
+            self.next_decision(back);
+        }
         // A form an MCP server asks the person to fill in: the window asks, as commands never do.
         dialogs::follow_forms(&self.session, &mut self.ui.dialog);
         self.take_body();

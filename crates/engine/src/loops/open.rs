@@ -24,7 +24,7 @@ use super::{Commitment, LoopItem, LoopState};
 use crate::Session;
 
 /// How far back `recentlyDone` goes, and how many it lists at most.
-const RECENT_DAYS: i64 = 7;
+pub(super) const RECENT_DAYS: i64 = 7;
 const RECENT_MOST: usize = 20;
 /// Mail waited on listed at most, of each kind.
 const WAITING_ON_MOST: usize = 100;
@@ -53,6 +53,14 @@ pub(crate) fn brief(l: &LoopItem) -> Value {
     }
     if let Some(a) = &l.approval {
         v["approval"] = json!({"sendsLeft": a.sends_left, "expiresAt": a.expires_at, "recipients": a.recipients});
+    }
+    // What's known of its last message's delivery: "unknown" until a report says more.
+    if !l.sends.is_empty() {
+        v["delivery"] = json!(l.delivery().name());
+    }
+    // What an approval of the message that waits is bound to (`loop.approve`'s `revision`).
+    if let (LoopState::AwaitingApproval { call, .. }, Some(a)) = (&l.state, &l.asked) {
+        v["revision"] = json!(a.revision(call));
     }
     v
 }

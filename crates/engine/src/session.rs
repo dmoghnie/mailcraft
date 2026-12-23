@@ -72,6 +72,7 @@ pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, pictu
 pub use ai::{
     DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
 };
+pub use ai::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]
 pub(crate) use ai::{NearestFound, QueryVector, shape_of};
@@ -716,6 +717,8 @@ pub(crate) struct LoopsKept {
     pub(crate) attention: Vec<String>,
     /// The commitments found in mail, and the questions about them (`loops/commitments.rs`).
     pub(crate) commitments: mailcraft_model::loops::Ledger,
+    /// The loop the window's Open loops is asked to bring into sight (`loop.show`), until it has.
+    pub(crate) shown: Option<String>,
 }
 
 const NOTICE_MAX: usize = 50;

@@ -46,7 +46,10 @@ pub use context::{
     ITEMS_MOST as CONTEXT_ITEMS_MOST, LeftOut,
 };
 pub(super) use context::{MESSAGE_CHARS, cut};
-pub use exchange::{HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReplyProgress, ReviewItem, ReviewOrigin};
+pub use exchange::{
+    DecidedAlone, DecidedTogether, DecisionSkipped, HelperOf, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState, ReplyProgress, ReviewItem,
+    ReviewOrigin,
+};
 use kept::mcp_ungranted;
 pub use kept::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(super) use kept::{INSTRUCTIONS_DOC, Kept, MEMORY_DOC, MEMORY_VECTORS_DOC, write_sealed};

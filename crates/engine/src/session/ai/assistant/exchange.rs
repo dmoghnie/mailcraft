@@ -26,6 +26,7 @@ mod plan;
 pub(super) mod review;
 mod scope;
 mod switching;
+mod together;
 pub use helpers::HelperOf;
 pub(super) use helpers::{DELEGATE, Helpers};
 pub use limits::ReplyProgress;
@@ -34,6 +35,7 @@ pub use plan::{PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Plan, PlanItem, PlanState};
 pub(super) use plan::{PLAN_TOOL, plan_tool};
 pub use review::{ReviewItem, ReviewOrigin};
 pub(super) use scope::PluginScope;
+pub use together::{DecidedAlone, DecidedTogether, DecisionSkipped};
 
 /// Choices that apply when dispatching a message.
 #[derive(Default)]

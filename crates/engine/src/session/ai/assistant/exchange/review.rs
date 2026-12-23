@@ -1,15 +1,16 @@
 //! The review inbox's engine (design C, section 8): one list of everything MailCraft's AI
 //! proposed that waits for the person, across chats, automations and open loops
 //! (`review.list`), and the person's decision on any of them (`review.decide`), made chat by chat
-//! as each card's own Approve and Decline make it. Only what Undo puts back may be approved
-//! together with others ("bulk"): a message sent, something deleted for good, and anything Undo
-//! can't put back from a run arriving mail started are approved one at a time, on their own; so
-//! is a loop's message, its first (starting the loop) too. Deciding is the person's alone
+//! as each card's own Approve and Decline make it. Which may be decided together with others
+//! ("bulk"), and why each of the rest goes on its own, is worked out once, in `together.rs`:
+//! a message sent, a delete, new standing permission and anything Undo can't put back from a run
+//! arriving mail started are decided one at a time. Deciding is the person's alone
 //! (`review.decide` is in `crate::agents::PERSON_ONLY`).
 
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use super::together::{DecidedAlone, DecidedTogether};
 use super::*;
 use crate::{CmdResult, CommandSpec, p};
 
@@ -70,10 +71,15 @@ pub struct ReviewItem {
     #[serde(skip)]
     pub offer: Option<crate::allowing::Offer>,
     /// It deletes (mail to Deleted Items, a rule, a contact group, a sender's pile swept, a
-    /// notification's messages) or moves to Junk Email: the window decides it on its own, never
-    /// ticked with others.
+    /// notification's messages) or moves to Junk Email: decided on its own, never with others.
     #[serde(skip)]
     pub deletes: bool,
+    /// Why it's approved on its own, never with others (`together.rs`); none: it may go with
+    /// others (`bulk`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alone: Option<DecidedAlone>,
+    /// It may be declined with others: what `bulk` may, and a loop's message or a proposed loop.
+    pub decline_bulk: bool,
 }
 
 /// What a proposal's chat was started by, as the list says it.
@@ -95,14 +101,16 @@ impl Session {
     /// Every proposal waiting for the person, newest first, for the window's review inbox and
     /// the cards' "Always allow this": the chats that wait are read for it, never marked read.
     pub fn review_waiting(&mut self) -> Vec<ReviewItem> {
-        self.review_items()
+        self.review_items(None)
     }
 
-    /// Every proposal waiting for the person, newest first (`review.list`): its chat and call,
-    /// what it does, where it came from, and whether it may be approved with others.
-    pub(crate) fn review_items(&mut self) -> Vec<ReviewItem> {
+    /// Every proposal waiting for the person, chat `scope`'s alone when given, newest first
+    /// (`review.list`): its chat and call, what it does, where it came from, and whether it may
+    /// be decided with others.
+    pub(crate) fn review_items(&mut self, scope: Option<&str>) -> Vec<ReviewItem> {
         self.assistant_load();
-        let ids: Vec<String> = self.ai.assistant.heads.iter().filter(|h| !h.locked && h.waits_on_you != Some(false)).map(|h| h.id.clone()).collect();
+        let waits = |h: &&ChatHead| !h.locked && h.waits_on_you != Some(false) && scope.is_none_or(|id| id == h.id);
+        let ids: Vec<String> = self.ai.assistant.heads.iter().filter(waits).map(|h| h.id.clone()).collect();
         let mut items: Vec<ReviewItem> = Vec::new();
         for id in ids {
             let Ok(chat) = self.assistant_chat(&id).map(|c| c.clone()) else { continue };
@@ -120,7 +128,13 @@ impl Session {
     }
 
     /// Proposal `call` of `chat` (the folders proposed with it `planned`), as the list has it.
-    fn review_item(&mut self, chat: &Chat, call: &AiToolCall, planned: &[changes::NewFolder], at: i64) -> ReviewItem {
+    pub(in crate::session::ai::assistant) fn review_item(
+        &mut self,
+        chat: &Chat,
+        call: &AiToolCall,
+        planned: &[changes::NewFolder],
+        at: i64,
+    ) -> ReviewItem {
         let run = chat.run(&call.id);
         let (what, line) = (run.map(|r| r.what.clone()).unwrap_or_default(), run.and_then(|r| r.line.clone()));
         let change = self.change_to_make(chat, &call.name, &call.input, planned).ok();
@@ -136,16 +150,14 @@ impl Session {
                 },
                 _ => false,
             };
-        let allowable = change.map(|change| self.allowable(&change));
+        let allowable = change.as_ref().map(|change| self.allowable(change));
         let source = self.allow_sources(chat).into_iter().next();
         let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a, source).ok());
         let (reversible, accounts) = match allowable {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),
         };
-        let sends = mailcraft_model::loops::APPROVED_ALONE.contains(&call.name.as_str());
-        let gone = GONE_FOR_GOOD.contains(&call.name.as_str());
-        let bulk = !sends && !gone && (reversible || !chat.started_by_mail);
+        let alone = self.taken_alone(chat, call, change.as_ref(), deletes, reversible);
         let arrival = chat.arrived.as_ref().filter(|_| chat.started_by_mail);
         ReviewItem {
             chat: chat.id.clone(),
@@ -161,26 +173,20 @@ impl Session {
             accounts,
             at,
             reversible,
-            bulk,
+            bulk: alone.is_none(),
             from_mail: arrival.map(|a| a.from.join(", ")),
             to_outsiders: arrival.map(|_| self.writes_to_outsiders(chat, call)),
             offer,
             deletes,
+            alone,
+            decline_bulk: alone.is_none_or(DecidedAlone::declined_with_others),
         }
     }
 
-    /// What proposal `call` of chat `chat` does, when it's approved on its own only (not "bulk");
-    /// none when it may go with others, or nothing waits for it (deciding it fails then).
-    fn review_alone(&mut self, chat: &str, call: &str) -> Option<String> {
-        let chat = self.assistant_chat(chat).ok()?.clone();
-        let proposed = chat.proposals().into_iter().find(|c| c.id == call)?;
-        let planned = self.folders_proposed(&chat);
-        let item = self.review_item(&chat, &proposed, &planned, chat.updated);
-        (!item.bulk).then_some(item.what)
-    }
-
-    /// `review.decide`: `items` approved (`approve`) or declined, chat by chat. Several are
-    /// approved together only when each may be ("bulk"); `always` goes with one alone.
+    /// `review.decide`: `items` approved (`approve`) or declined. One is decided as on its
+    /// card, whatever it is; several are a set decided together (`together.rs`): each checked as
+    /// it stands now, and what no longer waits, or may no longer go with others, skipped and
+    /// said. `always` goes with one alone.
     fn review_decide(&mut self, v: &Value) -> CmdResult {
         let approve = p::bool(v, "approve").ok_or_else(|| CmdError::Params("`approve` (bool) is required".into()))?;
         let always = p::bool(v, "always").unwrap_or(false);
@@ -198,44 +204,35 @@ impl Session {
         if always && wanted.len() != 1 {
             return Err(CmdError::Params("`always` goes with approving one item".into()));
         }
-        // Each checked itself, not looked up in what `review.list` gives: that stops at
-        // LISTED_MOST, and one past it would go with the others unchecked.
-        if approve && wanted.len() > 1 {
-            for (c, k) in &wanted {
-                if let Some(what) = self.review_alone(c, k) {
-                    return Err(CmdError::Disabled(format!("“{what}” is approved on its own, not with others: nothing was decided")));
-                }
+        if let [(chat, call)] = wanted.as_slice() {
+            let mut out = DecidedTogether::default();
+            match self.assistant_decide(chat, Some(call), approve, always) {
+                Ok(_) => self.decided_noted(chat, std::slice::from_ref(call), &mut out),
+                Err(e) => out.failed.push((chat.clone(), call.clone(), e.to_string())),
             }
+            out.pending = self.ai.assistant.chat(chat).map_or(0, |c| c.proposals().len());
+            return Ok(out.json());
         }
-        let mut decided = 0usize;
-        let mut failed = Vec::new();
-        // Chat by chat, in the order given: each goes on once nothing of it waits.
-        let mut chats: Vec<&str> = Vec::new();
-        for (c, _) in &wanted {
-            if !chats.contains(&c.as_str()) {
-                chats.push(c);
-            }
-        }
-        for chat in chats {
-            for (_, call) in wanted.iter().filter(|(c, _)| c == chat) {
-                match self.assistant_decide(chat, Some(call), approve, always) {
-                    Ok(n) => decided = decided.saturating_add(n),
-                    Err(e) => failed.push(json!({"chat": chat, "call": call, "why": e.to_string()})),
-                }
-            }
-        }
-        Ok(json!({"decided": decided, "failed": failed}))
+        Ok(self.decide_together(&wanted, approve).json())
     }
 }
 
 /// The review inbox's commands.
 pub(in crate::session::ai::assistant) fn commands() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("review.list", "What MailCraft's AI proposed that waits for you", WHERE, |s, _| Ok(json!({"items": s.review_items()})))
-            .params(r#"{} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
+        CommandSpec::new("review.list", "What MailCraft's AI proposed that waits for you", WHERE, |s, v| Ok(json!({"items": s.review_items(p::str(v, "chat"))})))
+            .params(r#"{"chat"?: string (one chat's alone)} (newest first: [{"chat", "title", "origin": "chat"|"schedule"|"mailArrival"|"runNow"|"loop", "automation"?, "loop"?, "call", "tool", "what", "accounts", "at", "reversible": Undo puts it back, "bulk": may be approved with others, "alone"?: why not: "loopSend"|"loopStart"|"deletes"|"site"|"form"|"folder"|"filedAgain"|"mailStarted", "declineBulk": may be declined with others (what's "bulk", and a loop's message or a proposed loop), "fromMail"?: who sent the mail that started it, "toOutsiders"?: a message to people not on that mail}])"#)
             .reads(),
+        // The window's: which decision is selected is its own to keep.
+        CommandSpec::new("review.next", "Next decision", WHERE, |s, v| {
+            let back = p::bool(v, "back").unwrap_or(false);
+            s.ai.review_step = Some(back);
+            Ok(json!({"back": back}))
+        })
+        .key("Mod+Shift+D")
+        .params(r#"{"back"?: bool (the one before)} (the window selects the next decision waiting for you, round to the first, and its row takes the keyboard)"#),
         CommandSpec::new("review.decide", "Approve or decline what MailCraft's AI proposed", WHERE, |s, v| s.review_decide(v)).params(
-            r#"{"items": [{"chat": string, "call": string}], "approve": bool, "always"?: bool (one item, approved: that kind of change is made without asking from now on)} (several are approved together only when each is "bulk"; gives {"decided", "failed": [{"chat", "call", "why"}]}; the person's alone)"#,
+            r#"{"items": [{"chat": string, "call": string}], "approve": bool, "always"?: bool (one item, approved: that kind of change is made without asking from now on)} (one item is decided whatever it is; several are decided together only where each may be as it stands now, "bulk" to approve and "declineBulk" to decline: one that isn't, or no longer waits, is skipped and said; gives {"decided", "applied": [{"chat", "call"}], "skipped": [{"chat", "call", "code", "why"}], "failed": [{"chat", "call", "why"}], "pending": how many still wait in those chats}; the person's alone)"#,
         ),
     ]
 }

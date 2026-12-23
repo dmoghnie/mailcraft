@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::open::brief;
 use super::{
     APPROVAL_DAYS, APPROVAL_DAYS_DEFAULT, Asked, EventKind, FOLLOW_UPS_DEFAULT, FOLLOW_UPS_MOST, HOLD_MINS, LoopEvent, LoopItem, LoopState,
-    PEOPLE_MOST, ThreadApproval, Trigger, address, addresses,
+    PEOPLE_MOST, ThreadApproval, Trigger, Why, address, addresses,
 };
 use crate::{CmdError, CmdResult, Session, p};
 
@@ -35,30 +35,83 @@ fn number(v: &Value, name: &str, default: i64, range: RangeInclusive<i64>) -> Re
     }
 }
 
+/// Refused when the message the person read (`revision`, as the loop's card had it) isn't the
+/// one that waits now: the agent proposed another since, or it was revised elsewhere. An
+/// approval is for what was read, never for what took its place. None given, what waits now is
+/// approved, as a command run by hand does.
+fn read_as_shown(item: &LoopItem, call: &str, v: &Value) -> Result<(), CmdError> {
+    let Some(read) = p::str(v, "revision") else { return Ok(()) };
+    let waits = item.asked.as_ref().map(|a| a.revision(call));
+    if waits.as_deref() == Some(read) {
+        return Ok(());
+    }
+    Err(CmdError::Disabled("the message changed since you read it: read it as it is now, then approve it".into()))
+}
+
+/// The message of loop `id` (proposed as `call`), revised by the person and made ready as
+/// `prepared`, checked again: what the loop shows of it is the revision as it would go, with
+/// what the checks before sending find in it. A check that found nothing in the message they
+/// read holds the revision back: it isn't queued, the loop goes on waiting, and approving it is
+/// approving the revision (its own [`Asked::revision`]). What's answered then; none when
+/// nothing new was found, and it goes.
+fn rechecked(s: &mut Session, id: &str, call: &str, prepared: &super::sending::Prepared) -> Result<Option<Value>, CmdError> {
+    let seen = s.loop_item(id)?.asked.map(|a| a.checks).unwrap_or_default();
+    let found = prepared.checks.clone();
+    let new: Vec<String> = found.iter().filter(|c| !seen.contains(c)).cloned().collect();
+    let after = s.loop_update(id, |l| {
+        if let Some(a) = l.asked.take() {
+            let why = if new.is_empty() { a.why.clone() } else { Why::Checks(found.clone()).said() };
+            let (to, cc) = (prepared.outgoing.to.clone(), prepared.outgoing.cc.clone());
+            l.asked = Some(Asked { to, cc, subject: prepared.compose.subject.clone(), checks: found.clone(), why, ..a }.sound());
+        }
+    })?;
+    if new.is_empty() {
+        return Ok(None);
+    }
+    let revision = after.asked.as_ref().map(|a| a.revision(call));
+    Ok(Some(json!({"loop": brief(&after), "queued": false, "checks": new, "revision": revision})))
+}
+
 /// The message loop `loop` proposed, approved and sent (held in the Outbox), and what more the
 /// loop may send in its conversation without asking: up to `followUps` (0 to 10, 3 unless
 /// said) to its recipients, for `days` (1 to 90, 30 unless said), asking for read receipts when
-/// `receipts`. Readdressed first when `to` or `cc` is given (the person changed whom it goes
-/// to). Approved again, a conversation's approval takes in the new recipients.
+/// `receipts`. Revised first where `to`, `cc`, `subject` or `body` is given (the person changed
+/// it), and a revision is checked again before it goes ([`rechecked`]). Bound to the message
+/// the person read where `revision` says which that was ([`read_as_shown`]). Approved again, a
+/// conversation's approval takes in the new recipients.
 fn approve(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::req_str(v, "loop")?;
     let item = s.loop_item(id)?;
     let (chat, call) = waiting(&item)?;
     // Every param checked before anything changes: one refused leaves the message as it was.
+    read_as_shown(&item, &call, v)?;
     let follow_ups = number(v, "followUps", FOLLOW_UPS_DEFAULT.into(), 0..=FOLLOW_UPS_MOST.into())?;
     let days = number(v, "days", APPROVAL_DAYS_DEFAULT, APPROVAL_DAYS)?;
     let receipts = p::bool(v, "receipts").unwrap_or(false);
-    let (to, cc) = s.loop_proposal_readdressed(&chat, &call, v)?;
-    if to.is_some() || cc.is_some() {
-        // What the window shows of it is whom it now goes to, should it not go now.
+    let revised = s.loop_proposal_revised(&chat, &call, v)?;
+    if revised.any() {
+        // What the window shows of it is the message as it now is, should it not go now.
+        let r = revised.clone();
         s.loop_update(id, |l| {
             if let Some(a) = l.asked.take() {
-                l.asked = Some(Asked { to: to.unwrap_or(a.to), cc: cc.unwrap_or(a.cc), ..a }.sound());
+                let asked = Asked {
+                    to: r.to.unwrap_or(a.to),
+                    cc: r.cc.unwrap_or(a.cc),
+                    subject: r.subject.unwrap_or(a.subject),
+                    body: r.body.unwrap_or(a.body),
+                    ..a
+                };
+                l.asked = Some(asked.sound());
             }
         })?;
     }
     let out = s.loop_send_proposed(&chat, &call)?;
     let prepared = s.loop_prepare(&item, &out, receipts)?;
+    if revised.any()
+        && let Some(held_back) = rechecked(s, id, &call, &prepared)?
+    {
+        return Ok(held_back);
+    }
     let now = s.clock.now;
     let from = address(&prepared.outgoing.from).unwrap_or_default();
     let was = item.approval.clone();
@@ -92,7 +145,7 @@ fn approve(s: &mut Session, v: &Value) -> CmdResult {
                 *a = std::mem::take(a).sound();
             }
         })?;
-        return Ok(json!({"loop": brief(&after)}));
+        return Ok(json!({"loop": brief(&after), "queued": true}));
     }
     // It didn't go: what was approved before stands.
     s.loop_update(id, |l| l.approval = was)?;

@@ -7,7 +7,8 @@
 //! the reply watches (`waiting_on.rs`); and the commitments found in mail, the person's and
 //! others' (`commitments.rs`). Every account's, in one view. What each says of a loop is
 //! `words.rs`'s. An open loop the AI proposes starting has its card in its chat, where the
-//! follow-ups and days it would be approved for can be changed first (`start.rs`).
+//! follow-ups and days it would be approved for can be changed first (`start.rs`). Where a
+//! conversation's mail is read, its loop and commitments are said over it (`on_thread.rs`).
 
 use egui::{Margin, RichText, Ui};
 use mailcraft_engine::Session;
@@ -22,6 +23,7 @@ use crate::{Action, widgets};
 pub(crate) mod approval;
 mod card;
 mod commitments;
+pub(crate) mod on_thread;
 pub(crate) mod start;
 mod waiting_on;
 mod words;
@@ -32,6 +34,10 @@ pub(crate) use words::reason;
 /// loops by what they wait for, and the mail waited on. The loop `shown` names (a notification
 /// opened it) is brought into view, once.
 pub(crate) fn show(s: &mut Session, t: &Tokens, shown: &mut Option<String>, ui: &mut Ui, acts: &mut Vec<Action>) {
+    // One asked for from where its mail is read (`loop.show`).
+    if let Some(id) = s.take_loop_shown() {
+        *shown = Some(id);
+    }
     let v = s.loops_view();
     let s: &Session = s;
     egui::Frame::new().inner_margin(Margin::symmetric(14, 8)).show(ui, |ui| heading(s, t, ui, &v, acts));

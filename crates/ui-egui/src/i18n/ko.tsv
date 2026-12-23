@@ -3580,6 +3580,7 @@ count	occurrences	회
 	Gave back: {size}	돌려준 양: {size}
 	Tools and your decisions: {n} s	도구와 내 결정: {n}초
 	Open loop	진행 중인 후속 조치
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	MailCraft AI가 보내는 메시지는 이 시간 동안 보낼 편지함에서 대기하며, 그동안 취소할 수 있습니다
 	A message waits for your approval	메시지가 승인을 기다리고 있습니다
 	Add at least one address to send it to	보낼 주소를 하나 이상 추가하세요
 	An open loop needs you	진행 중인 루프에 확인이 필요합니다
@@ -3587,6 +3588,7 @@ count	occurrences	회
 	Approve and send	승인하고 보내기
 	Approve the first message	첫 메시지 승인
 	Approve this message	이 메시지 승인
+	Ask before every message is on: each later message is asked, whatever is allowed here	모든 메시지 전에 묻기가 켜져 있습니다: 여기서 무엇을 허용하든 이후 메시지는 모두 묻습니다
 	Ask before every message the AI sends	AI가 보내는 모든 메시지 전에 묻기
 	Ask for read receipts	읽음 확인 요청
 	Asked because {why}	확인 이유: {why}
@@ -3597,14 +3599,25 @@ count	occurrences	회
 	Delivery delayed	배달 지연됨
 	Delivery failed	배달 실패
 	Delivery failed: {why}	배달 실패: {why}
+	Delivery unknown: no report yet	배달 여부 알 수 없음: 아직 보고 없음
+	Delivery unknown: the server sends no delivery reports	배달 여부 알 수 없음: 서버가 배달 보고를 보내지 않습니다
 	Due {day}	기한 {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	대화의 승인이 무엇을 허용하든 MailCraft AI가 쓰는 모든 메시지는 사용자의 승인을 기다립니다
+	Files added: {names}	추가된 파일: {names}
+	Find commitments in mail: {email}	메일에서 약속 찾기: {email}
 	Flagged to follow up, sent {when}	후속 조치 플래그, 보냄 {when}
 	Follow-ups left without asking: {count}, until {when}	묻지 않고 보낼 수 있는 남은 후속 메시지: {count}, {when}까지
 	Follow-ups without asking	묻지 않는 후속 메시지
 	For	기간
+	Goes on with MailCraft closed: it checks mail and works on this in the background	MailCraft를 닫아도 계속됩니다: 백그라운드에서 메일을 확인하고 이 작업을 진행합니다
 	Goes {when} unless you cancel it	취소하지 않으면 {when}에 보냄
 	Held in the Outbox	보낼 편지함에서 대기 중
+	Held in the Outbox until {when}, then sent unless you cancel it	{when}까지 보낼 편지함에서 대기한 뒤, 취소하지 않으면 보냅니다
+	Held in the Outbox until {when}: a reminder waits for your work hours	{when}까지 보낼 편지함에서 대기: 독촉 메시지는 근무 시간을 기다립니다
+	Hold messages before they go	보내기 전에 메시지 보류
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft AI가 진행 중인 루프에서 메일을 보내는 방식과 메일에서 약속을 찾을지 여부
 	Its approval is used up: its next message is asked	승인을 다 썼습니다. 다음 메시지는 확인을 받습니다
+	Its mail may not go to the model for quick decisions, so nothing is read	이 계정의 메일은 빠른 판단용 모델로 보낼 수 없어 아무것도 읽지 않습니다
 	Its message goes once you approve it	승인하면 메시지가 보내집니다
 	Last message, {when}	마지막 메시지, {when}
 	Last report: {what}, {when}	최근 보고: {what}, {when}
@@ -3615,14 +3628,20 @@ count	occurrences	회
 	MailCraft's AI tries again {when}	MailCraft AI가 {when}에 다시 시도합니다
 	MailCraft's AI worked on it	MailCraft AI가 작업했습니다
 	Mark done	완료로 표시
+	Needs MailCraft open: nothing is checked or sent while it's closed	MailCraft가 열려 있어야 합니다: 닫혀 있는 동안에는 아무것도 확인하거나 보내지 않습니다
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft가 열려 있어야 합니다: 백그라운드 작업이 꺼져 있습니다(파일 › 옵션 › 일반)
+	New to this conversation: {people}	이 대화에 새로 추가됨: {people}
 	No answer yet, sent {when}	아직 응답 없음, 보냄 {when}
-	No report yet	아직 보고 없음
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	대기열에 넣지 않았습니다: 변경한 내용에서 확인 결과 새로운 문제가 발견되었습니다. 카드에서 다시 읽은 뒤 승인하세요
+	Nothing is sent now: the loop waits for a reply in this conversation	지금은 아무것도 보내지 않습니다: 루프가 이 대화에서 답장을 기다립니다
 	Nothing more goes without asking: each later message is asked	더 이상 묻지 않고 보내지 않습니다. 이후 메시지는 모두 확인을 받습니다
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	기다리는 항목이 없습니다. MailCraft AI가 메일로 하는 작업과 답장을 기다리는 보낸 메일이 여기에 표시됩니다.
 	Open MailCraft to see it.	MailCraft를 열어 확인하세요.
 	Open loops	진행 중인 루프
 	Passed on: no report comes	전달됨: 보고가 오지 않음
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	일시 중지됨: 아무것도 보내지 않고 MailCraft AI도 작업하지 않습니다
+	Proposed	제안됨
+	Queue first message	첫 메시지를 보내기 대기열에 넣기
 	Read by them	상대방이 읽음
 	Read receipt came back	읽음 확인 도착
 	Recently done	최근 완료
@@ -3630,23 +3649,37 @@ count	occurrences	회
 	Reopened	다시 열림
 	Reply came	답장 도착
 	Resumed	다시 시작됨
+	Show a loop in Open loops	진행 중인 루프에서 루프 표시
 	Show in Inbox	받은 편지함에 표시
+	Show the open loop	진행 중인 루프 표시
 	Someone else wrote	다른 사람이 썼습니다
 	Started	시작됨
+	The message wasn't cancelled: {why}	메시지가 취소되지 않았습니다: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	빠른 판단용 모델이, 이 계정의 메일을 보낼 수 있는 경우 새 메일을 읽고 누가 누구에게 무엇을 약속했는지 찾습니다
 	The open loops are locked: their key isn't in this computer's keychain.	진행 중인 루프가 잠겨 있습니다. 이 컴퓨터의 키체인에 키가 없습니다.
 	The server sends no delivery reports	서버가 배달 보고를 보내지 않습니다
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	이후 {days}일 동안 이 대화에서 {people}에게 후속 메시지 1개를 묻지 않고 보냅니다
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	이후 {days}일 동안 이 대화에서 {people}에게 후속 메시지를 최대 {count}개까지 묻지 않고 보냅니다
+	This allowance ends {when}	이 허용의 만료: {when}
 	Track as an open loop	진행 중인 루프로 추적
+	Track this thread	이 대화 추적
+	Waiting for its held message to go	보류된 메시지가 나가기를 기다리는 중
+	Waiting on MailCraft's AI	MailCraft AI를 기다리는 중
 	Waiting on others	다른 사람 대기 중
+	Waiting on the other side	상대방을 기다리는 중
+	Waiting on you	사용자를 기다리는 중
+	Waiting on {names}	답장을 기다리는 상대: {names}
 	Waits for a reply	답장 대기 중
 	Waits for a reply until {when}	{when}까지 답장 대기
 	With {names}	상대: {names}
 	Work MailCraft's AI does by mail, and mail you wait on	MailCraft AI가 메일로 하는 작업과 기다리는 메일
 	Working	작업 중
+	Write a subject and a message to send	보낼 제목과 메시지를 작성하세요
 	You approved it	승인했습니다
 	You cancelled it	취소했습니다
+	You changed it: it's checked again before it's queued	변경했습니다: 대기열에 넣기 전에 다시 확인합니다
 	You declined it	거절했습니다
+	{done} of {all} steps confirmed by what happened	실제로 일어난 일로 확인된 단계: {done} / {all}
 	answered {when}	{when}에 답장
 	read {when}	{when}에 읽음
 	{names} and {n} more	{names} 외 {n}명
@@ -4724,6 +4757,34 @@ which	{n} messages	메시지 {n}개
 	Rename an agent, or say what it's for	에이전트 이름 바꾸기 또는 용도 적기
 	Delete {n}	{n}개 삭제
 	Ran {name}	{name} 실행함
+	Sends a message: approved on its own	메시지를 보냄: 따로 승인
+	Starts an open loop: approved on its own	진행 중인 후속 조치를 시작함: 따로 승인
+	Deletes: decided on its own	삭제함: 따로 결정
+	Approves a site in Chrome: decided on its own	Chrome에서 사이트를 승인함: 따로 결정
+	Submits a form: decided on its own	양식을 제출함: 따로 결정
+	Saves into a folder that asks: decided on its own	확인을 요청하는 폴더에 저장함: 따로 결정
+	Files another copy: decided on its own	사본을 하나 더 보관함: 따로 결정
+	Undo can't put it back: decided on its own	취소로 되돌릴 수 없음: 따로 결정
+	No longer waiting	더 이상 대기하지 않음
+	Approved: {n}	승인됨: {n}
+	Declined: {n}	거절됨: {n}
+	Skipped: {n}	건너뜀: {n}
+	Couldn't be done: {n}	실행할 수 없음: {n}
+	Still waiting: {n}	아직 대기 중: {n}
+	Allow or deny it here	여기서 허용 또는 거부
+	Decide it in this chat	이 채팅에서 결정
+	Open the chat to decide it	채팅을 열어 결정
+	Open the loop to decide it	후속 조치를 열어 결정
+	Answer it in the window that asks	요청 창에서 응답
+	Show it to answer it	표시하여 응답
+	Withdrawn: nothing ran	철회됨: 실행된 것 없음
+	Expired: nothing ran	만료됨: 실행된 것 없음
+	In this chat	이 채팅
+	No other requests	다른 요청 없음
+	Show in chat	채팅에서 보기
+	Decline all {n}	모두 거절({n})
+	It stays listed with what waits for you	확인 대기 목록에 남아 있음
+	Next decision	다음 결정
 	Make or change an agent of MailCraft's AI	MailCraft AI의 에이전트 만들기 또는 변경
 	Delete an agent of MailCraft's AI	MailCraft AI의 에이전트 삭제
 	Pause or resume an agent of MailCraft's AI	MailCraft AI의 에이전트 일시 중지 또는 다시 시작

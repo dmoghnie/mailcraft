@@ -3585,6 +3585,7 @@ count	occurrences	مرات
 	Gave back: {size}	أعاد: {size}
 	Tools and your decisions: {n} s	الأدوات وقراراتك: {n} ث
 	Open loop	متابعة مفتوحة
+	A message MailCraft's AI sends waits this long in the Outbox, where you can cancel it	هذه المدة تنتظرها الرسالة التي يرسلها الذكاء الاصطناعي في MailCraft في علبة الصادر، حيث يمكنك إلغاؤها
 	A message waits for your approval	رسالة بانتظار موافقتك
 	Add at least one address to send it to	أضف عنوانًا واحدًا على الأقل لإرسالها إليه
 	An open loop needs you	حلقة مفتوحة تحتاج إليك
@@ -3592,6 +3593,7 @@ count	occurrences	مرات
 	Approve and send	الموافقة والإرسال
 	Approve the first message	الموافقة على الرسالة الأولى
 	Approve this message	الموافقة على هذه الرسالة
+	Ask before every message is on: each later message is asked, whatever is allowed here	خيار السؤال قبل كل رسالة مفعّل: ستُسأل عن كل رسالة لاحقة مهما كان المسموح به هنا
 	Ask before every message the AI sends	اسأل قبل كل رسالة يرسلها الذكاء الاصطناعي
 	Ask for read receipts	طلب إيصالات القراءة
 	Asked because {why}	طُلب ذلك لأن {why}
@@ -3602,14 +3604,25 @@ count	occurrences	مرات
 	Delivery delayed	تأخّر التسليم
 	Delivery failed	فشل التسليم
 	Delivery failed: {why}	فشل التسليم: {why}
+	Delivery unknown: no report yet	التسليم غير معروف: لا تقرير بعد
+	Delivery unknown: the server sends no delivery reports	التسليم غير معروف: الخادم لا يرسل تقارير التسليم
 	Due {day}	الاستحقاق {day}
+	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	كل رسالة يكتبها الذكاء الاصطناعي في MailCraft تنتظر موافقتك، مهما سمحت به الموافقة على محادثة
+	Files added: {names}	ملفات مضافة: {names}
+	Find commitments in mail: {email}	البحث عن التزامات في البريد: {email}
 	Flagged to follow up, sent {when}	مُعلَّمة للمتابعة، أُرسلت {when}
 	Follow-ups left without asking: {count}, until {when}	المتابعات المتبقية دون سؤال: {count}، حتى {when}
 	Follow-ups without asking	متابعات دون سؤال
 	For	لمدة
+	Goes on with MailCraft closed: it checks mail and works on this in the background	يستمر العمل و MailCraft مغلق: يتحقق من البريد ويعمل على هذا في الخلفية
 	Goes {when} unless you cancel it	تُرسل {when} ما لم تلغها
 	Held in the Outbox	محجوزة في علبة الصادر
+	Held in the Outbox until {when}, then sent unless you cancel it	محجوزة في علبة الصادر حتى {when}، ثم تُرسل ما لم تلغها
+	Held in the Outbox until {when}: a reminder waits for your work hours	محجوزة في علبة الصادر حتى {when}: التذكير ينتظر ساعات عملك
+	Hold messages before they go	حجز الرسائل قبل إرسالها
+	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	كيف يرسل الذكاء الاصطناعي في MailCraft البريد في الحلقات المفتوحة، وهل يبحث عن التزامات في بريدك
 	Its approval is used up: its next message is asked	استُنفدت موافقته: ستُطلب موافقتك على رسالته التالية
+	Its mail may not go to the model for quick decisions, so nothing is read	لا يُسمح بإرسال بريد هذا الحساب إلى نموذج القرارات السريعة، لذا لا يُقرأ شيء
 	Its message goes once you approve it	تُرسل رسالته بعد موافقتك
 	Last message, {when}	آخر رسالة، {when}
 	Last report: {what}, {when}	آخر تقرير: {what}، {when}
@@ -3620,14 +3633,20 @@ count	occurrences	مرات
 	MailCraft's AI tries again {when}	يحاول الذكاء الاصطناعي في MailCraft مجددًا {when}
 	MailCraft's AI worked on it	عمل عليها الذكاء الاصطناعي في MailCraft
 	Mark done	وضع علامة منجز
+	Needs MailCraft open: nothing is checked or sent while it's closed	يتطلب أن يكون MailCraft مفتوحًا: لا يُفحص شيء ولا يُرسل وهو مغلق
+	Needs MailCraft open: work in the background is turned off, under File › Options › General	يتطلب أن يكون MailCraft مفتوحًا: العمل في الخلفية متوقف، في ملف › خيارات › عام
+	New to this conversation: {people}	جدد في هذه المحادثة: {people}
 	No answer yet, sent {when}	لا رد بعد، أُرسلت {when}
-	No report yet	لا تقرير بعد
+	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	لم تُضف إلى قائمة الإرسال: وجدت الفحوص شيئًا جديدًا في ما غيّرته. اقرأها في بطاقتها ثم وافق عليها
+	Nothing is sent now: the loop waits for a reply in this conversation	لا يُرسل شيء الآن: الحلقة تنتظر ردًا في هذه المحادثة
 	Nothing more goes without asking: each later message is asked	لا يُرسل شيء آخر دون سؤال: ستُسأل عن كل رسالة لاحقة
 	Nothing waits on anyone. Work MailCraft's AI does by mail, and sent mail waiting for an answer, show here.	لا شيء ينتظر أحدًا. يظهر هنا العمل الذي يؤديه الذكاء الاصطناعي في MailCraft عبر البريد، والبريد المرسل الذي ينتظر ردًا.
 	Open MailCraft to see it.	افتح MailCraft لرؤيتها.
 	Open loops	الحلقات المفتوحة
 	Passed on: no report comes	تم التمرير: لن يصل تقرير
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	متوقفة مؤقتًا: لا يُرسل شيء ولا يعمل عليها الذكاء الاصطناعي في MailCraft
+	Proposed	مقترح
+	Queue first message	إضافة الرسالة الأولى إلى قائمة الإرسال
 	Read by them	قرأها المستلم
 	Read receipt came back	وصل إيصال القراءة
 	Recently done	أُنجزت مؤخرًا
@@ -3635,23 +3654,37 @@ count	occurrences	مرات
 	Reopened	أُعيد فتحها
 	Reply came	وصل رد
 	Resumed	استُؤنفت
+	Show a loop in Open loops	إظهار حلقة في الحلقات المفتوحة
 	Show in Inbox	إظهار في علبة الوارد
+	Show the open loop	إظهار الحلقة المفتوحة
 	Someone else wrote	كتب شخص آخر
 	Started	بدأت
+	The message wasn't cancelled: {why}	لم تُلغَ الرسالة: {why}
+	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	يقرأ نموذج القرارات السريعة البريد الجديد لهذا الحساب لمعرفة من وعد من بماذا، حيث يُسمح بإرسال بريد الحساب إليه
 	The open loops are locked: their key isn't in this computer's keychain.	الحلقات المفتوحة مقفلة: مفتاحها غير موجود في سلسلة مفاتيح هذا الحاسوب.
 	The server sends no delivery reports	الخادم لا يرسل تقارير التسليم
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	ثم تُرسل متابعة واحدة إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	ثم تُرسل حتى {count} متابعات إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
+	This allowance ends {when}	ينتهي هذا الإذن {when}
 	Track as an open loop	تتبّع كحلقة مفتوحة
+	Track this thread	تتبّع هذه المحادثة
+	Waiting for its held message to go	بانتظار إرسال الرسالة المحجوزة
+	Waiting on MailCraft's AI	بانتظار الذكاء الاصطناعي في MailCraft
 	Waiting on others	بانتظار الآخرين
+	Waiting on the other side	بانتظار الطرف الآخر
+	Waiting on you	بانتظارك
+	Waiting on {names}	بانتظار رد من: {names}
 	Waits for a reply	بانتظار رد
 	Waits for a reply until {when}	بانتظار رد حتى {when}
 	With {names}	مع {names}
 	Work MailCraft's AI does by mail, and mail you wait on	العمل الذي يؤديه الذكاء الاصطناعي في MailCraft عبر البريد، والبريد الذي تنتظره
 	Working	قيد العمل
+	Write a subject and a message to send	اكتب موضوعًا ورسالة للإرسال
 	You approved it	وافقت عليها
 	You cancelled it	ألغيتها
+	You changed it: it's checked again before it's queued	لقد غيّرتها: تُفحص مرة أخرى قبل إضافتها إلى قائمة الإرسال
 	You declined it	رفضتها
+	{done} of {all} steps confirmed by what happened	خطوات أكّدها ما حدث: {done} من {all}
 	answered {when}	رد {when}
 	read {when}	قُرئت {when}
 	{names} and {n} more	{names} و{n} آخرون
@@ -4729,6 +4762,34 @@ which	{n} messages	{n} رسائل
 	Rename an agent, or say what it's for	إعادة تسمية وكيل، أو ذكر الغرض منه
 	Delete {n}	حذف {n}
 	Ran {name}	شغّل {name}
+	Sends a message: approved on its own	يرسل رسالة: يُوافَق عليه منفردًا
+	Starts an open loop: approved on its own	يبدأ متابعة مفتوحة: يُوافَق عليه منفردًا
+	Deletes: decided on its own	يحذف: يُقرَّر منفردًا
+	Approves a site in Chrome: decided on its own	يوافق على موقع في Chrome: يُقرَّر منفردًا
+	Submits a form: decided on its own	يرسل نموذجًا: يُقرَّر منفردًا
+	Saves into a folder that asks: decided on its own	يحفظ في مجلد يسأل: يُقرَّر منفردًا
+	Files another copy: decided on its own	يحفظ نسخة أخرى: يُقرَّر منفردًا
+	Undo can't put it back: decided on its own	التراجع لا يستطيع استعادته: يُقرَّر منفردًا
+	No longer waiting	لم يعد ينتظر
+	Approved: {n}	تمت الموافقة: {n}
+	Declined: {n}	مرفوضة: {n}
+	Skipped: {n}	تم التخطي: {n}
+	Couldn't be done: {n}	تعذّر التنفيذ: {n}
+	Still waiting: {n}	ما زال ينتظر: {n}
+	Allow or deny it here	اسمح أو ارفض هنا
+	Decide it in this chat	قرّر في هذه المحادثة
+	Open the chat to decide it	افتح المحادثة لتقرّر
+	Open the loop to decide it	افتح المتابعة لتقرّر
+	Answer it in the window that asks	أجب في نافذة الطلب
+	Show it to answer it	اعرضه لتجيب
+	Withdrawn: nothing ran	سُحب: لم يُنفَّذ شيء
+	Expired: nothing ran	انتهت صلاحيته: لم يُنفَّذ شيء
+	In this chat	في هذه المحادثة
+	No other requests	لا توجد طلبات أخرى
+	Show in chat	عرض في المحادثة
+	Decline all {n}	رفض الكل ({n})
+	It stays listed with what waits for you	يبقى في قائمة ما ينتظرك
+	Next decision	القرار التالي
 	Make or change an agent of MailCraft's AI	إنشاء أو تغيير وكيل للذكاء الاصطناعي في MailCraft
 	Delete an agent of MailCraft's AI	حذف وكيل للذكاء الاصطناعي في MailCraft
 	Pause or resume an agent of MailCraft's AI	إيقاف وكيل للذكاء الاصطناعي في MailCraft مؤقتًا أو استئنافه
