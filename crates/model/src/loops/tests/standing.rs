@@ -82,6 +82,8 @@ fn a_messages_revision_changes_with_what_is_read() {
         why: "the first message of a conversation is always approved by the person".into(),
         files: vec!["contract.pdf".into()],
         checks: Vec::new(),
+        bcc: Vec::new(),
+        signature: "Sam".into(),
     };
     let was = asked.revision("k1");
     assert_eq!(was.len(), 16);
@@ -95,6 +97,9 @@ fn a_messages_revision_changes_with_what_is_read() {
         Asked { body: "Could you sign it today?".into(), ..asked.clone() },
         Asked { files: Vec::new(), ..asked.clone() },
         Asked { checks: vec!["it says “attached” but nothing is attached".into()], ..asked.clone() },
+        // A blind copy, and what's added under the text, are part of what goes.
+        Asked { bcc: vec!["audit@studio.example".into()], ..asked.clone() },
+        Asked { signature: "Sam\nStudio".into(), ..asked.clone() },
     ];
     for other in &others {
         assert_ne!(other.revision("k1"), was, "{other:?}");
@@ -105,4 +110,6 @@ fn a_messages_revision_changes_with_what_is_read() {
     // Read back from a file, what the checks found is capped as the rest is.
     let many = Asked { checks: vec!["x".repeat(5_000); CHECKS_SHOWN_MOST + 5], ..asked }.sound();
     assert_eq!((many.checks.len(), many.checks[0].chars().count()), (CHECKS_SHOWN_MOST, 1_000));
+    let long = Asked { signature: format!("  {}", "s".repeat(SIGNATURE_SHOWN_MOST + 50)), bcc: vec!["Audit@Studio.example".into(), "no".into()], ..Asked::default() }.sound();
+    assert_eq!((long.signature.chars().count(), long.bcc), (SIGNATURE_SHOWN_MOST, vec!["audit@studio.example".to_string()]));
 }

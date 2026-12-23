@@ -3585,7 +3585,6 @@ count	occurrences	回
 	Approve and send	承認して送信
 	Approve the first message	最初のメッセージを承認
 	Approve this message	このメッセージを承認
-	Ask before every message is on: each later message is asked, whatever is allowed here	「メッセージごとに確認する」がオンです: ここで何を許可しても、以降のメッセージはすべて確認されます
 	Ask before every message the AI sends	AI が送るメッセージごとに確認する
 	Ask for read receipts	開封確認を要求
 	Asked because {why}	確認の理由: {why}
@@ -3613,6 +3612,8 @@ count	occurrences	回
 	Held in the Outbox until {when}: a reminder waits for your work hours	{when} まで送信トレイで保留: 催促は勤務時間を待ちます
 	Hold messages before they go	送信前にメッセージを保留する
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft の AI が進行中のループでメールを送る方法と、メールから約束を探すかどうか
+	it isn't in the Outbox any more	もう送信トレイにありません
+	it's already on its way	すでに送信中です
 	Its approval is used up: its next message is asked	承認を使い切りました。次のメッセージは確認されます
 	Its mail may not go to the model for quick decisions, so nothing is read	このアカウントのメールは素早い判断用のモデルに送れないため、何も読まれません
 	Its message goes once you approve it	承認するとメッセージが送信されます
@@ -3629,6 +3630,7 @@ count	occurrences	回
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft を開いておく必要があります: バックグラウンドでの動作はオフです ([ファイル] › [オプション] › [全般])
 	New to this conversation: {people}	この会話に新しく加わる宛先: {people}
 	No answer yet, sent {when}	未回答、送信 {when}
+	no message of the loop waits in the Outbox	このループのメッセージは送信トレイにありません
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	送信待ちにしませんでした: 変更した内容にチェックで新しい問題が見つかりました。カードで読み直してから承認してください
 	Nothing is sent now: the loop waits for a reply in this conversation	今は何も送信されません: ループはこの会話での返信を待ちます
 	Nothing more goes without asking: each later message is asked	これ以降は確認なしでは送信されません。後のメッセージはすべて確認されます
@@ -3636,8 +3638,10 @@ count	occurrences	回
 	Open MailCraft to see it.	MailCraft を開いて確認してください。
 	Open loops	進行中のループ
 	Passed on: no report comes	転送済み: 通知は届きません
+	Paused, but its held message still goes {when} unless you cancel it	一時停止中ですが、保留中のメッセージは取り消さない限り {when} に送信されます
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	一時停止中: 何も送信されず、MailCraft の AI も作業しません
 	Proposed	提案
+	Queue 1 now	今すぐ 1 通を送信待ちにする
 	Queue first message	最初のメッセージを送信待ちにする
 	Read by them	相手が開封しました
 	Read receipt came back	開封確認が届きました
@@ -3646,20 +3650,25 @@ count	occurrences	回
 	Reopened	再開しました
 	Reply came	返信が届きました
 	Resumed	再開しました
+	Send cancelled: the message was taken out of the Outbox and never went	送信を取り消しました: メッセージは送信トレイから取り出され、送信されませんでした
+	Send nothing now	今は何も送信しない
 	Show a loop in Open loops	ループを「進行中のループ」に表示
 	Show in Inbox	受信トレイに表示
 	Show the open loop	進行中のループを表示
 	Someone else wrote	別の人が書きました
 	Started	開始しました
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	再開するまで、MailCraft の AI によるこのループの作業と送信を止めます。すでに送信トレイで保留中のメッセージは、取り消さない限り送信されます
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	このメッセージ 1 通だけを送信トレイから取り出し、送信されないようにします。その後、ループがどうするかを尋ねます。ほかは一時停止されません
 	The message wasn't cancelled: {why}	メッセージは取り消されませんでした: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	素早い判断用のモデルが、このアカウントのメールを送れる場合に、新着メールを読んで誰が誰に何を約束したかを探します
 	The open loops are locked: their key isn't in this computer's keychain.	進行中のループはロックされています。このコンピューターのキーチェーンに鍵がありません。
 	The server sends no delivery reports	サーバーは配信通知を送りません
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップ 1 通は確認なしで送信されます
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップを最大 {count} 通まで確認なしで送信します
-	This allowance ends {when}	この許可の期限: {when}
 	Track as an open loop	進行中のループとして追跡
 	Track this thread	このスレッドを追跡する
+	Track without sending	送信せずに追跡する
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	「送信せずに追跡する」はこの下書きを破棄します: 何も送信されず、ループはこの会話での返信を待ちます
 	Waiting for its held message to go	保留中のメッセージの送信待ち
 	Waiting on MailCraft's AI	MailCraft の AI の対応待ち
 	Waiting on others	他の人の返事待ち
@@ -3676,6 +3685,11 @@ count	occurrences	回
 	You cancelled it	取り消しました
 	You changed it: it's checked again before it's queued	変更されました: 送信待ちにする前にもう一度チェックされます
 	You declined it	辞退しました
+	Your signature, added under it as it's sent	署名 (送信時に本文の下に追加されます)
+	{now} · Allow 1 more through {when}	{now} · {when} まで、さらに 1 通を許可
+	{now} · Allow up to {count} more through {when}	{now} · {when} まで、さらに最大 {count} 通を許可
+	{now} · Each later message is asked	{now} · 以降のメッセージはすべて確認されます
+	{now} · Each later message is asked, as Ask before every message is on	{now} · 「メッセージごとに確認する」がオンのため、以降のメッセージはすべて確認されます
 	{done} of {all} steps confirmed by what happened	起きたことで確認されたステップ: {done} / {all}
 	answered {when}	{when} に返信
 	read {when}	{when} に開封

@@ -4040,7 +4040,6 @@ count	occurrences	forekomster
 	Approve and send	Godkend og send
 	Approve the first message	Godkend den første meddelelse
 	Approve this message	Godkend denne meddelelse
-	Ask before every message is on: each later message is asked, whatever is allowed here	Spørg før hver meddelelse er slået til: Der spørges om hver senere meddelelse, uanset hvad der tillades her
 	Ask before every message the AI sends	Spørg før hver meddelelse, AI'en sender
 	Asked because {why}	Spurgt, fordi {why}
 	Asked for your approval	Bad om din godkendelse
@@ -4067,6 +4066,8 @@ count	occurrences	forekomster
 	Held in the Outbox until {when}: a reminder waits for your work hours	Holdes i Udbakke indtil {when}: En påmindelse venter på din arbejdstid
 	Hold messages before they go	Hold meddelelser tilbage, før de sendes
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Hvordan MailCrafts AI sender mail i åbne sager, og om den leder efter tilsagn i din mail
+	it isn't in the Outbox any more	den er ikke længere i Udbakke
+	it's already on its way	den er allerede på vej
 	Its approval is used up: its next message is asked	Godkendelsen er brugt op: Der spørges om den næste meddelelse
 	Its mail may not go to the model for quick decisions, so nothing is read	Kontoens mail må ikke sendes til modellen til hurtige beslutninger, så intet læses
 	Its message goes once you approve it	Meddelelsen sendes, når du godkender den
@@ -4083,6 +4084,7 @@ count	occurrences	forekomster
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Kræver, at MailCraft er åben: Arbejde i baggrunden er slået fra under Filer › Indstillinger › Generelt
 	New to this conversation: {people}	Ny i denne samtale: {people}
 	No answer yet, sent {when}	Intet svar endnu, sendt {when}
+	no message of the loop waits in the Outbox	ingen meddelelse fra sagen venter i Udbakke
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Ikke sat i kø: Kontrollerne fandt noget nyt i det, du ændrede. Læs den på dens kort, og godkend den derefter
 	Nothing is sent now: the loop waits for a reply in this conversation	Intet sendes nu: Sagen venter på et svar i denne samtale
 	Nothing more goes without asking: each later message is asked	Intet mere sendes uden at spørge: Der spørges om hver senere meddelelse
@@ -4090,8 +4092,10 @@ count	occurrences	forekomster
 	Open MailCraft to see it.	Åbn MailCraft for at se det.
 	Open loops	Åbne sager
 	Passed on: no report comes	Givet videre: Der kommer ingen rapport
+	Paused, but its held message still goes {when} unless you cancel it	Sat på pause, men den tilbageholdte meddelelse sendes stadig {when}, medmindre du annullerer den
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Sat på pause: Intet sendes, og MailCrafts AI arbejder ikke på den
 	Proposed	Foreslået
+	Queue 1 now	Sæt 1 i kø nu
 	Queue first message	Sæt første meddelelse i kø
 	Read by them	Læst af modtageren
 	Read receipt came back	Læsekvittering modtaget
@@ -4100,20 +4104,25 @@ count	occurrences	forekomster
 	Reopened	Genåbnet
 	Reply came	Svar modtaget
 	Resumed	Genoptaget
+	Send cancelled: the message was taken out of the Outbox and never went	Afsendelse annulleret: Meddelelsen blev taget ud af Udbakke og blev aldrig sendt
+	Send nothing now	Send intet nu
 	Show a loop in Open loops	Vis en sag i Åbne sager
 	Show in Inbox	Vis i Indbakke
 	Show the open loop	Vis den åbne sag
 	Someone else wrote	En anden skrev
 	Started	Startet
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Stopper MailCrafts AI i at arbejde på denne sag og sende for den, indtil du genoptager. En meddelelse, der allerede holdes i Udbakke, sendes stadig, medmindre du annullerer den
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Tager denne ene meddelelse ud af Udbakke igen, så den aldrig sendes. Sagen spørger dig derefter, hvad der skal ske; intet andet i den sættes på pause
 	The message wasn't cancelled: {why}	Meddelelsen blev ikke annulleret: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Modellen til hurtige beslutninger læser denne kontos nye mail for, hvem der har lovet hvad til hvem, når kontoens mail må sendes dertil
 	The open loops are locked: their key isn't in this computer's keychain.	De åbne sager er låst: Nøglen findes ikke i denne computers nøglering.
 	The server sends no delivery reports	Serveren sender ingen leveringsrapporter
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Derefter sendes én opfølgning til {people} i denne samtale uden at spørge, i {days} dage
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Derefter sendes op til {count} opfølgninger til {people} i denne samtale uden at spørge, i {days} dage
-	This allowance ends {when}	Denne tilladelse udløber {when}
 	Track as an open loop	Følg som åben sag
 	Track this thread	Følg denne samtale
+	Track without sending	Følg uden at sende
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Følg uden at sende kasserer denne kladde: Intet sendes, og sagen venter på et svar i denne samtale
 	Waiting for its held message to go	Venter på, at den tilbageholdte meddelelse sendes
 	Waiting on MailCraft's AI	Venter på MailCrafts AI
 	Waiting on others	Venter på andre
@@ -4130,6 +4139,11 @@ count	occurrences	forekomster
 	You cancelled it	Du annullerede den
 	You changed it: it's checked again before it's queued	Du har ændret den: Den kontrolleres igen, før den sættes i kø
 	You declined it	Du afviste den
+	Your signature, added under it as it's sent	Din signatur, tilføjet under den, når den sendes
+	{now} · Allow 1 more through {when}	{now} · Tillad 1 mere indtil {when}
+	{now} · Allow up to {count} more through {when}	{now} · Tillad op til {count} mere indtil {when}
+	{now} · Each later message is asked	{now} · Der spørges om hver senere meddelelse
+	{now} · Each later message is asked, as Ask before every message is on	{now} · Der spørges om hver senere meddelelse, da Spørg før hver meddelelse er slået til
 	{done} of {all} steps confirmed by what happened	{done} af {all} trin bekræftet af det, der er sket
 	answered {when}	besvaret {when}
 	read {when}	læst {when}

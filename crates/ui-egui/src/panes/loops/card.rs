@@ -88,9 +88,11 @@ pub(super) fn next_step(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts
     });
 }
 
-/// Cancel send, for a loop whose message is held in the Outbox: it never goes.
+/// Cancel send, for a loop whose message is held in the Outbox: that one message never goes
+/// (its hover says so, and that the loop's later work isn't paused by it). Only while it's held:
+/// a message that has gone is never offered to be taken back.
 fn cancel_send(ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
-    if ui.button(tl!("Cancel send")).clicked() {
+    if ui.button(tl!("Cancel send")).on_hover_text(words::cancel_about()).clicked() {
         acts.push(Action::Run("loop.cancelSend", json!({"loop": l.id})));
     }
 }
@@ -140,7 +142,10 @@ fn actions(ui: &mut Ui, l: &LoopItem, acts: &mut Vec<Action>) {
             return;
         }
         let (pause, label) = if l.paused { ("loop.resume", tl!("Resume")) } else { ("loop.pause", tl!("Pause")) };
-        if ui.button(label).clicked() {
+        // Pause is for what comes later: said, so it isn't taken for cancelling a held message.
+        let pressed = ui.button(label);
+        let pressed = if l.paused { pressed } else { pressed.on_hover_text(words::pause_about()) };
+        if pressed.clicked() {
             acts.push(Action::Run(pause, id.clone()));
         }
         if ui.button(tl!("Mark done")).clicked() {

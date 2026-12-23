@@ -3584,7 +3584,6 @@ count	occurrences	keer
 	Approve and send	Goedkeuren en verzenden
 	Approve the first message	Eerste bericht goedkeuren
 	Approve this message	Dit bericht goedkeuren
-	Ask before every message is on: each later message is asked, whatever is allowed here	Vragen vóór elk bericht staat aan: elk later bericht wordt gevraagd, wat hier ook is toegestaan
 	Ask before every message the AI sends	Vragen vóór elk bericht dat de AI verstuurt
 	Ask for read receipts	Om leesbevestigingen vragen
 	Asked because {why}	Gevraagd, want {why}
@@ -3612,6 +3611,8 @@ count	occurrences	keer
 	Held in the Outbox until {when}: a reminder waits for your work hours	Vastgehouden in Postvak UIT tot {when}: een herinnering wacht op je werktijden
 	Hold messages before they go	Berichten vasthouden voordat ze gaan
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Hoe de AI van MailCraft mail verstuurt in open lussen, en of die in je mail naar toezeggingen zoekt
+	it isn't in the Outbox any more	het staat niet meer in Postvak UIT
+	it's already on its way	het is al onderweg
 	Its approval is used up: its next message is asked	De goedkeuring is op: het volgende bericht wordt gevraagd
 	Its mail may not go to the model for quick decisions, so nothing is read	De mail van dit account mag niet naar het model voor snelle beslissingen, dus er wordt niets gelezen
 	Its message goes once you approve it	Het bericht gaat zodra je het goedkeurt
@@ -3628,6 +3629,7 @@ count	occurrences	keer
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft moet open zijn: werken op de achtergrond staat uit, onder Bestand › Opties › Algemeen
 	New to this conversation: {people}	Nieuw in dit gesprek: {people}
 	No answer yet, sent {when}	Nog geen antwoord, verzonden {when}
+	no message of the loop waits in the Outbox	er wacht geen bericht van de lus in Postvak UIT
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Niet in de wachtrij gezet: de controles vonden iets nieuws in wat je hebt gewijzigd. Lees het op de kaart en keur het daarna goed
 	Nothing is sent now: the loop waits for a reply in this conversation	Er wordt nu niets verzonden: de lus wacht op een antwoord in dit gesprek
 	Nothing more goes without asking: each later message is asked	Niets meer gaat zonder te vragen: elk later bericht wordt gevraagd
@@ -3635,8 +3637,10 @@ count	occurrences	keer
 	Open MailCraft to see it.	Open MailCraft om het te zien.
 	Open loops	Open lussen
 	Passed on: no report comes	Doorgegeven: er komt geen melding
+	Paused, but its held message still goes {when} unless you cancel it	Gepauzeerd, maar het vastgehouden bericht gaat toch {when}, tenzij je het annuleert
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Gepauzeerd: er wordt niets verzonden en de AI van MailCraft werkt er niet aan
 	Proposed	Voorgesteld
+	Queue 1 now	Nu 1 in de wachtrij zetten
 	Queue first message	Eerste bericht in de wachtrij zetten
 	Read by them	Gelezen door ontvanger
 	Read receipt came back	Leesbevestiging ontvangen
@@ -3645,20 +3649,25 @@ count	occurrences	keer
 	Reopened	Heropend
 	Reply came	Antwoord ontvangen
 	Resumed	Hervat
+	Send cancelled: the message was taken out of the Outbox and never went	Verzenden geannuleerd: het bericht is uit Postvak UIT gehaald en nooit verzonden
+	Send nothing now	Nu niets verzenden
 	Show a loop in Open loops	Een lus tonen in Open lussen
 	Show in Inbox	Weergeven in Postvak IN
 	Show the open loop	De open lus tonen
 	Someone else wrote	Iemand anders schreef
 	Started	Gestart
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Stopt het werk van de AI van MailCraft aan deze lus en het verzenden ervoor tot je hervat. Een bericht dat al in Postvak UIT wordt vastgehouden, gaat toch, tenzij je het annuleert
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Haalt dit ene bericht weer uit Postvak UIT, zodat het nooit gaat. De lus vraagt je daarna wat er moet gebeuren; verder wordt er niets gepauzeerd
 	The message wasn't cancelled: {why}	Het bericht is niet geannuleerd: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Het model voor snelle beslissingen leest de nieuwe mail van dit account op wie wat aan wie heeft toegezegd, waar de mail van het account heen mag
 	The open loops are locked: their key isn't in this computer's keychain.	De open lussen zijn vergrendeld: hun sleutel staat niet in de sleutelhanger van deze computer.
 	The server sends no delivery reports	De server stuurt geen afleveringsmeldingen
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Daarna gaat één opvolging naar {people} in dit gesprek zonder te vragen, {days} dagen lang
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Daarna gaan tot {count} opvolgingen naar {people} in dit gesprek zonder te vragen, {days} dagen lang
-	This allowance ends {when}	Deze toestemming eindigt {when}
 	Track as an open loop	Volgen als open lus
 	Track this thread	Dit gesprek volgen
+	Track without sending	Volgen zonder te verzenden
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Volgen zonder te verzenden gooit dit concept weg: er wordt niets verzonden, en de lus wacht op een antwoord in dit gesprek
 	Waiting for its held message to go	Wacht tot het vastgehouden bericht gaat
 	Waiting on MailCraft's AI	Wacht op de AI van MailCraft
 	Waiting on others	Wachten op anderen
@@ -3675,6 +3684,11 @@ count	occurrences	keer
 	You cancelled it	Je hebt het geannuleerd
 	You changed it: it's checked again before it's queued	Je hebt het gewijzigd: het wordt opnieuw gecontroleerd voordat het in de wachtrij komt
 	You declined it	Je hebt het geweigerd
+	Your signature, added under it as it's sent	Je handtekening, eronder toegevoegd bij het verzenden
+	{now} · Allow 1 more through {when}	{now} · 1 meer toestaan tot en met {when}
+	{now} · Allow up to {count} more through {when}	{now} · Tot {count} meer toestaan tot en met {when}
+	{now} · Each later message is asked	{now} · Elk later bericht wordt gevraagd
+	{now} · Each later message is asked, as Ask before every message is on	{now} · Elk later bericht wordt gevraagd, omdat Vragen vóór elk bericht aanstaat
 	{done} of {all} steps confirmed by what happened	{done} van {all} stappen bevestigd door wat er gebeurd is
 	answered {when}	beantwoord {when}
 	read {when}	gelezen {when}

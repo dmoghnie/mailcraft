@@ -137,3 +137,29 @@ fn what_the_checks_found_is_shown_with_the_message_asked_about() {
     assert_eq!(asked.why, Why::NoApproval.said(), "a first message: that's why it's asked");
     assert!(asked.checks.iter().any(|c| c.contains("nothing is attached")), "and what the checks found: {asked:?}");
 }
+
+/// The signature the account adds under a loop's message is kept with the message asked about,
+/// for its card to show: the person approves all of what goes. An approval is bound to it too.
+#[test]
+fn the_signature_added_is_shown_with_the_message_asked_about() {
+    use super::sending::{DANA, SAM, asker, says, studio};
+    let (mut s, account) = studio("loops-revise-signature");
+    let new = LoopItem::new("l0000000001".into(), "Send the contract", &account, SAM, CreatedBy::Chat { id: "c1".into() }, NOW);
+    s.loop_add(new.clone()).unwrap();
+    let out = LoopOutgoing { to: vec![DANA.into()], subject: Some("Contract".into()), ..says(&new, "Could you sign it?") };
+    let plain = {
+        let mut other = LoopItem { id: "l0000000002".into(), ..new.clone() };
+        other.goal = "The same, before a signature".into();
+        s.loop_add(other.clone()).unwrap();
+        assert_eq!(s.loop_send(&LoopOutgoing { loop_id: other.id.clone(), ..out.clone() }, &asker()).unwrap(), LoopSent::Asked(Why::NoApproval));
+        s.loop_item(&other.id).unwrap().asked.expect("kept to show")
+    };
+    assert_eq!((plain.signature.as_str(), plain.bcc.len()), ("", 0), "none set: none shown");
+    let saved = s.run("account.setSignature", &json!({"account": account, "signature": "Sam\nStudio"})).unwrap()["saved"].clone();
+    s.run("account.signatureDefaults", &json!({"account": account, "new": saved, "reply": saved})).unwrap();
+    assert_eq!(s.loop_send(&out, &asker()).unwrap(), LoopSent::Asked(Why::NoApproval));
+    let asked = s.loop_item(&new.id).unwrap().asked.expect("kept to show");
+    assert!(asked.signature.contains("Sam") && asked.signature.contains("Studio"), "{asked:?}");
+    assert_eq!(asked.body, "Could you sign it?", "its own text apart from what's added");
+    assert_ne!(asked.revision("k1"), Asked { signature: String::new(), ..asked.clone() }.revision("k1"), "what's added is part of what was read");
+}

@@ -14,6 +14,7 @@ pub(super) use backups::{
     about as backups_about, now_button as backup_now_button, restore_about, restore_button, restore_waiting, said_under as backup_said_under,
 };
 mod calendar;
+pub(crate) use calendar::utc_text;
 mod general;
 mod history;
 mod inbox;

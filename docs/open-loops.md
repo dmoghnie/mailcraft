@@ -26,8 +26,11 @@ report or read receipt, and what's left of your approval. A message that went wi
 since says **Delivery unknown**: sent isn't delivered. **Details** shows what each recipient's
 copy did (delivered, read, answered) and the loop's history. From the card you can open the chat
 MailCraft's AI worked in, pause or resume the loop, mark it done, or reopen it; **Cancel send**
-is beside a held message, on the line that says when it goes. A message already on its way can't
-be taken back: MailCraft says it wasn't cancelled, and why.
+is beside a held message, on the line that says when it goes. It takes that one message back;
+the loop then asks you what to do. **Pause** is for what comes later: it stops MailCraft's AI
+working on the loop, and a message already held still goes unless you cancel it. MailCraft says
+which happened: the message was taken out of the Outbox and never went, or it was already on its
+way and wasn't cancelled. A message that has gone is never offered to be taken back.
 
 ## On the conversation
 
@@ -53,7 +56,15 @@ in the chat counts its steps the same way.
   many follow-ups may go after it without asking, for how many days and until when. Change the
   count and the days there. The button says what it does: **Queue first message** holds the
   message in the Outbox, then sends it; **Track this thread** sends nothing and waits for a
-  reply. Nothing starts until you press it, or **Decline**.
+  reply. Where the first message answers a conversation, **Track without sending** starts the
+  loop without it: the draft is dropped, nothing is sent, and the loop waits for a reply there.
+  Nothing starts until you press one, or **Decline**.
+
+One line on each card tells what happens now from what's allowed later: **Queue 1 now · Allow up
+to 2 more through Fri Jan 8 10:00 (UTC+04:00)**. The time the allowance ends is said with its time
+zone. While **Ask before every message the AI sends** is on, the line says each later message is
+asked, whatever the card allows. The signature your account adds under the message is shown
+under it, and so are any blind copies: all of what goes is on the card.
 
 A later message that waits for you has a card of its own: its subject and text are boxes you can
 change, beside whom it goes to; anyone new to the conversation and any file added are said so

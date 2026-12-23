@@ -15,6 +15,48 @@ pub(super) fn when(at: i64, clock: &Clock) -> String {
     crate::i18n::date(&dates::when_text(at, clock))
 }
 
+/// A moment as the list writes it, with the zone it's said in (`Fri Nov 27 10:00 (UTC+04:00)`):
+/// for a time a decision turns on, which may be read later, or somewhere else.
+pub(super) fn when_zoned(at: i64, clock: &Clock) -> String {
+    format!("{} ({})", when(at, clock), crate::backstage::utc_text(clock.offset_at(at)))
+}
+
+/// What a card's main button does at once: queues one message, or sends nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Now {
+    Queue,
+    Nothing,
+}
+
+/// What approving does now, told apart from what it allows later, in one line: the message that
+/// goes at once (or none), then how many more MailCraft's AI may send by itself and until when,
+/// in the zone said. With every message asked (`asked_each`: the switch over all of the AI's
+/// sending is on), that's what holds, whatever is chosen here.
+pub(super) fn allowance(now: Now, follow_ups: u8, until: i64, asked_each: bool, clock: &Clock) -> String {
+    let now = match now {
+        Now::Queue => tl!("Queue 1 now"),
+        Now::Nothing => tl!("Send nothing now"),
+    };
+    if asked_each {
+        return tf!("{now} · Each later message is asked, as Ask before every message is on", now = now);
+    }
+    match follow_ups {
+        0 => tf!("{now} · Each later message is asked", now = now),
+        1 => tf!("{now} · Allow 1 more through {when}", now = now, when = when_zoned(until, clock)),
+        n => tf!("{now} · Allow up to {count} more through {when}", now = now, count = n, when = when_zoned(until, clock)),
+    }
+}
+
+/// What Cancel send does, said on the button: this one message, never the loop's later ones.
+pub(super) fn cancel_about() -> &'static str {
+    tl!("Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused")
+}
+
+/// What Pause does, said on the button: the loop's later work, never a message already held.
+pub(super) fn pause_about() -> &'static str {
+    tl!("Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it")
+}
+
 /// Where a loop stands, in a word or two.
 pub(super) fn state(s: &LoopState) -> &'static str {
     match s {
@@ -35,6 +77,10 @@ pub(super) fn state(s: &LoopState) -> &'static str {
 /// What comes next for `l`: what it waits for, and until when.
 pub(super) fn next_step(l: &LoopItem, clock: &Clock) -> String {
     if l.paused && !l.state.closed() {
+        // Pausing stops what comes later: a message held before it still goes.
+        if let LoopState::Sending { until, .. } = &l.state {
+            return tf!("Paused, but its held message still goes {when} unless you cancel it", when = when(*until, clock));
+        }
         return tl!("Paused: nothing is sent and MailCraft's AI doesn't work on it").to_string();
     }
     match &l.state {
@@ -254,6 +300,34 @@ mod tests {
         assert_eq!(background(None), Some("Needs MailCraft open: nothing is checked or sent while it's closed"));
         assert!(background(Some(crate::AtSignIn::On)).is_some_and(|said| said.starts_with("Goes on with MailCraft closed")));
         assert_eq!(background(Some(crate::AtSignIn::Checking)), None, "not said while the system is still asked");
+    }
+
+    /// One line tells what approving does now from what it allows later (fork issue 186): the
+    /// message queued, or none; how many more and until when, in its zone; that each is asked
+    /// with none allowed, or while the switch over all of the AI's sending is on, whatever was
+    /// chosen. A paused loop with a message held says the message still goes.
+    #[test]
+    fn what_goes_now_is_told_from_what_is_allowed_later() {
+        use mailcraft_engine::loops::{CreatedBy, LoopItem};
+        let clock = Clock::new(1_780_000_000, 4 * 3_600);
+        let until = clock.now + 14 * 86_400;
+        let ends = format!("{} (UTC+04:00)", when(until, &clock));
+        assert_eq!(when_zoned(until, &clock), ends);
+        assert_eq!(when_zoned(until, &Clock::new(clock.now, 0)), format!("{} (UTC)", when(until, &Clock::new(clock.now, 0))));
+        assert_eq!(allowance(Now::Queue, 2, until, false, &clock), format!("Queue 1 now · Allow up to 2 more through {ends}"));
+        assert_eq!(allowance(Now::Queue, 1, until, false, &clock), format!("Queue 1 now · Allow 1 more through {ends}"));
+        assert_eq!(allowance(Now::Queue, 0, until, false, &clock), "Queue 1 now · Each later message is asked");
+        assert_eq!(allowance(Now::Nothing, 3, until, false, &clock), format!("Send nothing now · Allow up to 3 more through {ends}"));
+        let asked_each = allowance(Now::Queue, 3, until, true, &clock);
+        assert_eq!(asked_each, "Queue 1 now · Each later message is asked, as Ask before every message is on");
+        // Cancelling a held message and pausing the loop are different things, and say so.
+        assert!(cancel_about().contains("this one message") && pause_about().contains("still goes unless you cancel it"));
+        let new = LoopItem::new("l1".into(), "Get the proof approved", "sample", "me@sample.example", CreatedBy::Chat { id: "c1".into() }, clock.now);
+        let held = LoopItem { paused: true, state: LoopState::Sending { outbox: Some(1), until: clock.now + 300 }, ..new.clone() };
+        let goes = when(clock.now + 300, &clock);
+        assert_eq!(next_step(&held, &clock), format!("Paused, but its held message still goes {goes} unless you cancel it"));
+        let waiting = LoopItem { paused: true, state: LoopState::Waiting, ..new };
+        assert_eq!(next_step(&waiting, &clock), "Paused: nothing is sent and MailCraft's AI doesn't work on it");
     }
 
     /// Why a loop needs the person, or failed, is a line of its own on its card: it starts as a

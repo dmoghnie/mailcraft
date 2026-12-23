@@ -102,7 +102,9 @@ fn actions(ui: &mut Ui, l: &LoopItem, chat: Option<&str>, acts: &mut Vec<Action>
             return;
         }
         let (pause, label) = if l.paused { ("loop.resume", tl!("Resume")) } else { ("loop.pause", tl!("Pause")) };
-        if ui.button(label).clicked() {
+        let pressed = ui.button(label);
+        let pressed = if l.paused { pressed } else { pressed.on_hover_text(words::pause_about()) };
+        if pressed.clicked() {
             acts.push(Action::Run(pause, id.clone()));
         }
         if ui.button(tl!("Mark done")).clicked() {

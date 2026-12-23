@@ -338,6 +338,8 @@ impl Session {
                     why: said.clone(),
                     files: out.files.iter().map(|f| f.name.clone()).collect(),
                     checks: prepared.checks.clone(),
+                    bcc: prepared.outgoing.bcc.clone(),
+                    signature: prepared.compose.signature.clone(),
                 }
                 .sound();
                 let asked = Trigger::Asked { chat: asker.chat.clone(), call: asker.call.clone() };

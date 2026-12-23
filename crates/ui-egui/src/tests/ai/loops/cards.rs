@@ -42,6 +42,9 @@ fn widened() -> LoopItem {
         why: Why::NewRecipients(vec![BOSS.into()]).said(),
         files: vec!["frames.pdf".into()],
         checks: Vec::new(),
+        // What the account adds: a blind copy, and its signature under the text.
+        bcc: vec!["audit@sample.example".into()],
+        signature: "Riley of the studio".into(),
     };
     let state = LoopState::AwaitingApproval { chat: "c1".into(), call: "k1".into() };
     LoopItem { approval: Some(approval), asked: Some(asked), ..a_loop(1, "Get the storyboard signed off", state) }
@@ -85,7 +88,12 @@ fn changed_recipients_and_files_are_highlighted_on_the_approval_card() {
         "Files added: frames.pdf".to_string(),
         format!("Asked because it goes to people not approved: {BOSS}"),
         format!("Follow-ups left without asking: 2, until {}", when(&a, NOW + 20 * 86_400)),
-        format!("This allowance ends {}", when(&a, now + 30 * 86_400)),
+        // What goes now told from what's allowed later, its end in its zone.
+        format!("Queue 1 now · Allow up to 3 more through {} (UTC)", when(&a, now + 30 * 86_400)),
+        // All of what goes: the blind copy and the signature the account adds.
+        "Bcc: audit@sample.example".to_string(),
+        "Your signature, added under it as it's sent".to_string(),
+        "Riley of the studio".to_string(),
         format!("Held in the Outbox until {}, then sent unless you cancel it", when(&a, now + 5 * 60)),
     ] {
         assert!(has(&texts, &said), "{said}: {texts:?}");
@@ -94,7 +102,13 @@ fn changed_recipients_and_files_are_highlighted_on_the_approval_card() {
     let warn = a.ui.tokens.warn;
     assert_eq!(ink(&ctx, &mut a, "New to this conversation"), Some(warn), "who's new stands out");
     assert_eq!(ink(&ctx, &mut a, "Files added"), Some(warn), "and the files added");
-    assert_ne!(ink(&ctx, &mut a, "This allowance ends"), Some(warn));
+    assert_ne!(ink(&ctx, &mut a, "Queue 1 now"), Some(warn));
+    // With every message asked, that's what the line says, in the colour that stands out.
+    a.run("options.agentSendingPaused", json!({"on": true}));
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&texts, "Queue 1 now · Each later message is asked, as Ask before every message is on"), "{texts:?}");
+    assert_eq!(ink(&ctx, &mut a, "Queue 1 now"), Some(warn));
     // A first message: nobody was approved before, so nobody is new.
     let (mut a, ctx) = shown("open-loops-first-people", Vec::new());
     four_loops(&mut a);
@@ -187,12 +201,12 @@ fn the_loop_cards_read_in_dark_and_in_german() {
             [
                 "Neu in dieser Unterhaltung",
                 "Hinzugefügte Dateien",
-                "Diese Erlaubnis endet",
+                "1 jetzt einreihen",
                 "im Postausgang zurückgehalten",
                 "Zustellung unbekannt: noch kein Bericht",
             ]
         } else {
-            ["New to this conversation", "Files added", "This allowance ends", "Held in the Outbox until", "Delivery unknown: no report yet"]
+            ["New to this conversation", "Files added", "Queue 1 now", "Held in the Outbox until", "Delivery unknown: no report yet"]
         };
         for line in said {
             assert!(has(&texts, line), "{dark} {lang}: {line}: {texts:?}");

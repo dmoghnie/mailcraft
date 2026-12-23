@@ -104,9 +104,10 @@ impl LoopItem {
 
 impl Asked {
     /// The revision of this message as proposed in tool call `call`: what an approval is bound
-    /// to. It changes with anything the person would read differently (whom it goes to, its
-    /// subject, its text, its files, what the checks found) and with the proposal itself, so an
-    /// approval given for one revision can't be used for another.
+    /// to. It changes with anything the person would read differently (whom it goes to, blind
+    /// copies too, its subject, its text, the signature under it, its files, what the checks
+    /// found) and with the proposal itself, so an approval given for one revision can't be used
+    /// for another.
     pub fn revision(&self, call: &str) -> String {
         let mut h = crate::hash::Fnv::new();
         let mut take = |part: &str| {
@@ -115,12 +116,13 @@ impl Asked {
             h.add(part.as_bytes());
         };
         take(call);
-        for list in [&self.to, &self.cc, &self.files, &self.checks] {
+        for list in [&self.to, &self.cc, &self.bcc, &self.files, &self.checks] {
             take(&list.len().to_string());
             list.iter().for_each(|x| take(x));
         }
         take(&self.subject);
         take(&self.body);
+        take(&self.signature);
         format!("{:016x}", h.value())
     }
 }

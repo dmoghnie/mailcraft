@@ -3588,7 +3588,6 @@ count	occurrences	회
 	Approve and send	승인하고 보내기
 	Approve the first message	첫 메시지 승인
 	Approve this message	이 메시지 승인
-	Ask before every message is on: each later message is asked, whatever is allowed here	모든 메시지 전에 묻기가 켜져 있습니다: 여기서 무엇을 허용하든 이후 메시지는 모두 묻습니다
 	Ask before every message the AI sends	AI가 보내는 모든 메시지 전에 묻기
 	Ask for read receipts	읽음 확인 요청
 	Asked because {why}	확인 이유: {why}
@@ -3616,6 +3615,8 @@ count	occurrences	회
 	Held in the Outbox until {when}: a reminder waits for your work hours	{when}까지 보낼 편지함에서 대기: 독촉 메시지는 근무 시간을 기다립니다
 	Hold messages before they go	보내기 전에 메시지 보류
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft AI가 진행 중인 루프에서 메일을 보내는 방식과 메일에서 약속을 찾을지 여부
+	it isn't in the Outbox any more	더 이상 보낼 편지함에 없습니다
+	it's already on its way	이미 보내는 중입니다
 	Its approval is used up: its next message is asked	승인을 다 썼습니다. 다음 메시지는 확인을 받습니다
 	Its mail may not go to the model for quick decisions, so nothing is read	이 계정의 메일은 빠른 판단용 모델로 보낼 수 없어 아무것도 읽지 않습니다
 	Its message goes once you approve it	승인하면 메시지가 보내집니다
@@ -3632,6 +3633,7 @@ count	occurrences	회
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft가 열려 있어야 합니다: 백그라운드 작업이 꺼져 있습니다(파일 › 옵션 › 일반)
 	New to this conversation: {people}	이 대화에 새로 추가됨: {people}
 	No answer yet, sent {when}	아직 응답 없음, 보냄 {when}
+	no message of the loop waits in the Outbox	이 루프의 메시지가 보낼 편지함에 없습니다
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	대기열에 넣지 않았습니다: 변경한 내용에서 확인 결과 새로운 문제가 발견되었습니다. 카드에서 다시 읽은 뒤 승인하세요
 	Nothing is sent now: the loop waits for a reply in this conversation	지금은 아무것도 보내지 않습니다: 루프가 이 대화에서 답장을 기다립니다
 	Nothing more goes without asking: each later message is asked	더 이상 묻지 않고 보내지 않습니다. 이후 메시지는 모두 확인을 받습니다
@@ -3639,8 +3641,10 @@ count	occurrences	회
 	Open MailCraft to see it.	MailCraft를 열어 확인하세요.
 	Open loops	진행 중인 루프
 	Passed on: no report comes	전달됨: 보고가 오지 않음
+	Paused, but its held message still goes {when} unless you cancel it	일시 중지됨. 하지만 보류된 메시지는 취소하지 않으면 {when}에 보냅니다
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	일시 중지됨: 아무것도 보내지 않고 MailCraft AI도 작업하지 않습니다
 	Proposed	제안됨
+	Queue 1 now	지금 1개를 대기열에 넣기
 	Queue first message	첫 메시지를 보내기 대기열에 넣기
 	Read by them	상대방이 읽음
 	Read receipt came back	읽음 확인 도착
@@ -3649,20 +3653,25 @@ count	occurrences	회
 	Reopened	다시 열림
 	Reply came	답장 도착
 	Resumed	다시 시작됨
+	Send cancelled: the message was taken out of the Outbox and never went	보내기 취소됨: 메시지를 보낼 편지함에서 꺼냈으며 보내지 않았습니다
+	Send nothing now	지금은 아무것도 보내지 않기
 	Show a loop in Open loops	진행 중인 루프에서 루프 표시
 	Show in Inbox	받은 편지함에 표시
 	Show the open loop	진행 중인 루프 표시
 	Someone else wrote	다른 사람이 썼습니다
 	Started	시작됨
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	다시 시작할 때까지 MailCraft AI가 이 루프에서 작업하고 보내는 것을 멈춥니다. 이미 보낼 편지함에 보류된 메시지는 취소하지 않으면 보냅니다
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	이 메시지 하나만 보낼 편지함에서 다시 꺼내 보내지 않습니다. 그런 다음 루프가 어떻게 할지 묻습니다. 다른 것은 일시 중지되지 않습니다
 	The message wasn't cancelled: {why}	메시지가 취소되지 않았습니다: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	빠른 판단용 모델이, 이 계정의 메일을 보낼 수 있는 경우 새 메일을 읽고 누가 누구에게 무엇을 약속했는지 찾습니다
 	The open loops are locked: their key isn't in this computer's keychain.	진행 중인 루프가 잠겨 있습니다. 이 컴퓨터의 키체인에 키가 없습니다.
 	The server sends no delivery reports	서버가 배달 보고를 보내지 않습니다
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	이후 {days}일 동안 이 대화에서 {people}에게 후속 메시지 1개를 묻지 않고 보냅니다
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	이후 {days}일 동안 이 대화에서 {people}에게 후속 메시지를 최대 {count}개까지 묻지 않고 보냅니다
-	This allowance ends {when}	이 허용의 만료: {when}
 	Track as an open loop	진행 중인 루프로 추적
 	Track this thread	이 대화 추적
+	Track without sending	보내지 않고 추적
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	보내지 않고 추적하면 이 초안을 버립니다: 아무것도 보내지 않고 루프가 이 대화에서 답장을 기다립니다
 	Waiting for its held message to go	보류된 메시지가 나가기를 기다리는 중
 	Waiting on MailCraft's AI	MailCraft AI를 기다리는 중
 	Waiting on others	다른 사람 대기 중
@@ -3679,6 +3688,11 @@ count	occurrences	회
 	You cancelled it	취소했습니다
 	You changed it: it's checked again before it's queued	변경했습니다: 대기열에 넣기 전에 다시 확인합니다
 	You declined it	거절했습니다
+	Your signature, added under it as it's sent	서명(보낼 때 본문 아래에 추가됨)
+	{now} · Allow 1 more through {when}	{now} · {when}까지 1개 더 허용
+	{now} · Allow up to {count} more through {when}	{now} · {when}까지 최대 {count}개 더 허용
+	{now} · Each later message is asked	{now} · 이후 메시지는 모두 묻습니다
+	{now} · Each later message is asked, as Ask before every message is on	{now} · 모든 메시지 전에 묻기가 켜져 있어 이후 메시지는 모두 묻습니다
 	{done} of {all} steps confirmed by what happened	실제로 일어난 일로 확인된 단계: {done} / {all}
 	answered {when}	{when}에 답장
 	read {when}	{when}에 읽음

@@ -302,6 +302,44 @@ fn a_proposed_loops_audience_is_resolved_before_its_approved() {
     assert!(raw.contains("to: <dana@client.example>") && raw.contains("cc: <lee@client.example>"), "{raw}");
 }
 
+/// A proposed loop whose first message answers a conversation can be started without it (fork
+/// issue 186): the draft is dropped, nothing is sent, and the loop waits for a reply there, with
+/// the follow-ups approved. Its card is told so before the click, with the signature the
+/// message would carry. A loop that begins a conversation has nothing to wait in without its
+/// message: tracking it alone is refused, and nothing changes.
+#[test]
+fn a_proposed_loop_is_tracked_alone_dropping_its_first_message() {
+    let (mut s, account) = studio("loops-tools-track-alone");
+    local_model(&mut s, &account);
+    let saved = s.run("account.setSignature", &json!({"account": account, "signature": "Riley\nStudio"})).unwrap()["saved"].clone();
+    s.run("account.signatureDefaults", &json!({"account": account, "new": saved, "reply": saved})).unwrap();
+    let dana = file_in(&mut s, mail(&account, "INBOX", 1, "dana@client.example", "<m1@client.example>", "", TODAY - HOUR), None);
+    let c = s.run("assistant.send", &json!({"text": "Answer Dana", "context": [{"kind": "message", "id": dana.to_id()}]})).unwrap();
+    let c = c["chat"].as_str().unwrap().to_string();
+    let (q, _) = question(&mut s);
+    let answer = json!({"goal": "Answer Dana", "reply_to": dana.to_id(), "body": "Thanks, Dana.", "follow_ups": 2});
+    let fresh = json!({"goal": "Ask Lee", "account": account, "to": ["lee@client.example"], "subject": "Contract", "body": "Could you sign?"});
+    calls(&mut s, q, &[(START_LOOP, answer), (START_LOOP, fresh)]);
+    let a = s.loop_start_audience(&c, "call_0").expect("it waits for approval");
+    assert!(a.sends && a.can_track, "it answers a conversation, which can be followed without it: {a:?}");
+    assert_eq!(a.waits_on, ["dana@client.example"], "whom it would wait on, tracked alone");
+    assert!(a.signature.contains("Riley") && a.signature.contains("Studio"), "what's added under it is said: {a:?}");
+    let b = s.loop_start_audience(&c, "call_1").expect("it waits for approval");
+    assert!(b.sends && !b.can_track && b.waits_on.is_empty(), "a new conversation: nothing to follow without its message: {b:?}");
+    let refused = s.run("loop.approveStart", &json!({"chat": c, "call": "call_1", "track": true}));
+    assert!(matches!(refused, Err(crate::CmdError::Params(_))), "{refused:?}");
+    assert!(s.loop_items().is_empty() && s.loop_start_audience(&c, "call_1").is_some_and(|b| b.sends), "refused: as it was");
+
+    s.run("loop.approveStart", &json!({"chat": c, "call": "call_0", "track": true, "followUps": 1})).unwrap();
+    let item = s.loop_items().first().cloned().expect("started");
+    assert_eq!((item.state.clone(), item.sends.len(), item.goal.as_str()), (LoopState::Waiting, 0, "Answer Dana"));
+    assert!(s.store.as_ref().unwrap().outbox(&account).is_empty(), "the draft was dropped: nothing went");
+    let approved = item.approval.expect("approved");
+    assert!(approved.holds("<m1@client.example>") && approved.sends_left == 1 && approved.recipients.contains("dana@client.example"));
+    let card = chat(&mut s, &c)["chat"]["runs"][0]["what"].as_str().unwrap_or_default().to_string();
+    assert!(card.contains("Follow the conversation"), "its card says what was approved: {card}");
+}
+
 /// The person changes the follow-ups and the days a proposed loop would have before approving it
 /// (`loop.approveStart`): the card says them, and the loop gets them; out of range, nothing
 /// changes. Only the person approves it.
@@ -320,7 +358,7 @@ fn the_person_changes_a_proposed_loops_follow_ups_and_days_as_they_approve_it() 
     assert!(s.run("loop.approveStart", &approve(json!(1), json!(0))).is_err());
     assert!(s.loop_items().is_empty(), "nothing started");
     assert!(s.agent_command("loop.approveStart").is_err(), "the person's alone");
-    s.loop_start_terms(&c, "call_0", Some(1), None).unwrap();
+    s.loop_start_terms(&c, "call_0", Some(1), None, false).unwrap();
     let card = chat(&mut s, &c)["chat"]["runs"][0]["what"].as_str().unwrap_or_default().to_string();
     assert!(card.contains("up to 1 follow-ups") && card.contains("for 60 days"), "{card}");
     let done = s.run("loop.approveStart", &approve(json!(0), json!(7))).unwrap();

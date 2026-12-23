@@ -3591,7 +3591,6 @@ count	occurrences	apariții
 	Approve and send	Aprobă și trimite
 	Approve the first message	Aprobă primul mesaj
 	Approve this message	Aprobă acest mesaj
-	Ask before every message is on: each later message is asked, whatever is allowed here	Întreabă înainte de fiecare mesaj este activat: se întreabă pentru fiecare mesaj ulterior, orice ar fi permis aici
 	Ask before every message the AI sends	Întreabă înainte de fiecare mesaj trimis de AI
 	Ask for read receipts	Cere confirmări de citire
 	Asked because {why}	Întrebat pentru că {why}
@@ -3619,6 +3618,8 @@ count	occurrences	apariții
 	Held in the Outbox until {when}: a reminder waits for your work hours	Reținut în Outbox până {when}: o revenire așteaptă orele tale de lucru
 	Hold messages before they go	Reține mesajele înainte să plece
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Cum trimite AI-ul MailCraft e-mailuri în buclele deschise și dacă el caută angajamente în e-mailurile tale
+	it isn't in the Outbox any more	nu mai este în Outbox
+	it's already on its way	este deja pe drum
 	Its approval is used up: its next message is asked	Aprobarea s-a epuizat: următorul mesaj va fi întrebat
 	Its mail may not go to the model for quick decisions, so nothing is read	E-mailurile contului nu pot ajunge la modelul pentru decizii rapide, deci nu se citește nimic
 	Its message goes once you approve it	Mesajul pleacă după ce îl aprobi
@@ -3635,6 +3636,7 @@ count	occurrences	apariții
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Are nevoie de MailCraft deschis: lucrul în fundal este dezactivat, în Fișier › Opțiuni › General
 	New to this conversation: {people}	Nou în această conversație: {people}
 	No answer yet, sent {when}	Niciun răspuns încă, trimis {when}
+	no message of the loop waits in the Outbox	niciun mesaj al buclei nu așteaptă în Outbox
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nu a fost pus în așteptare: verificările au găsit ceva nou în ce ai modificat. Citește-l pe cardul lui, apoi aprobă-l
 	Nothing is sent now: the loop waits for a reply in this conversation	Nu se trimite nimic acum: bucla așteaptă un răspuns în această conversație
 	Nothing more goes without asking: each later message is asked	Nimic altceva nu pleacă fără întrebare: fiecare mesaj ulterior va fi întrebat
@@ -3642,8 +3644,10 @@ count	occurrences	apariții
 	Open MailCraft to see it.	Deschide MailCraft ca să vezi.
 	Open loops	Bucle deschise
 	Passed on: no report comes	Transmis mai departe: nu vine niciun raport
+	Paused, but its held message still goes {when} unless you cancel it	În pauză, dar mesajul reținut pleacă totuși {when}, dacă nu îl anulezi
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	În pauză: nu se trimite nimic și AI-ul MailCraft nu lucrează la asta
 	Proposed	Propus
+	Queue 1 now	Pune 1 în așteptare acum
 	Queue first message	Pune primul mesaj în așteptare
 	Read by them	Citit de destinatar
 	Read receipt came back	A sosit confirmarea de citire
@@ -3652,20 +3656,25 @@ count	occurrences	apariții
 	Reopened	Redeschis
 	Reply came	A sosit un răspuns
 	Resumed	Reluat
+	Send cancelled: the message was taken out of the Outbox and never went	Trimitere anulată: mesajul a fost scos din Outbox și nu a plecat
+	Send nothing now	Nu trimite nimic acum
 	Show a loop in Open loops	Arată o buclă în Bucle deschise
 	Show in Inbox	Arată în Inbox
 	Show the open loop	Arată bucla deschisă
 	Someone else wrote	A scris altcineva
 	Started	Început
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Oprește lucrul AI-ului MailCraft la această buclă și trimiterile pentru ea până reiei. Un mesaj deja reținut în Outbox pleacă totuși, dacă nu îl anulezi
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Scoate doar acest mesaj din Outbox, astfel încât nu mai pleacă. Apoi bucla te întreabă ce să facă; nimic altceva nu este pus în pauză
 	The message wasn't cancelled: {why}	Mesajul nu a fost anulat: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Modelul pentru decizii rapide citește e-mailurile noi ale acestui cont pentru a afla cine a promis ce și cui, acolo unde e-mailurile contului pot ajunge
 	The open loops are locked: their key isn't in this computer's keychain.	Buclele deschise sunt blocate: cheia lor nu se află în breloc pe acest computer.
 	The server sends no delivery reports	Serverul nu trimite rapoarte de livrare
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Apoi o revenire către {people} în această conversație pleacă fără întrebare, timp de {days} zile
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Apoi până la {count} reveniri către {people} în această conversație pleacă fără întrebare, timp de {days} zile
-	This allowance ends {when}	Această permisiune se încheie {when}
 	Track as an open loop	Urmărește ca buclă deschisă
 	Track this thread	Urmărește această conversație
+	Track without sending	Urmărește fără a trimite
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Urmărește fără a trimite renunță la această ciornă: nu se trimite nimic, iar bucla așteaptă un răspuns în această conversație
 	Waiting for its held message to go	Așteaptă plecarea mesajului reținut
 	Waiting on MailCraft's AI	Așteaptă AI-ul MailCraft
 	Waiting on others	Se așteaptă alții
@@ -3682,6 +3691,11 @@ count	occurrences	apariții
 	You cancelled it	L-ai anulat
 	You changed it: it's checked again before it's queued	L-ai modificat: este verificat din nou înainte de a fi pus în așteptare
 	You declined it	L-ai refuzat
+	Your signature, added under it as it's sent	Semnătura ta, adăugată dedesubt la trimitere
+	{now} · Allow 1 more through {when}	{now} · Permite încă 1 până {when}
+	{now} · Allow up to {count} more through {when}	{now} · Permite până la {count} în plus până {when}
+	{now} · Each later message is asked	{now} · Se întreabă pentru fiecare mesaj ulterior
+	{now} · Each later message is asked, as Ask before every message is on	{now} · Se întreabă pentru fiecare mesaj ulterior, fiindcă Întreabă înainte de fiecare mesaj este activat
 	{done} of {all} steps confirmed by what happened	{done} din {all} pași confirmați de ce s-a întâmplat
 	answered {when}	a răspuns {when}
 	read {when}	citit {when}

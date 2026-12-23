@@ -3589,7 +3589,6 @@ count	occurrences	occurrences
 	Approve and send	Approuver et envoyer
 	Approve the first message	Approuver le premier message
 	Approve this message	Approuver ce message
-	Ask before every message is on: each later message is asked, whatever is allowed here	Demander avant chaque message est activé : chaque message suivant sera soumis, quelle que soit l’autorisation donnée ici
 	Ask before every message the AI sends	Demander avant chaque message envoyé par l’IA
 	Ask for read receipts	Demander des accusés de lecture
 	Asked because {why}	Demandé pour cette raison : {why}
@@ -3617,6 +3616,8 @@ count	occurrences	occurrences
 	Held in the Outbox until {when}: a reminder waits for your work hours	Retenu dans la boîte d’envoi jusqu’au {when} : un rappel attend vos heures de travail
 	Hold messages before they go	Retenir les messages avant leur envoi
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Comment l’IA de MailCraft envoie le courrier dans les suivis en cours, et si elle cherche des engagements dans votre courrier
+	it isn't in the Outbox any more	il n’est plus dans la boîte d’envoi
+	it's already on its way	il est déjà en route
 	Its approval is used up: its next message is asked	Son approbation est épuisée : son prochain message sera soumis
 	Its mail may not go to the model for quick decisions, so nothing is read	Son courrier ne peut pas aller au modèle pour les décisions rapides : rien n’est lu
 	Its message goes once you approve it	Son message part dès que vous l’approuvez
@@ -3633,6 +3634,7 @@ count	occurrences	occurrences
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft doit rester ouvert : le travail en arrière-plan est désactivé, sous Fichier › Options › Général
 	New to this conversation: {people}	Nouveau dans cette conversation : {people}
 	No answer yet, sent {when}	Pas encore de réponse, envoyé le {when}
+	no message of the loop waits in the Outbox	aucun message du suivi n’attend dans la boîte d’envoi
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Non mis en attente : les vérifications ont trouvé du nouveau dans ce que vous avez modifié. Lisez-le sur sa carte, puis approuvez-le
 	Nothing is sent now: the loop waits for a reply in this conversation	Rien n’est envoyé maintenant : le suivi attend une réponse dans cette conversation
 	Nothing more goes without asking: each later message is asked	Rien d’autre ne part sans demander : chaque message suivant sera soumis
@@ -3640,8 +3642,10 @@ count	occurrences	occurrences
 	Open MailCraft to see it.	Ouvrez MailCraft pour le voir.
 	Open loops	Suivis en cours
 	Passed on: no report comes	Transmis : aucun rapport ne viendra
+	Paused, but its held message still goes {when} unless you cancel it	En pause, mais son message retenu part quand même le {when}, sauf si vous l’annulez
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	En pause : rien n’est envoyé et l’IA de MailCraft ne s’en occupe pas
 	Proposed	Proposé
+	Queue 1 now	Mettre 1 message en attente maintenant
 	Queue first message	Mettre le premier message en attente
 	Read by them	Lu par le destinataire
 	Read receipt came back	Accusé de lecture reçu
@@ -3650,20 +3654,25 @@ count	occurrences	occurrences
 	Reopened	Rouvert
 	Reply came	Réponse reçue
 	Resumed	Repris
+	Send cancelled: the message was taken out of the Outbox and never went	Envoi annulé : le message a été retiré de la boîte d’envoi et n’est jamais parti
+	Send nothing now	Ne rien envoyer maintenant
 	Show a loop in Open loops	Afficher un suivi dans Suivis en cours
 	Show in Inbox	Afficher dans la boîte de réception
 	Show the open loop	Afficher le suivi en cours
 	Someone else wrote	Quelqu’un d’autre a écrit
 	Started	Commencé
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Arrête le travail de l’IA de MailCraft sur ce suivi et ses envois jusqu’à la reprise. Un message déjà retenu dans la boîte d’envoi part quand même, sauf si vous l’annulez
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Retire ce seul message de la boîte d’envoi : il ne part jamais. Le suivi vous demande ensuite quoi faire ; rien d’autre n’est mis en pause
 	The message wasn't cancelled: {why}	Le message n’a pas été annulé : {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Le modèle pour les décisions rapides lit le nouveau courrier du compte pour savoir qui a promis quoi à qui, là où son courrier peut aller
 	The open loops are locked: their key isn't in this computer's keychain.	Les suivis en cours sont verrouillés : leur clé n’est pas dans le trousseau de cet ordinateur.
 	The server sends no delivery reports	Le serveur n’envoie pas de rapports de remise
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Ensuite, une relance à {people} dans cette conversation part sans demander, pendant {days} jours
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Ensuite, jusqu’à {count} relances à {people} dans cette conversation partent sans demander, pendant {days} jours
-	This allowance ends {when}	Cette autorisation prend fin le {when}
 	Track as an open loop	Suivre comme suivi en cours
 	Track this thread	Suivre cette conversation
+	Track without sending	Suivre sans envoyer
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Suivre sans envoyer abandonne ce brouillon : rien n’est envoyé, et le suivi attend une réponse dans cette conversation
 	Waiting for its held message to go	En attente du départ de son message retenu
 	Waiting on MailCraft's AI	En attente de l’IA de MailCraft
 	Waiting on others	En attente des autres
@@ -3680,6 +3689,11 @@ count	occurrences	occurrences
 	You cancelled it	Vous l’avez annulé
 	You changed it: it's checked again before it's queued	Vous l’avez modifié : il est vérifié à nouveau avant d’être mis en attente
 	You declined it	Vous l’avez refusé
+	Your signature, added under it as it's sent	Votre signature, ajoutée dessous à l’envoi
+	{now} · Allow 1 more through {when}	{now} · Autoriser 1 autre jusqu’au {when}
+	{now} · Allow up to {count} more through {when}	{now} · Autoriser jusqu’à {count} autres jusqu’au {when}
+	{now} · Each later message is asked	{now} · Chaque message suivant sera soumis
+	{now} · Each later message is asked, as Ask before every message is on	{now} · Chaque message suivant sera soumis, car Demander avant chaque message est activé
 	{done} of {all} steps confirmed by what happened	{done} étapes sur {all} confirmées par les faits
 	answered {when}	répondu le {when}
 	read {when}	lu le {when}

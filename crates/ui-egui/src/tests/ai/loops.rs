@@ -47,6 +47,8 @@ fn four_loops(a: &mut MailApp) -> String {
         // The files it carries, named: what's approved is what was seen.
         files: vec!["frames.pdf".into(), "budget.xlsx".into()],
         checks: Vec::new(),
+        bcc: Vec::new(),
+        signature: String::new(),
     };
     let first = LoopItem {
         asked: Some(asked),

@@ -61,8 +61,9 @@ fn rechecked(s: &mut Session, id: &str, call: &str, prepared: &super::sending::P
     let after = s.loop_update(id, |l| {
         if let Some(a) = l.asked.take() {
             let why = if new.is_empty() { a.why.clone() } else { Why::Checks(found.clone()).said() };
-            let (to, cc) = (prepared.outgoing.to.clone(), prepared.outgoing.cc.clone());
-            l.asked = Some(Asked { to, cc, subject: prepared.compose.subject.clone(), checks: found.clone(), why, ..a }.sound());
+            let (to, cc, bcc) = (prepared.outgoing.to.clone(), prepared.outgoing.cc.clone(), prepared.outgoing.bcc.clone());
+            let (subject, signature) = (prepared.compose.subject.clone(), prepared.compose.signature.clone());
+            l.asked = Some(Asked { to, cc, bcc, subject, signature, checks: found.clone(), why, ..a }.sound());
         }
     })?;
     if new.is_empty() {

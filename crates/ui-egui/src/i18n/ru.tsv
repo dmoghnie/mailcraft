@@ -3602,7 +3602,6 @@ count	occurrences	повторений
 	Approve and send	Одобрить и отправить
 	Approve the first message	Одобрить первое сообщение
 	Approve this message	Одобрить это сообщение
-	Ask before every message is on: each later message is asked, whatever is allowed here	Включено «Спрашивать перед каждым сообщением»: о каждом следующем сообщении будет запрос, что бы здесь ни разрешалось
 	Ask before every message the AI sends	Спрашивать перед каждым сообщением ИИ
 	Ask for read receipts	Запрашивать уведомления о прочтении
 	Asked because {why}	Запрошено, потому что {why}
@@ -3630,6 +3629,8 @@ count	occurrences	повторений
 	Held in the Outbox until {when}: a reminder waits for your work hours	Удерживается в исходящих до {when}: напоминание ждёт ваших рабочих часов
 	Hold messages before they go	Удерживать сообщения перед отправкой
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Как ИИ MailCraft отправляет почту в открытых циклах и ищет ли он обязательства в вашей почте
+	it isn't in the Outbox any more	его уже нет в исходящих
+	it's already on its way	оно уже отправляется
 	Its approval is used up: its next message is asked	Одобрение исчерпано: о следующем сообщении спросят
 	Its mail may not go to the model for quick decisions, so nothing is read	Почте этой учётной записи нельзя попадать к модели для быстрых решений, поэтому ничего не читается
 	Its message goes once you approve it	Сообщение уйдёт, как только вы его одобрите
@@ -3646,6 +3647,7 @@ count	occurrences	повторений
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Нужен открытый MailCraft: работа в фоне выключена, в «Файл › Параметры › Общие»
 	New to this conversation: {people}	Новые в этой переписке: {people}
 	No answer yet, sent {when}	Ответа пока нет, отправлено {when}
+	no message of the loop waits in the Outbox	в исходящих нет сообщений этого цикла
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Не поставлено в очередь: проверки нашли что-то новое в ваших изменениях. Прочитайте сообщение на его карточке, затем одобрите
 	Nothing is sent now: the loop waits for a reply in this conversation	Сейчас ничего не отправляется: цикл ждёт ответа в этой переписке
 	Nothing more goes without asking: each later message is asked	Больше ничего не уходит без вопроса: о каждом следующем сообщении спросят
@@ -3653,8 +3655,10 @@ count	occurrences	повторений
 	Open MailCraft to see it.	Откройте MailCraft, чтобы увидеть.
 	Open loops	Открытые циклы
 	Passed on: no report comes	Передано дальше: отчёта не будет
+	Paused, but its held message still goes {when} unless you cancel it	На паузе, но удержанное сообщение всё равно уйдёт {when}, если вы не отмените
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Приостановлено: ничего не отправляется, ИИ MailCraft над этим не работает
 	Proposed	Предложено
+	Queue 1 now	Поставить 1 в очередь сейчас
 	Queue first message	Поставить первое сообщение в очередь
 	Read by them	Прочитано получателем
 	Read receipt came back	Пришло уведомление о прочтении
@@ -3663,20 +3667,25 @@ count	occurrences	повторений
 	Reopened	Открыто снова
 	Reply came	Пришёл ответ
 	Resumed	Возобновлено
+	Send cancelled: the message was taken out of the Outbox and never went	Отправка отменена: сообщение убрано из исходящих и не было отправлено
+	Send nothing now	Сейчас ничего не отправлять
 	Show a loop in Open loops	Показать цикл в «Открытых циклах»
 	Show in Inbox	Показать во входящих
 	Show the open loop	Показать открытый цикл
 	Someone else wrote	Написал кто-то другой
 	Started	Начато
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Останавливает работу ИИ MailCraft над этим циклом и отправку от его имени, пока вы не возобновите. Сообщение, уже удержанное в исходящих, всё равно уйдёт, если вы не отмените
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Забирает только это сообщение из исходящих, и оно никогда не уйдёт. Затем цикл спросит вас, что делать; больше ничего не ставится на паузу
 	The message wasn't cancelled: {why}	Сообщение не отменено: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Модель для быстрых решений читает новую почту этой учётной записи, чтобы понять, кто что кому обещал, если почте учётной записи можно к ней попадать
 	The open loops are locked: their key isn't in this computer's keychain.	Открытые циклы заблокированы: их ключа нет в связке ключей этого компьютера.
 	The server sends no delivery reports	Сервер не присылает отчёты о доставке
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Затем одно напоминание для {people} в этой переписке уйдёт без вопроса, в течение {days} дн.
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Затем до {count} напоминаний для {people} в этой переписке уйдут без вопроса, в течение {days} дн.
-	This allowance ends {when}	Это разрешение действует до {when}
 	Track as an open loop	Отслеживать как открытый цикл
 	Track this thread	Отслеживать эту переписку
+	Track without sending	Отслеживать без отправки
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	«Отслеживать без отправки» отбрасывает этот черновик: ничего не отправляется, а цикл ждёт ответа в этой переписке
 	Waiting for its held message to go	Ждёт отправки удержанного сообщения
 	Waiting on MailCraft's AI	Ждёт ИИ MailCraft
 	Waiting on others	Ожидание других
@@ -3693,6 +3702,11 @@ count	occurrences	повторений
 	You cancelled it	Вы отменили
 	You changed it: it's checked again before it's queued	Вы изменили его: перед постановкой в очередь оно проверяется снова
 	You declined it	Вы отклонили
+	Your signature, added under it as it's sent	Ваша подпись, добавляется под ним при отправке
+	{now} · Allow 1 more through {when}	{now} · Разрешить ещё 1 до {when}
+	{now} · Allow up to {count} more through {when}	{now} · Разрешить ещё до {count} до {when}
+	{now} · Each later message is asked	{now} · О каждом следующем сообщении будет запрос
+	{now} · Each later message is asked, as Ask before every message is on	{now} · О каждом следующем сообщении будет запрос, так как включено «Спрашивать перед каждым сообщением»
 	{done} of {all} steps confirmed by what happened	Подтверждено произошедшим шагов: {done} из {all}
 	answered {when}	ответ {when}
 	read {when}	прочитано {when}

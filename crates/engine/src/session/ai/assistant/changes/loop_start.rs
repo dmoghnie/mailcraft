@@ -51,10 +51,17 @@ impl Session {
     /// `start_loop`'s call `call` in chat `chat`, waiting for the person, changed by them before
     /// they approve it: up to `follow_ups` (0 to 10) after its first message, for `days` (1 to
     /// 90), each as it was where it's `None`. What it's made from once approved says them from
-    /// now (the model's call, or a script's run), and so does its card.
-    pub(crate) fn loop_start_terms(&mut self, chat: &str, call: &str, follow_ups: Option<i64>, days: Option<i64>) -> Result<(), CmdError> {
+    /// now (the model's call, or a script's run), and so does its card. With `track`, its first
+    /// message is taken out of it (its text, subject and whom it went to): what's left follows
+    /// the conversation that message answered, and sends nothing.
+    pub(crate) fn loop_start_terms(&mut self, chat: &str, call: &str, follow_ups: Option<i64>, days: Option<i64>, track: bool) -> Result<(), CmdError> {
         let set = |input: &mut Value| -> bool {
             let Some(o) = input.as_object_mut() else { return false };
+            if track {
+                for dropped in ["body", "subject", "to", "cc"] {
+                    o.remove(dropped);
+                }
+            }
             if let Some(n) = follow_ups {
                 o.insert("follow_ups".into(), json!(n));
             }

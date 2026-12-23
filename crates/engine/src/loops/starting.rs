@@ -36,8 +36,16 @@ pub struct StartAudience {
     /// Those of To and Cc the conversation it answers doesn't give: people the agent added.
     /// None when it begins a conversation (everyone is new) or only tracks one.
     pub new: Vec<String>,
-    /// Whom it waits on, when it only tracks: the conversation's other side.
+    /// Whom it waits on, when it only tracks: the conversation's other side. For one with a
+    /// first message that answers a conversation, whom it would wait on were it tracked alone
+    /// ([`StartAudience::can_track`]).
     pub waits_on: Vec<String>,
+    /// The signature added under its first message as it's sent (the account's own).
+    pub signature: String,
+    /// Its first message answers a conversation already there, so the loop can be started
+    /// without it (`loop.approveStart`'s `track`): the draft is dropped, nothing is sent, and
+    /// the loop waits for a reply in that conversation.
+    pub can_track: bool,
 }
 
 /// Param `name`, a whole number in `range`, if given.
@@ -55,14 +63,24 @@ fn number(v: &Value, name: &str, range: std::ops::RangeInclusive<i64>) -> Result
 impl Session {
     /// `loop.approveStart`: the open loop proposed as call `call` of chat `chat` approved, with up
     /// to `followUps` after its first message for `days` where the person changed them (as the
-    /// agent proposed where not). Every param checked before anything changes, and the call one
-    /// proposing a loop: it approves nothing else.
+    /// agent proposed where not). With `track`, its first message is dropped: nothing is sent,
+    /// and the loop waits for a reply in the conversation that message answered (only for one
+    /// that answered one: a new conversation has nothing to wait in without its message). Every
+    /// param checked before anything changes, and the call one proposing a loop: it approves
+    /// nothing else.
     pub(crate) fn loop_approve_start(&mut self, v: &Value) -> CmdResult {
         let chat = p::req_str(v, "chat")?.to_string();
         let call = p::req_str(v, "call")?.to_string();
         let follow_ups = number(v, "followUps", 0..=super::FOLLOW_UPS_MOST.into())?;
         let days = number(v, "days", super::APPROVAL_DAYS)?;
-        self.loop_start_terms(&chat, &call, follow_ups, days)?;
+        let track = p::bool(v, "track").unwrap_or(false);
+        if track {
+            let start = self.loop_start_proposed(&chat, &call)?;
+            if start.first.as_ref().is_some_and(|f| f.reply_to.is_none()) {
+                return Err(CmdError::Params("`track`: only a loop whose first message answers a conversation can follow it without sending".into()));
+            }
+        }
+        self.loop_start_terms(&chat, &call, follow_ups, days, track)?;
         self.assistant_decide(&chat, Some(&call), true, false)?;
         let said = self.assistant_call_said(&chat, &call);
         let done = self.ai.assistant.chat(&chat).and_then(|c| c.run(&call)).is_some_and(|r| r.state == crate::RunState::Done);
@@ -117,7 +135,20 @@ impl Session {
         let (to, cc, bcc) = (lower(&p.outgoing.to), lower(&p.outgoing.cc), lower(&p.outgoing.bcc));
         let added = |a: &&String| p.outgoing.in_reply_to.is_some() && !p.inherited.contains(a);
         let new = to.iter().chain(&cc).filter(added).cloned().collect();
-        Some(StartAudience { sends: true, from: address(&p.outgoing.from).unwrap_or_default(), to, cc, bcc, new, waits_on: Vec::new() })
+        // Tracked alone, it would follow the conversation its message answers.
+        let alone = first.reply_to.clone().map(|follows| LoopStart { first: None, follows: Some(follows), ..start.clone() });
+        let waits_on = alone.as_ref().and_then(|a| self.loop_start_recipients(a).ok()).unwrap_or_default();
+        Some(StartAudience {
+            sends: true,
+            from: address(&p.outgoing.from).unwrap_or_default(),
+            to,
+            cc,
+            bcc,
+            new,
+            can_track: alone.is_some() && !waits_on.is_empty(),
+            waits_on,
+            signature: p.compose.signature.trim().to_string(),
+        })
     }
 
     /// When a first message approved now would leave the Outbox: after the hold AI settings

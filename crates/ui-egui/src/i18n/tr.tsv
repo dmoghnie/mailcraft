@@ -3589,7 +3589,6 @@ count	occurrences	kez
 	Approve and send	Onayla ve gönder
 	Approve the first message	İlk iletiyi onayla
 	Approve this message	Bu iletiyi onayla
-	Ask before every message is on: each later message is asked, whatever is allowed here	Her iletiden önce sorma açık: burada ne izin verilirse verilsin sonraki her ileti sorulur
 	Ask before every message the AI sends	Yapay zekânın gönderdiği her iletiden önce sor
 	Ask for read receipts	Okundu bilgisi iste
 	Asked because {why}	Sorulma nedeni: {why}
@@ -3617,6 +3616,8 @@ count	occurrences	kez
 	Held in the Outbox until {when}: a reminder waits for your work hours	{when} zamanına kadar Giden Kutusunda bekletilir: hatırlatma çalışma saatlerinizi bekler
 	Hold messages before they go	İletileri gitmeden önce beklet
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft yapay zekâsının açık döngülerde nasıl posta gönderdiği ve postanızda taahhüt arayıp aramadığı
+	it isn't in the Outbox any more	artık Giden Kutusunda değil
+	it's already on its way	zaten yolda
 	Its approval is used up: its next message is asked	Onay tükendi: sonraki ileti için sorulacak
 	Its mail may not go to the model for quick decisions, so nothing is read	Bu hesabın postası hızlı kararlar modeline gidemez, bu yüzden hiçbir şey okunmaz
 	Its message goes once you approve it	Onayladığınızda ileti gönderilir
@@ -3633,6 +3634,7 @@ count	occurrences	kez
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft açık olmalı: arka planda çalışma kapalı, Dosya › Seçenekler › Genel altında
 	New to this conversation: {people}	Bu yazışmada yeni: {people}
 	No answer yet, sent {when}	Henüz yanıt yok, gönderildi: {when}
+	no message of the loop waits in the Outbox	döngünün Giden Kutusunda bekleyen iletisi yok
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Sıraya alınmadı: denetimler değiştirdiğiniz yerde yeni bir şey buldu. Kartında okuyun, sonra onaylayın
 	Nothing is sent now: the loop waits for a reply in this conversation	Şimdi hiçbir şey gönderilmez: döngü bu yazışmada bir yanıt bekler
 	Nothing more goes without asking: each later message is asked	Başka hiçbir şey sormadan gitmez: sonraki her ileti için sorulur
@@ -3640,8 +3642,10 @@ count	occurrences	kez
 	Open MailCraft to see it.	Görmek için MailCraft’ı açın.
 	Open loops	Açık döngüler
 	Passed on: no report comes	İletildi: rapor gelmeyecek
+	Paused, but its held message still goes {when} unless you cancel it	Duraklatıldı, ama bekletilen ileti iptal etmezseniz yine de gider: {when}
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Duraklatıldı: hiçbir şey gönderilmez ve MailCraft yapay zekâsı üzerinde çalışmaz
 	Proposed	Önerildi
+	Queue 1 now	1 iletiyi şimdi sıraya al
 	Queue first message	İlk iletiyi sıraya al
 	Read by them	Alıcı okudu
 	Read receipt came back	Okundu bilgisi geldi
@@ -3650,20 +3654,25 @@ count	occurrences	kez
 	Reopened	Yeniden açıldı
 	Reply came	Yanıt geldi
 	Resumed	Sürdürüldü
+	Send cancelled: the message was taken out of the Outbox and never went	Gönderim iptal edildi: ileti Giden Kutusundan alındı ve hiç gitmedi
+	Send nothing now	Şimdi hiçbir şey gönderme
 	Show a loop in Open loops	Döngüyü Açık döngülerde göster
 	Show in Inbox	Gelen Kutusunda göster
 	Show the open loop	Açık döngüyü göster
 	Someone else wrote	Başka biri yazdı
 	Started	Başlatıldı
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Siz sürdürene kadar MailCraft yapay zekâsının bu döngü üzerinde çalışmasını ve onun adına göndermesini durdurur. Giden Kutusunda zaten bekletilen bir ileti, iptal etmezseniz yine de gider
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Yalnızca bu iletiyi Giden Kutusundan geri alır, böylece hiç gitmez. Döngü sonra ne yapılacağını size sorar; başka hiçbir şey duraklatılmaz
 	The message wasn't cancelled: {why}	İleti iptal edilmedi: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Hızlı kararlar modeli, hesabın postasının gidebildiği yerde, kimin kime ne söz verdiğini bulmak için bu hesabın yeni postasını okur
 	The open loops are locked: their key isn't in this computer's keychain.	Açık döngüler kilitli: anahtarları bu bilgisayarın anahtar zincirinde yok.
 	The server sends no delivery reports	Sunucu teslim raporu göndermiyor
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
-	This allowance ends {when}	Bu izin şu zaman biter: {when}
 	Track as an open loop	Açık döngü olarak izle
 	Track this thread	Bu yazışmayı izle
+	Track without sending	Göndermeden izle
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Göndermeden izle bu taslağı atar: hiçbir şey gönderilmez ve döngü bu yazışmada bir yanıt bekler
 	Waiting for its held message to go	Bekletilen iletinin gitmesini bekliyor
 	Waiting on MailCraft's AI	MailCraft yapay zekâsını bekliyor
 	Waiting on others	Başkalarını bekliyor
@@ -3680,6 +3689,11 @@ count	occurrences	kez
 	You cancelled it	İptal ettiniz
 	You changed it: it's checked again before it's queued	Değiştirdiniz: sıraya alınmadan önce yeniden denetlenir
 	You declined it	Reddettiniz
+	Your signature, added under it as it's sent	İmzanız, gönderilirken altına eklenir
+	{now} · Allow 1 more through {when}	{now} · {when} zamanına kadar 1 ileti daha
+	{now} · Allow up to {count} more through {when}	{now} · {when} zamanına kadar en çok {count} ileti daha
+	{now} · Each later message is asked	{now} · Sonraki her ileti sorulur
+	{now} · Each later message is asked, as Ask before every message is on	{now} · Her iletiden önce sorma açık olduğu için sonraki her ileti sorulur
 	{done} of {all} steps confirmed by what happened	Olanlarla doğrulanan adımlar: {done} / {all}
 	answered {when}	yanıtladı: {when}
 	read {when}	okudu: {when}

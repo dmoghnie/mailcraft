@@ -1,12 +1,14 @@
 //! An open loop MailCraft's AI proposes starting (`start_loop`), as a card in its chat: its goal,
 //! and what approving it does, said before the click. With a first message: whom it's from and
 //! to, each field on its own and resolved as it would be written ([`Audiences`]), anyone the
-//! agent added to the conversation it answers, its subject and all its text, and when it would
-//! leave the Outbox; its button is **Queue first message**. With none, nothing is sent and the
-//! loop only follows a conversation: **Track this thread**. Either way, what approving it allows
-//! after (owner decision 1): how many follow-ups without asking, for how many days and until
-//! when, which the person may change first. The button runs `loop.approveStart` with them,
-//! Decline `assistant.decide`.
+//! agent added to the conversation it answers, its subject and all its text, the signature added
+//! under it, and when it would leave the Outbox; its button is **Queue first message**. With
+//! none, nothing is sent and the loop only follows a conversation: **Track this thread**. A
+//! first message that answers a conversation can be left out (**Track without sending**: the
+//! draft is dropped, said before the click). Either way, one line tells what happens now from
+//! what's allowed after (owner decision 1): how many follow-ups without asking and until when,
+//! which the person may change first. The buttons run `loop.approveStart` with them, Decline
+//! `assistant.decide`.
 
 use std::collections::HashMap;
 
@@ -15,7 +17,7 @@ use mailcraft_engine::loops::{APPROVAL_DAYS_DEFAULT, FOLLOW_UPS_DEFAULT, FOLLOW_
 use mailcraft_engine::{Chat, RunState, Session, ToolRun};
 use serde_json::{Value, json};
 
-use super::approval::{allowance_ends, allowed_said, new_people_line, terms};
+use super::approval::{allowance_line, allowed_said, new_people_line, signature, terms};
 use super::words;
 use crate::panes::assistant::run_line;
 use crate::sizes::{BODY, CAPTION, GAP_S, SURFACE_RADIUS};
@@ -106,9 +108,10 @@ fn as_proposed(input: &Value) -> StartAudience {
     StartAudience { sends, to: listed(input, "to"), cc: listed(input, "cc"), ..StartAudience::default() }
 }
 
-/// Everyone the first message goes to, or whom the loop waits on, in a line.
+/// Everyone the first message goes to, or (with none) whom the loop waits on, in a line.
 fn people(a: &StartAudience) -> String {
-    let all: Vec<&str> = a.to.iter().chain(&a.cc).chain(&a.waits_on).map(String::as_str).take(mailcraft_engine::loops::PEOPLE_MOST).collect();
+    let most = mailcraft_engine::loops::PEOPLE_MOST;
+    let all: Vec<&str> = if a.sends { a.to.iter().chain(&a.cc).map(String::as_str).take(most).collect() } else { a.waits_on.iter().map(String::as_str).take(most).collect() };
     all.join(", ")
 }
 
@@ -117,9 +120,14 @@ fn button(a: &StartAudience) -> &'static str {
     if a.sends { tl!("Queue first message") } else { tl!("Track this thread") }
 }
 
-/// What Approve runs.
+/// What the main button runs.
 fn approved(chat: &str, call: &str, t: Terms) -> Value {
     json!({"chat": chat, "call": call, "followUps": t.follow_ups, "days": t.days})
+}
+
+/// What Track without sending runs: the same loop, its first message dropped.
+fn tracked_alone(chat: &str, call: &str, t: Terms) -> Value {
+    json!({"chat": chat, "call": call, "followUps": t.follow_ups, "days": t.days, "track": true})
 }
 
 /// The card for `run`, proposed with `input` in `chat`; `audience`: what approving it would do,
@@ -162,15 +170,26 @@ pub(crate) fn card(
         if !people.is_empty() {
             ui.add(egui::Label::new(RichText::new(allowed_said(&people, c.follow_ups, c.days)).font(theme::regular(CAPTION)).color(t.text)).wrap());
         }
-        allowance_ends(s, t, ui, c.follow_ups, c.days);
+        let now = if a.sends { words::Now::Queue } else { words::Now::Nothing };
+        allowance_line(s, t, ui, now, c.follow_ups, c.days);
         ui.add_space(GAP_S);
         if a.sends {
             let goes = words::release(s.loop_start_release(), &s.clock);
             ui.add(egui::Label::new(RichText::new(goes).font(theme::regular(CAPTION)).color(t.text)).wrap());
         }
-        ui.horizontal(|ui| {
+        // The other way to start it, where its message answers a conversation: said before the
+        // click, as the draft doesn't outlast it.
+        let alone = a.sends && a.can_track;
+        if alone {
+            let said = tl!("Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation");
+            ui.add(egui::Label::new(RichText::new(said).font(theme::regular(CAPTION)).color(t.dim)).wrap());
+        }
+        ui.horizontal_wrapped(|ui| {
             if widgets::primary_button(ui, button(&a), t, true).clicked() {
                 acts.push(Action::Run("loop.approveStart", approved(&chat.id, &run.call, c)));
+            }
+            if alone && widgets::secondary_button(ui, tl!("Track without sending"), t, true).clicked() {
+                acts.push(Action::Run("loop.approveStart", tracked_alone(&chat.id, &run.call, c)));
             }
             if widgets::secondary_button(ui, tl!("Decline"), t, true).clicked() {
                 acts.push(Action::Run("assistant.decide", json!({"chat": chat.id, "call": run.call, "approve": false})));
@@ -207,6 +226,7 @@ fn first_message(ui: &mut Ui, t: &Tokens, a: &StartAudience, chat: &Chat, run: &
     let subject = input.get("subject").and_then(Value::as_str).unwrap_or_default();
     let body = input.get("body").and_then(Value::as_str).unwrap_or_default();
     super::approval::message(t, ui, &format!("{}-{}", chat.id, run.call), subject, body);
+    signature(t, ui, &a.signature);
 }
 
 #[cfg(test)]
@@ -234,5 +254,17 @@ mod tests {
         assert_eq!(button(&as_proposed(&json!({"reply_to": "sample:1:1:INBOX", "body": "  "}))), "Track this thread", "an empty text sends nothing");
         let tracked = StartAudience { waits_on: vec!["dana@client.example".into()], ..StartAudience::default() };
         assert_eq!((button(&tracked), people(&tracked).as_str()), ("Track this thread", "dana@client.example"));
+        // A first message that answers a conversation: its people are whom it goes to, whoever
+        // the loop would wait on were it tracked alone; and that choice drops the draft.
+        let answer = StartAudience {
+            sends: true,
+            to: vec!["dana@client.example".into(), "boss@client.example".into()],
+            waits_on: vec!["dana@client.example".into()],
+            can_track: true,
+            ..StartAudience::default()
+        };
+        assert_eq!(people(&answer), "dana@client.example, boss@client.example");
+        let v = tracked_alone("c1", "call_0", Terms { follow_ups: 2, days: 14 });
+        assert_eq!(v, json!({"chat": "c1", "call": "call_0", "followUps": 2, "days": 14, "track": true}));
     }
 }

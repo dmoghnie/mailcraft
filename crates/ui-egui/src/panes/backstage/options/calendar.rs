@@ -156,7 +156,7 @@ fn from_end(ui: &Ui) -> bool {
 }
 
 /// A zone's offset from UTC (seconds east), as `UTC−10:00`, `UTC+05:30` or `UTC`.
-fn utc_text(east: i64) -> String {
+pub(crate) fn utc_text(east: i64) -> String {
     let m = east.div_euclid(60);
     if m == 0 {
         return "UTC".into();

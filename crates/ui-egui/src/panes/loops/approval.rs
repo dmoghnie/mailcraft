@@ -1,6 +1,7 @@
 //! A loop's message waiting for the person's approval, as a card: why they're asked, what the
-//! checks before sending found in it, its subject and text (both theirs to revise), the files
-//! it carries, whom it goes to (changeable, anyone new to the conversation said), and what more
+//! checks before sending found in it, its subject and text (both theirs to revise), the
+//! signature added under it, the files it carries, whom it goes from and to (To and Cc
+//! changeable, anyone new to the conversation said; blind copies as words), and what more
 //! the loop may send in that conversation once it's approved (owner decision 1): how many
 //! follow-ups without asking, for how many days and until when, and whether read receipts are
 //! asked for (off unless they say, decision 8). It says when the message would leave the
@@ -142,17 +143,15 @@ pub(super) fn allowed_said(people: &str, follow_ups: u8, days: i64) -> String {
     }
 }
 
-/// When what's approved now for `days` ends, and that the switch over every message of the
-/// AI's is on where it is: what the allowance comes to in effect, before the click.
-pub(super) fn allowance_ends(s: &Session, t: &Tokens, ui: &mut Ui, follow_ups: u8, days: i64) {
-    if follow_ups > 0 {
-        let ends = words::when(s.clock.now.saturating_add(days.saturating_mul(DAY)), &s.clock);
-        ui.label(RichText::new(tf!("This allowance ends {when}", when = ends)).font(theme::regular(CAPTION)).color(t.dim));
-    }
-    if s.prefs.ai.agent_sending_paused {
-        let said = tl!("Ask before every message is on: each later message is asked, whatever is allowed here");
-        ui.add(egui::Label::new(RichText::new(said).font(theme::regular(CAPTION)).color(t.warn)).wrap());
-    }
+/// What approving does now (`now`) and what it allows after, in one line that stands out: the
+/// message queued at once told apart from the ones MailCraft's AI may send later by itself, with
+/// when that ends (in its zone), or that each is asked while the switch over all of them is on.
+pub(super) fn allowance_line(s: &Session, t: &Tokens, ui: &mut Ui, now: words::Now, follow_ups: u8, days: i64) {
+    let asked_each = s.prefs.ai.agent_sending_paused;
+    let until = s.clock.now.saturating_add(days.saturating_mul(DAY));
+    let said = words::allowance(now, follow_ups, until, asked_each, &s.clock);
+    let ink = if asked_each { t.warn } else { t.text };
+    ui.add(egui::Label::new(RichText::new(said).font(theme::semibold(CAPTION)).color(ink)).wrap());
 }
 
 /// The card for `l`'s message `asked`, proposed as call `call`.
@@ -173,13 +172,14 @@ pub(crate) fn card(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, call: &st
         }
         ui.add_space(GAP_S);
         draft(t, ui, &l.id, &mut c);
+        signature(t, ui, &asked.signature);
         files(t, ui, &asked.files);
         ui.add_space(GAP_S);
-        recipients(t, ui, l, &mut c);
+        recipients(t, ui, l, asked, &mut c);
         ui.add_space(GAP_S);
         limits(t, ui, &mut c);
         ui.add(egui::Label::new(RichText::new(allowed(&c)).font(theme::regular(CAPTION)).color(t.text)).wrap());
-        allowance_ends(s, t, ui, c.follow_ups, c.days);
+        allowance_line(s, t, ui, words::Now::Queue, c.follow_ups, c.days);
         ui.add_space(GAP_S);
         let addressed = !typed(&c.to).is_empty();
         if !addressed {
@@ -246,6 +246,16 @@ fn draft(t: &Tokens, ui: &mut Ui, salt: &str, c: &mut Choices) {
     });
 }
 
+/// The signature added under a message's text as it's sent, as words: it's the account's own,
+/// not changed here, and part of what goes.
+pub(super) fn signature(t: &Tokens, ui: &mut Ui, text: &str) {
+    if text.trim().is_empty() {
+        return;
+    }
+    ui.label(RichText::new(tl!("Your signature, added under it as it's sent")).font(theme::regular(CAPTION)).color(t.dim));
+    ui.add(egui::Label::new(RichText::new(text.trim()).font(theme::regular(CAPTION)).color(t.dim)).wrap());
+}
+
 /// The files it carries, by name: none of a loop's files went before, so each is said as added.
 fn files(t: &Tokens, ui: &mut Ui, names: &[String]) {
     if names.is_empty() {
@@ -261,15 +271,20 @@ fn files(t: &Tokens, ui: &mut Ui, names: &[String]) {
 }
 
 /// The address it goes from, as words (the loop's own, never changed here); To and Cc, each a
-/// box of addresses between commas; under them, whoever of them is new to the conversation, as
-/// the boxes have it now.
-fn recipients(t: &Tokens, ui: &mut Ui, l: &LoopItem, c: &mut Choices) {
+/// box of addresses between commas; its blind copies, as words; under them, whoever of To and Cc
+/// is new to the conversation, as the boxes have it now.
+fn recipients(t: &Tokens, ui: &mut Ui, l: &LoopItem, asked: &Asked, c: &mut Choices) {
     if !l.from.is_empty() {
         ui.label(RichText::new(tf!("From: {name}", name = l.from)).font(theme::regular(CAPTION)).color(t.text));
     }
     for (label, text) in [(tl!("To"), &mut c.to), (tl!("Cc"), &mut c.cc)] {
         let named = ui.label(RichText::new(label).font(theme::regular(CAPTION)).color(t.text));
         ui.add(widgets::line_edit(text).desired_width(f32::INFINITY)).labelled_by(named.id);
+    }
+    // Blind copies aren't the agent's to give, nor changed here: said, as they go too.
+    if !asked.bcc.is_empty() {
+        let said = tf!("Bcc: {names}", names = asked.bcc.join(", "));
+        ui.add(egui::Label::new(RichText::new(said).font(theme::regular(CAPTION)).color(t.text)).wrap());
     }
     new_people_line(t, ui, &new_people(l, &typed(&c.to), &typed(&c.cc)));
 }

@@ -406,6 +406,8 @@ fn a_proposed_loops_button_says_what_approving_does_with_its_release_time() {
     click_named(&ctx, &mut a, "Ask AI");
     click_named(&ctx, &mut a, "What needs my attention today?");
     let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    let saved = a.session.run("account.setSignature", &json!({"account": "sample", "signature": "Riley of the studio"})).unwrap()["saved"].clone();
+    a.session.run("account.signatureDefaults", &json!({"account": "sample", "new": saved, "reply": saved})).unwrap();
     two_starts(&mut a, &chat);
     let from = a.session.account("sample").map(|x| x.config.email.to_lowercase()).unwrap_or_default();
     let now = a.session.clock.now;
@@ -417,12 +419,18 @@ fn a_proposed_loops_button_says_what_approving_does_with_its_release_time() {
         "To: dana@client.example".to_string(),
         "Cc: lee@client.example".to_string(),
         format!("Held in the Outbox until {}, then sent unless you cancel it", when(&a, now + 5 * 60)),
-        format!("This allowance ends {}", when(&a, now + 14 * 86_400)),
+        // One line tells what happens now from what's allowed later, its end in its zone.
+        format!("Queue 1 now · Allow up to 2 more through {} (UTC)", when(&a, now + 14 * 86_400)),
+        format!("Send nothing now · Allow 1 more through {} (UTC)", when(&a, now + 30 * 86_400)),
         "Nothing is sent now: the loop waits for a reply in this conversation".to_string(),
+        // What the account adds under the message goes too: said.
+        "Your signature, added under it as it's sent".to_string(),
     ] {
         assert!(has(&t, &line), "{line}: {t:?}");
     }
     assert_eq!(t.iter().filter(|x| x.contains("Held in the Outbox until")).count(), 1, "only where a message goes: {t:?}");
+    assert!(has(&t, "Riley of the studio"), "the signature itself: {t:?}");
+    assert!(!has(&t, "Track without sending"), "a new conversation has nothing to follow without its message: {t:?}");
     let size = windows::layout::SIZE.with(std::cell::Cell::get);
     let buttons: Vec<String> = named(&ctx, &mut a, size).into_iter().filter_map(|n| n.label).collect();
     assert!(!buttons.iter().any(|b| b == "Approve"), "the button says what it does: {buttons:?}");
@@ -432,7 +440,9 @@ fn a_proposed_loops_button_says_what_approving_does_with_its_release_time() {
     assert!(has(&t, &format!("Held in the Outbox until {}", when(&a, now + 20 * 60))), "{t:?}");
     // The switch over every message: said where the allowance is.
     a.run("options.agentSendingPaused", json!({"on": true}));
-    assert!(has(&texts(&ctx, &mut a), "Ask before every message is on"));
+    let t = texts(&ctx, &mut a);
+    assert!(has(&t, "Queue 1 now · Each later message is asked, as Ask before every message is on"), "{t:?}");
+    assert!(!has(&t, "Allow up to 2 more"), "what holds is said, not what was chosen: {t:?}");
     a.run("options.agentSendingPaused", json!({"on": false}));
 
     click_named(&ctx, &mut a, "Track this thread");
@@ -465,10 +475,10 @@ fn a_proposed_loops_card_reads_in_dark_and_in_german() {
                 "Diese Unterhaltung verfolgen",
                 "im Postausgang zurückgehalten",
                 "Jetzt wird nichts gesendet",
-                "Diese Erlaubnis endet",
+                "1 jetzt einreihen",
             ]
         } else {
-            ["Queue first message", "Track this thread", "Held in the Outbox until", "Nothing is sent now", "This allowance ends"]
+            ["Queue first message", "Track this thread", "Held in the Outbox until", "Nothing is sent now", "Queue 1 now"]
         };
         for line in said {
             assert!(has(&t, line), "{lang} dark {dark}: {line}: {t:?}");
@@ -480,4 +490,35 @@ fn a_proposed_loops_card_reads_in_dark_and_in_german() {
         assert!(findings.is_empty(), "{lang} dark {dark}: {findings:?}");
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
+}
+
+/// A first message that answers a conversation can be left out (fork issue 186): the card
+/// offers **Track without sending** and says, before the click, that the draft is dropped. Then
+/// the loop waits for a reply there, and nothing was sent.
+#[test]
+fn a_first_message_that_answers_can_be_left_out_to_track_alone() {
+    let (mut a, ctx) = ready("assistant-start-loop-alone");
+    let _tall = windows::layout::Dressed::new(egui::vec2(1280.0, 2000.0), "");
+    click_named(&ctx, &mut a, "Ask AI");
+    click_named(&ctx, &mut a, "What needs my attention today?");
+    let chat = a.ui.assistant.chat.clone().expect("a chat begun");
+    let m = a.session.list.iter().find(|m| !m.message_id.trim().is_empty()).cloned().expect("a sample message with a Message-ID");
+    let answer = json!({"goal": "Settle the frames", "reply_to": m.key.to_id(), "body": "Thanks: the frames will be with you on Thursday.", "follow_ups": 2});
+    answers(&mut a, &chat, "", &[("start_loop", answer)]);
+    let t = texts(&ctx, &mut a);
+    for line in [
+        "Queue first message",
+        "Track without sending",
+        "Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation",
+        "Thanks: the frames will be with you on Thursday.",
+    ] {
+        assert!(has(&t, line), "{line}: {t:?}");
+    }
+    assert!(a.session.loop_items().is_empty(), "nothing started yet");
+    click_named(&ctx, &mut a, "Track without sending");
+    let l = a.session.loop_items().first().cloned().expect("started");
+    assert_eq!((l.goal.as_str(), l.state.clone(), l.sends.len()), ("Settle the frames", LoopState::Waiting, 0), "tracked, nothing sent");
+    assert_eq!(l.approval.map(|x| x.sends_left), Some(2), "with the follow-ups approved");
+    let t = texts(&ctx, &mut a);
+    assert!(!has(&t, "Queue first message") && !has(&t, "Track without sending"), "decided: {t:?}");
 }

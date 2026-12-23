@@ -174,6 +174,14 @@ pub struct Asked {
     /// The names of the files it carries ([`LoopOutgoing::files`]), at most [`FILES_NAMED_MOST`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// Its blind copies, in lower case: none the agent can ask for, so any here came from the
+    /// account, and is why it's asked ([`Why::Bcc`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bcc: Vec<String>,
+    /// The signature added under its text as it's sent (the account's own), the first
+    /// [`SIGNATURE_SHOWN_MOST`] characters: the person approves all of what goes.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub signature: String,
     /// What the checks before sending found in it as it would go, each in a check's words
     /// (`reasons::CHECK_*`), at most [`CHECKS_SHOWN_MOST`]: the person approves knowing them, and
     /// a revision that brings a new one isn't queued until they've seen it.
@@ -183,6 +191,8 @@ pub struct Asked {
 
 /// The most files an [`Asked`] names: as many as a message may forward or carry of its chat's.
 pub const FILES_NAMED_MOST: usize = 40;
+/// The most of a signature an [`Asked`] keeps to show, in characters.
+pub const SIGNATURE_SHOWN_MOST: usize = 4_000;
 /// The most findings of the checks before sending an [`Asked`] keeps.
 pub const CHECKS_SHOWN_MOST: usize = 20;
 
@@ -585,6 +595,8 @@ impl Asked {
             why: cut(&self.why, REASON_MOST),
             files: self.files.iter().take(FILES_NAMED_MOST).map(|f| cut(f, LOOP_SUBJECT_MOST)).collect(),
             checks: self.checks.iter().take(CHECKS_SHOWN_MOST).map(|c| cut(c, REASON_MOST)).collect(),
+            bcc: addresses(self.bcc.iter().map(String::as_str), PEOPLE_MOST),
+            signature: cut(self.signature.trim(), SIGNATURE_SHOWN_MOST),
         }
     }
 }

@@ -427,6 +427,11 @@ impl MailApp {
                     true,
                 );
             }
+            // A held message taken back in time: said, as the click and its release can come
+            // within a moment of each other and the person must know which won.
+            Ok(_) if id == "loop.cancelSend" => {
+                self.session.notice(tl!("Send cancelled: the message was taken out of the Outbox and never went").to_string(), false);
+            }
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
                 self.said_with_undo(tl!("Ignored words cleared").to_string());

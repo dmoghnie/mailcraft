@@ -3589,7 +3589,6 @@ count	occurrences	Terminen
 	Approve and send	Genehmigen und senden
 	Approve the first message	Erste Nachricht genehmigen
 	Approve this message	Diese Nachricht genehmigen
-	Ask before every message is on: each later message is asked, whatever is allowed here	„Vor jeder Nachricht fragen“ ist an: Jede weitere Nachricht wird angefragt, was auch immer hier erlaubt ist
 	Ask before every message the AI sends	Vor jeder Nachricht der KI fragen
 	Ask for read receipts	Lesebestätigungen anfordern
 	Asked because {why}	Gefragt, denn {why}
@@ -3617,6 +3616,8 @@ count	occurrences	Terminen
 	Held in the Outbox until {when}: a reminder waits for your work hours	Bis {when} im Postausgang zurückgehalten: Eine Erinnerung wartet auf Ihre Arbeitszeit
 	Hold messages before they go	Nachrichten vor dem Senden zurückhalten
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Wie die KI von MailCraft in offenen Vorgängen E-Mails sendet und ob sie in Ihren E-Mails nach Zusagen sucht
+	it isn't in the Outbox any more	sie ist nicht mehr im Postausgang
+	it's already on its way	sie ist bereits unterwegs
 	Its approval is used up: its next message is asked	Die Genehmigung ist aufgebraucht: Die nächste Nachricht wird angefragt
 	Its mail may not go to the model for quick decisions, so nothing is read	Seine E-Mails dürfen nicht an das Modell für schnelle Entscheidungen gehen, daher wird nichts gelesen
 	Its message goes once you approve it	Die Nachricht geht, sobald Sie sie genehmigen
@@ -3633,6 +3634,7 @@ count	occurrences	Terminen
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft muss geöffnet sein: Die Arbeit im Hintergrund ist ausgeschaltet, unter Datei › Optionen › Allgemein
 	New to this conversation: {people}	Neu in dieser Unterhaltung: {people}
 	No answer yet, sent {when}	Noch keine Antwort, gesendet {when}
+	no message of the loop waits in the Outbox	keine Nachricht des Vorgangs wartet im Postausgang
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nicht eingereiht: Die Prüfungen haben in Ihrer Änderung etwas Neues gefunden. Lesen Sie sie auf ihrer Karte und genehmigen Sie sie dann
 	Nothing is sent now: the loop waits for a reply in this conversation	Jetzt wird nichts gesendet: Der Vorgang wartet auf eine Antwort in dieser Unterhaltung
 	Nothing more goes without asking: each later message is asked	Nichts weiter geht ohne Rückfrage: Jede weitere Nachricht wird angefragt
@@ -3640,8 +3642,10 @@ count	occurrences	Terminen
 	Open MailCraft to see it.	Öffnen Sie MailCraft, um es zu sehen.
 	Open loops	Offene Vorgänge
 	Passed on: no report comes	Weitergegeben: Es kommt kein Bericht
+	Paused, but its held message still goes {when} unless you cancel it	Pausiert, aber die zurückgehaltene Nachricht geht trotzdem {when}, wenn Sie sie nicht abbrechen
 	Paused: nothing is sent and MailCraft's AI doesn't work on it	Pausiert: Es wird nichts gesendet, und die KI von MailCraft arbeitet nicht daran
 	Proposed	Vorgeschlagen
+	Queue 1 now	1 jetzt einreihen
 	Queue first message	Erste Nachricht einreihen
 	Read by them	Vom Empfänger gelesen
 	Read receipt came back	Lesebestätigung eingegangen
@@ -3650,20 +3654,25 @@ count	occurrences	Terminen
 	Reopened	Wieder geöffnet
 	Reply came	Antwort eingegangen
 	Resumed	Fortgesetzt
+	Send cancelled: the message was taken out of the Outbox and never went	Senden abgebrochen: Die Nachricht wurde aus dem Postausgang genommen und nie gesendet
+	Send nothing now	Jetzt nichts senden
 	Show a loop in Open loops	Vorgang in Offene Vorgänge anzeigen
 	Show in Inbox	Im Posteingang anzeigen
 	Show the open loop	Offenen Vorgang anzeigen
 	Someone else wrote	Jemand anderes hat geschrieben
 	Started	Begonnen
+	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Hält die Arbeit der KI von MailCraft an diesem Vorgang und ihr Senden dafür an, bis Sie fortsetzen. Eine bereits im Postausgang zurückgehaltene Nachricht geht trotzdem, wenn Sie sie nicht abbrechen
+	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Nimmt diese eine Nachricht wieder aus dem Postausgang, sodass sie nie gesendet wird. Der Vorgang fragt Sie dann, wie es weitergeht; sonst wird nichts daran pausiert
 	The message wasn't cancelled: {why}	Die Nachricht wurde nicht abgebrochen: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Das Modell für schnelle Entscheidungen liest die neuen E-Mails dieses Kontos darauf, wer wem was zugesagt hat, soweit seine E-Mails dorthin dürfen
 	The open loops are locked: their key isn't in this computer's keychain.	Die offenen Vorgänge sind gesperrt: Ihr Schlüssel ist nicht im Schlüsselbund dieses Computers.
 	The server sends no delivery reports	Der Server sendet keine Zustellberichte
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Danach geht eine Nachfassung an {people} in dieser Unterhaltung ohne Rückfrage, {days} Tage lang
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Danach gehen bis zu {count} Nachfassungen an {people} in dieser Unterhaltung ohne Rückfrage, {days} Tage lang
-	This allowance ends {when}	Diese Erlaubnis endet {when}
 	Track as an open loop	Als offenen Vorgang verfolgen
 	Track this thread	Diese Unterhaltung verfolgen
+	Track without sending	Ohne Senden verfolgen
+	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	„Ohne Senden verfolgen“ verwirft diesen Entwurf: Es wird nichts gesendet, und der Vorgang wartet auf eine Antwort in dieser Unterhaltung
 	Waiting for its held message to go	Wartet, bis die zurückgehaltene Nachricht geht
 	Waiting on MailCraft's AI	Wartet auf die KI von MailCraft
 	Waiting on others	Warten auf andere
@@ -3680,6 +3689,11 @@ count	occurrences	Terminen
 	You cancelled it	Von Ihnen abgebrochen
 	You changed it: it's checked again before it's queued	Sie haben sie geändert: Sie wird vor dem Einreihen erneut geprüft
 	You declined it	Von Ihnen abgelehnt
+	Your signature, added under it as it's sent	Ihre Signatur, beim Senden darunter angefügt
+	{now} · Allow 1 more through {when}	{now} · 1 weitere erlauben bis {when}
+	{now} · Allow up to {count} more through {when}	{now} · Bis zu {count} weitere erlauben bis {when}
+	{now} · Each later message is asked	{now} · Jede weitere Nachricht wird angefragt
+	{now} · Each later message is asked, as Ask before every message is on	{now} · Jede weitere Nachricht wird angefragt, da „Vor jeder Nachricht fragen“ an ist
 	{done} of {all} steps confirmed by what happened	{done} von {all} Schritten durch das Geschehene bestätigt
 	answered {when}	beantwortet {when}
 	read {when}	gelesen {when}
