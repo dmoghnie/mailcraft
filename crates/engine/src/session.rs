@@ -70,6 +70,9 @@ pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, Trac
 pub use ai::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
 pub use ai::{CapStatus, FallbackCause, ModelFallback, RunUsage};
+pub use ai::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 pub use ai::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]
@@ -847,6 +850,7 @@ impl Session {
         self.save_triage();
         self.save_spam_check();
         self.save_filed();
+        self.save_documents();
         self.save_traces();
         self.save_digest();
         self.save_chats();

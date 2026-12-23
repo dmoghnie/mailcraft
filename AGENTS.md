@@ -210,6 +210,28 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   back each file's path inside the folder and its size, never what's in it. The record keeps the
   folder's own name, size, purpose and outcome, never a file's name, its path or contents.
   Tested on temporary folders only.
+- **Documents in the folders granted, indexed** (fork issue 213; awaiting the owner's sign-off):
+  the files in the folders granted for saving are indexed on this computer, to be found beside
+  the mail (`engine/src/session/ai/assistant/tools/documents.rs`). What `save_to_folder` saved
+  is indexed as it's saved; the files already in a folder only once the person turns that on
+  for it (`ai.saveFolderIndex`, off until then, theirs alone: `agents::PERSON_ONLY`; turning it
+  off or removing the folder forgets them). Nothing outside the folder is read
+  (`tools/documents/disk.rs`): never a full path, `..`, a link or MailCraft's own data, all
+  checked again right before each file is read, and the file opened must be the one checked.
+  Text comes from the readers a message's files are read with; a picture or a scan is listed
+  and looked at by the model for pictures only when the assistant asks. Each file at most
+  20 MB, a folder's first 2,000, 5,000 documents and 16 MB of text in all, what was left out
+  counted and shown. Indexing asks no model and sends nothing off the computer. A document
+  has no account, so it is taken as mail of every account: it reaches a model only through the
+  assistant's tools, only one every account's mail may go to, then every account's mail is in
+  the chat; never in runs arriving mail started; only of the folders the chat's agent is
+  granted; fenced off as others' words. The model is told a document's path inside its folder
+  and the folder's own name, never the folder's full path. A link to one shows its folder,
+  never opens the file. The text is kept with MailCraft's data (`ai-documents.json`,
+  `ai-documents-text.json`); the records (never the text) are also kept in the agents' store,
+  in a schema no scratch role reads, and never in its backup. The record keeps the folder's
+  own name, the bytes read and how it went: never a file's name, its path or contents. Tested
+  on temporary folders only.
 - **Documents MailCraft's AI files as messages** (fork issue 228): the files a chat holds go
   into a mail folder only through `file_as_message`
   (`engine/src/session/ai/assistant/changes/filing.rs`), each wrapped in a message that carries

@@ -3225,6 +3225,9 @@ count	occurrences	פעמים
 	Agent storage carried on from its backup of {when}.	אחסון הסוכנים המשיך מהגיבוי שלו מ־{when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	לא ניתן היה לעדכן את הגיבוי של אחסון הסוכנים. צאו מ־MailCraft לפני שאתם מעתיקים או מגבים את תיקיית הנתונים.
 	Agent storage carried on from its backup.	אחסון הסוכנים המשיך מהגיבוי שלו.
+	Agent storage opened after all: there's nothing to restore.	אחסון הסוכנים נפתח בסופו של דבר: אין מה לשחזר.
+	Agent storage is open now.	אחסון הסוכנים פתוח כעת.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	הפעלת אחסון הסוכנים אורכת זמן מה. MailCraft עדיין ממתין לו.
 	What it had before is kept beside it, set aside.	מה שהיה בו קודם נשמר לצדו, מונח בצד.
 	Agent storage can't open here	לא ניתן לפתוח כאן את אחסון הסוכנים
 	Its files were made on a computer with a different kind of processor.	הקבצים שלו נוצרו במחשב עם סוג מעבד אחר.
@@ -4918,3 +4921,13 @@ which	{n} messages	{n} הודעות
 	Its instructions: “{text}”	ההוראות שלו: „{text}”
 	Review first	בדוק קודם
 	Makes an agent: approved on its own	יוצר סוכן: מאושר בנפרד
+	Index the files already in it	יצירת אינדקס לקבצים שכבר נמצאים בה
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	הקבצים שבה נקראים במחשב הזה ונמצאים לצד הדואר. יצירת האינדקס לא שולחת דבר לשום מקום
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	רק מה שהבינה המלאכותית של MailCraft שומרת כאן נמצא לצד הדואר. לאחר ההפעלה, גם הקבצים שכבר נמצאים כאן נקראים במחשב הזה
+	Looking through it…	עוברים עליה…
+	Documents indexed: {count}	מסמכים באינדקס: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	הושמטו או לא נקראו: {count} (גדולים מדי, קישור, או מעבר למרב שבאינדקס)
+	The folder couldn't be read	לא ניתן היה לקרוא את התיקייה
+	Choose whether the files already in a folder are indexed for MailCraft's AI	בחירה אם ליצור אינדקס עבור הבינה המלאכותית של MailCraft לקבצים שכבר נמצאים בתיקייה
+	Look through the folders' files again for MailCraft's AI	מעבר חוזר על קובצי התיקיות עבור הבינה המלאכותית של MailCraft
+	Indexed documents	מסמכים באינדקס

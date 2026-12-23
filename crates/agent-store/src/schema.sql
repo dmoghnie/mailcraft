@@ -300,3 +300,32 @@ CREATE TABLE IF NOT EXISTS mail.meanings (
     embedding halfvec NOT NULL,
     PRIMARY KEY (set_id, identity)
 );
+
+-- The records of the documents MailCraft indexed in the folders the person granted its AI
+-- (`documents/records.rs`, fork issue 213): where each is and where it came from, never what it
+-- says. They name the person's own files, so they're kept in a schema of their own that grants
+-- nothing to PUBLIC, as the mail's vectors are: a scratch role, or anything else run as one,
+-- can't read them. Never in the store's own backup (`backup/format.rs::TABLES`): the window
+-- makes them again from its index at every start.
+CREATE SCHEMA IF NOT EXISTS documents;
+REVOKE ALL ON SCHEMA documents FROM PUBLIC;
+
+CREATE TABLE IF NOT EXISTS documents.records (
+    id text PRIMARY KEY CHECK (id ~ '^s[0-9a-f]{10}$'),
+    folder text NOT NULL CHECK (char_length(folder) BETWEEN 1 AND 64),
+    path text NOT NULL CHECK (char_length(path) BETWEEN 1 AND 512),
+    source text NOT NULL CHECK (char_length(source) <= 80),
+    source_name text NOT NULL DEFAULT '' CHECK (char_length(source_name) <= 80),
+    source_id text NOT NULL DEFAULT '' CHECK (char_length(source_id) <= 120),
+    item_date bigint NOT NULL,
+    size bigint NOT NULL CHECK (size >= 0),
+    modified bigint NOT NULL,
+    indexed bigint NOT NULL,
+    hash text NOT NULL CHECK (char_length(hash) <= 64),
+    kind text NOT NULL CHECK (kind IN ('text','pdf','office','picture','scan','unread','other')),
+    pages integer CHECK (pages IS NULL OR pages >= 0),
+    cut boolean NOT NULL DEFAULT false,
+    UNIQUE (folder, path)
+);
+-- Found by where they came from: a source's items, and one item by its id there.
+CREATE INDEX IF NOT EXISTS documents_records_source ON documents.records (source, source_id);

@@ -208,6 +208,8 @@ impl Session {
         self.meaning_due();
         self.memory_vectors_due();
         self.spam_check_due();
+        // A folder granted to MailCraft's AI looked through, a step a tick (`tools/documents/pass.rs`).
+        self.documents_due();
         // The sender check follows contacts saved, accounts and the directory (cheap when not).
         self.keep_senders_when(false);
         self.held_invitations_due();

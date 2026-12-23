@@ -3235,6 +3235,9 @@ count	occurrences	次
 	Agent storage carried on from its backup of {when}.	代理存储已从 {when} 的备份继续。
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	无法更新代理存储的备份。请先退出 MailCraft，再复制或备份数据文件夹。
 	Agent storage carried on from its backup.	代理存储已从备份继续。
+	Agent storage opened after all: there's nothing to restore.	代理存储最终已打开：无需恢复。
+	Agent storage is open now.	代理存储现已打开。
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	代理存储启动需要一些时间。MailCraft 仍在等待。
 	What it had before is kept beside it, set aside.	它之前的内容已另存在旁边。
 	Agent storage can't open here	无法在此打开代理存储
 	Its files were made on a computer with a different kind of processor.	它的文件是在使用不同类型处理器的计算机上创建的。
@@ -4928,3 +4931,13 @@ which	{n} messages	{n} 封邮件
 	Its instructions: “{text}”	其指令：“{text}”
 	Review first	先查看
 	Makes an agent: approved on its own	创建代理：需单独批准
+	Index the files already in it	为其中已有的文件建立索引
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	其中的文件会在这台电脑上读取，并可与邮件一起查找。建立索引不会向任何地方发送任何内容
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	只有 MailCraft 的 AI 保存到这里的内容可与邮件一起查找。开启后，这里已有的文件也会在这台电脑上读取
+	Looking through it…	正在查看…
+	Documents indexed: {count}	已建立索引的文档：{count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	已略过或未读取：{count}（过大、是链接或超出索引上限）
+	The folder couldn't be read	无法读取此文件夹
+	Choose whether the files already in a folder are indexed for MailCraft's AI	选择是否为文件夹中已有的文件建立索引，供 MailCraft 的 AI 使用
+	Look through the folders' files again for MailCraft's AI	为 MailCraft 的 AI 重新查看文件夹中的文件
+	Indexed documents	已建立索引的文档

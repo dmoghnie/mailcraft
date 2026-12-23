@@ -3229,6 +3229,9 @@ count	occurrences	회
 	Agent storage carried on from its backup of {when}.	에이전트 저장소를 {when}의 백업에서 이어서 사용합니다.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	에이전트 저장소의 백업을 최신으로 유지할 수 없습니다. 데이터 폴더를 복사하거나 백업하기 전에 MailCraft를 종료하세요.
 	Agent storage carried on from its backup.	에이전트 저장소를 백업에서 이어서 사용합니다.
+	Agent storage opened after all: there's nothing to restore.	에이전트 저장소가 결국 열렸습니다. 복원할 것이 없습니다.
+	Agent storage is open now.	이제 에이전트 저장소가 열렸습니다.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	에이전트 저장소를 시작하는 데 시간이 걸리고 있습니다. MailCraft가 계속 기다리고 있습니다.
 	What it had before is kept beside it, set aside.	이전 내용은 다른 이름으로 옆에 따로 보관했습니다.
 	Agent storage can't open here	여기에서 에이전트 저장소를 열 수 없음
 	Its files were made on a computer with a different kind of processor.	파일이 다른 종류의 프로세서를 사용하는 컴퓨터에서 만들어졌습니다.
@@ -4922,3 +4925,13 @@ which	{n} messages	메시지 {n}개
 	Its instructions: “{text}”	지시: “{text}”
 	Review first	먼저 검토
 	Makes an agent: approved on its own	에이전트를 만듦: 따로 승인
+	Index the files already in it	이미 있는 파일도 색인
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	폴더의 파일은 이 컴퓨터에서 읽어 메일과 함께 검색됩니다. 색인은 어디에도 아무것도 보내지 않습니다
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	MailCraft AI가 여기에 저장한 것만 메일과 함께 검색됩니다. 켜면 이미 여기 있는 파일도 이 컴퓨터에서 읽습니다
+	Looking through it…	살펴보는 중…
+	Documents indexed: {count}	색인된 문서: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	제외되었거나 읽지 않음: {count} (너무 큼, 링크 또는 색인 한도 초과)
+	The folder couldn't be read	폴더를 읽을 수 없습니다
+	Choose whether the files already in a folder are indexed for MailCraft's AI	폴더에 이미 있는 파일을 MailCraft AI용으로 색인할지 선택
+	Look through the folders' files again for MailCraft's AI	MailCraft AI용으로 폴더의 파일을 다시 살펴보기
+	Indexed documents	색인된 문서

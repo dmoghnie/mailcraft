@@ -4,7 +4,8 @@
 //! say where it read something; a long text is given a piece at a time (`offset`, and the
 //! `next_offset` it says). The readers are `mailcraft_mime`'s ([`mailcraft_mime::file_text`]),
 //! within the caps MailCraft's AI reads a file with. Pictures and scans have no text: it says so,
-//! and that `look_at_files` looks at them (`seeing.rs`).
+//! and that `look_at_files` looks at them (`seeing.rs`). A document in a folder the person
+//! granted is read the same way, by its own id (`documents/found.rs`).
 
 use mailcraft_mime::{FileCaps, FileKind, FileText, Pages};
 use mailcraft_model::{AiTool, Job};
@@ -28,14 +29,14 @@ const PAGES_CHARS: usize = 32;
 pub(in crate::session::ai::assistant) fn read_file_tool() -> AiTool {
     AiTool {
         name: READ_FILE.into(),
-        description: "Read what a file attached to a message says: a text file, a PDF (by its pages, each after a `--- page N ---` line, to say where something is), or a Word, Excel, PowerPoint or OpenDocument file. read_message lists a message's files by their number. A long one comes a piece at a time: call again with the next_offset it gives. Pictures and scanned PDFs have no text to read: look_at_files looks at them. Example: {\"id\": \"m0123456789\", \"file\": 1, \"pages\": \"3-7\"}.".into(),
+        description: "Read what a file attached to a message says: a text file, a PDF (by its pages, each after a `--- page N ---` line, to say where something is), or a Word, Excel, PowerPoint or OpenDocument file. read_message lists a message's files by their number. A document (s0123456789) is read by its id alone. A long one comes a piece at a time: call again with the next_offset it gives. Pictures and scanned PDFs have no text to read: look_at_files looks at them. Example: {\"id\": \"m0123456789\", \"file\": 1, \"pages\": \"3-7\"}.".into(),
         schema: json!({"type": "object", "properties": {
-            "id": {"type": "string", "description": "The message's id, as the tools gave it"},
+            "id": {"type": "string", "description": "The message's id, as the tools gave it, or a document's"},
             "file": {"type": "integer", "minimum": 0, "description": "The file's number, as read_message lists it"},
             "pages": {"type": "string", "description": "A PDF's pages: `3`, `3-7` or `3-` (to the end); all of them when not said"},
             "offset": {"type": "integer", "minimum": 0, "description": "Where in its text to start, in characters: the next_offset the last call gave (0 when not said)"},
             "max_chars": {"type": "integer", "minimum": 500, "maximum": CHARS_MOST, "description": "The most of its text to give (20000 when not said)"}},
-            "required": ["id", "file"]}),
+            "required": ["id"]}),
     }
 }
 
@@ -49,17 +50,27 @@ pub(in crate::session::ai::assistant) fn size_text(n: usize) -> String {
     }
 }
 
-/// What the call asks for: the file's number, its pages, where to start and how much to give.
+/// What the call asks for: the file's number, and which piece of its text.
 struct Asked {
     file: usize,
-    pages: Option<Pages>,
-    offset: usize,
-    chars: usize,
+    piece: PieceAsked,
 }
 
-fn asked(input: &Value) -> Result<Asked, String> {
-    let number = |v: &Value| v.as_u64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())).and_then(|n| usize::try_from(n).ok());
-    let file = input.get("file").and_then(number).ok_or("`file` must be the file's number, as read_message lists it")?;
+/// Which piece of a file's text a call asks for: a PDF's pages, where to start and how much to
+/// give.
+pub(super) struct PieceAsked {
+    pub pages: Option<Pages>,
+    pub offset: usize,
+    pub chars: usize,
+}
+
+fn number(v: &Value) -> Option<usize> {
+    v.as_u64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())).and_then(|n| usize::try_from(n).ok())
+}
+
+/// The piece `input` asks for (`pages`, `offset`, `max_chars`), of a message's file or a
+/// document.
+pub(super) fn piece_asked(input: &Value) -> Result<PieceAsked, String> {
     let pages = match input.get("pages") {
         None | Some(Value::Null) => None,
         Some(Value::String(p)) if p.trim().is_empty() => None,
@@ -71,11 +82,16 @@ fn asked(input: &Value) -> Result<Asked, String> {
     };
     let offset = input.get("offset").and_then(number).unwrap_or(0);
     let chars = input.get("max_chars").and_then(number).map_or(CHARS_AT_FIRST, |n| n.clamp(500, CHARS_MOST));
-    Ok(Asked { file, pages, offset, chars })
+    Ok(PieceAsked { pages, offset, chars })
+}
+
+fn asked(input: &Value) -> Result<Asked, String> {
+    let file = input.get("file").and_then(number).ok_or("`file` must be the file's number, as read_message lists it")?;
+    Ok(Asked { file, piece: piece_asked(input)? })
 }
 
 /// Why a file has no text to give, when it hasn't.
-fn no_text(f: &FileText) -> Option<String> {
+pub(super) fn no_text(f: &FileText) -> Option<String> {
     let pages = f.pages.map(|n| format!(" of {n} page{}", if n == 1 { "" } else { "s" })).unwrap_or_default();
     match f.kind {
         FileKind::Picture => Some("It's a picture: it has no text to read. look_at_files looks at it.".into()),
@@ -88,7 +104,7 @@ fn no_text(f: &FileText) -> Option<String> {
 
 /// `text` from character `offset`, at most `chars` of it; where the next piece starts, when
 /// there's more.
-fn piece(text: &str, offset: usize, chars: usize) -> (&str, Option<usize>) {
+pub(super) fn piece(text: &str, offset: usize, chars: usize) -> (&str, Option<usize>) {
     let at = |n: usize| text.char_indices().nth(n).map_or(text.len(), |(i, _)| i);
     let start = at(offset);
     let rest = text.get(start..).unwrap_or_default();
@@ -102,6 +118,10 @@ impl Session {
     /// `read_file`: what file `file` of message `id` says, a piece of it, when its account's mail
     /// may go to `profile` (in the chat then); it waits for a message still to download.
     pub(in crate::session::ai::assistant) fn tool_read_file(&mut self, chat: &mut Chat, profile: &AiProfile, input: &Value) -> Outcome {
+        // A document in a folder granted, by its own id (`documents/found.rs`).
+        if input.get("id").and_then(Value::as_str).is_some_and(super::documents::is_document_id) {
+            return self.tool_read_document(chat, profile, input);
+        }
         let Some(key) = input.get("id").and_then(Value::as_str).and_then(|n| chat.message_named(n)) else {
             return Outcome::failed(phrase!("Read a file"), "`id` must be a message's id, as the tools give it".into());
         };
@@ -123,7 +143,7 @@ impl Session {
             self.jobs.push(Job::FetchBody { key: key.clone() });
             return Outcome::Waiting { what: phrase!("Read a file"), key };
         };
-        let Some(f) = mailcraft_mime::file_text(&raw, asked.file, &FileCaps::TOOL, asked.pages) else {
+        let Some(f) = mailcraft_mime::file_text(&raw, asked.file, &FileCaps::TOOL, asked.piece.pages) else {
             return Outcome::failed(phrase!("Read a file"), format!("the message has no file {}: read_message lists its files", asked.file));
         };
         chat.holds(&key.account);
@@ -135,7 +155,7 @@ impl Session {
         let (body, next) = match no_text(&f) {
             Some(why) => (why, None),
             None => {
-                let (text, next) = piece(&f.text, asked.offset, asked.chars);
+                let (text, next) = piece(&f.text, asked.piece.offset, asked.piece.chars);
                 let text = if text.is_empty() { "(Nothing past that offset.)".to_string() } else { text.to_string() };
                 (text, next)
             }

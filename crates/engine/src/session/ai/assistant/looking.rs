@@ -1,6 +1,8 @@
 //! The assistant's tools that read: run at once, as the model calls them, changing nothing.
 //! Each reads only mail of an account allowed to go to the chat's model; reading it puts that
-//! account's mail in the chat. Finding never touches the window's list or search.
+//! account's mail in the chat. Finding never touches the window's list or search. A search and
+//! a grep also give the documents in the folders the person granted, beside the mail, where
+//! the chat's model may be given them (`tools/documents/found.rs`).
 
 use std::collections::HashSet;
 
@@ -339,7 +341,26 @@ impl Session {
         } else if beyond {
             out.push("To find the rest, narrow the search (more words, from:, a folder, or before: and after: dates).".into());
         }
-        Outcome::ran(&what, ids, out.join("\n"), data)
+        // The documents in the folders granted, beside the mail (`tools/documents/found.rs`): on
+        // a search's first page, where it isn't narrowed to an account's mail or a mail folder.
+        let mut data = data;
+        let mut documents = Vec::new();
+        if skip == 0 && !query.is_empty() && s("account").is_none() && s("folder").is_none() {
+            let (docs, refused) = self.documents_found(chat, profile, query, most);
+            if !docs.is_empty() && found.total == 0 && by_meaning.is_empty() {
+                // Said of the mail alone, with documents after it.
+                for line in out.iter_mut().filter(|line| line.as_str() == "Nothing found.") {
+                    *line = "No messages found.".into();
+                }
+            }
+            out.extend(docs.section("Documents in the folders granted"));
+            if let Some(why) = refused {
+                out.push(format!("(Documents weren't looked through: {why}.)"));
+            }
+            data["documents"] = json!(docs.data);
+            documents = docs.found;
+        }
+        Outcome::Ran { what, messages: ids, found: documents, result: out.join("\n"), data }
     }
 
     /// `grep_messages`: a regular expression looked for in the mail's text, the newest first,
@@ -394,7 +415,17 @@ impl Session {
         let data = json!({"messages": messages, "looked": g.looked, "total": g.total, "summariesOnly": g.summaries_only, "nextCursor": next});
         let mut out: Vec<String> = g.found.iter().map(|h| self.grep_row(h)).collect();
         out.extend(self.grep_said(&g, skip));
-        Outcome::ran(&what, ids, out.join("\n"), data)
+        // The documents in the folders granted, looked in too: on a grep's first page, where it
+        // isn't narrowed to some of the mail.
+        let mut data = data;
+        let mut documents = Vec::new();
+        if skip == 0 && s("account").is_none() && s("folder").is_none() && s("query").is_none() {
+            let docs = self.documents_grepped(chat, profile, &re, most);
+            out.extend(docs.section("Documents in the folders granted with lines that match"));
+            data["documents"] = json!(docs.data);
+            documents = docs.found;
+        }
+        Outcome::Ran { what, messages: ids, found: documents, result: out.join("\n"), data }
     }
 
     /// What a grep says after the messages it found: how many of how many it looked through,

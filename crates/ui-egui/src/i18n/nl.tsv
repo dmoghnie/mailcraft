@@ -3225,6 +3225,9 @@ count	occurrences	keer
 	Agent storage carried on from its backup of {when}.	De agentopslag is verdergegaan vanaf de back-up van {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	De back-up van de agentopslag kon niet worden bijgewerkt. Sluit MailCraft af voordat u de gegevensmap kopieert of er een back-up van maakt.
 	Agent storage carried on from its backup.	De agentopslag is verdergegaan vanaf de back-up.
+	Agent storage opened after all: there's nothing to restore.	De agentopslag is toch geopend: er hoeft niets te worden hersteld.
+	Agent storage is open now.	De agentopslag is nu geopend.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	De agentopslag doet er even over om te starten. MailCraft wacht er nog op.
 	What it had before is kept beside it, set aside.	Wat er eerder in zat, wordt ernaast bewaard, apart gezet.
 	Agent storage can't open here	De agentopslag kan hier niet worden geopend
 	Its files were made on a computer with a different kind of processor.	De bestanden zijn gemaakt op een computer met een ander soort processor.
@@ -4918,3 +4921,13 @@ which	{n} messages	{n} berichten
 	Its instructions: “{text}”	Zijn instructies: ‘{text}’
 	Review first	Eerst bekijken
 	Makes an agent: approved on its own	Maakt een agent: apart goedgekeurd
+	Index the files already in it	De bestanden die er al in staan indexeren
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	De bestanden erin worden op deze computer gelezen en naast de e-mail gevonden. Indexeren verstuurt nergens iets naartoe
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Alleen wat de AI van MailCraft hier opslaat, wordt naast de e-mail gevonden. Ingeschakeld worden ook de bestanden die er al staan op deze computer gelezen
+	Looking through it…	Wordt doorgekeken…
+	Documents indexed: {count}	Geïndexeerde documenten: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Overgeslagen of ongelezen: {count} (te groot, een koppeling of boven het maximum)
+	The folder couldn't be read	De map kon niet worden gelezen
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Kiezen of de bestanden die al in een map staan worden geïndexeerd voor de AI van MailCraft
+	Look through the folders' files again for MailCraft's AI	De bestanden in de mappen opnieuw doorkijken voor de AI van MailCraft
+	Indexed documents	Geïndexeerde documenten

@@ -3230,6 +3230,9 @@ count	occurrences	előfordulás
 	Agent storage carried on from its backup of {when}.	Az ügynökök tárhelye a {when} biztonsági mentéséből folytatódott.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Az ügynökök tárhelyének biztonsági mentését nem sikerült frissíteni. Lépjen ki a MailCraftból, mielőtt átmásolja vagy menti az adatmappát.
 	Agent storage carried on from its backup.	Az ügynökök tárhelye a biztonsági mentéséből folytatódott.
+	Agent storage opened after all: there's nothing to restore.	Az ügynökök tárhelye mégis megnyílt: nincs mit visszaállítani.
+	Agent storage is open now.	Az ügynökök tárhelye most már meg van nyitva.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Az ügynökök tárhelye lassan indul el. A MailCraft továbbra is vár rá.
 	What it had before is kept beside it, set aside.	Ami korábban benne volt, mellette félretéve megmarad.
 	Agent storage can't open here	Az ügynökök tárhelye itt nem nyitható meg
 	Its files were made on a computer with a different kind of processor.	A fájljai egy másfajta processzorral rendelkező számítógépen készültek.
@@ -4923,3 +4926,13 @@ which	{n} messages	{n} üzenet
 	Its instructions: “{text}”	Utasításai: „{text}”
 	Review first	Előbb áttekintés
 	Makes an agent: approved on its own	Ügynököt hoz létre: külön kell jóváhagyni
+	Index the files already in it	A már benne lévő fájlok indexelése
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	A benne lévő fájlokat ezen a számítógépen olvassa be, és a levelek mellett találja meg. Az indexelés semmit sem küld sehová
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Csak az található meg a levelek mellett, amit a MailCraft MI-je ide ment. Bekapcsolva a már itt lévő fájlokat is beolvassa ezen a számítógépen
+	Looking through it…	Átnézés…
+	Documents indexed: {count}	Indexelt dokumentumok: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Kihagyva vagy olvasatlan: {count} (túl nagy, hivatkozás vagy a legtöbb indexelhetőn túl)
+	The folder couldn't be read	A mappát nem sikerült beolvasni
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Annak megadása, hogy a mappában már meglévő fájlokat indexelje-e a MailCraft MI-je számára
+	Look through the folders' files again for MailCraft's AI	A mappák fájljainak újbóli átnézése a MailCraft MI-je számára
+	Indexed documents	Indexelt dokumentumok

@@ -96,6 +96,9 @@ pub use session::{
 };
 pub use session::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
 pub use session::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub use session::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 /// Which decisions waiting for the person may be taken together, and what came of a set.
 pub use session::{CapStatus, FallbackCause, ModelFallback, RunUsage};
 pub use session::{DecidedAlone, DecidedTogether, DecisionSkipped};

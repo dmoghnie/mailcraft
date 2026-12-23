@@ -3230,6 +3230,9 @@ count	occurrences	repeticiones
 	Agent storage carried on from its backup of {when}.	El almacenamiento de los agentes continuó desde su copia de seguridad del {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	No se pudo actualizar la copia de seguridad del almacenamiento de los agentes. Cierra MailCraft antes de copiar la carpeta de datos o hacer una copia de seguridad de ella.
 	Agent storage carried on from its backup.	El almacenamiento de los agentes continuó desde su copia de seguridad.
+	Agent storage opened after all: there's nothing to restore.	El almacenamiento de los agentes se abrió al final: no hay nada que restaurar.
+	Agent storage is open now.	El almacenamiento de los agentes ya está abierto.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	El almacenamiento de los agentes está tardando en iniciarse. MailCraft sigue esperándolo.
 	What it had before is kept beside it, set aside.	Lo que tenía antes se conserva a su lado, apartado.
 	Agent storage can't open here	El almacenamiento de los agentes no se puede abrir aquí
 	Its files were made on a computer with a different kind of processor.	Sus archivos se crearon en un equipo con otro tipo de procesador.
@@ -4923,3 +4926,13 @@ which	{n} messages	{n} mensajes
 	Its instructions: “{text}”	Sus instrucciones: «{text}»
 	Review first	Revisar primero
 	Makes an agent: approved on its own	Crea un agente: se aprueba por separado
+	Index the files already in it	Indexar los archivos que ya contiene
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Sus archivos se leen en este equipo y se encuentran junto al correo. Indexar no envía nada a ningún sitio
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Solo lo que la IA de MailCraft guarda aquí se encuentra junto al correo. Al activarlo, los archivos que ya están aquí también se leen en este equipo
+	Looking through it…	Revisándola…
+	Documents indexed: {count}	Documentos indexados: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Omitidos o sin leer: {count} (demasiado grandes, un enlace o por encima del máximo indexado)
+	The folder couldn't be read	No se pudo leer la carpeta
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Elegir si los archivos que ya hay en una carpeta se indexan para la IA de MailCraft
+	Look through the folders' files again for MailCraft's AI	Volver a revisar los archivos de las carpetas para la IA de MailCraft
+	Indexed documents	Documentos indexados

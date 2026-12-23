@@ -8,7 +8,10 @@
 //! question is the assistant's words, which may carry it), so a local-only account's pictures
 //! go only to a model on this computer or its network. At most [`PICTURES_MOST`] pictures or
 //! pages a question; each file within the limits MailCraft's AI reads a file with. A run that
-//! arriving mail started looks only at the files of the mail that started it.
+//! arriving mail started looks only at the files of the mail that started it. A document in a
+//! folder the person granted is looked at the same way, by its own id: taken as mail of every
+//! account, so only by a model for pictures every account's mail may go to, and never in a run
+//! arriving mail started (`documents/found.rs`).
 
 use std::collections::HashMap;
 
@@ -49,13 +52,13 @@ const SYSTEM: &str = "You look at pictures for MailCraft's assistant, in the per
 pub(in crate::session::ai::assistant) fn look_at_files_tool() -> AiTool {
     AiTool {
         name: LOOK_AT_FILES.into(),
-        description: "Look at pictures attached to a message, and PDFs' pages (a scan, or a page's drawings, charts and handwriting), through the model for pictures: ask it a question about them and get its answer as text. read_message lists a message's files by their number. At most 20 pictures or pages a call. Example: {\"id\": \"m0123456789\", \"files\": [2], \"pages\": \"1-3\", \"question\": \"What are the total and the due date on this invoice?\"}.".into(),
+        description: "Look at pictures attached to a message, and PDFs' pages (a scan, or a page's drawings, charts and handwriting), through the model for pictures: ask it a question about them and get its answer as text. read_message lists a message's files by their number. A document (s0123456789) is looked at by its id alone. At most 20 pictures or pages a call. Example: {\"id\": \"m0123456789\", \"files\": [2], \"pages\": \"1-3\", \"question\": \"What are the total and the due date on this invoice?\"}.".into(),
         schema: json!({"type": "object", "properties": {
-            "id": {"type": "string", "description": "The message's id, as the tools gave it"},
+            "id": {"type": "string", "description": "The message's id, as the tools gave it, or a document's"},
             "files": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 1, "maxItems": PICTURES_MOST, "description": "The files' numbers, as read_message lists them: pictures and PDFs"},
             "pages": {"type": "string", "description": "The PDFs' pages to look at: `3`, `3-7` or `3-`; from the first when not said"},
             "question": {"type": "string", "maxLength": QUESTION_CHARS, "description": "What to find out from them"}},
-            "required": ["id", "files", "question"]}),
+            "required": ["id", "question"]}),
     }
 }
 
@@ -65,12 +68,15 @@ pub(in crate::session::ai::assistant) struct Seeing {
     waits: HashMap<u64, Look>,
 }
 
-/// A question waiting: its chat and call, the message looked at, what's said before the
-/// answer (which files were looked at, and which left out), and about how many tokens it reads.
+/// A question waiting: its chat and call, the message looked at (or the document, by its id),
+/// what's said before the answer (which files were looked at, and which left out), and about
+/// how many tokens it reads.
 struct Look {
     chat: String,
     call: String,
     message: String,
+    /// `message` is a document's id, not a message's.
+    document: bool,
     said: String,
     reads: u64,
 }
@@ -180,6 +186,10 @@ impl Session {
     /// `look_at_files`: file `files` of message `id` looked at by the model for pictures, the
     /// call waiting for its answer; it waits for a message still to download; or why not.
     pub(in crate::session::ai::assistant) fn tool_look_at_files(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
+        // A document in a folder granted, by its own id: a picture, or a PDF's pages.
+        if call.input.get("id").and_then(Value::as_str).is_some_and(super::documents::is_document_id) {
+            return self.look_at_document(chat, profile, call);
+        }
         let Some(key) = call.input.get("id").and_then(Value::as_str).and_then(|n| chat.message_named(n)) else {
             return Outcome::failed(what(), "`id` must be a message's id, as the tools give it".into());
         };
@@ -253,13 +263,94 @@ impl Session {
         if !picked.left_out.is_empty() {
             said.push_str(&format!("\nLeft out:\n{}", picked.left_out.join("\n")));
         }
-        let look = Look { chat: chat.id.clone(), call: call.id.clone(), message: key.to_id(), said, reads };
+        let look = Look { chat: chat.id.clone(), call: call.id.clone(), message: key.to_id(), document: false, said, reads };
         self.ai.assistant.seeing.waits.insert(q, look);
         let what = match picked.looked.len() {
             1 => phrase!("Looked at a file with {model}", model = seer.name.as_str()),
             n => phrase!("Looked at {n} files with {model}", n = n, model = seer.name.as_str()),
         };
         Outcome::Scripting { what }
+    }
+
+    /// `look_at_files` on a document in a folder granted (`documents/found.rs`): its picture, or
+    /// its PDF's pages, looked at by the model for pictures, the call waiting for its answer.
+    /// A document is taken as mail of every account, so that model must be allowed them all;
+    /// never in a run arriving mail started. Asked only when the assistant asks: indexing a
+    /// folder looks at nothing.
+    fn look_at_document(&mut self, chat: &mut Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
+        // The document is the one file: `files` isn't needed, and is passed over.
+        let mut input = call.input.clone();
+        input["files"] = json!([0]);
+        let asked = match asked(&input) {
+            Ok(a) => a,
+            Err(why) => return Outcome::failed(what(), why),
+        };
+        let used = self.ai.assistant.traces.used(&chat.id);
+        if chat.error.is_some() || used.is_some_and(|u| u.tokens >= REPLY_TOKENS_MOST) || self.past_cost(chat) {
+            return Outcome::failed(what(), "this reply has used what it may: nothing more is asked of a model for it".into());
+        }
+        let id = call.input.get("id").and_then(Value::as_str).unwrap_or_default();
+        let (doc, folder) = match self.document_named(chat, profile, id) {
+            Ok(found) => found,
+            Err(why) => return Outcome::failed(what(), why),
+        };
+        let name = doc.name().to_string();
+        let picture = picture_type("", &name);
+        let pdf = is_pdf("", &name);
+        if picture.is_none() && !pdf {
+            return Outcome::failed(what(), format!("{} has no pictures to look at: read_file reads it", doc.id));
+        }
+        let most = if pdf { SCAN_MOST } else { PICTURE_FILE_MOST };
+        let data = match self.document_bytes(&doc, &folder, most.min(BYTES_MOST)) {
+            Ok(d) => d,
+            Err(why) => return Outcome::failed(what(), why),
+        };
+        let (image, looked) = if let Some(media_type) = picture {
+            (AiImage::new(media_type, &data), format!("{} · {} (picture)", doc.id, doc.path))
+        } else {
+            let Some(total) = mailcraft_mime::pdf_text_pages(&data, 0, 0, 0).map(|p| p.total).filter(|n| *n > 0) else {
+                return Outcome::failed(what(), "it's a PDF that couldn't be read".into());
+            };
+            let total = u32::try_from(total).unwrap_or(u32::MAX);
+            let Some(shown) = AiPages::new(asked.pages.first, asked.pages.last.min(total)).and_then(|p| p.first_of(PICTURES_MOST)) else {
+                return Outcome::failed(what(), format!("it's a PDF of {total} pages: there's no page {}", asked.pages.first));
+            };
+            (AiImage::pdf(&data, shown), format!("{} · {} (PDF, pages {} to {} of {total})", doc.id, doc.path, shown.first, shown.last))
+        };
+        // Every account's mail, and what the chat holds already: the model must be allowed all.
+        let mut accounts: Vec<String> = self.accounts.iter().map(|a| a.config.id.clone()).collect();
+        for held in &chat.accounts {
+            if !accounts.contains(held) {
+                accounts.push(held.clone());
+            }
+        }
+        let seer = match self.ai_route(AiTask::Vision, None) {
+            Ok(first) => self.prefs.ai.allowed_for_all(first, &accounts, &self.ai_spent()).cloned(),
+            Err(why) => return Outcome::failed(what(), why),
+        };
+        let Some(seer) = seer else {
+            return Outcome::failed(
+                what(),
+                "no model for pictures may have every account's mail, as a document is taken to be: AI settings › Accounts".into(),
+            );
+        };
+        let text = format!("The file, a document saved in a folder on the person's computer:\n{looked}\n\nThe question: {}", asked.question);
+        let pictures = image.pages.map_or(1, AiPages::count);
+        let words = u64::try_from(tokens(SYSTEM.len().saturating_add(text.len()))).unwrap_or(u64::MAX);
+        let reads = words.saturating_add(u64::try_from(pictures).unwrap_or(u64::MAX).saturating_mul(PICTURE_TOKENS));
+        let mut question = AiChat::ask(SYSTEM, &text, ANSWER_TOKENS);
+        if let Some(turn) = question.turns.first_mut() {
+            turn.images = vec![image];
+        }
+        // It leaves now: the chat holds every account's mail from here on.
+        for a in &accounts {
+            chat.holds(a);
+        }
+        let q = self.ai_ask_profile(&seer, accounts, PURPOSE, question, false);
+        let said = format!("Looked at, by {}:\n{looked}", seer.name);
+        let look = Look { chat: chat.id.clone(), call: call.id.clone(), message: doc.id.clone(), document: true, said, reads };
+        self.ai.assistant.seeing.waits.insert(q, look);
+        Outcome::Scripting { what: phrase!("Looked at a file with {model}", model = seer.name.as_str()) }
     }
 
     /// Question `q`'s answer came, or failed (`result`), if it's one about pictures: its call
@@ -282,9 +373,15 @@ impl Session {
         }
         let Ok(mut chat) = self.take_chat(&look.chat) else { return true };
         if let Some(r) = chat.run_mut(&look.call).filter(|r| r.state == RunState::Waiting) {
-            let name = message_name(&look.message);
             match result {
+                Ok(a) if !a.text.trim().is_empty() && look.document => {
+                    r.state = RunState::Ran;
+                    r.result = format!("<files document=\"{}\">\n{}\n\nWhat it saw:\n{}\n</files>", look.message, look.said, a.text.trim());
+                    // What it read is that document's: seen by the chat, and fenced off as mail is.
+                    r.found = vec![Found::Document { id: look.message.clone() }];
+                }
                 Ok(a) if !a.text.trim().is_empty() => {
+                    let name = message_name(&look.message);
                     r.state = RunState::Ran;
                     r.result = format!("<files message=\"{name}\">\n{}\n\nWhat it saw:\n{}\n</files>", look.said, a.text.trim());
                     // What it read is that message's: counted so, and fenced off as mail.

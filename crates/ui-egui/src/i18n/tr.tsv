@@ -3230,6 +3230,9 @@ count	occurrences	kez
 	Agent storage carried on from its backup of {when}.	Aracı depolama alanı {when} tarihli yedeğinden devam etti.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Aracı depolama alanının yedeği güncellenemedi. Veri klasörünü kopyalamadan veya yedeklemeden önce MailCraft'tan çıkın.
 	Agent storage carried on from its backup.	Aracı depolama alanı yedeğinden devam etti.
+	Agent storage opened after all: there's nothing to restore.	Aracı depolama alanı yine de açıldı: geri yüklenecek bir şey yok.
+	Agent storage is open now.	Aracı depolama alanı artık açık.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Aracı depolama alanının başlaması biraz zaman alıyor. MailCraft hâlâ bekliyor.
 	What it had before is kept beside it, set aside.	Önceden içinde olanlar yanında, bir kenara ayrılmış olarak tutuluyor.
 	Agent storage can't open here	Aracı depolama alanı burada açılamıyor
 	Its files were made on a computer with a different kind of processor.	Dosyaları, farklı türde işlemcisi olan bir bilgisayarda oluşturuldu.
@@ -4923,3 +4926,13 @@ which	{n} messages	{n} ileti
 	Its instructions: “{text}”	Talimatları: “{text}”
 	Review first	Önce gözden geçir
 	Makes an agent: approved on its own	Bir aracı oluşturur: ayrı onaylanır
+	Index the files already in it	İçinde zaten bulunan dosyaları dizine ekle
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	İçindeki dosyalar bu bilgisayarda okunur ve postaların yanında bulunur. Dizine ekleme hiçbir yere bir şey göndermez
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Postaların yanında yalnızca MailCraft yapay zekâsının buraya kaydettikleri bulunur. Açıldığında, zaten burada olan dosyalar da bu bilgisayarda okunur
+	Looking through it…	Gözden geçiriliyor…
+	Documents indexed: {count}	Dizine eklenen belgeler: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Dışarıda bırakılan veya okunmayan: {count} (çok büyük, bir bağlantı veya dizin sınırının üzerinde)
+	The folder couldn't be read	Klasör okunamadı
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Bir klasörde zaten bulunan dosyaların MailCraft yapay zekâsı için dizine eklenip eklenmeyeceğini seç
+	Look through the folders' files again for MailCraft's AI	Klasörlerdeki dosyaları MailCraft yapay zekâsı için yeniden gözden geçir
+	Indexed documents	Dizine eklenen belgeler

@@ -566,6 +566,17 @@ and `cargo xtask sizes` enforces them.
   automation's rules too, `changes/allowing.rs`). A refusal names the agent and what it
   lacks. The Assistant and an agent made for an automation are granted whatever the settings
   allow, so nothing runs differently for them; one the person makes starts with nothing.
+- **Documents as a source** (`tools/documents.rs`): the files in the folders granted for saving,
+  indexed so the assistant finds them with the tools it finds mail with. `book.rs` keeps each
+  document's record and text with MailCraft's data; `pass.rs` looks through a folder a step a
+  tick (a folder's own files only where the person turned that on, what changed read again,
+  what's gone forgotten); `disk.rs` reads nothing outside the folder; `rank.rs` ranks them for
+  a search's words (BM25F) and by the item's id at its source; `found.rs` is what
+  `find_messages`, `grep_messages`, `everything_with`, `read_file` and `look_at_files` give of
+  them, and who may be given them (a document counts as mail of every account); `mirror.rs`
+  copies the records, never the text, to the agents' store (`documents.records`), a batch a
+  frame through the window, as the hub's deals go. Text is read by `mailcraft_mime`'s readers
+  (`loose_file_text`), the ones a message's files are read with.
   Chrome and standing grants to send aren't per agent yet.
 - **Only the person makes or widens an agent** (`kept/agents/editing.rs`): `agent.save`
   (made, or changed whole), `agent.grant`, `agent.delete` and resuming with `agent.turn` are

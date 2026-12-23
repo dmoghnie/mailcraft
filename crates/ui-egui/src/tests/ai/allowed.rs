@@ -226,8 +226,21 @@ fn the_folders_card_adds_a_folder_from_the_picker_sets_how_and_removes_it() {
     assert_eq!(a.session.prefs.ai.save_folders[0].mode, SaveMode::Ask);
     let shown = drawn_strings(&ctx, &mut a, TALL);
     assert!(has(&shown, "A card for each save, naming the file, the folder and the path"), "{shown:?}");
+    // The files already in it are indexed only once its switch is turned on (fork issue 213):
+    // off at first, said under the folder, and how its index stands once it has documents.
+    assert!(!a.session.prefs.ai.save_folders[0].index_existing);
+    assert!(has(&shown, "Index the files already in it"), "{shown:?}");
+    std::fs::write(dir.join("ledger.txt"), b"Quartz ledger").unwrap();
+    click_named(&ctx, &mut a, &format!("{path}: Index the files already in it"));
+    frame(&ctx, &mut a, vec![]);
+    assert!(a.session.prefs.ai.save_folders[0].index_existing);
+    a.session.documents_look_now();
+    assert_eq!(a.session.documents_count(), 1);
+    let shown = drawn_strings(&ctx, &mut a, TALL);
+    assert!(has(&shown, "Documents indexed: 1"), "{shown:?}");
     click_named(&ctx, &mut a, &format!("{path}: Remove"));
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.prefs.ai.save_folders.is_empty());
+    assert_eq!(a.session.documents_count(), 0, "what was indexed of it is forgotten");
     assert!(dir.is_dir(), "the folder itself left alone");
 }

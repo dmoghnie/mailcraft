@@ -1,9 +1,13 @@
-//! Refill an incomplete pglite extraction from the same executable's bundled runtime.
+//! Refill an incomplete pglite extraction from the same executable's bundled runtime, and keep
+//! the desktop store's where the system doesn't clear it ([`kept`]).
 use std::fs;
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt, symlink};
 use std::path::Path;
 use std::process::{Command, Stdio};
+
+mod kept;
+pub use kept::{Held, hold, keep};
 
 /// Refill the desktop runtime cache, also used to check the staged Linux package.
 pub const EXTRACT_ARGUMENT: &str = "--extract-agent-store-runtime";
@@ -92,22 +96,38 @@ pub(crate) fn may_be_missing(error: &pglite::Error) -> bool {
     }
 }
 
+/// Whether this process's runtime folder is MailCraft's to refill: the temporary folder's, or
+/// the one it keeps. A folder the caller chose is theirs to manage, and may be anywhere.
+pub(crate) fn repairable() -> bool {
+    std::env::var_os(kept::VARIABLE).is_none() || kept::in_use().is_some()
+}
+
 pub(crate) fn repair(executable: &Path) -> io::Result<()> {
-    // An explicit runtime override is managed by the caller and may point outside our cache.
-    if std::env::var_os("PGLITE_RUNTIME_DIR").is_some() {
+    let kept = kept::in_use();
+    if kept.is_none() && std::env::var_os(kept::VARIABLE).is_some() {
         return Err(invalid());
     }
-    let root = std::env::temp_dir();
-    let scratch = tempfile::Builder::new().prefix("mc-pg-").tempdir_in(&root)?;
+    // Unpacked beside the folder it refills, on its volume, where hard-link publication is atomic.
+    let root = match &kept {
+        Some(folder) => folder.parent().ok_or_else(invalid)?.to_path_buf(),
+        None => std::env::temp_dir(),
+    };
+    // Beside a kept folder it is named after it, so it goes with it if it's ever left behind.
+    let prefix = match kept.as_deref().and_then(Path::file_name) {
+        Some(name) => format!("{}.repair-", name.to_string_lossy()),
+        None => "mc-pg-".to_owned(),
+    };
+    let scratch = tempfile::Builder::new().prefix(&prefix).tempdir_in(&root)?;
     // PostgreSQL limits Unix socket paths to 96 bytes. The alias is private and short
-    // even when the normal temporary directory is just below that limit. Files still
-    // land on the cache volume, where hard-link publication is atomic.
+    // even when the folder unpacked into is just below that limit.
     let short = tempfile::Builder::new().prefix("mcpg").tempdir_in("/tmp")?;
     let alias = short.path().join("r");
     symlink(scratch.path().canonicalize()?, &alias)?;
     let status = Command::new(executable)
         .arg(EXTRACT_ARGUMENT)
         .env("TMPDIR", alias)
+        // Unpacked whole into the scratch folder, under the name pglite gives it there.
+        .env_remove(kept::VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -123,7 +143,8 @@ pub(crate) fn repair(executable: &Path) -> io::Result<()> {
     if !entry.path().join(".extracted").is_file() {
         return Err(invalid());
     }
-    let target = root.join(entry.file_name());
+    // A kept folder is this build's alone, by its name: the same executable unpacked both.
+    let target = kept.unwrap_or_else(|| root.join(entry.file_name()));
     let owner = scratch.path().metadata()?.uid();
     refill(&entry.path(), &target, owner)?;
     // A crashed publication without its completion marker must become reusable too.

@@ -24,10 +24,13 @@ impl Session {
             let proposed = script::decided(chat, &c.id);
             let scripting = self.ai.assistant.scripts.contains_key(&(chat.id.clone(), c.id.clone()));
             // It read mail, or a script it ran did (what it printed or came to may quote it).
-            // Or it read the web, which others wrote too.
+            // Or it read the web, or a document in a folder granted, which others wrote too.
             let carries = chat.runs.iter().any(|r| {
                 (r.call == c.id || r.part_of.as_deref() == Some(c.id.as_str()))
-                    && (!r.messages.is_empty() || super::super::tools::is_web_tool(&r.tool) || super::super::tools::is_chrome_tool(&r.tool))
+                    && (!r.messages.is_empty()
+                        || super::super::tools::is_web_tool(&r.tool)
+                        || super::super::tools::is_chrome_tool(&r.tool)
+                        || r.found.iter().any(|f| matches!(f, super::super::Found::Document { .. })))
             });
             let Some(run) = chat.run_mut(&c.id) else {
                 results.push(AiToolResult { id: c.id.clone(), content: "not run".into(), error: true });

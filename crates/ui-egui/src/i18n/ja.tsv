@@ -3226,6 +3226,9 @@ count	occurrences	回
 	Agent storage carried on from its backup of {when}.	エージェントのストレージを {when} のバックアップから引き継ぎました。
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	エージェントのストレージのバックアップを最新にできませんでした。データフォルダーをコピーまたはバックアップする前に MailCraft を終了してください。
 	Agent storage carried on from its backup.	エージェントのストレージをバックアップから引き継ぎました。
+	Agent storage opened after all: there's nothing to restore.	エージェントのストレージは結局開きました。復元するものはありません。
+	Agent storage is open now.	エージェントのストレージが開きました。
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	エージェントのストレージの起動に時間がかかっています。MailCraft は引き続き待機しています。
 	What it had before is kept beside it, set aside.	以前の内容は、別の名前で横に保管してあります。
 	Agent storage can't open here	ここではエージェントのストレージを開けません
 	Its files were made on a computer with a different kind of processor.	ファイルは、種類の異なるプロセッサーを搭載したコンピューターで作成されました。
@@ -4919,3 +4922,13 @@ which	{n} messages	{n} 件のメッセージ
 	Its instructions: “{text}”	指示: 「{text}」
 	Review first	先に確認
 	Makes an agent: approved on its own	エージェントを作成します: 個別に承認します
+	Index the files already in it	既にあるファイルもインデックスに登録
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	フォルダー内のファイルはこのコンピューター上で読み取られ、メールと並んで検索されます。インデックス登録では何も送信されません
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	メールと並んで検索されるのは、MailCraft の AI がここに保存したものだけです。オンにすると、既にあるファイルもこのコンピューター上で読み取られます
+	Looking through it…	確認中…
+	Documents indexed: {count}	インデックス登録済みのドキュメント: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	除外または未読: {count} (大きすぎる、リンク、または登録上限超過)
+	The folder couldn't be read	フォルダーを読み取れませんでした
+	Choose whether the files already in a folder are indexed for MailCraft's AI	フォルダーに既にあるファイルを MailCraft の AI 用にインデックス登録するかどうかを選択
+	Look through the folders' files again for MailCraft's AI	MailCraft の AI 用にフォルダーのファイルをもう一度確認
+	Indexed documents	インデックス登録済みのドキュメント

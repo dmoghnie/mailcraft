@@ -34,9 +34,20 @@ enum Notice {
         channel: i64,
         message: i64,
     },
-    /// It didn't open: why, when known, and when the backup beside it that it can carry on
-    /// from was made (none: there's none to offer).
+    /// It didn't open: why, when its helper said, and when the backup beside it that it can
+    /// carry on from was made (none: there's none to offer, or its helper didn't say that its
+    /// files can't be used here).
     Unavailable(Option<mailcraft_ui_egui::AgentStoreRefusal>, Option<i64>),
+    /// Its helper hasn't answered yet as it starts, and is still waited for. (The Windows
+    /// helper's first answer has its own, fixed wait.)
+    #[cfg_attr(windows, allow(dead_code))]
+    Starting,
+    /// It opened; `true` when the window had been told it didn't, or was slow to: an offer of
+    /// its backup still up is withdrawn.
+    Opened(bool),
+    /// The backup offered for it isn't the one beside it any more: when that one was made, or
+    /// that there is none.
+    BackupNow(Option<i64>),
     /// It carried on from its backup, made then (Unix seconds); the folder there before was set
     /// aside (`true`).
     CarriedOn(Option<i64>, bool),
@@ -53,6 +64,8 @@ pub(super) enum Work {
     Storage(mailcraft_ui_egui::StorageRequest),
     /// The business hub's changes the person approved, and every deal read back.
     Hub(mailcraft_ui_egui::HubRequest),
+    /// The indexed documents' records, a batch of the window's writes (fork issue 213).
+    Documents(mailcraft_ui_egui::DocumentsRequest),
     /// The person kept (`Some(true)`) or rejected (`Some(false)`) an agent's script draft put to
     /// them, or never answered (`None`: it is open again).
     Settle(i64, Option<bool>),
@@ -72,6 +85,8 @@ pub(super) enum Work {
 /// The most folders set aside for a new store told of at one start.
 const AFRESH_MOST: usize = 64;
 mod local;
+mod starting;
+use starting::Pace;
 
 struct Bridge {
     exe: PathBuf,
@@ -83,8 +98,18 @@ struct Bridge {
     client: Option<Client>,
     /// The store's failure to open was already told; each later request retries quietly.
     told_unavailable: bool,
+    /// What was told gave the reason its helper named: one named only later is told then.
+    told_why: bool,
     /// That its backup is behind was already told, while it still is.
     told_behind: bool,
+    /// How long a slow start is waited for before it's said, and how soon a failed one is tried
+    /// again.
+    pace: Pace,
+    /// When a start that failed for no reason its helper named is tried again by itself, and the
+    /// wait that led there.
+    retry: Option<(Instant, Duration)>,
+    /// The backup the window was offered, while the store isn't open.
+    offered: Option<starting::Offered>,
     notices: SyncSender<Notice>,
     ctx: egui::Context,
 }
@@ -152,25 +177,25 @@ impl Bridge {
                 return Err("Agent request cancelled".into());
             }
             // Complete startup separately so a cancellation during initdb cannot execute a queued edit.
-            let ready = conn.call(first, &Value::Null).map_err(|error| {
-                use mailcraft_agent_store::Refusal;
-                use mailcraft_ui_egui::AgentStoreRefusal as Said;
-                let refusal = error.get_ref().and_then(|e| e.downcast_ref::<Refusal>()).map(|refusal| match refusal {
-                    Refusal::Newer => Said::Newer,
-                    Refusal::OtherMachine => Said::OtherMachine,
-                    Refusal::UpgradeFailed => Said::UpgradeFailed,
-                    Refusal::OtherVersion => Said::OtherVersion,
+            // Its answer is waited for however long it takes (`starting`): only its helper's own
+            // word, never the wait, says the store can't be used.
+            #[cfg(unix)]
+            let (ready, slow) = {
+                let (notices, ctx, stop) = (&self.notices, &self.ctx, &self.stop);
+                let mut said = false;
+                let ready = conn.start(first, self.pace.said_after, || {
+                    if !std::mem::replace(&mut said, true) {
+                        let _ = notices.try_send(Notice::Starting);
+                        ctx.request_repaint();
+                    }
+                    !stop.load(Ordering::Acquire)
                 });
-                // A newer MailCraft's store, or one a step failed on, isn't carried on from an
-                // older backup: this one's is offered only where its files can't be used here.
-                // Nor again once carrying on from it failed.
-                let offered = first == "local.ready" && matches!(refusal, None | Some(Said::OtherMachine | Said::OtherVersion));
-                let backup = self.backup_made().filter(|_| offered);
-                // Asked to carry on, the person hears again however it went.
-                if first != "local.ready" || !std::mem::replace(&mut self.told_unavailable, true) {
-                    let _ = self.notices.try_send(Notice::Unavailable(refusal, backup));
-                }
-                self.ctx.request_repaint();
+                (ready, said)
+            };
+            #[cfg(windows)]
+            let (ready, slow) = (conn.call(first, &Value::Null), false);
+            let ready = ready.map_err(|error| {
+                self.start_failed(first, &error);
                 STORE_UNAVAILABLE
             })?;
             // Each folder set aside for a new store whose notice the window hasn't shown yet.
@@ -184,7 +209,15 @@ impl Bridge {
                 let _ = self.notices.try_send(Notice::CarriedOn(ready["value"]["made"].as_i64(), ready["value"]["setAside"] == true));
                 self.ctx.request_repaint();
             }
+            // The window may still offer its backup, or have said it's off or slow to start: it
+            // hears that it opened. Carried on from its backup, it was just told so.
+            let troubled = (self.told_unavailable || slow) && ready["value"]["fromBackup"] != true;
+            let _ = self.notices.try_send(Notice::Opened(troubled));
+            self.ctx.request_repaint();
             self.told_unavailable = false;
+            self.told_why = false;
+            self.retry = None;
+            self.offered = None;
             self.client = Some(conn);
         }
         Ok(())
@@ -316,7 +349,18 @@ impl Bridge {
                 break;
             }
             let work = if pending.is_empty() {
-                waiting.recv().ok()
+                match self.idle_for() {
+                    None => waiting.recv().ok(),
+                    Some(wait) => match waiting.recv_timeout(wait) {
+                        Ok(work) => Some(work),
+                        Err(RecvTimeoutError::Disconnected) => None,
+                        Err(RecvTimeoutError::Timeout) => {
+                            self.look_at_offer();
+                            self.retry_start();
+                            continue;
+                        }
+                    },
+                }
             } else {
                 match waiting.recv_timeout(Duration::from_millis(50)) {
                     Ok(work) => Some(work),
@@ -365,6 +409,7 @@ impl Bridge {
                 Some(Work::Local(req)) => local::directory(self, req),
                 Some(Work::Storage(req)) => local::storage(self, req),
                 Some(Work::Hub(req)) => local::hub(self, req),
+                Some(Work::Documents(req)) => local::documents(self, req),
                 Some(Work::Settle(draft, kept)) => local::settle(self, draft, kept),
                 // The helper that refused the store has ended; a new one carries on. A store
                 // that opened since (a failure that passed) is never set aside for its backup.
@@ -468,6 +513,11 @@ pub(crate) struct Events {
 }
 impl Events {
     pub(crate) fn start(root: &Path, ctx: egui::Context) -> Option<Self> {
+        Self::start_paced(root, ctx, Pace::default())
+    }
+
+    /// [`Events::start`], waiting and trying again as `pace` says.
+    fn start_paced(root: &Path, ctx: egui::Context, pace: Pace) -> Option<Self> {
         #[cfg(windows)]
         let exe = installed_helper()?;
         #[cfg(unix)]
@@ -485,7 +535,11 @@ impl Events {
             socket: socket.clone(),
             client: None,
             told_unavailable: false,
+            told_why: false,
             told_behind: false,
+            pace,
+            retry: None,
+            offered: None,
             notices: send,
             ctx,
         };
@@ -533,6 +587,13 @@ impl Events {
                 // Sent again a little later, with what's approved meanwhile.
                 let _ = req.reply.send(Err(mailcraft_engine::hub::NotKept::Unavailable("Agent storage unavailable or busy".into())));
             }
+            if let Some(req) = app.take_documents_request()
+                && let Err(TrySendError::Full(Work::Documents(req)) | TrySendError::Disconnected(Work::Documents(req))) =
+                    queue.try_send(Work::Documents(req))
+            {
+                // Sent again a little later, as it was.
+                let _ = req.reply.send(Err(mailcraft_engine::DocsNotKept::Unavailable("Agent storage unavailable or busy".into())));
+            }
             if app.take_agent_store_carry_on() && queue.try_send(Work::CarryOn).is_err() {
                 app.agent_store_unavailable(None, None);
             }
@@ -549,6 +610,9 @@ impl Events {
                 Notice::Message(id) => app.agent_mailbox_message(id),
                 Notice::Channel { channel, message } => app.agent_channel_message(channel, message),
                 Notice::Unavailable(refusal, backup) => app.agent_store_unavailable(refusal, backup),
+                Notice::Starting => app.agent_store_starting(),
+                Notice::Opened(troubled) => app.agent_store_opened(troubled),
+                Notice::BackupNow(made) => app.agent_store_backup_now(made),
                 Notice::CarriedOn(made, set_aside) => app.agent_store_carried_on(made, set_aside),
                 // Waits in the window until the person dismisses it: this runs hidden too.
                 Notice::StartedAfresh(aside) => app.agent_store_started_afresh(&aside),
@@ -632,4 +696,10 @@ mod tests;
 mod deals_story;
 
 #[cfg(all(test, unix))]
+mod documents_story;
+
+#[cfg(all(test, unix))]
 mod afresh_tests;
+
+#[cfg(all(test, unix))]
+mod start_tests;

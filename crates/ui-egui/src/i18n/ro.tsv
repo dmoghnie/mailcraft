@@ -3232,6 +3232,9 @@ count	occurrences	apariții
 	Agent storage carried on from its backup of {when}.	Spațiul de stocare al agenților a continuat din backupul său din {when}.
 	Agent storage's backup couldn't be brought up to date. Quit MailCraft before you copy or back up the data folder.	Backupul spațiului de stocare al agenților nu a putut fi actualizat. Închideți MailCraft înainte de a copia dosarul de date sau de a face o copie de rezervă a acestuia.
 	Agent storage carried on from its backup.	Spațiul de stocare al agenților a continuat din backupul său.
+	Agent storage opened after all: there's nothing to restore.	Spațiul de stocare al agenților s-a deschis până la urmă: nu este nimic de restaurat.
+	Agent storage is open now.	Spațiul de stocare al agenților este acum deschis.
+	Agent storage is taking a while to start. MailCraft is still waiting for it.	Spațiul de stocare al agenților pornește mai greu. MailCraft îl așteaptă în continuare.
 	What it had before is kept beside it, set aside.	Ce conținea înainte este păstrat alături, pus deoparte.
 	Agent storage can't open here	Spațiul de stocare al agenților nu se poate deschide aici
 	Its files were made on a computer with a different kind of processor.	Fișierele lui au fost create pe un computer cu un alt tip de procesor.
@@ -4925,3 +4928,13 @@ which	{n} messages	mesajele ({n})
 	Its instructions: “{text}”	Instrucțiunile sale: „{text}”
 	Review first	Verifică mai întâi
 	Makes an agent: approved on its own	Creează un agent: se aprobă separat
+	Index the files already in it	Indexează fișierele aflate deja în el
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Fișierele din el sunt citite pe acest computer și găsite alături de e-mailuri. Indexarea nu trimite nimic nicăieri
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Doar ce salvează aici IA MailCraft este găsit alături de e-mailuri. Odată activat, și fișierele aflate deja aici sunt citite pe acest computer
+	Looking through it…	Se parcurge…
+	Documents indexed: {count}	Documente indexate: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Omise sau necitite: {count} (prea mari, o legătură sau peste maximul indexat)
+	The folder couldn't be read	Folderul nu a putut fi citit
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Alege dacă fișierele aflate deja într-un folder sunt indexate pentru IA MailCraft
+	Look through the folders' files again for MailCraft's AI	Parcurge din nou fișierele din foldere pentru IA MailCraft
+	Indexed documents	Documente indexate

@@ -64,6 +64,9 @@ pub use script::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub use tools::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile, chrome_step};
+pub use tools::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 pub(crate) use trace::Bounds as AnswerBounds;
 #[cfg(test)]
 pub(crate) use trace::shape as shape_of;
@@ -526,6 +529,9 @@ pub struct ChatHead {
 pub struct Assistant {
     /// What it filed as messages, so the same item isn't filed twice (`changes/filing/ledger.rs`).
     filed: changes::FiledKept,
+    /// The documents in the folders granted, indexed (`tools/documents.rs`). Boxed: a session is
+    /// built on the stack, many at once in some tests, and this adds a pointer to each.
+    documents: Box<tools::Documents>,
     /// Each chat's Chrome connection, by chat (`window/chrome.rs`).
     chrome_tabs: HashMap<String, window::ChromeLink>,
     /// Chrome's request to connect, while it waits for the person.
