@@ -99,6 +99,9 @@ fn a_form_no_one_may_be_asked_is_put_aside() {
         notes_server(&mut s);
         let when = if by_mail { json!({"kind": "arrives"}) } else { json!({"kind": "daily", "days": [0]}) };
         s.run("automation.save", &json!({"name": "Notes", "job": "Look in my notes", "when": when})).unwrap();
+        // Always allowed in that automation, as it is in chats.
+        let tool = json!({"kind": "mcpTool", "server": "notes", "tool": "find_note"});
+        s.run("assistant.allow", &json!({"action": tool, "accounts": "all", "source": {"kind": "automation", "name": "Notes"}})).unwrap();
         s.take_jobs();
         let chat = if by_mail {
             arrives(&mut s, 901, "Shot list");
@@ -109,6 +112,11 @@ fn a_form_no_one_may_be_asked_is_put_aside() {
         assert_eq!(s.ai.assistant.chat(&chat).map(|c| c.started_by_mail), Some(by_mail));
         let (q, _) = question(&mut s);
         calls(&mut s, q, "", &[("call_mcp_tool", json!({"server": "notes", "tool": "find_note", "args": {}}))]);
+        if by_mail {
+            // No rule is used there and nobody is asked: no tool is called, so no form comes.
+            assert!(mcp_calls(&mut s).is_empty(), "nothing is called in a run arriving mail started");
+            continue;
+        }
         let call = mcp_calls(&mut s).first().map(|c| c.0).expect("called");
         s.apply(Event::Mcp { done: McpDone::Asked { id: call, server: "m1".into(), ask: 7, question: form() } });
         assert_eq!(answered(&mut s), [put_aside(7)], "{name}");

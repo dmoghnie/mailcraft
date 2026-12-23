@@ -30,7 +30,7 @@ pub(in crate::session::ai::assistant) fn direct_tools(servers: &[String]) -> Vec
         },
         AiTool {
             name: CALL_MCP_TOOL.into(),
-            description: "Call a tool find_tools found, with args as its schema says. One that changes nothing runs at once and gives what the server answered; one that may change something is proposed, and the person approves it first. Example: {\"server\": \"notes\", \"tool\": \"find_note\", \"args\": {\"words\": \"storyboard\"}}.".into(),
+            description: "Call a tool find_tools found, with args as its schema says. One the person always allows runs at once and gives what the server answered; any other is proposed, and the person approves it first. Example: {\"server\": \"notes\", \"tool\": \"find_note\", \"args\": {\"words\": \"storyboard\"}}.".into(),
             schema: json!({"type": "object", "properties": {
                 "server": {"type": "string", "description": "The server's name, as find_tools gave it"},
                 "tool": {"type": "string", "description": "The tool's name, as find_tools gave it"},
@@ -46,8 +46,8 @@ impl Session {
         self.mcp_usable(profile).iter().map(|m| m.name.clone()).collect()
     }
 
-    /// `call_mcp_tool` in `chat`: a tool that changes nothing called, the call waiting for its
-    /// answer; one that may change something proposed; or why it can't be called.
+    /// `call_mcp_tool` in `chat`: a tool the person always allows called, the call waiting for
+    /// its answer; any other proposed; or why it can't be called.
     pub(in crate::session::ai::assistant) fn tool_call_mcp(&mut self, chat: &Chat, profile: &AiProfile, call: &AiToolCall) -> Outcome {
         let named = |k: &str| call.input.get(k).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string();
         let (server, tool) = (named("server"), named("tool"));
@@ -57,20 +57,24 @@ impl Session {
             server = server.chars().take(40).collect::<String>()
         );
         let args = call.input.get("args").cloned().unwrap_or_else(|| json!({}));
-        let (m, read_only) = match self.mcp_refused(profile, 0, &server, &tool, &args) {
+        let (m, listed) = match self.mcp_refused(profile, 0, &server, &tool, &args) {
             Ok(found) => found,
             Err(why) => return Outcome::failed(&what, why),
         };
-        if read_only {
+        if self.mcp_unasked(chat, &m, &listed) {
             let id = self.mcp_call(&m, &tool, args, chat.accounts.clone());
             self.ai.assistant.mcp_reads.insert(id, (chat.id.clone(), call.id.clone()));
             return Outcome::Scripting { what };
         }
-        if let Some(whose) = self.reads_only_whose(chat) {
-            return Outcome::failed(&what, format!("{tool} may change something, and {whose}"));
-        }
         if chat.started_by_mail {
-            return Outcome::failed(&what, format!("{tool} may change something, and a run arriving mail started only reads from MCP servers"));
+            return Outcome::failed(&what, super::trust_said_mail(&tool));
+        }
+        // A tool the server itself says may change something is no reading: not under a skill
+        // that only reads, even asked.
+        if !listed.read_only
+            && let Some(whose) = self.reads_only_whose(chat)
+        {
+            return Outcome::failed(&what, format!("{tool} may change something, and {whose}"));
         }
         Outcome::Proposed { what: phrase!("{call}: {args}", call = what, args = cut(&args.to_string(), ARGS_SHOWN)), messages: Vec::new() }
     }

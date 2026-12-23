@@ -3841,6 +3841,7 @@ count	occurrences	repeticiones
 	Adding tasks	Agregar tareas
 	Changing tasks	Cambiar tareas
 	Running “{command}”	Ejecutar «{command}»
+	Calling “{tool}” on MCP server “{server}”	Llamar a «{tool}» en el servidor MCP «{server}»
 	in chats	en chats
 	for outside AI agents	para agentes de IA externos
 	in automation “{name}”	en la automatización «{name}»

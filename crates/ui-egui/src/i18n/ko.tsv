@@ -3840,6 +3840,7 @@ count	occurrences	회
 	Adding tasks	작업 추가
 	Changing tasks	작업 변경
 	Running “{command}”	“{command}” 실행
+	Calling “{tool}” on MCP server “{server}”	MCP 서버 “{server}”에서 “{tool}” 호출
 	in chats	채팅에서
 	for outside AI agents	외부 AI 에이전트용
 	in automation “{name}”	자동화 “{name}”에서

@@ -4291,6 +4291,7 @@ count	occurrences	forekomster
 	Adding tasks	Tilføjelse af opgaver
 	Changing tasks	Ændring af opgaver
 	Running “{command}”	Kørsel af ”{command}”
+	Calling “{tool}” on MCP server “{server}”	Kald af ”{tool}” på MCP-serveren ”{server}”
 	in chats	i chats
 	for outside AI agents	for eksterne AI-agenter
 	in automation “{name}”	i automatiseringen ”{name}”

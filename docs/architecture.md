@@ -156,7 +156,9 @@ and `cargo xtask sizes` enforces them.
   (`script/mcp.rs`): `find_tools` ranks what was listed for a query's words by BM25F, as the
   mail search ranks messages (`mcp/found.rs`: a tool's name and title weigh more than what it
   does), and `mcp(server, tool, args)` calls a
-  tool that says it changes nothing (`readOnlyHint`), the script waiting for its answer as for
+  tool the person always allows (`mcp/trust.rs`: an Always allow rule for that tool of that
+  server as it stood, `Allowable::McpTool`; what the server says of it, `readOnlyHint`, grants
+  nothing), the script waiting for its answer as for
   a message (`Wait::Mcp`); any other is proposed, as a script's changes are, and called once
   approved (`mcp_approve`). A kept script waits at the proposed MCP call, then resumes with the server’s answer. It
   calls only a server every account the model reads lets its mail go to
@@ -164,8 +166,9 @@ and `cargo xtask sizes` enforces them.
   may go to any model). Each call is recorded as a question is: `MCP tool`, the server, the
   tool and the sizes. A model that may not run scripts reaches them too (`mcp/direct.rs`):
   `find_tools` and `call_mcp_tool` are tools of the chat wherever a server may be called, under
-  the same rules; a call that changes nothing waits for its server's answer (`mcp_reads`), and
-  one that may change something is proposed, never under a skill that only reads.
+  the same rules; a call the person always allows waits for its server's answer (`mcp_reads`),
+  and any other is proposed (one the server says may change something, never under a skill
+  that only reads). A run arriving mail started calls none.
   While a tool runs, a server may ask MailCraft in turn, as far as the person lets it
   (`McpLets`, told to it as the connection is made, so one let nothing hears of neither):
   `net/src/protocols/mcp/asks.rs` reads what it asks into an `McpAsk` within caps (at most 32

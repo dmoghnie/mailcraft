@@ -398,7 +398,7 @@ impl Session {
         let outcome = if !reads(&call.name) && script.owner.as_ref().is_some_and(|o| !o.allows_proposal(self, chat, &made)) {
             Outcome::failed(Phrase::plain(&call.name), "this change is outside the plugin permissions".into())
         } else if call.name == FIND_TOOLS {
-            self.script_find_tools(profile, &call.input)
+            self.script_find_tools(chat, profile, &call.input)
         } else if !script_tools().contains(&call.name) {
             Outcome::failed(Phrase::plain(&call.name), format!("a script can't call `{}`", call.name.chars().take(64).collect::<String>()))
         } else if proposed >= PROPOSALS_MOST && !reads(&call.name) {

@@ -24,10 +24,13 @@ fn tools_server(s: &mut Session) {
     ];
     s.apply(Event::Mcp { done: McpDone::Listed { server: id, tools, error: None } });
     s.take_jobs();
+    // The person always allows the one that finds notes; the others, whatever the server says
+    // of them, are asked.
+    always_allowed(s, "desk", "find_note");
 }
 
 /// A model that may not run scripts finds the tools by its words, the best first, and calls one
-/// that changes nothing: the chat waits for the server, then goes on with what it answered.
+/// the person always allows: the chat waits for the server, then goes on with what it answered.
 #[test]
 fn a_model_without_scripts_finds_and_calls_an_mcp_tool() {
     let mut s = ready("mcp-direct");
@@ -39,7 +42,8 @@ fn a_model_without_scripts_finds_and_calls_an_mcp_tool() {
     calls(&mut s, q, "", &[("find_tools", json!({"query": "search the web"}))]);
     let (q, asked) = question(&mut s);
     let found = &results(&asked)[0].content;
-    assert!(found.starts_with("- server desk, tool web_search (changes nothing)"), "ranked first: {found}");
+    assert!(found.starts_with("- server desk, tool web_search (proposed first: the person approves it)"), "ranked first: {found}");
+    assert!(found.contains("tool find_note (the person always allows it: called at once)"), "said of the one allowed: {found}");
     assert!(!found.contains("tool weather"), "nothing of its words: {found}");
     calls(&mut s, q, "", &[("call_mcp_tool", json!({"server": "desk", "tool": "find_note", "args": {"words": "storyboard"}}))]);
     let called = mcp_calls(&mut s);
@@ -113,6 +117,7 @@ fn only_a_server_the_chats_mail_may_go_to_is_called() {
     let (q, asked) = question(&mut s);
     let find = asked.tools.iter().find(|t| t.name == "find_tools").unwrap();
     assert!(find.description.contains("(web)"), "{}", find.description);
+    always_allowed(&mut s, "web", "look");
     calls(&mut s, q, "", &[("call_mcp_tool", json!({"server": "web", "tool": "look", "args": {}}))]);
     assert_eq!(mcp_calls(&mut s).len(), 1);
 }

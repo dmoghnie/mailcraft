@@ -3841,6 +3841,7 @@ count	occurrences	előfordulás
 	Adding tasks	Feladatok hozzáadása
 	Changing tasks	Feladatok módosítása
 	Running “{command}”	„{command}” futtatása
+	Calling “{tool}” on MCP server “{server}”	„{tool}” hívása a(z) „{server}” MCP-kiszolgálón
 	in chats	csevegésekben
 	for outside AI agents	külső MI-ügynököknek
 	in automation “{name}”	a(z) „{name}” automatizálásban

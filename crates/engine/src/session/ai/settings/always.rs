@@ -105,16 +105,20 @@ fn accounts_said() -> CmdError {
     CmdError::Params("`accounts` is a list of account ids, or \"all\" for every account there is now".into())
 }
 
-/// The change `v` names in `action`: its kind as a word, or `{"kind": …}`.
+/// The change `v` names in `action`: its kind as a word, or `{"kind": …}`. An MCP server's tool
+/// needn't say its `shape`: a rule made is for the tool as it stands.
 fn action_of(v: &Value) -> Result<Allowable, CmdError> {
-    let action = match v.get("action") {
+    let mut action = match v.get("action") {
         Some(Value::String(kind)) => json!({"kind": kind}),
         Some(a @ Value::Object(_)) => a.clone(),
         _ => return Err(CmdError::Params("`action` is required".into())),
     };
+    if action["kind"] == "mcpTool" && action.get("shape").is_none() {
+        action["shape"] = json!("-");
+    }
     serde_json::from_value(action).map_err(|_| {
         CmdError::Params(
-            "Always allow covers only changes Undo puts back: moveMessages, markRead, flag, categorize, followUp, draft, fileDocuments, addTask, changeTask, or {\"kind\": \"command\", \"id\": string}"
+            "Always allow covers only changes Undo puts back (moveMessages, markRead, flag, categorize, followUp, draft, fileDocuments, addTask, changeTask, or {\"kind\": \"command\", \"id\": string}) and one tool of an MCP server ({\"kind\": \"mcpTool\", \"server\": string, \"tool\": string})"
                 .into(),
         )
     })
@@ -126,6 +130,17 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
     let on = p::bool(v, "on").unwrap_or(true);
     let accounts = s.always_accounts(v, on)?;
     let source = s.always_source(v, on)?;
+    // An MCP server's tool, named by the person: the tool as it and its server stand now.
+    let action = match action {
+        Allowable::McpTool { server, tool, .. } if on => s.mcp_rule_as_it_stands(&server, &tool).ok_or_else(|| {
+            CmdError::Params(format!(
+                "no MCP server {} lists a tool {}",
+                server.chars().take(40).collect::<String>(),
+                tool.chars().take(64).collect::<String>()
+            ))
+        })?,
+        other => other,
+    };
     let rules = if on {
         // A command: one MailCraft's AI may run whose change Always allow may cover
         // (`crate::allowing::reach::coverable`): never a delete, Junk Email, an event or a contact.
@@ -147,7 +162,7 @@ fn allow(s: &mut Session, v: &Value) -> CmdResult {
 pub(crate) fn commands() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("assistant.allow", "Always allow a change by MailCraft's AI", WHERE, allow).params(
-            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"fileDocuments"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} or {"kind": "agent", "id": string} (every conversation of that agent) or {"kind": "outsideAgents"} (AI agents outside MailCraft; none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
+            r#"{"action": "moveMessages"|"markRead"|"flag"|"categorize"|"followUp"|"draft"|"fileDocuments"|"addTask"|"changeTask"|{"kind": "command", "id": string} (a command run_command proposes, Undo puts back)|{"kind": "mcpTool", "server": string, "tool": string} (one tool of an MCP server, as it stands: called without asking), "accounts": [string] (account ids) or "all" (every account there is now; one added later isn't covered), "source"?: {"kind": "chats"} or {"kind": "automation", "name": string} or {"kind": "agent", "id": string} (every conversation of that agent) or {"kind": "outsideAgents"} (AI agents outside MailCraft; none: chats), "on"?: bool (false: no longer allowed for those accounts; none: true)} (only changes Undo puts back; sending, deleting, moving to Junk Email, rules and settings are always asked, and so is anything started by arriving mail)"#,
         ),
         CommandSpec::new("assistant.allowed", "Show what MailCraft's AI may do without asking", WHERE, |s, _| Ok(s.always_shown())),
         CommandSpec::new("assistant.allowPause", "Pause Always allow", WHERE, |s, v| {

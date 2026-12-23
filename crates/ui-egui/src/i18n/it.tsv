@@ -3840,6 +3840,7 @@ count	occurrences	ripetizioni
 	Adding tasks	Aggiungere attività
 	Changing tasks	Modificare attività
 	Running “{command}”	Eseguire «{command}»
+	Calling “{tool}” on MCP server “{server}”	Chiamare «{tool}» sul server MCP «{server}»
 	in chats	nelle chat
 	for outside AI agents	per gli agenti IA esterni
 	in automation “{name}”	nell'automazione «{name}»

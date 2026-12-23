@@ -3841,6 +3841,7 @@ count	occurrences	ocorrências
 	Adding tasks	Adicionar tarefas
 	Changing tasks	Alterar tarefas
 	Running “{command}”	Executar “{command}”
+	Calling “{tool}” on MCP server “{server}”	Chamar “{tool}” no servidor MCP “{server}”
 	in chats	nas conversas
 	for outside AI agents	para agentes de IA externos
 	in automation “{name}”	na automação “{name}”

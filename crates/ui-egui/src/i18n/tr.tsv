@@ -3841,6 +3841,7 @@ count	occurrences	kez
 	Adding tasks	Görev ekleme
 	Changing tasks	Görev değiştirme
 	Running “{command}”	“{command}” çalıştırma
+	Calling “{tool}” on MCP server “{server}”	“{server}” MCP sunucusunda “{tool}” çağırma
 	in chats	sohbetlerde
 	for outside AI agents	dış yapay zekâ ajanları için
 	in automation “{name}”	“{name}” otomasyonunda

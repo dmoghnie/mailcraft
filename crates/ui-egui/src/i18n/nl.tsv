@@ -3836,6 +3836,7 @@ count	occurrences	keer
 	Adding tasks	Taken toevoegen
 	Changing tasks	Taken wijzigen
 	Running “{command}”	‘{command}’ uitvoeren
+	Calling “{tool}” on MCP server “{server}”	‘{tool}’ aanroepen op MCP-server ‘{server}’
 	in chats	in chats
 	for outside AI agents	voor AI-agents van buiten
 	in automation “{name}”	in automatisering ‘{name}’

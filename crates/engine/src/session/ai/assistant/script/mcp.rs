@@ -2,9 +2,10 @@
 //! finds their tools in what they listed, and `mcp(server, tool, args)` calls one, the script
 //! waiting for its answer as for a message to download. A script calls only a server that's
 //! on and that every account its model reads lets its mail go to (one on the web, only where
-//! an account's mail may go anywhere). A tool the server says changes nothing is called at
-//! once; one that may change something is proposed, as a script's other changes are, and called
-//! once the person approves it, its card waiting for the server's answer. Each call is recorded
+//! an account's mail may go anywhere). A tool the person always allows is called at once
+//! (`trust.rs`: the server's own word that it changes nothing isn't enough); any other is
+//! proposed, as a script's other changes are, and called once the person approves it, its card
+//! waiting for the server's answer. Each call is recorded
 //! with what MailCraft's AI sent: its server, tool and sizes, never its content.
 
 use mailcraft_model::McpTool;
@@ -16,11 +17,18 @@ mod asks;
 mod direct;
 mod forms;
 mod found;
+mod trust;
 
 pub(in crate::session::ai::assistant) use asks::McpAsks;
 pub(in crate::session::ai::assistant) use direct::{CALL_MCP_TOOL, direct_tools};
 pub(in crate::session::ai::assistant) use forms::commands as form_commands;
 pub use forms::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
+
+/// Said of a tool a run arriving mail started would call: nothing is called there unasked, and
+/// nobody is there to ask.
+fn trust_said_mail(tool: &str) -> String {
+    format!("{tool} isn't called in a run arriving mail started: an MCP tool is called once the person approves it, and nobody is asked there")
+}
 
 /// The functions' names, as a script calls them.
 pub(in crate::session::ai::assistant) const FIND_TOOLS: &str = "find_tools";
@@ -90,21 +98,22 @@ impl Session {
     /// `find_tools(query)`: the tools of the servers `profile` may call, ranked for the query's
     /// words ([`found`]), the best [`FOUND_MOST`]; every one, as listed, for no query. A script
     /// gets them as data; the model, called directly, as lines with each one's args.
-    pub(in crate::session::ai::assistant) fn script_find_tools(&mut self, profile: &AiProfile, input: &Value) -> Outcome {
+    pub(in crate::session::ai::assistant) fn script_find_tools(&mut self, chat: &Chat, profile: &AiProfile, input: &Value) -> Outcome {
         let query = input.get("query").and_then(Value::as_str).unwrap_or_default().trim().chars().take(QUERY_MOST).collect::<String>();
         let what = if query.is_empty() {
             phrase!("Find MCP tools")
         } else {
             phrase!("Find MCP tools: {query}", query = query.chars().take(80).collect::<String>())
         };
-        let usable: Vec<(String, String)> = self.mcp_usable(profile).iter().map(|m| (m.id.clone(), m.name.clone())).collect();
+        let servers: Vec<McpServer> = self.mcp_usable(profile).into_iter().cloned().collect();
+        let usable: Vec<(String, String)> = servers.iter().map(|m| (m.id.clone(), m.name.clone())).collect();
         if usable.is_empty() {
             return Outcome::failed(
                 &what,
                 "no MCP server is on for this chat's mail: the person adds them, and says where mail may go, in AI settings".into(),
             );
         }
-        let known = self.mcp_tools();
+        let known = self.mcp_tools().clone();
         let listed: Vec<(&str, &McpTool)> = usable
             .iter()
             .flat_map(|(id, server)| known.get(id).map(|k| k.tools.as_slice()).unwrap_or_default().iter().map(move |t| (server.as_str(), t)))
@@ -117,12 +126,17 @@ impl Session {
             .into_iter()
             .filter_map(|i| listed.get(i))
             .take(FOUND_MOST)
-            .map(|(server, t)| json!({"server": server, "tool": t.name, "title": t.title, "about": t.about, "args": t.schema, "changes": !t.read_only}))
+            .map(|(server, t)| {
+                // Asked first, unless the person always allows that tool as it stands.
+                let asks = servers.iter().find(|m| m.name == *server).is_none_or(|m| !self.mcp_unasked(chat, m, t));
+                json!({"server": server, "tool": t.name, "title": t.title, "about": t.about, "args": t.schema, "changes": !t.read_only, "asks": asks})
+            })
             .collect();
         let lines: Vec<String> = tools
             .iter()
             .map(|t| {
-                let changes = if t["changes"] == true { "may change something: proposed first" } else { "changes nothing" };
+                let changes =
+                    if t["asks"] == true { "proposed first: the person approves it" } else { "the person always allows it: called at once" };
                 format!(
                     "- server {}, tool {} ({changes}): {}\n  args: {}",
                     t["server"].as_str().unwrap_or_default(),
@@ -139,9 +153,9 @@ impl Session {
         Outcome::Ran { what, messages: Vec::new(), found: Vec::new(), result, data: Value::Array(tools) }
     }
 
-    /// `mcp(server, tool, args)` from `script`, as call `made`: a tool that changes nothing
-    /// called, the script waiting for what it gives; one that may change something proposed,
-    /// to be called once approved; or why it can't be. Its run shows under the script's card.
+    /// `mcp(server, tool, args)` from `script`, as call `made`: a tool the person always allows
+    /// called, the script waiting for what it gives; any other proposed, to be called once
+    /// approved; or why it can't be. Its run shows under the script's card.
     pub(super) fn script_mcp(&mut self, chat: &mut Chat, profile: &AiProfile, script: &Script, made: AiToolCall) -> Result<Answer, Wait> {
         let parent = script.call.id.clone();
         let server = made.input.get("server").and_then(Value::as_str).unwrap_or_default().to_string();
@@ -155,14 +169,13 @@ impl Session {
         let called = chat.runs.iter().filter(mine).filter(|r| r.tool == MCP).count();
         let proposed = chat.runs.iter().filter(mine).filter(|r| !r.input.is_null()).count();
         let args = made.input.get("args").cloned().unwrap_or_else(|| json!({}));
-        let (state, result, input, wait) = match self.mcp_refused(profile, called, &server, &tool, &args) {
+        let found = self.mcp_refused(profile, called, &server, &tool, &args).map(|(m, t)| {
+            let unasked = self.mcp_unasked(chat, &m, &t);
+            (m, unasked)
+        });
+        let (state, result, input, wait) = match found {
             Err(why) => (RunState::Failed, why, Value::Null, None),
-            Ok((_, false)) if chat.started_by_mail => (
-                RunState::Failed,
-                format!("{tool} may change something, and a run arriving mail started only reads from MCP servers"),
-                Value::Null,
-                None,
-            ),
+            Ok((_, false)) if chat.started_by_mail => (RunState::Failed, trust_said_mail(&tool), Value::Null, None),
             Ok((_, false)) if proposed >= PROPOSALS_MOST => {
                 (RunState::Failed, format!("a script proposes at most {PROPOSALS_MOST} changes: propose the rest after it"), Value::Null, None)
             }
@@ -206,9 +219,9 @@ impl Session {
         answer
     }
 
-    /// The server a script's `called`th call to `server`'s `tool` goes to, and whether the
-    /// tool changes nothing; or why it can't.
-    fn mcp_refused(&mut self, profile: &AiProfile, called: usize, server: &str, tool: &str, args: &Value) -> Result<(McpServer, bool), String> {
+    /// The server a script's `called`th call to `server`'s `tool` goes to, and the tool as the
+    /// server listed it; or why it can't.
+    fn mcp_refused(&mut self, profile: &AiProfile, called: usize, server: &str, tool: &str, args: &Value) -> Result<(McpServer, McpTool), String> {
         if called >= MCP_CALLS_MOST {
             return Err(format!("a script calls MCP servers at most {MCP_CALLS_MOST} times"));
         }
@@ -218,9 +231,9 @@ impl Session {
         self.mcp_tool(profile, server, tool)
     }
 
-    /// Server `server`, if `profile`'s scripts may call it, and whether its `tool` changes
-    /// nothing; or why it can't be called.
-    fn mcp_tool(&mut self, profile: &AiProfile, server: &str, tool: &str) -> Result<(McpServer, bool), String> {
+    /// Server `server`, if `profile`'s scripts may call it, and its `tool` as it listed it; or
+    /// why it can't be called.
+    fn mcp_tool(&mut self, profile: &AiProfile, server: &str, tool: &str) -> Result<(McpServer, McpTool), String> {
         let usable = self.mcp_usable(profile).into_iter().find(|m| m.name == server).cloned();
         let Some(m) = usable else {
             let added = self.prefs.ai.mcp.iter().find(|m| m.name == server);
@@ -237,10 +250,10 @@ impl Session {
                 ),
             });
         };
-        let listed = self.mcp_tools().get(&m.id).and_then(|k| k.tools.iter().find(|t| t.name == tool)).map(|t| t.read_only);
+        let listed = self.mcp_tools().get(&m.id).and_then(|k| k.tools.iter().find(|t| t.name == tool)).cloned();
         match listed {
             None => Err(format!("{server} has no tool {}: find_tools(query) finds them", tool.chars().take(64).collect::<String>())),
-            Some(read_only) => Ok((m, read_only)),
+            Some(found) => Ok((m, found)),
         }
     }
 

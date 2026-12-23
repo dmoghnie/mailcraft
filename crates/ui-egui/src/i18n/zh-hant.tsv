@@ -3849,6 +3849,7 @@ count	occurrences	次
 	Adding tasks	新增任務
 	Changing tasks	變更任務
 	Running “{command}”	執行「{command}」
+	Calling “{tool}” on MCP server “{server}”	呼叫 MCP 伺服器「{server}」上的「{tool}」
 	in chats	在對話中
 	for outside AI agents	用於外部 AI 代理
 	in automation “{name}”	在自動化「{name}」中

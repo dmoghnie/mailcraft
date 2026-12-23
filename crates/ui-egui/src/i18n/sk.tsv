@@ -3855,6 +3855,7 @@ count	occurrences	opakovaní
 	Adding tasks	Pridávanie úloh
 	Changing tasks	Zmena úloh
 	Running “{command}”	Spúšťanie „{command}“
+	Calling “{tool}” on MCP server “{server}”	Volanie „{tool}“ na serveri MCP „{server}“
 	in chats	v konverzáciách
 	for outside AI agents	pre externých agentov AI
 	in automation “{name}”	v automatizácii „{name}“

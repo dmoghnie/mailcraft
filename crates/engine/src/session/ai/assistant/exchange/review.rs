@@ -156,7 +156,12 @@ impl Session {
             };
         let allowable = change.as_ref().map(|change| self.allowable(change));
         let source = self.allow_sources(chat).into_iter().next();
-        let offer = allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a, source).ok());
+        // An MCP server's tool offers a rule of its own kind: that tool, as it stands.
+        let offer = if call.name == script::CALL_MCP_TOOL {
+            self.mcp_always_offer(chat, call).ok()
+        } else {
+            allowable.clone().and_then(|a| changes::offer_of(chat, &call.name, a, source).ok())
+        };
         let (reversible, accounts) = match allowable {
             Some(Ok((_, accounts))) => (true, accounts.into_iter().collect()),
             _ => (false, chat.accounts.clone()),

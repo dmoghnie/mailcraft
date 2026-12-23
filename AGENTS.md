@@ -117,8 +117,11 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   provider. The MCP servers the person adds for it (signed off by the owner) follow the same
   rules: off until turned on, given an account's mail only as far as its mail may go to a
   model, a key in the keychain sent over https or to this computer alone. Adding one or
-  turning it on starts a program, so it's the person's alone. Tested against
-  `net/src/fakes/fake_mcp.rs`.
+  turning it on starts a program, so it's the person's alone. A tool of one is called without
+  asking only under an Always allow rule the person made for that tool of that server as it
+  stood (`script/mcp/trust.rs`, `Allowable::McpTool`): a server's word that a tool changes
+  nothing (`readOnlyHint`) grants nothing, a tool or server that changed is asked again, and a
+  run arriving mail started calls none. Tested against `net/src/fakes/fake_mcp.rs`.
 - An approved kept script may use `http()` for HTTPS services on public hosts once the person
   turns on internet access for scripts in AI settings (`script_web_enabled`, off until then).
   The domains they block there (`script_blocked_hosts`) are refused with their subdomains; an

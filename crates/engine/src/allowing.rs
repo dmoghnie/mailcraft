@@ -51,6 +51,15 @@ pub enum Allowable {
     Command {
         id: String,
     },
+    /// One tool of one MCP server called without asking (fork issue 151): the server by its
+    /// id, the tool by its name, and `shape`, a fingerprint of where the server is and of what
+    /// the tool said it takes when the person approved it. A server pointed elsewhere, or a tool
+    /// that takes something else, is no longer the one approved, and is asked again.
+    McpTool {
+        server: String,
+        tool: String,
+        shape: String,
+    },
 }
 
 impl Allowable {
@@ -80,6 +89,7 @@ impl Allowable {
             Allowable::AddTask => "Adding tasks".into(),
             Allowable::ChangeTask => "Changing tasks".into(),
             Allowable::Command { id } => format!("Running {id}"),
+            Allowable::McpTool { server, tool, .. } => format!("Calling {tool} on MCP server {server}"),
         }
     }
 
@@ -88,6 +98,7 @@ impl Allowable {
     fn sound(&self) -> bool {
         match self {
             Allowable::Command { id } => named(id),
+            Allowable::McpTool { server, tool, shape } => named(server) && named(tool) && named(shape),
             _ => true,
         }
     }
@@ -276,6 +287,32 @@ pub fn covering(rules: &[AllowRule], action: &Allowable, accounts: &BTreeSet<Str
         return None;
     }
     rules.iter().take(RULES_MOST).position(|r| r.action == *action && r.source == *source && accounts.is_subset(&r.accounts))
+}
+
+/// The first rule that lets `tool` of MCP server `server`, as it stands (`shape`), be called
+/// unasked from one of `sources` in a chat holding mail of `accounts`: every one of them among
+/// the rule's (a chat that holds no mail yet is covered: a rule names the accounts there were
+/// when it was made). Rules past [`RULES_MOST`] are not read.
+pub fn tool_covered(
+    rules: &[AllowRule],
+    (server, tool, shape): (&str, &str, &str),
+    accounts: &BTreeSet<String>,
+    sources: &[AllowSource],
+) -> Option<usize> {
+    let action = Allowable::McpTool { server: server.to_string(), tool: tool.to_string(), shape: shape.to_string() };
+    if !action.sound() {
+        return None;
+    }
+    rules.iter().take(RULES_MOST).position(|r| r.action == action && sources.contains(&r.source) && accounts.is_subset(&r.accounts))
+}
+
+/// `rules` without those for `tool` of MCP server `server` as it stood before (another
+/// `shape`) from `source`: the tool approved again as it is now takes their place.
+pub fn without_stale_tool(rules: &[AllowRule], (server, tool, shape): (&str, &str, &str), source: &AllowSource) -> Vec<AllowRule> {
+    let stale = |r: &AllowRule| {
+        r.source == *source && matches!(&r.action, Allowable::McpTool { server: s, tool: t, shape: was } if s == server && t == tool && was != shape)
+    };
+    rules.iter().filter(|r| !stale(r)).cloned().collect()
 }
 
 /// `rules` with `action` allowed in `accounts` from `source`, since `now`: added to the rule

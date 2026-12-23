@@ -33,6 +33,11 @@ pub(crate) fn action_said(s: &Session, action: &Allowable) -> String {
             let name = s.registry().get(id).map_or_else(|| id.clone(), |c| crate::i18n::t(c.label).to_string());
             tf!("Running “{command}”", command = name)
         }
+        // The server by the name the person gave it; by its id once it's gone.
+        Allowable::McpTool { server, tool, .. } => {
+            let name = s.prefs.ai.mcp.iter().find(|m| m.id == *server).map_or_else(|| server.clone(), |m| m.name.clone());
+            tf!("Calling “{tool}” on MCP server “{server}”", tool = tool, server = name)
+        }
     }
 }
 

@@ -3845,6 +3845,7 @@ count	occurrences	مرات
 	Adding tasks	إضافة المهام
 	Changing tasks	تغيير المهام
 	Running “{command}”	تشغيل „{command}“
+	Calling “{tool}” on MCP server “{server}”	استدعاء „{tool}“ على خادم MCP „{server}“
 	in chats	في المحادثات
 	for outside AI agents	لوكلاء الذكاء الاصطناعي خارج MailCraft
 	in automation “{name}”	في الأتمتة „{name}“

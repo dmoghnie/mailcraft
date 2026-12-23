@@ -3837,6 +3837,7 @@ count	occurrences	回
 	Adding tasks	タスクの追加
 	Changing tasks	タスクの変更
 	Running “{command}”	「{command}」の実行
+	Calling “{tool}” on MCP server “{server}”	MCP サーバー「{server}」の「{tool}」の呼び出し
 	in chats	チャットで
 	for outside AI agents	外部の AI エージェント向け
 	in automation “{name}”	自動化「{name}」で

@@ -146,8 +146,15 @@ impl Session {
         let proposed =
             chat.proposals().into_iter().find(|c| c.id == call).ok_or_else(|| CmdError::Disabled("nothing proposed waits for that".into()))?;
         let offer = self.always_offer(&chat, &proposed).map_err(|why| CmdError::Disabled(format!("it can't be always allowed: {}", why.said())))?;
-        self.prefs.ai.always = crate::allowing::with_allowed(&self.prefs.ai.always, &offer.action, &offer.accounts, &offer.source, self.clock.now)
-            .map_err(CmdError::Params)?;
+        // A tool approved again as it stands now takes the place of the rule for it as it stood.
+        let rules = match &offer.action {
+            crate::allowing::Allowable::McpTool { server, tool, shape } => {
+                crate::allowing::without_stale_tool(&self.prefs.ai.always, (server, tool, shape), &offer.source)
+            }
+            _ => self.prefs.ai.always.clone(),
+        };
+        self.prefs.ai.always =
+            crate::allowing::with_allowed(&rules, &offer.action, &offer.accounts, &offer.source, self.clock.now).map_err(CmdError::Params)?;
         Ok(())
     }
 

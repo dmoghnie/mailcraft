@@ -3854,6 +3854,7 @@ count	occurrences	повторений
 	Adding tasks	Добавление задач
 	Changing tasks	Изменение задач
 	Running “{command}”	Выполнение «{command}»
+	Calling “{tool}” on MCP server “{server}”	Вызов «{tool}» на MCP-сервере «{server}»
 	in chats	в чатах
 	for outside AI agents	для внешних ИИ-агентов
 	in automation “{name}”	в автоматизации «{name}»

@@ -1,6 +1,6 @@
-//! A script's calls to MCP servers: their tools found in what they listed, a tool that changes
-//! nothing called and its answer waited for, recorded without what went; one that may change
-//! something proposed and called once approved; a server that's off and one the chat's mail
+//! A script's calls to MCP servers: their tools found in what they listed, a tool the person
+//! always allows called and its answer waited for, recorded without what went; any other
+//! proposed and called once approved; a server that's off and one the chat's mail
 //! can't go to refused; an answer let go once its chat stopped; and none for an outside agent's
 //! script.
 
@@ -23,7 +23,14 @@ fn notes_server(s: &mut Session) -> String {
     let tools = vec![tool("find_note", "Finds notes by their words", true), tool("add_note", "Adds a note", false)];
     s.apply(Event::Mcp { done: McpDone::Listed { server: id.clone(), tools, error: None } });
     s.take_jobs();
+    always_allowed(s, "notes", "find_note");
     id
+}
+
+/// The person always allows `tool` of server `server`, as both stand, in chats: it's called
+/// without asking from then on (a server's word that a tool changes nothing isn't enough).
+fn always_allowed(s: &mut Session, server: &str, tool: &str) {
+    s.run("assistant.allow", &json!({"action": {"kind": "mcpTool", "server": server, "tool": tool}, "accounts": "all"})).unwrap();
 }
 
 /// The calls queued for MCP servers: each one's id, tool and args.
@@ -224,6 +231,7 @@ fn selected_mcp_browser_is_present_in_the_first_prompt_and_uses_its_server_tools
         s.run("mcpServer.save", &json!({"name":"devtools","command":"fixture-browser-mcp","on":true})).unwrap()["id"].as_str().unwrap().to_owned();
     let snapshot = McpTool { name: "take_snapshot".into(), about: "Read the synthetic test page".into(), read_only: true, ..Default::default() };
     s.apply(Event::Mcp { done: McpDone::Listed { server: server.clone(), tools: vec![snapshot], error: None } });
+    always_allowed(&mut s, "devtools", "take_snapshot");
     notes_server(&mut s);
     assert_eq!(s.browser_mcp_servers().map(|server| server.name.as_str()).collect::<Vec<_>>(), ["devtools"]);
     s.run("ai.scriptWeb", &json!({"on":true})).unwrap();
@@ -250,3 +258,4 @@ mod continuation;
 mod deferred;
 mod direct;
 mod forms;
+mod trust;

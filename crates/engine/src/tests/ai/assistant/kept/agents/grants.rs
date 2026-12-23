@@ -201,6 +201,10 @@ fn an_agent_calls_only_the_mcp_servers_it_is_granted() {
     assert!(back[0].error && back[0].content.contains("the agent Note taker isn't granted the MCP server notes"), "{}", back[0].content);
     s.run("agent.grant", &json!({"id": id, "kind": "mcp", "name": "notes"})).unwrap();
     assert!(s.assistant_tool(&chat, "call_mcp_tool").is_some());
+    // Granted the server, its tool is still asked until the person always allows it for the
+    // agent (fork issue 151).
+    let tool = json!({"kind": "mcpTool", "server": "notes", "tool": "find_note"});
+    s.run("assistant.allow", &json!({"action": tool, "accounts": "all", "source": {"kind": "agent", "id": id}})).unwrap();
     calls(&mut s, q, "", &call);
     assert_eq!(went(&mut s).mcp, ["find_note"]);
 }

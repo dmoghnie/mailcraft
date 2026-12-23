@@ -434,7 +434,7 @@ impl Session {
             MAKE_FILE => self.tool_make_file(chat, call),
             SAVE_TO_FOLDER => self.tool_save_to_folder(chat, call),
             super::skills::USE_SKILL => self.tool_use_skill(chat, &input),
-            script::FIND_TOOLS => self.script_find_tools(profile, &input),
+            script::FIND_TOOLS => self.script_find_tools(chat, profile, &input),
             script::CALL_MCP_TOOL => self.tool_call_mcp(chat, profile, call),
             WEB_SEARCH => self.tool_web_search(chat, call),
             FETCH_PAGE => self.tool_fetch_page(chat, call),

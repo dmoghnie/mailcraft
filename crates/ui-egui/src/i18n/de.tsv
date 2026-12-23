@@ -3841,6 +3841,7 @@ count	occurrences	Terminen
 	Adding tasks	Aufgaben hinzufügen
 	Changing tasks	Aufgaben ändern
 	Running “{command}”	„{command}“ ausführen
+	Calling “{tool}” on MCP server “{server}”	„{tool}“ auf dem MCP-Server „{server}“ aufrufen
 	in chats	in Chats
 	for outside AI agents	für KI-Agenten außerhalb von MailCraft
 	in automation “{name}”	in der Automatisierung „{name}“

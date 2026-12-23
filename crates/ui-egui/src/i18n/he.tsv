@@ -3836,6 +3836,7 @@ count	occurrences	פעמים
 	Adding tasks	הוספת משימות
 	Changing tasks	שינוי משימות
 	Running “{command}”	הפעלת „{command}”
+	Calling “{tool}” on MCP server “{server}”	קריאה ל־„{tool}” בשרת MCP „{server}”
 	in chats	בשיחות
 	for outside AI agents	לסוכני בינה מלאכותית חיצוניים
 	in automation “{name}”	באוטומציה „{name}”

@@ -214,7 +214,11 @@ impl Session {
     /// so whatever else holds (pausing isn't why a delete is asked); `change`, what it would
     /// make, where that's one of the mailbox's. None: a rule covers it as things are now (one
     /// made since it was proposed).
-    pub(in crate::session::ai::assistant) fn asked_why(&self, chat: &Chat, call: &AiToolCall, change: Option<&Change>) -> Option<Why> {
+    pub(in crate::session::ai::assistant) fn asked_why(&mut self, chat: &Chat, call: &AiToolCall, change: Option<&Change>) -> Option<Why> {
+        // An MCP server's tool: asked until the person always allows it (`script/mcp/trust.rs`).
+        if call.name == script::CALL_MCP_TOOL {
+            return self.mcp_call_asked_why(chat, call);
+        }
         let Some(change) = change.filter(|_| !NEVER.contains(&call.name.as_str())) else { return Some(Why::NotReversible) };
         if let Err(why) = self.allowable(change) {
             return Some(why);
@@ -231,6 +235,10 @@ impl Session {
     pub(in crate::session::ai::assistant) fn always_offer(&mut self, chat: &Chat, call: &AiToolCall) -> Result<Offer, Why> {
         if chat.started_by_mail {
             return Err(Why::StartedByMail);
+        }
+        // One tool of one MCP server, as it stands: a rule of its own kind (fork issue 151).
+        if call.name == script::CALL_MCP_TOOL {
+            return self.mcp_always_offer(chat, call);
         }
         if NEVER.contains(&call.name.as_str()) {
             return Err(Why::NotReversible);
