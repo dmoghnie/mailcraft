@@ -3591,9 +3591,14 @@ count	occurrences	kez
 	Approve this message	Bu iletiyi onayla
 	Ask before every message the AI sends	Yapay zekânın gönderdiği her iletiden önce sor
 	Ask for read receipts	Okundu bilgisi iste
+	Ask {model} instead	Bunun yerine {model} modeline sor
 	Asked because {why}	Sorulma nedeni: {why}
 	Asked for your approval	Onayınız istendi
+	Asks {model} again. What this reply already changed stays as it is	{model} modeline yeniden sorar. Bu yanıtın zaten değiştirdikleri olduğu gibi kalır
 	Cancel send	Gönderimi iptal et
+	Change its limits	Sınırlarını değiştir
+	Changes made: {n}	Yapılan değişiklikler: {n}
+	Check sending status	Gönderim durumunu denetle
 	Couldn't be sent	Gönderilemedi
 	Delivered	Teslim edildi
 	Delivery delayed	Teslim gecikti
@@ -3603,6 +3608,7 @@ count	occurrences	kez
 	Delivery unknown: the server sends no delivery reports	Teslim bilinmiyor: sunucu teslim raporu göndermiyor
 	Due {day}	Son tarih {day}
 	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	MailCraft yapay zekâsının yazdığı her ileti, bir yazışmanın onayı neye izin verirse versin onayınızı bekler
+	Failed: {n}	Başarısız: {n}
 	Files added: {names}	Eklenen dosyalar: {names}
 	Find commitments in mail: {email}	Postada taahhütleri bul: {email}
 	Flagged to follow up, sent {when}	Takip için işaretlendi, gönderildi: {when}
@@ -3616,13 +3622,23 @@ count	occurrences	kez
 	Held in the Outbox until {when}: a reminder waits for your work hours	{when} zamanına kadar Giden Kutusunda bekletilir: hatırlatma çalışma saatlerinizi bekler
 	Hold messages before they go	İletileri gitmeden önce beklet
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft yapay zekâsının açık döngülerde nasıl posta gönderdiği ve postanızda taahhüt arayıp aramadığı
+	It didn't go	Gitmedi
 	it isn't in the Outbox any more	artık Giden Kutusunda değil
+	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	İletisinin gidip gitmediği bilinmiyor. Bu netleşene kadar başka hiçbir şey gönderilmez ve MailCraft yapay zekâsına burada yeniden sorulmaz
+	It stopped at the {n} minutes one reply may take	Bir yanıtın sürebileceği {n} dakikada durdu
+	It stopped at the {n} steps one reply may take	Bir yanıtın atabileceği {n} adımda durdu
+	It stopped at the {n} tokens one reply may read and write	Bir yanıtın okuyup yazabileceği {n} belirteçte durdu
+	It stopped at {money}, the most one reply may cost with its model	{money} tutarında durdu: modeliyle bir yanıt en çok bu kadar tutabilir
+	It went	Gitti
 	it's already on its way	zaten yolda
 	Its approval is used up: its next message is asked	Onay tükendi: sonraki ileti için sorulacak
+	Its copy is in Sent Items: it went, and the loop waits for a reply	Kopyası Gönderilmiş Öğeler içinde: gitti ve döngü bir yanıt bekliyor
+	its copy was found in Sent	kopyası Gönderilmiş Öğeler içinde bulundu
 	Its mail may not go to the model for quick decisions, so nothing is read	Bu hesabın postası hızlı kararlar modeline gidemez, bu yüzden hiçbir şey okunmaz
 	Its message goes once you approve it	Onayladığınızda ileti gönderilir
 	Last message, {when}	Son ileti, {when}
 	Last report: {what}, {when}	Son rapor: {what}, {when}
+	Looks for its copy in Sent Items again	Kopyasını Gönderilmiş Öğeler içinde yeniden arar
 	MailCraft's AI couldn't work on it	MailCraft yapay zekâsı bunun üzerinde çalışamadı
 	MailCraft's AI is reading the reply	MailCraft yapay zekâsı yanıtı okuyor
 	MailCraft's AI is writing the next message	MailCraft yapay zekâsı sonraki iletiyi yazıyor
@@ -3634,7 +3650,9 @@ count	occurrences	kez
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	MailCraft açık olmalı: arka planda çalışma kapalı, Dosya › Seçenekler › Genel altında
 	New to this conversation: {people}	Bu yazışmada yeni: {people}
 	No answer yet, sent {when}	Henüz yanıt yok, gönderildi: {when}
+	No copy of it is in Sent Items. If you know whether it went, say so	Gönderilmiş Öğeler içinde kopyası yok. Gidip gitmediğini biliyorsanız söyleyin
 	no message of the loop waits in the Outbox	döngünün Giden Kutusunda bekleyen iletisi yok
+	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Hiçbir yedek model bu sohbetin postasını alamaz: sınırlarını değiştirin veya bu sohbet için başka bir model seçin
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Sıraya alınmadı: denetimler değiştirdiğiniz yerde yeni bir şey buldu. Kartında okuyun, sonra onaylayın
 	Nothing is sent now: the loop waits for a reply in this conversation	Şimdi hiçbir şey gönderilmez: döngü bu yazışmada bir yanıt bekler
 	Nothing more goes without asking: each later message is asked	Başka hiçbir şey sormadan gitmez: sonraki her ileti için sorulur
@@ -3649,23 +3667,33 @@ count	occurrences	kez
 	Queue first message	İlk iletiyi sıraya al
 	Read by them	Alıcı okudu
 	Read receipt came back	Okundu bilgisi geldi
+	Read: {n}	Okunan: {n}
 	Recently done	Son tamamlananlar
 	Reopen	Yeniden aç
 	Reopened	Yeniden açıldı
 	Reply came	Yanıt geldi
 	Resumed	Sürdürüldü
+	Retry answer	Yanıtı yeniden iste
+	Run automation again	Otomasyonu yeniden çalıştır
+	Runs the automation again from its start, in a run of its own	Otomasyonu baştan, kendi çalıştırmasında yeniden çalıştırır
+	Say what to do next to go on from here, or ask for a smaller part of it	Buradan sürdürmek için sırada ne yapılacağını söyleyin veya daha küçük bir bölümünü isteyin
 	Send cancelled: the message was taken out of the Outbox and never went	Gönderim iptal edildi: ileti Giden Kutusundan alındı ve hiç gitmedi
 	Send nothing now	Şimdi hiçbir şey gönderme
 	Show a loop in Open loops	Döngüyü Açık döngülerde göster
 	Show in Inbox	Gelen Kutusunda göster
 	Show the open loop	Açık döngüyü göster
+	So far in this reply: {what}	Bu yanıtta şimdiye kadar: {what}
 	Someone else wrote	Başka biri yazdı
 	Started	Başlatıldı
+	Still to do: {steps}	Yapılacaklar: {steps}
 	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Siz sürdürene kadar MailCraft yapay zekâsının bu döngü üzerinde çalışmasını ve onun adına göndermesini durdurur. Giden Kutusunda zaten bekletilen bir ileti, iptal etmezseniz yine de gider
 	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Yalnızca bu iletiyi Giden Kutusundan geri alır, böylece hiç gitmez. Döngü sonra ne yapılacağını size sorar; başka hiçbir şey duraklatılmaz
+	The answer it had begun is kept: the arrows over the answer go back to it	Başladığı yanıt saklandı: yanıtın üstündeki oklar ona geri döner
+	The loop waits for a reply, and the message counts as sent	Döngü bir yanıt bekler ve ileti gönderilmiş sayılır
 	The message wasn't cancelled: {why}	İleti iptal edilmedi: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Hızlı kararlar modeli, hesabın postasının gidebildiği yerde, kimin kime ne söz verdiğini bulmak için bu hesabın yeni postasını okur
 	The open loops are locked: their key isn't in this computer's keychain.	Açık döngüler kilitli: anahtarları bu bilgisayarın anahtar zincirinde yok.
+	The send is forgotten, and the loop goes back to work	Gönderim unutulur ve döngü işe geri döner
 	The server sends no delivery reports	Sunucu teslim raporu göndermiyor
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
@@ -3673,6 +3701,7 @@ count	occurrences	kez
 	Track this thread	Bu yazışmayı izle
 	Track without sending	Göndermeden izle
 	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Göndermeden izle bu taslağı atar: hiçbir şey gönderilmez ve döngü bu yazışmada bir yanıt bekler
+	Undone: {n}	Geri alınan: {n}
 	Waiting for its held message to go	Bekletilen iletinin gitmesini bekliyor
 	Waiting on MailCraft's AI	MailCraft yapay zekâsını bekliyor
 	Waiting on others	Başkalarını bekliyor
@@ -3689,6 +3718,11 @@ count	occurrences	kez
 	You cancelled it	İptal ettiniz
 	You changed it: it's checked again before it's queued	Değiştirdiniz: sıraya alınmadan önce yeniden denetlenir
 	You declined it	Reddettiniz
+	you said it went	gittiğini söylediniz
+	{model} has spent its {money} for this month	{model} bu ayki {money} tutarını harcadı
+	{model} has spent its {money} for today	{model} bugünkü {money} tutarını harcadı
+	{model} has used its {n} tokens for this month	{model} bu ayki {n} belirtecini kullandı
+	{model} has used its {n} tokens for today	{model} bugünkü {n} belirtecini kullandı
 	Your signature, added under it as it's sent	İmzanız, gönderilirken altına eklenir
 	{now} · Allow 1 more through {when}	{now} · {when} zamanına kadar 1 ileti daha
 	{now} · Allow up to {count} more through {when}	{now} · {when} zamanına kadar en çok {count} ileti daha

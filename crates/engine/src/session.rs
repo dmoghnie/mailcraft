@@ -53,13 +53,13 @@ pub use accounts::{
 pub use ai::STYLE_MOST;
 pub use ai::memory;
 pub use ai::{
-    AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState,
+    AI_LOG_KEPT, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AiLogEntry, AiPrefs, AiPrices, AiProfile, BudgetUsed, AiReach, AiSection, AiState,
     AiTask, AiTest, AiTokens, Assistant, AssistantPane, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations,
     BROWSER_STEPS_MOST, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL,
     CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ChromeFiles, ContextItem,
     Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork, HeldKey, HelperOf, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST,
     MadeFile, McpSampling, McpServer, MeaningProgress, NOTICE_APPROVE_MOST, NamedSecret, NextModel, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan,
-    PlanItem, PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace,
+    PlanItem, PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ChatStanding, Recover, ReplyDid, ReplyEnd, ReplyProgress, ReplyTrace,
     ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow, RuleProposal, RunState, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST,
     SECRETS_MOST, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, ScriptAgent, ScriptAuthorship, ScriptCreator,
     ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions,

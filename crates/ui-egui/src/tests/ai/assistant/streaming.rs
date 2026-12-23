@@ -96,7 +96,7 @@ fn summing_up_a_chats_start_shows_until_its_question_goes() {
     }
     let q = a.session.ai.assistant.summarising(&chat).expect("its start summed up");
     let t = settle(&ctx, &mut a);
-    assert!(has(&t, "Summing up the start of the chat…") && !has(&t, "Try again"), "{t:?}");
+    assert!(has(&t, "Summing up the start of the chat…") && !has(&t, "Retry answer"), "{t:?}");
     let summary = mailcraft_engine::model::AiAnswer { text: "Asked about a review on Thursday.".into(), ..Default::default() };
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id: q, answer: Some(summary), error: None } });
     let t = settle(&ctx, &mut a);

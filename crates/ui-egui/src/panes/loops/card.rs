@@ -32,6 +32,10 @@ pub(super) fn show(s: &Session, t: &Tokens, ui: &mut Ui, l: &LoopItem, acts: &mu
             title(t, ui, l);
             ui.label(RichText::new(facts(s, l)).font(theme::regular(CAPTION)).color(t.dim));
             next_step(s, t, ui, l, acts);
+            // Whether its message went isn't known: settled here, before anything else of it.
+            if mailcraft_engine::loops::send_unsettled(l) {
+                super::unsettled::show(ui, t, &l.id, acts);
+            }
             if let Some(known) = words::delivery(l) {
                 ui.label(RichText::new(known).font(theme::regular(CAPTION)).color(t.dim));
             }

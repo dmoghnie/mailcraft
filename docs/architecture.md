@@ -111,7 +111,7 @@ and `cargo xtask sizes` enforces them.
   quarter more or less by a hash of the question (no clock), never past a minute of waiting in
   all; a server that says not to (`x-should-retry`), or a 429 for credit or a spending limit
   used up, isn't asked again. Still failing, it goes to the profile's fallback, then to the
-  person (`assistant.retry`, Try again).
+  person (`assistant.retry`, Retry answer: an answer stopped as it came is kept as a version).
 - **Three formats cover the servers.** OpenAI's Chat Completions is spoken by OpenAI, xAI, Mistral,
   OpenRouter, Groq, DeepSeek, Gemini's compatible address and the local servers (Ollama, LM
   Studio, llama.cpp); Anthropic's Messages is the second. Ollama's own (`/api/chat`) is the

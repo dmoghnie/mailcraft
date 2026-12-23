@@ -432,6 +432,15 @@ impl MailApp {
             Ok(_) if id == "loop.cancelSend" => {
                 self.session.notice(tl!("Send cancelled: the message was taken out of the Outbox and never went").to_string(), false);
             }
+            // A loop's sending status looked for again: what was found, said either way.
+            Ok(v) if id == "loop.checkSend" && params.get("went").is_none() => {
+                let (said, trouble) = if v["found"] == true {
+                    (tl!("Its copy is in Sent Items: it went, and the loop waits for a reply"), false)
+                } else {
+                    (tl!("No copy of it is in Sent Items. If you know whether it went, say so"), true)
+                };
+                self.session.notice(said.to_string(), trouble);
+            }
             // The words ignored cleared (File › Options › Mail): Undo ignores them again.
             Ok(v) if id == "spelling.ignoreAll" && v["cleared"].as_u64().is_some_and(|n| n > 0) => {
                 self.said_with_undo(tl!("Ignored words cleared").to_string());

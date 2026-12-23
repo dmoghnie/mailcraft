@@ -44,6 +44,9 @@ pub(in crate::cmd) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("loop.decline", "Decline a loop's message", WHERE, |s, v| s.loop_decline(v)).params(r#"{"loop": string (waiting for approval)}"#),
         CommandSpec::new("loop.cancelSend", "Cancel a loop's held message", WHERE, |s, v| s.loop_cancel_send(v))
             .params(r#"{"loop": string (its message still held in the Outbox)}"#),
+        CommandSpec::new("loop.checkSend", "Check a loop's sending status", WHERE, |s, v| s.loop_check_send(v)).params(
+            r#"{"loop": string (it isn't known whether its message went), "went"?: bool (your word where no copy is in Sent: true, it went and the loop waits for a reply; false, it didn't and the loop goes back to work)} (gives {"went": true | false | null, "found": bool (its copy is in Sent)})"#,
+        ),
         CommandSpec::new("options.agentSendHold", "Hold the AI's messages before they go", OPTIONS, |s, v| s.agent_send_hold_set(v))
             .params(r#"{"minutes"?: 1-60 (5 unless chosen; none: as it is)}"#),
         CommandSpec::new("options.agentSendingPaused", "Pause sending by MailCraft's AI", OPTIONS, |s, v| s.agent_sending_pause(v))

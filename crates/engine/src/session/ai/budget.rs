@@ -52,6 +52,16 @@ pub(crate) struct AiUsage {
 pub type Spent = BTreeMap<String, &'static str>;
 
 /// A budget used, as an error says it: "{model} has used its …".
+/// A budget of a model's own that it has used up, with its cap: tokens for the month or the
+/// day, or what it may cost for them (millionths), in the order they're looked at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BudgetUsed {
+    MonthTokens(u64),
+    DayTokens(u64),
+    MonthSpend(u64),
+    DaySpend(u64),
+}
+
 const MONTH_USED: &str = "monthly budget";
 const DAY_USED: &str = "budget for today";
 const MONTH_SPENT: &str = "spending limit for the month";
@@ -111,6 +121,21 @@ impl Session {
             Some(DAY_SPENT)
         } else {
             None
+        }
+    }
+
+    /// Which budget or spending limit `profile` has used, with its cap ([`BudgetUsed`]); none: none.
+    pub fn ai_budget(&self, profile: &AiProfile) -> Option<BudgetUsed> {
+        let past = |most: Option<u64>, used: u64| most.filter(|m| used >= *m);
+        let id = &profile.id;
+        if let Some(cap) = past(profile.budget, self.ai_used(id)) {
+            Some(BudgetUsed::MonthTokens(cap))
+        } else if let Some(cap) = past(profile.daily, self.ai_used_today(id)) {
+            Some(BudgetUsed::DayTokens(cap))
+        } else if let Some(cap) = past(profile.spend_month, self.ai_cost(id)) {
+            Some(BudgetUsed::MonthSpend(cap))
+        } else {
+            past(profile.spend_day, self.ai_cost_today(id)).map(BudgetUsed::DaySpend)
         }
     }
 

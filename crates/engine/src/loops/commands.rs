@@ -129,8 +129,13 @@ impl Session {
         act(self, v, PersonAct::Done { summary })
     }
 
-    /// `loop.reopen`.
+    /// `loop.reopen`. Not while it isn't known whether its message went: back at work it could
+    /// send that message a second time, so its sending status is checked first
+    /// (`loop.checkSend`, `unsettled.rs`).
     pub(crate) fn loop_reopen(&mut self, v: &Value) -> CmdResult {
+        if self.loop_item(loop_param(v)?).is_ok_and(|l| super::unsettled::send_unsettled(&l)) {
+            return Err(CmdError::Disabled(super::unsettled::CHECK_FIRST.into()));
+        }
         act(self, v, PersonAct::Reopen)
     }
 

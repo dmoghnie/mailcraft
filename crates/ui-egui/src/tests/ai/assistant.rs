@@ -19,6 +19,7 @@ mod lines;
 mod navigation;
 mod notified;
 mod plan;
+mod results;
 mod streaming;
 mod versions;
 mod waiting;
@@ -462,14 +463,14 @@ fn a_failed_question_is_tried_again_from_the_pane() {
     a.session.apply(MailEvent::Ai { done: AiDone::Part { id: q, text: "So far".into(), thinking: String::new() } });
     a.run("assistant.stop", json!({"chat": chat}));
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "So far") && has(&t, "Stopped") && has(&t, "Try again"), "{t:?}");
-    click_named(&ctx, &mut a, "Try again");
+    assert!(has(&t, "So far") && has(&t, "Stopped") && has(&t, "Retry answer") && !has(&t, "Try again"), "{t:?}");
+    click_named(&ctx, &mut a, "Retry answer");
     frame(&ctx, &mut a, vec![]);
     assert!(a.session.ai.assistant.asking(&chat).is_some(), "asked again");
     let q = a.session.ai.assistant.asking(&chat).expect("asked");
     a.session.apply(MailEvent::Ai { done: AiDone::Answered { id: q, answer: None, error: Some("the model's server: HTTP 503".into()) } });
     let t = texts(&ctx, &mut a);
-    assert!(has(&t, "Try again") && !has(&t, "So far"), "{t:?}");
+    assert!(has(&t, "Retry answer") && !has(&t, "So far"), "{t:?}");
 }
 
 /// A script the model proposes to keep has its card, to approve, with its code under it; kept,

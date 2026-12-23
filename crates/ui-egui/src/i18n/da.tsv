@@ -4041,9 +4041,14 @@ count	occurrences	forekomster
 	Approve the first message	Godkend den første meddelelse
 	Approve this message	Godkend denne meddelelse
 	Ask before every message the AI sends	Spørg før hver meddelelse, AI'en sender
+	Ask {model} instead	Spørg {model} i stedet
 	Asked because {why}	Spurgt, fordi {why}
 	Asked for your approval	Bad om din godkendelse
+	Asks {model} again. What this reply already changed stays as it is	Spørger {model} igen. Det, dette svar allerede har ændret, bliver som det er
 	Cancel send	Annullér afsendelse
+	Change its limits	Ændr dens grænser
+	Changes made: {n}	Ændringer foretaget: {n}
+	Check sending status	Tjek afsendelsesstatus
 	Couldn't be sent	Kunne ikke sendes
 	Delivered	Leveret
 	Delivery delayed	Levering forsinket
@@ -4053,6 +4058,7 @@ count	occurrences	forekomster
 	Delivery unknown: the server sends no delivery reports	Levering ukendt: Serveren sender ingen leveringsrapporter
 	Due {day}	Forfalder {day}
 	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	Hver meddelelse, MailCrafts AI skriver, venter på din godkendelse, uanset hvad en samtales godkendelse tillader
+	Failed: {n}	Mislykket: {n}
 	Files added: {names}	Tilføjede filer: {names}
 	Find commitments in mail: {email}	Find tilsagn i mail: {email}
 	Flagged to follow up, sent {when}	Opfølgningsflag sat, sendt {when}
@@ -4066,13 +4072,23 @@ count	occurrences	forekomster
 	Held in the Outbox until {when}: a reminder waits for your work hours	Holdes i Udbakke indtil {when}: En påmindelse venter på din arbejdstid
 	Hold messages before they go	Hold meddelelser tilbage, før de sendes
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Hvordan MailCrafts AI sender mail i åbne sager, og om den leder efter tilsagn i din mail
+	It didn't go	Den blev ikke sendt
 	it isn't in the Outbox any more	den er ikke længere i Udbakke
+	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Det vides ikke, om meddelelsen blev sendt. Intet mere sendes, og MailCrafts AI spørges ikke igen her, før det er afklaret
+	It stopped at the {n} minutes one reply may take	Stoppede ved de {n} minutter, ét svar må tage
+	It stopped at the {n} steps one reply may take	Stoppede ved de {n} trin, ét svar må tage
+	It stopped at the {n} tokens one reply may read and write	Stoppede ved de {n} tokens, ét svar må læse og skrive
+	It stopped at {money}, the most one reply may cost with its model	Stoppede ved {money}, det højeste ét svar må koste med sin model
+	It went	Den blev sendt
 	it's already on its way	den er allerede på vej
 	Its approval is used up: its next message is asked	Godkendelsen er brugt op: Der spørges om den næste meddelelse
+	Its copy is in Sent Items: it went, and the loop waits for a reply	Kopien er i Sendt post: Den blev sendt, og sagen venter på et svar
+	its copy was found in Sent	kopien blev fundet i Sendt post
 	Its mail may not go to the model for quick decisions, so nothing is read	Kontoens mail må ikke sendes til modellen til hurtige beslutninger, så intet læses
 	Its message goes once you approve it	Meddelelsen sendes, når du godkender den
 	Last message, {when}	Seneste meddelelse, {when}
 	Last report: {what}, {when}	Seneste rapport: {what}, {when}
+	Looks for its copy in Sent Items again	Leder efter kopien i Sendt post igen
 	MailCraft's AI couldn't work on it	MailCrafts AI kunne ikke arbejde på den
 	MailCraft's AI is reading the reply	MailCrafts AI læser svaret
 	MailCraft's AI is writing the next message	MailCrafts AI skriver den næste meddelelse
@@ -4084,7 +4100,9 @@ count	occurrences	forekomster
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Kræver, at MailCraft er åben: Arbejde i baggrunden er slået fra under Filer › Indstillinger › Generelt
 	New to this conversation: {people}	Ny i denne samtale: {people}
 	No answer yet, sent {when}	Intet svar endnu, sendt {when}
+	No copy of it is in Sent Items. If you know whether it went, say so	Der er ingen kopi af den i Sendt post. Hvis du ved, om den blev sendt, så sig det
 	no message of the loop waits in the Outbox	ingen meddelelse fra sagen venter i Udbakke
+	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Ingen reservemodel må få denne chats mail: Ændr dens grænser, eller vælg en anden model til denne chat
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Ikke sat i kø: Kontrollerne fandt noget nyt i det, du ændrede. Læs den på dens kort, og godkend den derefter
 	Nothing is sent now: the loop waits for a reply in this conversation	Intet sendes nu: Sagen venter på et svar i denne samtale
 	Nothing more goes without asking: each later message is asked	Intet mere sendes uden at spørge: Der spørges om hver senere meddelelse
@@ -4099,23 +4117,33 @@ count	occurrences	forekomster
 	Queue first message	Sæt første meddelelse i kø
 	Read by them	Læst af modtageren
 	Read receipt came back	Læsekvittering modtaget
+	Read: {n}	Læst: {n}
 	Recently done	Udført for nylig
 	Reopen	Genåbn
 	Reopened	Genåbnet
 	Reply came	Svar modtaget
 	Resumed	Genoptaget
+	Retry answer	Bed om svaret igen
+	Run automation again	Kør automatiseringen igen
+	Runs the automation again from its start, in a run of its own	Kører automatiseringen igen fra start, i en kørsel for sig
+	Say what to do next to go on from here, or ask for a smaller part of it	Sig, hvad der skal ske nu, for at fortsætte herfra, eller bed om en mindre del af det
 	Send cancelled: the message was taken out of the Outbox and never went	Afsendelse annulleret: Meddelelsen blev taget ud af Udbakke og blev aldrig sendt
 	Send nothing now	Send intet nu
 	Show a loop in Open loops	Vis en sag i Åbne sager
 	Show in Inbox	Vis i Indbakke
 	Show the open loop	Vis den åbne sag
+	So far in this reply: {what}	Indtil nu i dette svar: {what}
 	Someone else wrote	En anden skrev
 	Started	Startet
+	Still to do: {steps}	Mangler stadig: {steps}
 	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Stopper MailCrafts AI i at arbejde på denne sag og sende for den, indtil du genoptager. En meddelelse, der allerede holdes i Udbakke, sendes stadig, medmindre du annullerer den
 	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Tager denne ene meddelelse ud af Udbakke igen, så den aldrig sendes. Sagen spørger dig derefter, hvad der skal ske; intet andet i den sættes på pause
+	The answer it had begun is kept: the arrows over the answer go back to it	Det påbegyndte svar er gemt: Pilene over svaret fører tilbage til det
+	The loop waits for a reply, and the message counts as sent	Sagen venter på et svar, og meddelelsen tæller som sendt
 	The message wasn't cancelled: {why}	Meddelelsen blev ikke annulleret: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	Modellen til hurtige beslutninger læser denne kontos nye mail for, hvem der har lovet hvad til hvem, når kontoens mail må sendes dertil
 	The open loops are locked: their key isn't in this computer's keychain.	De åbne sager er låst: Nøglen findes ikke i denne computers nøglering.
+	The send is forgotten, and the loop goes back to work	Afsendelsen glemmes, og sagen går i gang igen
 	The server sends no delivery reports	Serveren sender ingen leveringsrapporter
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Derefter sendes én opfølgning til {people} i denne samtale uden at spørge, i {days} dage
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Derefter sendes op til {count} opfølgninger til {people} i denne samtale uden at spørge, i {days} dage
@@ -4123,6 +4151,7 @@ count	occurrences	forekomster
 	Track this thread	Følg denne samtale
 	Track without sending	Følg uden at sende
 	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Følg uden at sende kasserer denne kladde: Intet sendes, og sagen venter på et svar i denne samtale
+	Undone: {n}	Fortrudt: {n}
 	Waiting for its held message to go	Venter på, at den tilbageholdte meddelelse sendes
 	Waiting on MailCraft's AI	Venter på MailCrafts AI
 	Waiting on others	Venter på andre
@@ -4139,6 +4168,11 @@ count	occurrences	forekomster
 	You cancelled it	Du annullerede den
 	You changed it: it's checked again before it's queued	Du har ændret den: Den kontrolleres igen, før den sættes i kø
 	You declined it	Du afviste den
+	you said it went	du sagde, at den blev sendt
+	{model} has spent its {money} for this month	{model} har brugt sine {money} for denne måned
+	{model} has spent its {money} for today	{model} har brugt sine {money} for i dag
+	{model} has used its {n} tokens for this month	{model} har brugt sine {n} tokens for denne måned
+	{model} has used its {n} tokens for today	{model} har brugt sine {n} tokens for i dag
 	Your signature, added under it as it's sent	Din signatur, tilføjet under den, når den sendes
 	{now} · Allow 1 more through {when}	{now} · Tillad 1 mere indtil {when}
 	{now} · Allow up to {count} more through {when}	{now} · Tillad op til {count} mere indtil {when}

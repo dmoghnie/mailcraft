@@ -34,7 +34,7 @@ pub use assistant::{
     Automations, BROWSER_STEPS_MOST, BrowserPane, CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST,
     COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem,
     Fork, HeldKey, HelperOf, INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, NextModel, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending,
-    Plan, PlanItem, PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace, ReportProposal,
+    Plan, PlanItem, PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ChatStanding, Recover, ReplyDid, ReplyEnd, ReplyProgress, ReplyTrace, ReportProposal,
     ReportSaid, ReviewItem, ReviewOrigin, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview,
     ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
     chrome_step,
@@ -46,7 +46,7 @@ pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked}
 #[doc(hidden)]
 pub use assistant::{run_script_against, script_answer_against};
 pub use budget::{
-    AI_PURPOSES, AiFeature, AiPrices, AiTokens, HISTORY_MONTHS, MONEY_MOST, UsageDay, UsageRange, UsageReport, Used, money_of_text, money_said,
+    AI_PURPOSES, AiFeature, AiPrices, AiTokens, BudgetUsed, HISTORY_MONTHS, MONEY_MOST, UsageDay, UsageRange, UsageReport, Used, money_of_text, money_said,
 };
 pub(crate) use commands::commands as ai_commands;
 pub(crate) use digest::commands as digest_commands;

@@ -218,3 +218,26 @@ fn the_loop_cards_read_in_dark_and_in_german() {
         assert!(bad.is_empty(), "{dark} {lang}: {bad:?}");
     }
 }
+
+/// A loop whose message may or may not have gone says so on its card (fork issue 191), with
+/// Check sending status and the person's word; nothing reopens it before. Said it didn't go,
+/// the send is forgotten and the loop is at work again.
+#[test]
+fn an_unsettled_send_is_settled_on_the_loops_card() {
+    use mailcraft_engine::loops::send_unsettled;
+    let _tall = crate::tests::windows::layout::Dressed::new(TALL, "");
+    let lost = LoopItem { state: LoopState::Escalated { why: "not known whether its message went: look in Sent".into() }, ..gone(7) };
+    assert!(send_unsettled(&lost));
+    let (mut a, ctx) = shown("open-loops-unsettled", vec![lost]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    for said in ["Needs you (1)", "It isn't known whether its message went", "Check sending status", "It went", "It didn't go"] {
+        assert!(has(&texts, said), "{said}: {texts:?}");
+    }
+    a.run("loop.reopen", json!({"loop": "l0000000007"}));
+    assert!(a.session.loop_items().first().is_some_and(send_unsettled), "not reopened while it's unsettled");
+    click_named(&ctx, &mut a, "It didn't go");
+    let l = a.session.loop_items().first().cloned().expect("the loop");
+    assert!(!send_unsettled(&l) && l.sends.is_empty(), "the send forgotten, the loop at work again: {:?}", l.state);
+    frame(&ctx, &mut a, vec![]);
+    assert!(!has(&drawn_strings(&ctx, &mut a, TALL), "Check sending status"));
+}

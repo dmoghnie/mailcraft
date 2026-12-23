@@ -46,7 +46,7 @@ pub use session::camel as setting_key;
 pub use session::memory;
 pub use session::{
     ACCENTS, AI_LOG_KEPT, ARRANGE_HEADINGS, ASSISTANT_LINK, ASSISTANT_WIDTH, AboutKind, AboutMessage, AccountCheck, AccountState, AgeUnit,
-    AiLogEntry, AiPrefs, AiPrices, AiProfile, AiReach, AiSection, AiState, AiTask, AiTest, AiTokens, AlreadyThere, ArchiveRule, Arrange, Assistant,
+    AiLogEntry, AiPrefs, AiPrices, AiProfile, BudgetUsed, AiReach, AiSection, AiState, AiTask, AiTest, AiTokens, AlreadyThere, ArchiveRule, Arrange, Assistant,
     AssistantPane, AutoArchive, Automation, AutomationOrigin, AutomationReport, AutomationRun, AutomationWhen, Automations, BACKUP_RETRY_AFTER_S,
     BACKUP_START_AFTER_S, BROWSER_STEPS_MOST, BY_ORGANISATION, BackingUp, BackupChange, BackupEnded, Backups, BodyWork, BrowserPane,
     CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, COLUMN_WIDTH, COMPACT_AT_FIRST, COMPACT_AT_LEAST, COMPACT_AT_MOST, COMPACT_FALL, CONTEXT_AT_FIRST,
@@ -58,7 +58,7 @@ pub use session::{
     ORG_SETTINGS, OpenGroups, OutboxGoing, PANICS_CAUGHT, PGP_DOC, PINNED_HEADING, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, PaneSection, Pending,
     PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonSearch, PersonThread, PgpSettings, Picture, Plan, PlanItem, PlanState,
     Prefs, PreparedBody, PrintTypeface, ProviderServers, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST,
-    RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyProgress,
+    RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ChatStanding, Recover, ReplyDid, ReplyEnd, ReplyProgress,
     ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState,
     SAVE_DRAFTS_MAX, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST, SECRETS_MOST, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STANDING_MOST,
     STEPS_MOST, SaveFolder, SaveMode, Scheme, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Seal,

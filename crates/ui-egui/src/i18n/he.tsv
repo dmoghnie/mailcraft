@@ -3586,9 +3586,14 @@ count	occurrences	פעמים
 	Approve this message	אישור ההודעה הזו
 	Ask before every message the AI sends	שאל לפני כל הודעה שה-AI שולח
 	Ask for read receipts	בקשת אישורי קריאה
+	Ask {model} instead	שאל במקום זאת את {model}
 	Asked because {why}	נשאל כי {why}
 	Asked for your approval	התבקש אישורכם
+	Asks {model} again. What this reply already changed stays as it is	שואל שוב את {model}. מה שהתשובה הזו כבר שינתה נשאר כפי שהוא
 	Cancel send	בטל שליחה
+	Change its limits	שנה את המגבלות שלו
+	Changes made: {n}	שינויים שבוצעו: {n}
+	Check sending status	בדוק את מצב השליחה
 	Couldn't be sent	לא ניתן היה לשלוח
 	Delivered	נמסר
 	Delivery delayed	המסירה מתעכבת
@@ -3598,6 +3603,7 @@ count	occurrences	פעמים
 	Delivery unknown: the server sends no delivery reports	המסירה אינה ידועה: השרת אינו שולח דוחות מסירה
 	Due {day}	יעד: {day}
 	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	כל הודעה שה-AI של MailCraft כותב ממתינה לאישור שלך, לא משנה מה מתיר האישור של שיחה
+	Failed: {n}	נכשלו: {n}
 	Files added: {names}	קבצים שנוספו: {names}
 	Find commitments in mail: {email}	חיפוש התחייבויות בדואר: {email}
 	Flagged to follow up, sent {when}	סומן למעקב, נשלח {when}
@@ -3611,13 +3617,23 @@ count	occurrences	פעמים
 	Held in the Outbox until {when}: a reminder waits for your work hours	מוחזקת בדואר היוצא עד {when}: תזכורת ממתינה לשעות העבודה שלך
 	Hold messages before they go	החזק הודעות לפני שהן נשלחות
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	איך ה-AI של MailCraft שולח דואר במעקבים פתוחים, והאם הוא מחפש התחייבויות בדואר שלך
+	It didn't go	היא לא נשלחה
 	it isn't in the Outbox any more	היא כבר לא בדואר היוצא
+	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	לא ידוע אם ההודעה נשלחה. עד שהדבר יתברר, שום דבר נוסף לא נשלח, וה-AI של MailCraft לא נשאל כאן שוב
+	It stopped at the {n} minutes one reply may take	נעצר ב-{n} הדקות שתשובה אחת רשאית לקחת
+	It stopped at the {n} steps one reply may take	נעצר ב-{n} השלבים שתשובה אחת רשאית לקחת
+	It stopped at the {n} tokens one reply may read and write	נעצר ב-{n} האסימונים שתשובה אחת רשאית לקרוא ולכתוב
+	It stopped at {money}, the most one reply may cost with its model	נעצר ב-{money}, העלות המרבית של תשובה אחת עם המודל שלה
+	It went	היא נשלחה
 	it's already on its way	היא כבר בדרך
 	Its approval is used up: its next message is asked	האישור נוצל: על ההודעה הבאה תישאלו
+	Its copy is in Sent Items: it went, and the loop waits for a reply	העותק נמצא בפריטים שנשלחו: היא נשלחה, והמעקב ממתין לתשובה
+	its copy was found in Sent	העותק נמצא בפריטים שנשלחו
 	Its mail may not go to the model for quick decisions, so nothing is read	דואר החשבון אינו רשאי להגיע למודל להחלטות מהירות, ולכן שום דבר לא נקרא
 	Its message goes once you approve it	ההודעה תישלח לאחר שתאשרו
 	Last message, {when}	הודעה אחרונה, {when}
 	Last report: {what}, {when}	דוח אחרון: {what}, {when}
+	Looks for its copy in Sent Items again	מחפש שוב את העותק בפריטים שנשלחו
 	MailCraft's AI couldn't work on it	ה-AI של MailCraft לא הצליח לעבוד על זה
 	MailCraft's AI is reading the reply	ה-AI של MailCraft קורא את התשובה
 	MailCraft's AI is writing the next message	ה-AI של MailCraft כותב את ההודעה הבאה
@@ -3629,7 +3645,9 @@ count	occurrences	פעמים
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	נדרש ש-MailCraft יהיה פתוח: העבודה ברקע כבויה, תחת קובץ › אפשרויות › כללי
 	New to this conversation: {people}	חדשים בשיחה הזו: {people}
 	No answer yet, sent {when}	עדיין אין תשובה, נשלח {when}
+	No copy of it is in Sent Items. If you know whether it went, say so	אין עותק שלה בפריטים שנשלחו. אם ידוע לך אם נשלחה, אמור זאת
 	no message of the loop waits in the Outbox	אין הודעה של המעקב שממתינה בדואר היוצא
+	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	אף מודל חלופי אינו רשאי לקבל את הדואר של הצ'אט הזה: שנה את המגבלות שלו או בחר מודל אחר לצ'אט הזה
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	לא נוספה לתור: הבדיקות מצאו משהו חדש במה ששינית. קרא אותה בכרטיס שלה ואז אשר אותה
 	Nothing is sent now: the loop waits for a reply in this conversation	שום דבר לא נשלח כעת: המעקב ממתין לתשובה בשיחה הזו
 	Nothing more goes without asking: each later message is asked	שום דבר נוסף לא יישלח בלי לשאול: כל הודעה בהמשך תישאל
@@ -3644,23 +3662,33 @@ count	occurrences	פעמים
 	Queue first message	הוסף את ההודעה הראשונה לתור
 	Read by them	נקרא על ידי הנמען
 	Read receipt came back	התקבל אישור קריאה
+	Read: {n}	נקראו: {n}
 	Recently done	הושלמו לאחרונה
 	Reopen	פתח מחדש
 	Reopened	נפתח מחדש
 	Reply came	התקבלה תשובה
 	Resumed	חודש
+	Retry answer	בקש שוב את התשובה
+	Run automation again	הפעל שוב את האוטומציה
+	Runs the automation again from its start, in a run of its own	מפעיל שוב את האוטומציה מההתחלה, בהרצה משלה
+	Say what to do next to go on from here, or ask for a smaller part of it	אמור מה לעשות הלאה כדי להמשיך מכאן, או בקש חלק קטן יותר
 	Send cancelled: the message was taken out of the Outbox and never went	השליחה בוטלה: ההודעה הוצאה מהדואר היוצא ולא נשלחה
 	Send nothing now	אל תשלח דבר עכשיו
 	Show a loop in Open loops	הצג מעקב במעקבים פתוחים
 	Show in Inbox	הצג בדואר הנכנס
 	Show the open loop	הצג את המעקב הפתוח
+	So far in this reply: {what}	עד כה בתשובה הזו: {what}
 	Someone else wrote	מישהו אחר כתב
 	Started	התחיל
+	Still to do: {steps}	נותר לעשות: {steps}
 	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	עוצר את עבודת ה-AI של MailCraft על המעקב הזה ואת השליחה עבורו עד שתמשיכו. הודעה שכבר מוחזקת בדואר היוצא עדיין תישלח אלא אם תבטלו
 	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	מוציא רק את ההודעה הזו מהדואר היוצא, כך שלא תישלח לעולם. לאחר מכן המעקב ישאל אותך מה לעשות; שום דבר אחר לא מושהה
+	The answer it had begun is kept: the arrows over the answer go back to it	התשובה שהתחילה נשמרה: החצים שמעל התשובה חוזרים אליה
+	The loop waits for a reply, and the message counts as sent	המעקב ממתין לתשובה, וההודעה נחשבת כנשלחה
 	The message wasn't cancelled: {why}	ההודעה לא בוטלה: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	המודל להחלטות מהירות קורא את הדואר החדש של החשבון הזה כדי למצוא מי הבטיח מה למי, היכן שדואר החשבון רשאי להגיע אליו
 	The open loops are locked: their key isn't in this computer's keychain.	המעקבים הפתוחים נעולים: המפתח שלהם אינו במחזיק המפתחות של המחשב הזה.
+	The send is forgotten, and the loop goes back to work	השליחה נשכחת, והמעקב חוזר לעבודה
 	The server sends no delivery reports	השרת אינו שולח דוחות מסירה
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	לאחר מכן מעקב אחד אל {people} בשיחה הזו יישלח בלי לשאול, למשך {days} ימים
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	לאחר מכן עד {count} מעקבים אל {people} בשיחה הזו יישלחו בלי לשאול, למשך {days} ימים
@@ -3668,6 +3696,7 @@ count	occurrences	פעמים
 	Track this thread	עקוב אחר השיחה הזו
 	Track without sending	עקוב בלי לשלוח
 	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	מעקב בלי לשלוח משליך את הטיוטה הזו: שום דבר לא נשלח, והמעקב ממתין לתשובה בשיחה הזו
+	Undone: {n}	בוטלו: {n}
 	Waiting for its held message to go	ממתין לשליחת ההודעה המוחזקת
 	Waiting on MailCraft's AI	ממתין ל-AI של MailCraft
 	Waiting on others	ממתינים לאחרים
@@ -3684,6 +3713,11 @@ count	occurrences	פעמים
 	You cancelled it	ביטלתם
 	You changed it: it's checked again before it's queued	שינית אותה: היא נבדקת שוב לפני שהיא נכנסת לתור
 	You declined it	דחיתם
+	you said it went	אמרת שהיא נשלחה
+	{model} has spent its {money} for this month	המודל {model} הוציא את {money} שלו לחודש הזה
+	{model} has spent its {money} for today	המודל {model} הוציא את {money} שלו להיום
+	{model} has used its {n} tokens for this month	המודל {model} ניצל את {n} האסימונים שלו לחודש הזה
+	{model} has used its {n} tokens for today	המודל {model} ניצל את {n} האסימונים שלו להיום
 	Your signature, added under it as it's sent	החתימה שלך, נוספת מתחתיה בעת השליחה
 	{now} · Allow 1 more through {when}	{now} · אפשר עוד אחת עד {when}
 	{now} · Allow up to {count} more through {when}	{now} · אפשר עד {count} נוספות עד {when}

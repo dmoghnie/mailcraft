@@ -25,6 +25,7 @@ mod card;
 mod commitments;
 pub(crate) mod on_thread;
 pub(crate) mod start;
+pub(crate) mod unsettled;
 mod waiting_on;
 mod words;
 

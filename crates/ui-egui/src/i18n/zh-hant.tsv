@@ -3599,9 +3599,14 @@ count	occurrences	次
 	Approve this message	核准這封郵件
 	Ask before every message the AI sends	AI 傳送每封郵件前先詢問
 	Ask for read receipts	要求讀取回條
+	Ask {model} instead	改為詢問 {model}
 	Asked because {why}	詢問原因：{why}
 	Asked for your approval	已請求你的核准
+	Asks {model} again. What this reply already changed stays as it is	再次詢問 {model}。此回答已做的變更保持不變
 	Cancel send	取消傳送
+	Change its limits	變更其限額
+	Changes made: {n}	已做變更：{n}
+	Check sending status	檢查傳送狀態
 	Couldn't be sent	無法傳送
 	Delivered	已送達
 	Delivery delayed	送達延遲
@@ -3611,6 +3616,7 @@ count	occurrences	次
 	Delivery unknown: the server sends no delivery reports	送達情況不明：伺服器不傳送送達報告
 	Due {day}	截止 {day}
 	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	無論對話的核准允許什麼，MailCraft 的 AI 寫的每封郵件都會等待你的核准
+	Failed: {n}	失敗：{n}
 	Files added: {names}	新增的檔案：{names}
 	Find commitments in mail: {email}	在郵件中尋找承諾：{email}
 	Flagged to follow up, sent {when}	已標示待跟進，傳送於 {when}
@@ -3624,13 +3630,23 @@ count	occurrences	次
 	Held in the Outbox until {when}: a reminder waits for your work hours	暫存在寄件匣至 {when}：催促郵件會等到你的工作時間
 	Hold messages before they go	傳送前暫存郵件
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	MailCraft 的 AI 在進行中的跟進裡如何傳送郵件，以及是否在你的郵件中尋找承諾
+	It didn't go	未送出
 	it isn't in the Outbox any more	它已不在寄件匣中
+	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	不清楚它的郵件是否已送出。在弄清之前，不會再傳送任何內容，也不會在這裡再次詢問 MailCraft 的 AI
+	It stopped at the {n} minutes one reply may take	已在一次回答可用的 {n} 分鐘處停止
+	It stopped at the {n} steps one reply may take	已在一次回答可用的 {n} 個步驟處停止
+	It stopped at the {n} tokens one reply may read and write	已在一次回答可讀寫的 {n} 個權杖處停止
+	It stopped at {money}, the most one reply may cost with its model	已在 {money} 處停止：這是其模型一次回答的費用上限
+	It went	已送出
 	it's already on its way	它已在傳送途中
 	Its approval is used up: its next message is asked	核准已用完：下一封郵件將先詢問你
+	Its copy is in Sent Items: it went, and the loop waits for a reply	其副本在「寄件備份」中：它已送出，此跟進會等待回覆
+	its copy was found in Sent	已在「寄件備份」中找到其副本
 	Its mail may not go to the model for quick decisions, so nothing is read	此帳戶的郵件不能傳送給快速決策模型，因此不會閱讀任何內容
 	Its message goes once you approve it	你核准後郵件即送出
 	Last message, {when}	最後一封郵件，{when}
 	Last report: {what}, {when}	最新報告：{what}，{when}
+	Looks for its copy in Sent Items again	在「寄件備份」中再次尋找其副本
 	MailCraft's AI couldn't work on it	MailCraft 的 AI 無法處理
 	MailCraft's AI is reading the reply	MailCraft 的 AI 正在閱讀回覆
 	MailCraft's AI is writing the next message	MailCraft 的 AI 正在撰寫下一封郵件
@@ -3642,7 +3658,9 @@ count	occurrences	次
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	需要保持 MailCraft 開啟：背景工作已關閉，位於「檔案 › 選項 › 一般」
 	New to this conversation: {people}	此對話中的新收件者：{people}
 	No answer yet, sent {when}	尚未回覆，傳送於 {when}
+	No copy of it is in Sent Items. If you know whether it went, say so	「寄件備份」中沒有它的副本。如果你知道它是否已送出，請說明
 	no message of the loop waits in the Outbox	寄件匣中沒有此跟進的郵件
+	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	沒有可接收此聊天郵件的備用模型：請變更其限額，或為此聊天選擇其他模型
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	未加入待寄佇列：檢查在你修改的內容中發現了新問題。請在其卡片上重新閱讀，然後再核准
 	Nothing is sent now: the loop waits for a reply in this conversation	現在不傳送任何內容：此跟進會等待這個對話中的回覆
 	Nothing more goes without asking: each later message is asked	此後不會未經詢問就傳送：之後每封郵件都會先詢問
@@ -3657,23 +3675,33 @@ count	occurrences	次
 	Queue first message	將第一封郵件加入待寄佇列
 	Read by them	對方已讀
 	Read receipt came back	已收到讀取回條
+	Read: {n}	已讀取：{n}
 	Recently done	最近完成
 	Reopen	重新開啟
 	Reopened	已重新開啟
 	Reply came	收到回覆
 	Resumed	已恢復
+	Retry answer	重新要求回答
+	Run automation again	重新執行自動化
+	Runs the automation again from its start, in a run of its own	從頭重新執行自動化，作為單獨的一次執行
+	Say what to do next to go on from here, or ask for a smaller part of it	請說明接下來做什麼以便從這裡繼續，或要求其中較小的一部分
 	Send cancelled: the message was taken out of the Outbox and never went	已取消傳送：郵件已從寄件匣取出，未曾送出
 	Send nothing now	現在不傳送任何內容
 	Show a loop in Open loops	在「進行中的跟進」中顯示跟進
 	Show in Inbox	在收件匣中顯示
 	Show the open loop	顯示進行中的跟進
+	So far in this reply: {what}	此回答到目前為止：{what}
 	Someone else wrote	其他人寫了郵件
 	Started	已開始
+	Still to do: {steps}	尚待完成：{steps}
 	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	在你繼續之前，停止 MailCraft 的 AI 處理此跟進並代其傳送。已暫存在寄件匣的郵件仍會送出，除非你取消
 	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	只把這一封郵件從寄件匣取回，使其不會送出。之後此跟進會詢問你如何處理；其他內容不會暫停
+	The answer it had begun is kept: the arrows over the answer go back to it	已開始的回答已保留：回答上方的箭頭可返回它
+	The loop waits for a reply, and the message counts as sent	此跟進會等待回覆，該郵件計為已傳送
 	The message wasn't cancelled: {why}	郵件未取消：{why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	快速決策模型會在此帳戶的郵件可以傳送給它時閱讀其新郵件，找出誰向誰承諾了什麼
 	The open loops are locked: their key isn't in this computer's keychain.	進行中的跟進已鎖定：此電腦的鑰匙圈中沒有它們的金鑰。
+	The send is forgotten, and the loop goes back to work	這次傳送不再計入，此跟進會繼續處理
 	The server sends no delivery reports	伺服器不傳送送達報告
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的一封跟進郵件無需詢問即可傳送
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	之後 {days} 天內，此對話中寄給 {people} 的跟進郵件最多 {count} 封無需詢問即可傳送
@@ -3681,6 +3709,7 @@ count	occurrences	次
 	Track this thread	追蹤此對話
 	Track without sending	只追蹤，不傳送
 	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	「只追蹤，不傳送」會捨棄這份草稿：不傳送任何內容，此跟進會等待這個對話中的回覆
+	Undone: {n}	已復原：{n}
 	Waiting for its held message to go	等待暫存的郵件送出
 	Waiting on MailCraft's AI	等待 MailCraft 的 AI
 	Waiting on others	等待他人
@@ -3697,6 +3726,11 @@ count	occurrences	次
 	You cancelled it	你已取消
 	You changed it: it's checked again before it's queued	你已修改：加入待寄佇列前會再次檢查
 	You declined it	你已拒絕
+	you said it went	你說它已送出
+	{model} has spent its {money} for this month	{model} 已用完本月的 {money} 額度
+	{model} has spent its {money} for today	{model} 已用完今天的 {money} 額度
+	{model} has used its {n} tokens for this month	{model} 已用完本月的 {n} 個權杖
+	{model} has used its {n} tokens for today	{model} 已用完今天的 {n} 個權杖
 	Your signature, added under it as it's sent	你的簽名，傳送時加在內文下方
 	{now} · Allow 1 more through {when}	{now} · 在 {when} 之前再允許 1 封
 	{now} · Allow up to {count} more through {when}	{now} · 在 {when} 之前最多再允許 {count} 封

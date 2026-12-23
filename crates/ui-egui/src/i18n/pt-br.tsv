@@ -3591,9 +3591,14 @@ count	occurrences	ocorrências
 	Approve this message	Aprovar esta mensagem
 	Ask before every message the AI sends	Perguntar antes de cada mensagem que a IA enviar
 	Ask for read receipts	Pedir confirmações de leitura
+	Ask {model} instead	Perguntar a {model} em vez disso
 	Asked because {why}	Perguntado porque {why}
 	Asked for your approval	Sua aprovação foi pedida
+	Asks {model} again. What this reply already changed stays as it is	Pergunta de novo a {model}. O que esta resposta já alterou fica como está
 	Cancel send	Cancelar envio
+	Change its limits	Alterar os limites
+	Changes made: {n}	Alterações feitas: {n}
+	Check sending status	Verificar o status do envio
 	Couldn't be sent	Não foi possível enviar
 	Delivered	Entregue
 	Delivery delayed	Entrega atrasada
@@ -3603,6 +3608,7 @@ count	occurrences	ocorrências
 	Delivery unknown: the server sends no delivery reports	Entrega desconhecida: o servidor não envia relatórios de entrega
 	Due {day}	Vence {day}
 	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	Cada mensagem que a IA do MailCraft escreve aguarda a sua aprovação, seja o que for que a aprovação de uma conversa permita
+	Failed: {n}	Com falha: {n}
 	Files added: {names}	Arquivos adicionados: {names}
 	Find commitments in mail: {email}	Encontrar compromissos nos e-mails: {email}
 	Flagged to follow up, sent {when}	Sinalizado para acompanhamento, enviado {when}
@@ -3616,13 +3622,23 @@ count	occurrences	ocorrências
 	Held in the Outbox until {when}: a reminder waits for your work hours	Retida na caixa de saída até {when}: um lembrete aguarda o seu horário de trabalho
 	Hold messages before they go	Reter mensagens antes de saírem
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Como a IA do MailCraft envia e-mails nos acompanhamentos abertos e se procura compromissos nos seus e-mails
+	It didn't go	Ela não foi enviada
 	it isn't in the Outbox any more	ela não está mais na caixa de saída
+	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Não se sabe se a mensagem foi enviada. Nada mais é enviado, e a IA do MailCraft não é consultada de novo aqui, até isso ser resolvido
+	It stopped at the {n} minutes one reply may take	Parou nos {n} minutos que uma resposta pode levar
+	It stopped at the {n} steps one reply may take	Parou nas {n} etapas que uma resposta pode levar
+	It stopped at the {n} tokens one reply may read and write	Parou nos {n} tokens que uma resposta pode ler e escrever
+	It stopped at {money}, the most one reply may cost with its model	Parou em {money}, o máximo que uma resposta pode custar com o modelo dela
+	It went	Ela foi enviada
 	it's already on its way	ela já está a caminho
 	Its approval is used up: its next message is asked	A aprovação acabou: a próxima mensagem será perguntada
+	Its copy is in Sent Items: it went, and the loop waits for a reply	A cópia está em Itens enviados: ela foi enviada, e o acompanhamento aguarda uma resposta
+	its copy was found in Sent	a cópia foi encontrada em Itens enviados
 	Its mail may not go to the model for quick decisions, so nothing is read	Os e-mails desta conta não podem ir para o modelo para decisões rápidas, então nada é lido
 	Its message goes once you approve it	A mensagem sai assim que você aprovar
 	Last message, {when}	Última mensagem, {when}
 	Last report: {what}, {when}	Último relatório: {what}, {when}
+	Looks for its copy in Sent Items again	Procura de novo a cópia em Itens enviados
 	MailCraft's AI couldn't work on it	A IA do MailCraft não conseguiu trabalhar nisso
 	MailCraft's AI is reading the reply	A IA do MailCraft está lendo a resposta
 	MailCraft's AI is writing the next message	A IA do MailCraft está escrevendo a próxima mensagem
@@ -3634,7 +3650,9 @@ count	occurrences	ocorrências
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Precisa do MailCraft aberto: o trabalho em segundo plano está desativado, em Arquivo › Opções › Geral
 	New to this conversation: {people}	Novo nesta conversa: {people}
 	No answer yet, sent {when}	Sem resposta, enviado {when}
+	No copy of it is in Sent Items. If you know whether it went, say so	Não há cópia em Itens enviados. Se você sabe se ela foi enviada, diga
 	no message of the loop waits in the Outbox	nenhuma mensagem do acompanhamento aguarda na caixa de saída
+	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Nenhum modelo de reserva pode receber os e-mails deste chat: altere os limites ou escolha outro modelo para este chat
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Não entrou na fila: as verificações encontraram algo novo no que você alterou. Leia no cartão e depois aprove
 	Nothing is sent now: the loop waits for a reply in this conversation	Nada é enviado agora: o acompanhamento aguarda uma resposta nesta conversa
 	Nothing more goes without asking: each later message is asked	Nada mais sai sem perguntar: cada mensagem seguinte será perguntada
@@ -3649,23 +3667,33 @@ count	occurrences	ocorrências
 	Queue first message	Colocar a primeira mensagem na fila
 	Read by them	Lida pelo destinatário
 	Read receipt came back	Chegou a confirmação de leitura
+	Read: {n}	Lidos: {n}
 	Recently done	Concluídos recentemente
 	Reopen	Reabrir
 	Reopened	Reaberto
 	Reply came	Chegou uma resposta
 	Resumed	Retomado
+	Retry answer	Pedir a resposta de novo
+	Run automation again	Executar a automação de novo
+	Runs the automation again from its start, in a run of its own	Executa a automação de novo desde o início, em uma execução própria
+	Say what to do next to go on from here, or ask for a smaller part of it	Diga o que fazer em seguida para continuar daqui, ou peça uma parte menor
 	Send cancelled: the message was taken out of the Outbox and never went	Envio cancelado: a mensagem foi tirada da caixa de saída e nunca saiu
 	Send nothing now	Não enviar nada agora
 	Show a loop in Open loops	Mostrar um acompanhamento em Acompanhamentos abertos
 	Show in Inbox	Mostrar na caixa de entrada
 	Show the open loop	Mostrar o acompanhamento aberto
+	So far in this reply: {what}	Até agora nesta resposta: {what}
 	Someone else wrote	Outra pessoa escreveu
 	Started	Iniciado
+	Still to do: {steps}	Ainda por fazer: {steps}
 	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Interrompe o trabalho da IA do MailCraft neste acompanhamento e os envios dele até você retomar. Uma mensagem já retida na caixa de saída ainda sai, a menos que você cancele
 	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Tira só esta mensagem da caixa de saída, para que ela nunca saia. Depois o acompanhamento pergunta o que fazer; nada mais fica em pausa
+	The answer it had begun is kept: the arrows over the answer go back to it	A resposta que tinha começado foi mantida: as setas acima da resposta voltam a ela
+	The loop waits for a reply, and the message counts as sent	O acompanhamento aguarda uma resposta, e a mensagem conta como enviada
 	The message wasn't cancelled: {why}	A mensagem não foi cancelada: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	O modelo para decisões rápidas lê os e-mails novos desta conta para ver quem prometeu o quê a quem, onde os e-mails da conta podem ir
 	The open loops are locked: their key isn't in this computer's keychain.	Os acompanhamentos abertos estão bloqueados: a chave deles não está no chaveiro deste computador.
+	The send is forgotten, and the loop goes back to work	O envio é esquecido, e o acompanhamento volta ao trabalho
 	The server sends no delivery reports	O servidor não envia relatórios de entrega
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Depois, um acompanhamento para {people} nesta conversa sai sem perguntar, por {days} dias
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Depois, até {count} acompanhamentos para {people} nesta conversa saem sem perguntar, por {days} dias
@@ -3673,6 +3701,7 @@ count	occurrences	ocorrências
 	Track this thread	Acompanhar esta conversa
 	Track without sending	Acompanhar sem enviar
 	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	Acompanhar sem enviar descarta este rascunho: nada é enviado, e o acompanhamento aguarda uma resposta nesta conversa
+	Undone: {n}	Desfeitas: {n}
 	Waiting for its held message to go	Aguardando a saída da mensagem retida
 	Waiting on MailCraft's AI	Aguardando a IA do MailCraft
 	Waiting on others	Aguardando outras pessoas
@@ -3689,6 +3718,11 @@ count	occurrences	ocorrências
 	You cancelled it	Você cancelou
 	You changed it: it's checked again before it's queued	Você a alterou: ela é verificada de novo antes de entrar na fila
 	You declined it	Você recusou
+	you said it went	você disse que ela foi enviada
+	{model} has spent its {money} for this month	{model} gastou seus {money} deste mês
+	{model} has spent its {money} for today	{model} gastou seus {money} de hoje
+	{model} has used its {n} tokens for this month	{model} usou seus {n} tokens deste mês
+	{model} has used its {n} tokens for today	{model} usou seus {n} tokens de hoje
 	Your signature, added under it as it's sent	Sua assinatura, adicionada abaixo ao enviar
 	{now} · Allow 1 more through {when}	{now} · Permitir mais 1 até {when}
 	{now} · Allow up to {count} more through {when}	{now} · Permitir até {count} mais até {when}

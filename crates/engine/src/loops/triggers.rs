@@ -448,7 +448,7 @@ impl Session {
     }
 
     /// Whether `account`'s Sent folders hold the message with Message-ID `id`.
-    fn loop_copy_in_sent(&mut self, account: &str, id: &str) -> bool {
+    pub(super) fn loop_copy_in_sent(&mut self, account: &str, id: &str) -> bool {
         let sent: Vec<String> = self
             .account(account)
             .map(|a| a.folders.iter().filter(|f| f.selectable && f.mailbox.is_none() && f.role == FolderRole::Sent).map(|f| f.path.clone()).collect())

@@ -19,6 +19,7 @@ mod standing;
 mod together;
 mod tools;
 mod triggers;
+mod unsettled;
 mod viewing;
 
 const NOW: i64 = 1_800_000_000;

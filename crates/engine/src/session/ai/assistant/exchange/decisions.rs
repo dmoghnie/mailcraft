@@ -188,20 +188,23 @@ impl Session {
         Ok(asked.is_some() || open || summarising.is_some())
     }
 
-    /// Ask chat `id`'s model again, as the chat is, without the person writing (Try again): after
-    /// its question failed, it was stopped, or its steps ran out. An answer stopped as it came
-    /// gives way to the new one.
+    /// Ask chat `id`'s model again, as the chat is, without the person writing (Retry answer):
+    /// after its question failed, it was stopped, or its steps ran out. An answer stopped as it
+    /// came gives way to the new one, and is kept as a version of the chat to go back to (fork
+    /// issue 191: it was dropped); what the reply already changed stays as it is. Not while the
+    /// outcome of a send the chat belongs to isn't known: asked again, it could send it twice.
     pub(crate) fn assistant_retry(&mut self, id: &str) -> Result<(), CmdError> {
         if self.ai.assistant.asking(id).is_some() || self.ai.assistant.summarising(id).is_some() {
             return Err(CmdError::Disabled("MailCraft's AI is still answering in this chat: wait for it, or stop it".into()));
+        }
+        if self.ai.assistant.chats.get(id).is_some_and(|c| self.send_unsettled_for(c)) {
+            return Err(CmdError::Disabled(crate::loops::CHECK_FIRST.into()));
         }
         let chat = self.assistant_chat(id)?;
         if !chat.can_ask_again() {
             return Err(CmdError::Disabled("there's nothing to ask again here: decide what it proposed, or write what you want next".into()));
         }
-        if chat.turns.last().is_some_and(|t| t.stopped) {
-            chat.turns.pop();
-        }
+        let kept = branches::keep_stopped(chat);
         chat.error = None;
         self.assistant_changed(id);
         self.ai.assistant.steps_anew(id);
@@ -211,6 +214,14 @@ impl Session {
             a.traces.begin(c, now);
         }
         self.agent_rev_noted(id);
-        self.assistant_ask(id)
+        let asked = self.assistant_ask(id);
+        // It couldn't be asked: the stopped answer is the chat's last turn again.
+        if asked.is_err()
+            && let (Some(kept), Ok(chat)) = (kept, self.assistant_chat(id))
+        {
+            branches::put_stopped_back(chat, kept);
+            self.assistant_changed(id);
+        }
+        asked
     }
 }

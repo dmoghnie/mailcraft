@@ -103,6 +103,16 @@ Open loops and in those settings, makes every message wait for your approval.
 Each time it wakes, MailCraft's AI works in a chat of its own. Those chats aren't in the
 assistant's chat list: open one from its loop.
 
+## When it isn't known whether a message went
+
+A loop's message that left the Outbox with no word of it, and no copy in Sent Items an hour
+later (MailCraft closed as it went, say), may or may not have gone. The loop asks you, and until
+that's settled nothing more is sent for it: it can't be reopened, and the chat it works in
+isn't asked again, so the message can't go twice. Its card, its conversation's mail and its chat
+all offer the same three things. **Check sending status** looks in Sent Items again: a copy
+there settles it as sent. With no copy, your word does: **It went** (the loop waits for a
+reply) or **It didn't go** (the send is forgotten, and the loop goes back to work).
+
 ## When a loop needs you
 
 A notification says so: **Open** (or a click on it) shows the loop in Open loops. A message is
@@ -137,7 +147,7 @@ are refused to them, and so is approving either through `assistant.decide`.
 
 `loops.open`, `loop.list`, `loop.get`, `loop.show`, `loop.track`, `loop.approve`,
 `loop.approveStart`, `loop.decline`, `loop.cancelSend`, `loop.pause`, `loop.resume`, `loop.done`,
-`loop.reopen`, `loop.delete`, `loop.revokeApproval`, `loop.reportToInbox`,
+`loop.reopen`, `loop.checkSend`, `loop.delete`, `loop.revokeApproval`, `loop.reportToInbox`,
 `options.agentSendHold` (1 to 60 minutes), `options.agentSendingPaused`, and the `commitment.*`
 commands. `mailcraft-cli commands` lists each with its parameters. `loop.approve` takes the
 message's `subject` and `body` as you revised them, and the `revision` you read (`loop.list`

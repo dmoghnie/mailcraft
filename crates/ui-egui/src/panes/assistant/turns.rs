@@ -13,6 +13,7 @@ use super::{AssistantUi, markdown, reasoning, trail};
 pub(super) mod always;
 pub(super) mod helpers;
 pub(super) mod made;
+mod recover;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
 use crate::widgets::ButtonKind;
@@ -87,8 +88,9 @@ pub(super) fn show(s: &Session, st: &mut UiState, ui: &mut Ui, chat: &Chat, acts
         }
         // A helper's chat answers the chat that started it alone: nothing asked again here.
         let helper = chat.helper.is_some();
-        if asking.is_none() && !summing && !helper && chat.can_ask_again() && ui.button(tl!("Try again")).clicked() {
-            acts.push(Action::Run("assistant.retry", json!({"chat": chat.id})));
+        // What stopped it, what it did before, and what can be done, by what failed (`recover`).
+        if asking.is_none() && !summing && !helper {
+            recover::show(ui, s, &t, chat, acts);
         }
         // An answer that ended, asked for again: the one there kept as a version.
         let ended = chat.turns.last().is_some_and(|t| t.turn.role == AiRole::Assistant && t.turn.calls.is_empty());

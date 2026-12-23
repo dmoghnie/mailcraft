@@ -3591,9 +3591,14 @@ count	occurrences	előfordulás
 	Approve this message	Az üzenet jóváhagyása
 	Ask before every message the AI sends	Kérdezzen meg minden MI által küldött üzenet előtt
 	Ask for read receipts	Olvasási visszaigazolás kérése
+	Ask {model} instead	Inkább ezt a modellt kérdezze: {model}
 	Asked because {why}	Megkérdezve, mert {why}
 	Asked for your approval	Jóváhagyás kérve
+	Asks {model} again. What this reply already changed stays as it is	Újra megkérdezi ezt a modellt: {model}. Amit ez a válasz már módosított, úgy marad
 	Cancel send	Küldés visszavonása
+	Change its limits	Korlátok módosítása
+	Changes made: {n}	Végrehajtott módosítások: {n}
+	Check sending status	Küldési állapot ellenőrzése
 	Couldn't be sent	Nem sikerült elküldeni
 	Delivered	Kézbesítve
 	Delivery delayed	Kézbesítés késik
@@ -3603,6 +3608,7 @@ count	occurrences	előfordulás
 	Delivery unknown: the server sends no delivery reports	A kézbesítés ismeretlen: a kiszolgáló nem küld kézbesítési jelentést
 	Due {day}	Esedékes: {day}
 	Every message MailCraft's AI writes waits for your approval, whatever a conversation's approval allows	A MailCraft MI-je által írt minden üzenet a jóváhagyásodra vár, bármit is enged egy beszélgetés jóváhagyása
+	Failed: {n}	Sikertelen: {n}
 	Files added: {names}	Hozzáadott fájlok: {names}
 	Find commitments in mail: {email}	Vállalások keresése a levelekben: {email}
 	Flagged to follow up, sent {when}	Követésre megjelölve, elküldve: {when}
@@ -3616,13 +3622,23 @@ count	occurrences	előfordulás
 	Held in the Outbox until {when}: a reminder waits for your work hours	Visszatartva a kimenő üzenetek között eddig: {when}; az emlékeztető a munkaidődre vár
 	Hold messages before they go	Üzenetek visszatartása küldés előtt
 	How MailCraft's AI sends mail in open loops, and whether it looks for commitments in your mail	Hogyan küld levelet a MailCraft MI-je a nyitott ügyekben, és keres-e vállalásokat a leveleidben
+	It didn't go	Nem ment el
 	it isn't in the Outbox any more	már nincs a kimenő üzenetek között
+	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nem tudni, hogy az üzenet elment-e. Amíg ez nem tisztázódik, semmi más nem megy el, és a MailCraft MI-jét itt nem kérdezzük újra
+	It stopped at the {n} minutes one reply may take	Megállt egy válasz megengedett idejénél (perc): {n}
+	It stopped at the {n} steps one reply may take	Megállt egy válasz megengedett lépésszámánál: {n}
+	It stopped at the {n} tokens one reply may read and write	Megállt az egy válasz által olvasható és írható tokenek számánál: {n}
+	It stopped at {money}, the most one reply may cost with its model	Megállt ennél: {money}; a modelljével egy válasz legfeljebb ennyibe kerülhet
+	It went	Elment
 	it's already on its way	már úton van
 	Its approval is used up: its next message is asked	A jóváhagyás elfogyott: a következő üzenetről kérdezünk
+	Its copy is in Sent Items: it went, and the loop waits for a reply	A másolat az Elküldött elemek között van: elment, és az ügy válaszra vár
+	its copy was found in Sent	a másolat megvan az Elküldött elemek között
 	Its mail may not go to the model for quick decisions, so nothing is read	A fiók levelei nem juthatnak el a gyors döntések modelljéhez, ezért semmit sem olvas el
 	Its message goes once you approve it	Az üzenet a jóváhagyás után megy el
 	Last message, {when}	Utolsó üzenet: {when}
 	Last report: {what}, {when}	Utolsó jelentés: {what}, {when}
+	Looks for its copy in Sent Items again	Újra megkeresi a másolatot az Elküldött elemek között
 	MailCraft's AI couldn't work on it	A MailCraft MI-je nem tudott dolgozni rajta
 	MailCraft's AI is reading the reply	A MailCraft MI-je olvassa a választ
 	MailCraft's AI is writing the next message	A MailCraft MI-je írja a következő üzenetet
@@ -3634,7 +3650,9 @@ count	occurrences	előfordulás
 	Needs MailCraft open: work in the background is turned off, under File › Options › General	Nyitott MailCraft kell hozzá: a háttérben végzett munka ki van kapcsolva a Fájl › Beállítások › Általános alatt
 	New to this conversation: {people}	Új ebben a beszélgetésben: {people}
 	No answer yet, sent {when}	Még nincs válasz, elküldve: {when}
+	No copy of it is in Sent Items. If you know whether it went, say so	Nincs másolat az Elküldött elemek között. Ha tudod, hogy elment-e, mondd meg
 	no message of the loop waits in the Outbox	az ügynek nincs üzenete a kimenő üzenetek között
+	No model it falls back to may have this chat's mail: change its limits, or choose another model for this chat	Egyik tartalékmodell sem kaphatja meg ennek a csevegésnek a leveleit: módosítsd a korlátait, vagy válassz másik modellt ehhez a csevegéshez
 	Not queued: the checks found something new in what you changed. Read it on its card, then approve it	Nem került sorba: az ellenőrzések újat találtak abban, amit módosítottál. Olvasd el a kártyáján, majd hagyd jóvá
 	Nothing is sent now: the loop waits for a reply in this conversation	Most semmi sem megy el: az ügy válaszra vár ebben a beszélgetésben
 	Nothing more goes without asking: each later message is asked	Kérdés nélkül semmi más nem megy: minden további üzenetről kérdezünk
@@ -3649,23 +3667,33 @@ count	occurrences	előfordulás
 	Queue first message	Első üzenet sorba állítása
 	Read by them	A címzett elolvasta
 	Read receipt came back	Olvasási visszaigazolás érkezett
+	Read: {n}	Elolvasva: {n}
 	Recently done	Nemrég lezárva
 	Reopen	Újranyitás
 	Reopened	Újranyitva
 	Reply came	Válasz érkezett
 	Resumed	Folytatva
+	Retry answer	Válasz újrakérése
+	Run automation again	Automatizálás újrafuttatása
+	Runs the automation again from its start, in a run of its own	Az automatizálást elölről újrafuttatja, külön futásban
+	Say what to do next to go on from here, or ask for a smaller part of it	Mondd meg, mi legyen a következő lépés, hogy innen folytatódjon, vagy kérj kisebb részt
 	Send cancelled: the message was taken out of the Outbox and never went	Küldés visszavonva: az üzenet kikerült a kimenő üzenetek közül, és nem ment el
 	Send nothing now	Most ne menjen el semmi
 	Show a loop in Open loops	Ügy megjelenítése a Nyitott ügyek között
 	Show in Inbox	Megjelenítés a beérkezett üzenetek között
 	Show the open loop	Nyitott ügy megjelenítése
+	So far in this reply: {what}	Eddig ebben a válaszban: {what}
 	Someone else wrote	Valaki más írt
 	Started	Elindítva
+	Still to do: {steps}	Még hátravan: {steps}
 	Stops MailCraft's AI working on this loop and sending for it until you resume. A message already held in the Outbox still goes unless you cancel it	Leállítja a MailCraft MI-jének munkáját ezen az ügyön és a küldést a nevében, amíg nem folytatod. A kimenő üzenetek között már visszatartott üzenet így is elmegy, hacsak nem vonod vissza
 	Takes this one message back out of the Outbox, so it never goes. The loop then asks you what to do; nothing else of it is paused	Csak ezt az egy üzenetet veszi ki a kimenő üzenetek közül, így sosem megy el. Az ügy ezután megkérdezi, mi legyen; más nem szünetel
+	The answer it had begun is kept: the arrows over the answer go back to it	A megkezdett válasz megmaradt: a válasz feletti nyilak visszavisznek hozzá
+	The loop waits for a reply, and the message counts as sent	Az ügy válaszra vár, és az üzenet elküldöttnek számít
 	The message wasn't cancelled: {why}	Az üzenet nem lett visszavonva: {why}
 	The model for quick decisions reads this account's new mail for who promised what to whom, where its mail may go to it	A gyors döntések modellje elolvassa a fiók új leveleit, hogy ki mit ígért kinek, ahol a fiók levelei eljuthatnak hozzá
 	The open loops are locked: their key isn't in this computer's keychain.	A nyitott ügyek zárolva vannak: a kulcsuk nincs a számítógép kulcskarikáján.
+	The send is forgotten, and the loop goes back to work	A küldést elfelejtjük, és az ügy visszatér a munkához
 	The server sends no delivery reports	A kiszolgáló nem küld kézbesítési jelentést
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Ezután egy emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Ezután legfeljebb {count} emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
@@ -3673,6 +3701,7 @@ count	occurrences	előfordulás
 	Track this thread	Beszélgetés követése
 	Track without sending	Követés küldés nélkül
 	Track without sending drops this draft: nothing is sent, and the loop waits for a reply in this conversation	A küldés nélküli követés eldobja ezt a piszkozatot: semmi sem megy el, és az ügy válaszra vár ebben a beszélgetésben
+	Undone: {n}	Visszavonva: {n}
 	Waiting for its held message to go	A visszatartott üzenet elküldésére vár
 	Waiting on MailCraft's AI	A MailCraft MI-jére vár
 	Waiting on others	Másokra vár
@@ -3689,6 +3718,11 @@ count	occurrences	előfordulás
 	You cancelled it	Visszavontad
 	You changed it: it's checked again before it's queued	Módosítottad: sorba állítás előtt újra ellenőrizzük
 	You declined it	Elutasítottad
+	you said it went	azt mondtad, elment
+	{model} has spent its {money} for this month	{model} elköltötte az e havi keretét: {money}
+	{model} has spent its {money} for today	{model} elköltötte a mai keretét: {money}
+	{model} has used its {n} tokens for this month	{model} elhasználta az e havi tokenjeit: {n}
+	{model} has used its {n} tokens for today	{model} elhasználta a mai tokenjeit: {n}
 	Your signature, added under it as it's sent	Az aláírásod, küldéskor alá kerül
 	{now} · Allow 1 more through {when}	{now} · 1 további engedélyezése eddig: {when}
 	{now} · Allow up to {count} more through {when}	{now} · Legfeljebb {count} további engedélyezése eddig: {when}

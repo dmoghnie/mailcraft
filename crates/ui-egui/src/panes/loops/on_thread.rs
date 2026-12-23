@@ -56,6 +56,9 @@ fn status(s: &Session, st: &UiState, ui: &mut Ui, l: &LoopItem, acts: &mut Vec<A
         ui.label(RichText::new(who).font(theme::semibold(CAPTION)).color(t.text));
     }
     card::next_step(s, t, ui, l, acts);
+    if mailcraft_engine::loops::send_unsettled(l) {
+        super::unsettled::show(ui, t, &l.id, acts);
+    }
     let known = [words::delivery(l).map(str::to_string), words::approval_left(s, l)];
     for said in known.into_iter().flatten() {
         ui.label(RichText::new(said).font(theme::regular(CAPTION)).color(t.dim));

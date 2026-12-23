@@ -71,7 +71,7 @@ pub const USERS_ONLY: [&str; 6] = ["pgp.confirmKnown", "pgp.import", "pgp.import
 /// So is making or changing one of MailCraft's own agents, granting it something, or deleting it
 /// (issue #236: `agent.grant` and `agent.delete` are named before they exist, so neither can
 /// arrive reachable); listing them isn't.
-pub const PERSON_ONLY: [&str; 35] = [
+pub const PERSON_ONLY: [&str; 36] = [
     "mcpServer.save",
     "mcpServer.turn",
     "mcpServer.signIn",
@@ -92,6 +92,7 @@ pub const PERSON_ONLY: [&str; 35] = [
     "ai.chromeForms",
     "loop.approve",
     "loop.approveStart",
+    "loop.checkSend",
     "loop.decline",
     "loop.reopen",
     "loop.resume",
@@ -123,8 +124,9 @@ const FOLDERS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft chooses 
 /// a model, which only the person allows.
 const COMMITMENTS_PERSON_ONLY_SAID: &str = "Only the person using MailCraft says whose mail its AI reads for commitments (AI settings)";
 /// Why an agent can't approve or decline what MailCraft's AI sends, reopen a loop or resume one the
-/// person paused (each wakes it, and a paused loop sends nothing without asking) or change how
-/// it sends: an agent mustn't approve its own messages, nor lift the person's stops.
+/// person paused (each wakes it, and a paused loop sends nothing without asking), say whether a
+/// message whose sending isn't known went, or change how it sends: an agent mustn't approve its
+/// own messages, nor lift the person's stops.
 const LOOPS_PERSON_ONLY_SAID: &str =
     "Only the person using MailCraft approves what its AI sends in an open loop, reopens or resumes one, and says how it sends (AI settings)";
 /// Why an agent can't decide what MailCraft's AI proposed from the review inbox: many at once,
@@ -272,6 +274,7 @@ impl Session {
                 "agent.save" | "agent.grant" | "agent.delete" => AGENT_PERSON_ONLY_SAID,
                 "loop.approve"
                 | "loop.approveStart"
+                | "loop.checkSend"
                 | "loop.decline"
                 | "loop.reopen"
                 | "loop.resume"

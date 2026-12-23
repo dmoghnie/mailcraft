@@ -85,6 +85,34 @@ fn the_assistant_is_kept_within_a_models_budget() {
     assert_eq!(asked(&mut s).pop().expect("asked").2.model, "llama3.2", "its fallback");
 }
 
+/// Where a chat stopped by its model's own budget stands (fork issue 191): the cap that stopped
+/// it, and the model it may go to instead, where one it falls back to has budget left and may
+/// have the chat's mail.
+#[test]
+fn a_chat_past_its_models_budget_says_the_cap_and_what_it_may_fall_back_to() {
+    let mut s = sample_session("ai-budget-standing");
+    s.run("ai.allow", &json!({"account": "sample", "reach": "local"})).unwrap();
+    let small = json!({"name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "budget": 100});
+    let small = s.run("ai.saveProfile", &small).unwrap()["id"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let c = s.run("assistant.send", &json!({"text": "Hello"})).unwrap()["chat"].as_str().unwrap().to_string();
+    let (q, ..) = asked(&mut s).pop().expect("asked");
+    assert_eq!(s.chat_standing(&c).map(|x| x.end), Some(crate::ReplyEnd::Settled), "within its budget");
+    answered(&mut s, q, 150);
+    s.run("assistant.model", &json!({"chat": c, "profile": small})).unwrap();
+    let cap = crate::BudgetUsed::MonthTokens(100);
+    let none = crate::ReplyEnd::Budget { model: "Small".into(), budget: cap, fallback: None };
+    assert_eq!(s.chat_standing(&c).map(|x| x.end), Some(none), "nothing it may fall back to");
+    let big = local(&mut s, "Big");
+    let fallback = json!({"id": small, "name": "Small", "api": "openAi", "url": "http://localhost:11434/v1", "model": "small", "budget": 100, "fallback": big});
+    s.run("ai.saveProfile", &fallback).unwrap();
+    let to = crate::ReplyEnd::Budget { model: "Small".into(), budget: cap, fallback: Some(big.clone()) };
+    assert_eq!(s.chat_standing(&c).map(|x| x.end), Some(to), "the model it may go to instead is named");
+    // Gone to it, the chat is asked again.
+    s.run("assistant.model", &json!({"chat": c, "profile": big})).unwrap();
+    assert_eq!(s.chat_standing(&c).map(|x| x.end), Some(crate::ReplyEnd::Settled));
+}
+
 /// A profile's budget for a day: counted beside its month's, past it the model is asked no
 /// more that day, saying so, in the assistant too; the next day it's asked again while the
 /// month's count goes on.

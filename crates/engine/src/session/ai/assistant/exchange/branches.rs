@@ -72,6 +72,37 @@ fn branch_back(chat: &mut Chat, at: usize, before: usize) {
     put_tail(chat, back);
 }
 
+/// An answer of `chat` stopped as it came (its last turn), set aside so the chat can be asked
+/// again: where it was and the version shown there before, to put it back by
+/// ([`put_stopped_back`]); none where the chat doesn't end with one.
+pub(super) struct KeptStopped {
+    at: usize,
+    before: usize,
+    /// Kept as a version to go back to; else (the chat has as many versions there as it may)
+    /// held here alone, and gone once the new answer has come.
+    held: Option<Tail>,
+}
+
+/// `chat`'s last turn, an answer stopped as it came, taken out of what its model is asked and
+/// kept as a version of the chat from there (‹ 1/2 ›), the one that takes its place shown.
+pub(super) fn keep_stopped(chat: &mut Chat) -> Option<KeptStopped> {
+    let at = chat.turns.len().checked_sub(1).filter(|i| chat.turns.get(*i).is_some_and(|t| t.stopped))?;
+    let before = chat.forks.iter().find(|f| f.at == at).map_or(0, |f| f.shown);
+    match branch_off(chat, at) {
+        Ok(()) => Some(KeptStopped { at, before, held: None }),
+        // No room for another version there: it gives way, as it always did.
+        Err(_) => Some(KeptStopped { at, before, held: Some(take_tail(chat, at)) }),
+    }
+}
+
+/// What [`keep_stopped`] set aside put back as `chat`'s last turn: its model couldn't be asked.
+pub(super) fn put_stopped_back(chat: &mut Chat, kept: KeptStopped) {
+    match kept.held {
+        Some(tail) => put_tail(chat, tail),
+        None => branch_back(chat, kept.at, kept.before),
+    }
+}
+
 impl Session {
     /// What the person said at turn `turn` of chat `id`, said again as `text`: the chat from there
     /// on is kept as a version, and the model answers the new one.
