@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
-use super::super::super::automations::{Automation, AutomationRun, AutomationWhen};
+use super::super::super::automations::{Automation, AutomationRun, AutomationWhen, RunEnd, RunSkip};
 use super::super::super::{AutomationOrigin, Chat, ChatHead, TraceEnd};
 use crate::Session;
 use crate::blueprints::{ASSISTANT_ID, Agent, AgentOrigin};
@@ -73,8 +73,10 @@ pub enum RunSaid {
     Proposed(usize),
     /// It couldn't begin, or its model failed.
     Failed,
-    /// Its chat was deleted since: nothing more is known.
+    /// Its chat was deleted since, and how it ended wasn't kept: nothing more is known.
     Gone,
+    /// It didn't run: why.
+    Skipped(RunSkip),
 }
 
 /// A trigger's run, as its agent's box says it.
@@ -89,6 +91,10 @@ pub struct AgentRun {
     pub why: String,
     /// The `rev` its agent had then (0: before there were agents).
     pub rev: u32,
+    /// How many earlier times of its schedule came unrun before it.
+    pub missed: u32,
+    /// What its replies cost, in millionths, once it ended and where its model has prices.
+    pub cost: u64,
 }
 
 /// What starts an agent without the person: an automation, shown as its trigger.
@@ -174,12 +180,23 @@ impl Session {
     /// How `run` of an automation went, as far as what's read says.
     fn agent_run(&self, run: &AutomationRun, handoffs: &HashSet<&str>) -> AgentRun {
         let at = run.scheduled_for.unwrap_or(run.at);
-        let made = |said, why: String| AgentRun { at, chat: run.chat.clone(), said, why, rev: run.rev };
+        let made = |said, why: String| AgentRun { at, chat: run.chat.clone(), said, why, rev: run.rev, missed: run.missed, cost: run.cost };
+        if let Some(RunEnd::Skipped { why }) = &run.ended {
+            return made(RunSaid::Skipped(*why), String::new());
+        }
         if let Some(why) = &run.error {
             return made(RunSaid::Failed, first_line(why));
         }
         let head = run.chat.as_deref().and_then(|c| self.ai.assistant.heads.iter().find(|h| h.id == c));
-        let Some(head) = head else { return made(RunSaid::Gone, String::new()) };
+        // Its chat is gone: what was kept with the run says how it ended.
+        let Some(head) = head else {
+            return match &run.ended {
+                Some(RunEnd::Answered) => made(RunSaid::Answered, String::new()),
+                Some(RunEnd::Proposed { n }) => made(RunSaid::Proposed(*n), String::new()),
+                Some(RunEnd::Failed { why }) => made(RunSaid::Failed, first_line(why)),
+                Some(RunEnd::Skipped { .. }) | None => made(RunSaid::Gone, String::new()),
+            };
+        };
         let chat = self.ai.assistant.chats.get(&head.id);
         match self.instance_standing(head, handoffs) {
             InstanceStanding::Running => made(RunSaid::Running, String::new()),

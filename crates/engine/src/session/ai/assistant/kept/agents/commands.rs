@@ -130,9 +130,26 @@ fn changed(a: &Agent) -> Value {
     json!({"id": a.id, "name": a.name, "about": a.about, "rev": a.rev})
 }
 
+/// The proposal `agent.save` says the agent is made from: its chat and its call.
+fn proposal_of(v: &Value) -> Result<Option<(String, String)>, CmdError> {
+    let named = |p: &Value, k: &str| p.get(k).and_then(Value::as_str).map(str::trim).filter(|x| !x.is_empty()).map(str::to_string);
+    match v.get("proposal") {
+        None | Some(Value::Null) => Ok(None),
+        Some(p) => match (named(p, "chat"), named(p, "call")) {
+            (Some(chat), Some(call)) => Ok(Some((chat, call))),
+            _ => Err(CmdError::Params("`proposal` is {\"chat\": string, \"call\": string}".into())),
+        },
+    }
+}
+
 fn save(s: &mut Session, v: &Value) -> CmdResult {
     let id = text(v, "id")?;
+    let proposal = proposal_of(v)?;
     let agent = s.agent_save(id.as_deref(), edit_of(v)?)?;
+    // A new one made from a card's Review first settles that card.
+    if let (None, Some((chat, call))) = (&id, proposal) {
+        s.agent_proposal_reviewed(&agent, &chat, &call);
+    }
     Ok(changed(&agent))
 }
 
@@ -168,7 +185,7 @@ pub(in crate::session::ai::assistant) fn agent_commands() -> Vec<CommandSpec> {
         })
         .params(r#"{} → {"agents": [{"id", "name", "about", "state": "needsYou"|"working"|"failed"|"idle"|"paused", "running", "waiting", "done" (its conversations, by how each stands), "decisions", "nextRun", "last", "profile", "costToday", "triggers", "conversations", "grants" (null: whatever the settings allow)}]} (the Assistant first: every chat begun by hand is its)"#),
         CommandSpec::new("agent.save", "Make or change an agent of MailCraft's AI", WHERE, save)
-        .params(r#"{"id"?: string (from agent.list, not the Assistant's; none: a new agent, which reads no account and is granted nothing but what's given here), "name"?: string (1 to 60 characters, one line, each agent's own; required for a new one), "about"?: string (what it's for, in a line), "instructions"?: string (what its model is told in every conversation), "profile"?: string|null (the model it asks; null: the one chat work goes to), "tools"?: "all"|"reads", "accounts"?: [string]|"all" (the accounts whose mail it may read), "grants"?: {"folders"?: [string]|"all" (ids from ai.saveFolders), "secrets"?: [string]|"all" (names), "mcp"?: [string]|"all" (MCP servers' names), "web"?: bool}} (what's given changes, the rest stays; its rev goes up by one where what a reply goes by changed: its conversations pick that up at their next reply, and a grant at their next tool call)"#),
+        .params(r#"{"id"?: string (from agent.list, not the Assistant's; none: a new agent, which reads no account and is granted nothing but what's given here), "name"?: string (1 to 60 characters, one line, each agent's own; required for a new one), "about"?: string (what it's for, in a line), "instructions"?: string (what its model is told in every conversation), "profile"?: string|null (the model it asks; null: the one chat work goes to), "tools"?: "all"|"reads", "accounts"?: [string]|"all" (the accounts whose mail it may read), "grants"?: {"folders"?: [string]|"all" (ids from ai.saveFolders), "secrets"?: [string]|"all" (names), "mcp"?: [string]|"all" (MCP servers' names), "web"?: bool}, "proposal"?: {"chat": string, "call": string} (a new agent made from the card MailCraft's AI proposed it on, looked at first in the editor: that card is settled as done, and the schedule it proposed is kept as the agent's trigger)} (what's given changes, the rest stays; its rev goes up by one where what a reply goes by changed: its conversations pick that up at their next reply, and a grant at their next tool call)"#),
         CommandSpec::new("agent.delete", "Delete an agent of MailCraft's AI", WHERE, |s: &mut Session, v| {
             let id = p::req_str(v, "id")?.to_string();
             let triggers = s.agent_delete(&id)?;

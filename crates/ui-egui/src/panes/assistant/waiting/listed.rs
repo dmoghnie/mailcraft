@@ -6,7 +6,7 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use mailcraft_engine::{ReviewItem, RunState, Session};
+use mailcraft_engine::{DecidedAlone, ReviewItem, RunState, Session};
 
 /// What waits, as last listed.
 #[derive(Default)]
@@ -35,10 +35,10 @@ impl Review {
     }
 }
 
-/// Whether `item` is a loop's message (its first, starting it, too): read in full on its own
-/// card, never approved from a list.
+/// Whether `item` is a loop's message (its first, starting it, too), or an agent proposed to
+/// be made: read in full on its own card, never approved from a list.
 pub(crate) fn sends(item: &ReviewItem) -> bool {
-    mailcraft_engine::loops::APPROVED_ALONE.contains(&item.tool.as_str())
+    matches!(item.alone, Some(DecidedAlone::LoopSend | DecidedAlone::LoopStart | DecidedAlone::NewAgent))
 }
 
 /// Whether any chat may wait on the person: one that says so, or an older one that doesn't say.

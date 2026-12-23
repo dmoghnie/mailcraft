@@ -10,6 +10,10 @@ use super::*;
 
 pub(super) fn draw(ui: &mut Ui, f: &AgentForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) {
     let Some(id) = f.id.as_deref() else {
+        // Proposed with a schedule: that's kept as its trigger when it's saved.
+        if let Some(runs) = f.schedule.as_ref().and_then(|(job, cron)| proposed_runs_said(s, job, cron)) {
+            ui.add(egui::Label::new(RichText::new(runs).color(t.text)).wrap());
+        }
         note(ui, t, tl!("Save the agent, then add what starts it: a time each day, or mail arriving"));
         return;
     };

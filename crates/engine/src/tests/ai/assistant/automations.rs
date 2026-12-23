@@ -7,6 +7,8 @@ use crate::{AutomationReport, ReportSaid};
 use mailcraft_model::Summary;
 use mailcraft_model::dates::Clock;
 
+mod triggers;
+
 /// `minutes` after midnight on the next Monday.
 fn monday_at(s: &Session, minutes: i64) -> i64 {
     let today = s.clock.local_day(s.clock.now);

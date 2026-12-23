@@ -6,6 +6,11 @@
 //! alone (`agents::PERSON_ONLY`): an agent or a script granting a folder would ask no one.
 //! Removing one only narrows what may be written, so an agent may ask to, as with Chrome's Forget.
 //! The tool that saves is `assistant/tools/saving.rs`.
+//!
+//! What's saved into one is indexed, to be found beside the mail (fork issue 213,
+//! `assistant/tools/documents.rs`). The files already in a folder are read only once the person
+//! turns that on for it (`ai.saveFolderIndex`, off until then): reading what an agent never saved
+//! is theirs alone to allow, as granting the folder is; turning it off only narrows what's read.
 
 use std::path::{Path, PathBuf};
 
@@ -60,6 +65,10 @@ pub struct SaveFolder {
     pub path: String,
     #[serde(skip_serializing_if = "SaveMode::is_default")]
     pub mode: SaveMode,
+    /// The files already in it are indexed too, not only what MailCraft's AI saved there: off
+    /// until the person turns it on (fork issue 213).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub index_existing: bool,
 }
 
 impl SaveFolder {
@@ -98,8 +107,13 @@ pub(crate) fn folders_in<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<SaveFold
 
 /// The folders as the commands answer them.
 pub(crate) fn folders_shown(s: &Session) -> Value {
-    let folders: Vec<Value> =
-        s.prefs.ai.save_folders.iter().map(|f| json!({"id": f.id, "path": f.path, "name": f.name(), "mode": f.mode.code()})).collect();
+    let folders: Vec<Value> = s
+        .prefs
+        .ai
+        .save_folders
+        .iter()
+        .map(|f| json!({"id": f.id, "path": f.path, "name": f.name(), "mode": f.mode.code(), "indexExisting": f.index_existing, "documents": s.documents_of_folder(&f.id)}))
+        .collect();
     json!({"folders": folders})
 }
 
@@ -149,7 +163,7 @@ impl Session {
         if folders.iter().any(|f| f.id == id) {
             return Err(CmdError::Params("a folder granted already has that folder's id: remove it first".into()));
         }
-        let added = SaveFolder { id, path, mode: SaveMode::Allowed };
+        let added = SaveFolder { id, path, mode: SaveMode::Allowed, index_existing: false };
         self.prefs.ai.save_folders = folders.iter().cloned().chain([added]).collect();
         Ok(folders_shown(self))
     }
@@ -173,11 +187,29 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             Ok(folders_shown(s))
         })
         .params(r#"{"folder": string (its id), "mode": "allowed"|"ask"} (allowed: saved into at once; ask: a card for each, naming the file, the folder and the path)"#),
+        CommandSpec::new("ai.saveFolderIndex", "Choose whether the files already in a folder are indexed for MailCraft's AI", WHERE, |s, v| {
+            let at = s.save_folder_named(v)?;
+            let on = p::bool(v, "on").ok_or_else(|| CmdError::Params("`on`: true or false".into()))?;
+            let folders = s.prefs.ai.save_folders.iter().enumerate().map(|(n, f)| if n == at { SaveFolder { index_existing: on, ..f.clone() } } else { f.clone() });
+            s.prefs.ai.save_folders = folders.collect();
+            // On: its files are looked through from the next tick. Off: what was read of the
+            // files MailCraft's AI didn't save there is forgotten.
+            s.documents_folders_changed();
+            Ok(folders_shown(s))
+        })
+        .params(r#"{"folder": string (its id), "on": bool} (on: the files already there are read on this computer and found beside the mail, within the most MailCraft indexes; off, as at first: only what its AI saved there. Nothing is sent anywhere by indexing)"#),
+        CommandSpec::new("ai.saveFolderLook", "Look through the folders' files again for MailCraft's AI", WHERE, |s, _| {
+            s.documents_look_again();
+            Ok(folders_shown(s))
+        })
+        .params(r#"{} (the folders granted are looked through again from now, a step at a time: what changed is read again, what's gone is forgotten. Only what's indexed already, or in a folder whose files are indexed, is read)"#),
         CommandSpec::new("ai.saveFolderRemove", "Stop MailCraft's AI saving files into a folder", WHERE, |s, v| {
             let at = s.save_folder_named(v)?;
             s.prefs.ai.save_folders = s.prefs.ai.save_folders.iter().enumerate().filter(|(n, _)| *n != at).map(|(_, f)| f.clone()).collect();
+            // What was indexed of it is forgotten: nothing is read where nothing is granted.
+            s.documents_folders_changed();
             Ok(folders_shown(s))
         })
-        .params(r#"{"folder": string (its id)} (nothing saved there is touched)"#),
+        .params(r#"{"folder": string (its id)} (nothing saved there is touched; what was indexed of it is forgotten)"#),
     ]
 }

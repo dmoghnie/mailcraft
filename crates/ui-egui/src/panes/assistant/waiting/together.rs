@@ -21,6 +21,7 @@ pub(crate) fn alone_said(why: DecidedAlone) -> &'static str {
     match why {
         DecidedAlone::LoopSend => tl!("Sends a message: approved on its own"),
         DecidedAlone::LoopStart => tl!("Starts an open loop: approved on its own"),
+        DecidedAlone::NewAgent => tl!("Makes an agent: approved on its own"),
         DecidedAlone::Deletes => tl!("Deletes: decided on its own"),
         DecidedAlone::Site => tl!("Approves a site in Chrome: decided on its own"),
         DecidedAlone::Form => tl!("Submits a form: decided on its own"),
@@ -35,6 +36,7 @@ fn skipped_said(code: &str) -> &'static str {
     match code {
         "loopSend" => alone_said(DecidedAlone::LoopSend),
         "loopStart" => alone_said(DecidedAlone::LoopStart),
+        "newAgent" => alone_said(DecidedAlone::NewAgent),
         "deletes" => alone_said(DecidedAlone::Deletes),
         "site" => alone_said(DecidedAlone::Site),
         "form" => alone_said(DecidedAlone::Form),

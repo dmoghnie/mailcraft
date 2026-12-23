@@ -60,15 +60,18 @@ pub use ai::{
     Digest, DigestWhen, FactAmount, FactEvent, FactTask, FactTracking, Facts, Fork, HeldKey, HelperOf, INSTRUCTIONS_MOST, KeptScript, MONEY_MOST,
     MadeFile, McpSampling, McpServer, MeaningProgress, NOTICE_APPROVE_MOST, NamedSecret, NextModel, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending, Plan,
     PlanItem, PlanState, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace,
-    ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow, RuleProposal, RunState, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST,
-    SECRETS_MOST, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, ScriptAgent, ScriptAuthorship, ScriptCreator,
-    ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound, StandingInstructions,
-    TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local, assistant_message_link,
-    browser_internals, chrome_step, facts_from, money_of_text, money_said, secret_name_ok,
+    ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, Rewrite, RewriteHow, RuleProposal, RunEnd, RunSkip, RunState, RunsIn, SAVE_FOLDERS_MOST,
+    SECRET_HOSTS_MOST, SECRETS_MOST, SKILLS_MOST, SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, ScriptAgent, ScriptAuthorship,
+    ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, ServerTools, Skill, SkillTools, SpamCheck, SpamCheckState, SpamFound,
+    StandingInstructions, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, TriageSuggestion, ai_reads_file, ai_server, ai_url_is_local,
+    assistant_message_link, browser_internals, chrome_step, facts_from, money_of_text, money_said, secret_name_ok,
 };
 pub use ai::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
-pub use ai::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub use ai::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub(crate) use ai::{AttachmentContents, PICTURE_MOST, attachment_contents, picture_type};
+pub use ai::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 pub use ai::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use ai::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[cfg(test)]
@@ -846,6 +849,7 @@ impl Session {
         self.save_triage();
         self.save_spam_check();
         self.save_filed();
+        self.save_documents();
         self.save_traces();
         self.save_digest();
         self.save_chats();

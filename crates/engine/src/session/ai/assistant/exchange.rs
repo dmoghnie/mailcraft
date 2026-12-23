@@ -262,7 +262,7 @@ impl Session {
     /// What the person said put in `chat`, after what its open calls came to (those not
     /// decided are declined: the person went on).
     fn assistant_said(&mut self, chat: &mut Chat, text: &str, context: &[ContextItem], profile: Option<Option<String>>) -> Result<(), CmdError> {
-        if chat.turns.len() >= TURNS_MOST || chat.size() >= CHAT_SIZE_MOST {
+        if chat.is_full() {
             return Err(CmdError::Disabled("this chat is as long as a chat gets: begin another".into()));
         }
         if let Some(p) = profile {
@@ -443,6 +443,8 @@ impl Session {
         // Chrome is told of only where its tools are given, or would be once it's connected.
         system.push_str(&self.chrome_said(chat, &offered));
         system.push_str(super::tools::saving_said(&offered));
+        // Documents in the folders granted, where this model may be given them.
+        system.push_str(self.documents_told(chat, profile));
         let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
         (system, tools)
     }

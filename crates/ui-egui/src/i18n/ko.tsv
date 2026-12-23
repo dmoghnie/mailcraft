@@ -4837,3 +4837,62 @@ which	{n} messages	메시지 {n}개
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	그 밖에 부여된 것은 없습니다: '에이전트 편집'에서 폴더, 시크릿, MCP 서버, 웹을 부여합니다
 	This agent's instructions changed {when}	이 에이전트의 지시 사항이 변경됨: {when}
 	in agent “{name}”	에이전트 “{name}”에서
+	Every minute	매분
+	Every hour	매시간
+	Every {n} hours	{n}시간마다
+	At {times}	{times}
+	Every {n} minutes from {from} to {to}	{from}부터 {to}까지 {n}분마다
+	Every hour from {from} to {to}	{from}부터 {to}까지 매시간
+	At minute {minutes} of every hour	매시간 {minutes}분
+	At minute {minutes} of hour {hours}	{hours}시 {minutes}분
+	{when} on weekdays	평일 {when}
+	{when} on {days}	{days} {when}
+	{when} on day {days} of the month	매월 {days}일 {when}
+	{when} on the weekday nearest day {day} of the month	매월 {day}일에 가장 가까운 평일 {when}
+	{when} and every {weekdays}	{when}, 그리고 매주 {weekdays}
+	{when} in {months}	{months} {when}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	일정은 다섯 부분으로 이루어집니다: 분, 시, 일, 월, 요일
+	A schedule is at most {n} characters	일정은 최대 {n}자입니다
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}: {least}부터 {most}까지이며, 숫자 하나, 범위(1-5), 간격(*/2) 또는 목록(1,15)으로 씁니다. 맞지 않는 값: {found}
+	This schedule never runs: no month it names has that day	이 일정은 실행되지 않습니다: 지정한 달에 그 날짜가 없습니다
+	The minute	분
+	The hour	시
+	The day of the month	일
+	The month	월
+	The day of the week	요일
+	Once	한 번
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	cron 표기대로 다섯 부분: 분, 시, 일, 월, 요일
+	Next: {times}	다음: {times}
+	Give it a day and a time	날짜와 시간을 지정하세요
+	That time has passed: give it one to come	그 시간은 이미 지났습니다: 앞으로의 시간을 지정하세요
+	Runs in	실행 위치
+	A new conversation	새 대화
+	Its standing conversation	상시 대화
+	Only when this search finds mail	이 검색에서 메일을 찾을 때만
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	검색 상자에 입력하는 방식 그대로, 마지막 실행 이후 도착한 메일에서 찾습니다. 비워 두면: 항상 실행
+	Once, {when}	한 번, {when}
+	1 run was missed while MailCraft was closed	MailCraft가 닫혀 있는 동안 실행 1회를 놓쳤습니다
+	{n} runs were missed while MailCraft was closed	MailCraft가 닫혀 있는 동안 실행 {n}회를 놓쳤습니다
+	Skipped {when}: its conversation waited for your decision	{when} 건너뜀: 대화가 결정을 기다리고 있었습니다
+	Skipped {when}: no new mail matched its search	{when} 건너뜀: 검색과 일치하는 새 메일이 없었습니다
+	Skipped {when}: MailCraft was closed at its time	{when} 건너뜀: 그 시간에 MailCraft가 닫혀 있었습니다
+	Last: skipped · {when}	마지막: 건너뜀 · {when}
+	It was for {when}	예정 시간: {when}
+	Create the agent “{name}”	에이전트 “{name}” 만들기
+	Runs: {when}, to do “{job}”	실행: {when}, 할 일: “{job}”
+	Reads no mail	메일을 읽지 않음
+	Reads: {accounts}	읽기: {accounts}
+	No grants yet	아직 부여된 것이 없음
+	Its instructions: “{text}”	지시: “{text}”
+	Review first	먼저 검토
+	Makes an agent: approved on its own	에이전트를 만듦: 따로 승인
+	Index the files already in it	이미 있는 파일도 색인
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	폴더의 파일은 이 컴퓨터에서 읽어 메일과 함께 검색됩니다. 색인은 어디에도 아무것도 보내지 않습니다
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	MailCraft AI가 여기에 저장한 것만 메일과 함께 검색됩니다. 켜면 이미 여기 있는 파일도 이 컴퓨터에서 읽습니다
+	Looking through it…	살펴보는 중…
+	Documents indexed: {count}	색인된 문서: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	제외되었거나 읽지 않음: {count} (너무 큼, 링크 또는 색인 한도 초과)
+	The folder couldn't be read	폴더를 읽을 수 없습니다
+	Choose whether the files already in a folder are indexed for MailCraft's AI	폴더에 이미 있는 파일을 MailCraft AI용으로 색인할지 선택
+	Look through the folders' files again for MailCraft's AI	MailCraft AI용으로 폴더의 파일을 다시 살펴보기
+	Indexed documents	색인된 문서

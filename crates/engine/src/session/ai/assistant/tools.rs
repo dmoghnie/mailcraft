@@ -13,6 +13,7 @@ use crate::session::ai::memory;
 mod chrome;
 mod contract;
 mod deferred;
+mod documents;
 mod files;
 mod loops;
 mod made;
@@ -23,6 +24,11 @@ mod web;
 pub use chrome::chrome_step;
 pub(super) use chrome::{CHROME_TOOLS, ChromeState, is_chrome_tool};
 pub(super) use deferred::{LOAD_TOOLS, told_tools};
+pub(super) use documents::Documents;
+pub use documents::{
+    DOC_WRITES_MOST, DOCUMENTS_MOST, DocKind, DocWrite, DocsNotKept, Document as IndexedDocument, FOLDER_FILES_MOST as DOC_FOLDER_FILES_MOST,
+    FolderStatus as DocFolderStatus, TEXT_BYTES_MOST as DOC_TEXT_BYTES_MOST,
+};
 pub(super) use files::{READ_FILE, size_text};
 pub(super) use made::MAKE_FILE;
 pub(in crate::session::ai) use made::files_in;
@@ -330,6 +336,7 @@ pub(super) fn tools() -> Vec<AiTool> {
                 "series": {"type": "boolean", "description": "For an event that repeats: every time, not only the one named"}}, "required": ["ids"]}),
         ),
         changes::instructions_tool(),
+        changes::propose_agent_tool(),
         made::tool(),
         changes::file_as_message_tool(),
     ]

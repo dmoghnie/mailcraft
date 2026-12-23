@@ -4838,3 +4838,62 @@ which	{n} messages	{n} mensagens
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	Nada mais foi concedido: “Editar agente” concede pastas, segredos, servidores MCP e a web
 	This agent's instructions changed {when}	As instruções deste agente mudaram: {when}
 	in agent “{name}”	no agente “{name}”
+	Every minute	A cada minuto
+	Every hour	A cada hora
+	Every {n} hours	A cada {n} horas
+	At {times}	Às {times}
+	Every {n} minutes from {from} to {to}	A cada {n} minutos, das {from} às {to}
+	Every hour from {from} to {to}	A cada hora, das {from} às {to}
+	At minute {minutes} of every hour	No minuto {minutes} de cada hora
+	At minute {minutes} of hour {hours}	No minuto {minutes} da hora {hours}
+	{when} on weekdays	{when}, de segunda a sexta
+	{when} on {days}	{when}, nos dias: {days}
+	{when} on day {days} of the month	{when}, no dia {days} do mês
+	{when} on the weekday nearest day {day} of the month	{when}, no dia útil (de segunda a sexta) mais próximo do dia {day} do mês
+	{when} and every {weekdays}	{when}, e também nos dias: {weekdays}
+	{when} in {months}	{when}, em {months}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	Uma programação tem cinco partes: minuto, hora, dia do mês, mês e dia da semana
+	A schedule is at most {n} characters	Uma programação tem no máximo {n} caracteres
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field} vai de {least} a {most}, como um número, um intervalo (1-5), passos (*/2) ou uma lista (1,15): {found} não serve
+	This schedule never runs: no month it names has that day	Esta programação nunca é executada: nenhum dos meses indicados tem esse dia
+	The minute	O minuto
+	The hour	A hora
+	The day of the month	O dia do mês
+	The month	O mês
+	The day of the week	O dia da semana
+	Once	Uma vez
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	Cinco partes, como o cron as escreve: minuto, hora, dia do mês, mês, dia da semana
+	Next: {times}	Próximas: {times}
+	Give it a day and a time	Informe um dia e uma hora
+	That time has passed: give it one to come	Esse horário já passou: informe um futuro
+	Runs in	Executa em
+	A new conversation	Uma nova conversa
+	Its standing conversation	Sua conversa permanente
+	Only when this search finds mail	Somente quando esta pesquisa encontrar e-mails
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	Como se digita na caixa de pesquisa, sobre os e-mails que chegaram desde a última execução. Vazio: executa sempre
+	Once, {when}	Uma vez, {when}
+	1 run was missed while MailCraft was closed	1 execução foi perdida enquanto o MailCraft estava fechado
+	{n} runs were missed while MailCraft was closed	{n} execuções foram perdidas enquanto o MailCraft estava fechado
+	Skipped {when}: its conversation waited for your decision	Ignorada {when}: a conversa aguardava sua decisão
+	Skipped {when}: no new mail matched its search	Ignorada {when}: nenhum e-mail novo correspondia à pesquisa
+	Skipped {when}: MailCraft was closed at its time	Ignorada {when}: o MailCraft estava fechado nesse horário
+	Last: skipped · {when}	Última: ignorada · {when}
+	It was for {when}	Estava marcada para {when}
+	Create the agent “{name}”	Criar o agente “{name}”
+	Runs: {when}, to do “{job}”	Executa: {when}, para fazer “{job}”
+	Reads no mail	Não lê nenhum e-mail
+	Reads: {accounts}	Lê: {accounts}
+	No grants yet	Nada concedido ainda
+	Its instructions: “{text}”	Suas instruções: “{text}”
+	Review first	Revisar primeiro
+	Makes an agent: approved on its own	Cria um agente: aprovado separadamente
+	Index the files already in it	Indexar os arquivos que já estão nela
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Os arquivos dela são lidos neste computador e encontrados junto com os e-mails. A indexação não envia nada para lugar nenhum
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Só o que a IA do MailCraft salva aqui é encontrado junto com os e-mails. Ao ativar, os arquivos que já estão aqui também são lidos neste computador
+	Looking through it…	Verificando…
+	Documents indexed: {count}	Documentos indexados: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Deixados de fora ou não lidos: {count} (grandes demais, um link ou além do máximo indexado)
+	The folder couldn't be read	Não foi possível ler a pasta
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Escolher se os arquivos que já estão em uma pasta são indexados para a IA do MailCraft
+	Look through the folders' files again for MailCraft's AI	Verificar de novo os arquivos das pastas para a IA do MailCraft
+	Indexed documents	Documentos indexados

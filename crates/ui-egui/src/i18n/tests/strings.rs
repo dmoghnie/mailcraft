@@ -173,6 +173,8 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     // the templates of those naming people, numbers or another reason.
     out.extend(mailcraft_engine::loops::fixed_reasons());
     out.extend(mailcraft_engine::loops::reasons::TEMPLATES.map(str::to_string));
+    // A schedule said in plain words, and why one can't be read (the trigger's dialog, its row).
+    out.extend(mailcraft_engine::model::dates::cron::TEMPLATES.map(str::to_string));
     // A server's failure in MailCraft's own words, translated where an error is shown.
     out.insert(mailcraft_engine::model::SERVER_SENT_NOTHING.to_string());
     // What a printed event, contact, task or list says (issue #329).

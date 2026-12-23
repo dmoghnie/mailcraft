@@ -59,14 +59,14 @@ pub use session::{
     PersonActivity, PersonFile, PersonLink, PersonMeeting, PersonPeer, PersonSearch, PersonThread, PgpSettings, Picture, Plan, PlanItem, PlanState,
     Prefs, PreparedBody, PrintTypeface, ProviderServers, Quote, REPLY_MINUTES_MOST, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST,
     RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW, ROW_ACTIONS_MAX, Reach, Reactions, ReadInPane, Reading, ReadingPane, ReplyLimit, ReplyProgress,
-    ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunState,
-    SAVE_DRAFTS_MAX, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST, SECRETS_MOST, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN, SPAM_FOUND_MOST, STANDING_MOST,
-    STEPS_MOST, SaveFolder, SaveMode, Scheme, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview, ScriptStoreCall, Seal,
-    SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock, SendCheck, SendReceive, SenderAddresses, SenderMarks, SentFollowUp,
-    ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings, SourceView, SpamCheck, SpamCheckState, SpamFound,
-    StandingInstructions, StartIn, SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES, TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun,
-    TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, Undo, UndoHold, UpdateCheck, VacationState, View,
-    WrittenAs, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
+    ReplyTrace, ReportProposal, ReportSaid, ReviewItem, ReviewOrigin, RevocationCheck, Rewrite, RewriteHow, Row, RowAction, RuleProposal, RunEnd,
+    RunSkip, RunState, RunsIn, SAVE_DRAFTS_MAX, SAVE_FOLDERS_MOST, SECRET_HOSTS_MOST, SECRETS_MOST, SKILLS_MOST, SMIME_DOC, SOURCE_SHOWN,
+    SPAM_FOUND_MOST, STANDING_MOST, STEPS_MOST, SaveFolder, SaveMode, Scheme, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam,
+    ScriptReview, ScriptStoreCall, Seal, SearchProgress, SearchScope, SearchStats, SearchWork, Security, SendBlock, SendCheck, SendReceive,
+    SenderAddresses, SenderMarks, SentFollowUp, ServerSearch, ServerTools, Session, SignInCheck, SignedBy, Skill, SkillTools, SmimeSettings,
+    SourceView, SpamCheck, SpamCheckState, SpamFound, StandingInstructions, StartIn, SwipeAction, TEMPLATE_TITLE_MAX, TEXT_SIZE_RANGE, TEXT_SIZES,
+    TRACE_DAYS, TRACES_MOST, Tail, Template, ToolRun, TraceEnd, TraceTool, TransferRow, TriageSuggestion, TrustedCertificate, UNDO_SEND_MAX, Undo,
+    UndoHold, UpdateCheck, VacationState, View, WrittenAs, accent_code, accent_rgb, ai_server, ai_url_is_local, assistant_message_link,
     attached::{AttachedFile, FILES_MESSAGES_MOST, FILES_MOST, FileKind, FilesFilter},
     brings_events, browser_internals, card_photo, chrome_step,
     cleanup::{Cleanup, OLD_DAYS, OldMail, SenderCleanup},
@@ -95,7 +95,10 @@ pub use session::{
     vips::{VIP_FOLDER, VIPS_MAX},
 };
 pub use session::{AI_PURPOSES, AiFeature, ArgShape, HISTORY_MONTHS, StepOutcome, TraceStep, UsageDay, UsageRange, UsageReport, Used};
-pub use session::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub use session::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub use session::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 /// Which decisions waiting for the person may be taken together, and what came of a set.
 pub use session::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use session::{FactAmount, FactEvent, FactTask, FactTracking, Facts, STYLE_MOST, ai_reads_file, facts_from};

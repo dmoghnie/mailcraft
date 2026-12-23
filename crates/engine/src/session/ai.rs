@@ -35,12 +35,15 @@ pub use assistant::{
     COMPACT_FALL, CONTEXT_AT_FIRST, CONTEXT_AUTO_MOST, CONTEXT_ITEMS_MOST, CONTEXT_QUOTE_MOST, Chat, ChatHead, ChatSummary, ChatTurn, ContextItem,
     Fork, HeldKey, HelperOf, INSTRUCTIONS_MOST, KeptScript, MadeFile, NOTICE_APPROVE_MOST, NextModel, PLAN_ITEM_CHARS, PLAN_ITEMS_MOST, Pending,
     Plan, PlanItem, PlanState, REPLY_SECONDS_LOCAL, REPLY_SECONDS_MOST, REPLY_TOKENS_MOST, ReplyLimit, ReplyProgress, ReplyTrace, ReportProposal,
-    ReportSaid, ReviewItem, ReviewOrigin, RunState, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator, ScriptParam, ScriptReview,
-    ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool, assistant_message_link, browser_internals,
-    chrome_step,
+    ReportSaid, ReviewItem, ReviewOrigin, RunEnd, RunSkip, RunState, RunsIn, SKILLS_MOST, STEPS_MOST, ScriptAgent, ScriptAuthorship, ScriptCreator,
+    ScriptParam, ScriptReview, ScriptStoreCall, Skill, SkillTools, TRACE_DAYS, TRACES_MOST, Tail, ToolRun, TraceEnd, TraceTool,
+    assistant_message_link, browser_internals, chrome_step,
 };
-pub use assistant::{AgentBox, AgentInstance, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
+pub use assistant::{AgentBox, AgentInstance, AgentProposal, AgentRun, AgentState, AgentTrigger, InstanceStanding, RunSaid};
 pub use assistant::{ArgShape, StepOutcome, TraceStep};
+pub use assistant::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 pub use assistant::{DecidedAlone, DecidedTogether, DecisionSkipped};
 pub use assistant::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 #[doc(hidden)]

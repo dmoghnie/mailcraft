@@ -701,7 +701,7 @@ fn an_automation_is_added_run_now_and_told_of() {
     assert!(has(&drawn_strings(&ctx, &mut a, TALL), "Last ran "), "its last run said");
     click_named(&ctx, &mut a, "Morning digest: Change…");
     let Some(Dialog::Automation(f)) = a.ui.dialog.as_ref() else { panic!("the automation's dialog: {:?}", a.ui.dialog) };
-    assert_eq!((f.was.as_deref(), f.at, f.days, f.daily), (Some("Morning digest"), 7 * 60 + 30, 0x1f, true));
+    assert_eq!((f.was.as_deref(), f.at, f.days, f.kind), (Some("Morning digest"), 7 * 60 + 30, 0x1f, crate::dialogs::WhenKind::Daily));
     a.ui.dialog = None;
     a.ui.assistant.chat = None;
     frame(&ctx, &mut a, vec![]);

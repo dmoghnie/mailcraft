@@ -262,10 +262,18 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   newest, and never changes by itself once shown. Collapse or Esc puts the board back as it
   was, the keyboard on that box. Nothing moves the keyboard by itself, whatever moves the boxes.
   **New agent**, at the end of the search's row, is the view's one accent button.
+- **An agent proposed in a chat** has a card of its own (`turns/agent_card.rs`): its name as
+  the card's title, then what it's for, when it runs with the model it asks, what it reads and
+  that nothing is granted, each a quiet line, and its instructions folded under
+  **Instructions**. **Approve** is the card's one accent button, then **Decline** and a plain
+  **Review first**, which opens the agent's editor filled in. Never "Always allow this". In
+  **Waiting for you** it's a row that opens its card, never ticked with others.
 - **An agent's editor** (`dialogs/ai/agent.rs`) is a form saved whole, `DIALOG_L` wide: its
   fields under their labels (name, what it's for, instructions, model, tools as two segments,
   the accounts it reads as ticks), then its triggers (each with its switch and **Edit**, which
-  opens the automation's dialog over the form; the form comes back as that closes) and what
+  opens the automation's dialog over the form; the form comes back as that closes: there a
+  schedule typed as cron's five fields is said back under its box in plain words with its next
+  three runs, or, in red, which part can't be read) and what
   it's granted of what AI settings hold, a kind they hold none of left out. What's missing is
   said under its field once Save was tried. **Delete agent…** is red at the row's other end
   and asks first. A chat names its agent over it, a link to that agent's box, and says in a

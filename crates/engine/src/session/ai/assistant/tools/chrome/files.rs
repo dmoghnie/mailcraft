@@ -110,7 +110,17 @@ impl Session {
         if held.saturating_add(data.len()) > CHAT_FILES_BYTES_MOST {
             return Err(format!("{name} ({}) would put this chat's files over {} MB: it wasn't kept", size(data.len()), CHAT_FILES_BYTES_MOST >> 20));
         }
-        let file = MadeFile { id: next_file_id(chat), call: call.into(), name, mime, data, made: self.clock.now, accounts: chat.accounts.clone() };
+        let file = MadeFile {
+            id: next_file_id(chat),
+            call: call.into(),
+            name,
+            mime,
+            data,
+            made: self.clock.now,
+            accounts: chat.accounts.clone(),
+            // Its site, kept with it when it's saved into a folder: where the document is from.
+            from: format!("chrome:{site}"),
+        };
         let kept = if value["left"] == true { " Chrome couldn't delete its copy, which stays in Chrome's downloads folder." } else { "" };
         let said = format!(
             "Downloaded {} ({}, {}) from {site}, kept in this chat as file {}: the person can open or save it here, write_message's files attaches it, and chrome_upload puts it into a page.{kept}",

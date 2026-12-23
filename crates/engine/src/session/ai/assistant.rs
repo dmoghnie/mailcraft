@@ -37,7 +37,11 @@ mod tools;
 mod trace;
 mod window;
 
-pub use automations::{Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, NOTICE_APPROVE_MOST, ReportProposal, ReportSaid};
+pub use automations::{
+    Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, NOTICE_APPROVE_MOST, ReportProposal, ReportSaid, RunEnd, RunSkip,
+    RunsIn,
+};
+pub use changes::AgentProposal;
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
 pub use context::ChatSummary;
@@ -60,6 +64,9 @@ pub use script::{McpFieldError, McpForm, mcp_field_checked, mcp_form_checked};
 pub use script::{run_script_against, script_answer_against};
 pub use skills::{INSTRUCTIONS_MOST, SKILLS_MOST, Skill, SkillTools};
 pub use tools::{CHAT_FILES_BYTES_MOST, CHAT_FILES_MOST, MadeFile, chrome_step};
+pub use tools::{
+    DOC_FOLDER_FILES_MOST, DOC_TEXT_BYTES_MOST, DOC_WRITES_MOST, DOCUMENTS_MOST, DocFolderStatus, DocKind, DocWrite, DocsNotKept, IndexedDocument,
+};
 pub(crate) use trace::Bounds as AnswerBounds;
 #[cfg(test)]
 pub(crate) use trace::shape as shape_of;
@@ -308,6 +315,11 @@ impl Chat {
         self.turns.iter().map(|t| t.turn.size().saturating_add(t.thinking.len()).saturating_add(t.context_text.len())).fold(0, usize::saturating_add)
     }
 
+    /// Whether it's as long as a chat gets: nothing more is said in it.
+    pub(in crate::session::ai::assistant) fn is_full(&self) -> bool {
+        self.turns.len() >= TURNS_MOST || self.size() >= CHAT_SIZE_MOST
+    }
+
     /// Whether it waits on the person: a change proposed, not decided yet.
     pub fn waits_on_person(&self) -> bool {
         !self.proposals().is_empty()
@@ -516,6 +528,9 @@ pub struct ChatHead {
 pub struct Assistant {
     /// What it filed as messages, so the same item isn't filed twice (`changes/filing/ledger.rs`).
     filed: changes::FiledKept,
+    /// The documents in the folders granted, indexed (`tools/documents.rs`). Boxed: a session is
+    /// built on the stack, many at once in some tests, and this adds a pointer to each.
+    documents: Box<tools::Documents>,
     /// Each chat's Chrome connection, by chat (`window/chrome.rs`).
     chrome_tabs: HashMap<String, window::ChromeLink>,
     /// Chrome's request to connect, while it waits for the person.

@@ -4,13 +4,15 @@
 //! this, never looser.
 //!
 //! What is approved on its own, on its card: a loop's message and a proposed loop (new standing
-//! authority: what may go after it without asking), anything that deletes or moves to Junk
+//! authority: what may go after it without asking), an agent proposed to be made (new standing
+//! authority too: it stays, and works on what comes after), anything that deletes or moves to Junk
 //! Email, a site's first use in Chrome (the chat uses it unasked from then on), a form submitted
 //! there, files saved into a folder set to ask, another copy of a document filed before, and
 //! whatever Undo can't put back from a run arriving mail started (a message written among them).
-//! Each says why ([`DecidedAlone`]). Declining is the same set but for the loops' two: a loop's
-//! message, and a proposed loop, is declined with the others (owner decision 1: declining sends
-//! nothing and grants nothing), and the count of what Decline all takes includes it
+//! Each says why ([`DecidedAlone`]). Declining is the same set but for the loops' two and a
+//! proposed agent: a loop's message, a proposed loop and an agent to be made are declined with
+//! the others (owner decision 1: declining sends nothing, grants nothing and makes nothing), and
+//! the count of what Decline all takes includes them
 //! ([`ReviewItem::together`]).
 //!
 //! A set decided together is named call by call ([`Session::decide_together`]): what no longer
@@ -30,6 +32,8 @@ pub enum DecidedAlone {
     LoopSend,
     /// A loop proposed: approved, its follow-ups go without asking.
     LoopStart,
+    /// An agent proposed (`propose_agent`): approved, it's made, and stays.
+    NewAgent,
     /// It deletes, or moves to Junk Email.
     Deletes,
     /// A site's first use in Chrome: approved, the chat uses the site unasked.
@@ -50,6 +54,7 @@ impl DecidedAlone {
         match self {
             DecidedAlone::LoopSend => "loopSend",
             DecidedAlone::LoopStart => "loopStart",
+            DecidedAlone::NewAgent => "newAgent",
             DecidedAlone::Deletes => "deletes",
             DecidedAlone::Site => "site",
             DecidedAlone::Form => "form",
@@ -59,10 +64,10 @@ impl DecidedAlone {
         }
     }
 
-    /// Whether it's declined with others, though approved only on its own: a loop's message and
-    /// a proposed loop (owner decision 1).
+    /// Whether it's declined with others, though approved only on its own: a loop's message, a
+    /// proposed loop (owner decision 1) and an agent proposed to be made.
     pub fn declined_with_others(self) -> bool {
-        matches!(self, DecidedAlone::LoopSend | DecidedAlone::LoopStart)
+        matches!(self, DecidedAlone::LoopSend | DecidedAlone::LoopStart | DecidedAlone::NewAgent)
     }
 
     /// Why, in English, for an agent and the log (the window says it in its language).
@@ -70,6 +75,7 @@ impl DecidedAlone {
         match self {
             DecidedAlone::LoopSend => "it sends a message: approved on its own card",
             DecidedAlone::LoopStart => "it starts an open loop that may send more without asking: approved on its own card",
+            DecidedAlone::NewAgent => "it makes an agent, which stays and works on what comes after: approved on its own card",
             DecidedAlone::Deletes => "it deletes or moves to Junk Email: decided on its own",
             DecidedAlone::Site => "it approves a site in Chrome for the chat: decided on its own",
             DecidedAlone::Form => "it submits a form in Chrome: decided on its own",
@@ -167,6 +173,9 @@ impl Session {
         }
         if mailcraft_model::loops::APPROVED_ALONE.contains(&tool) {
             return Some(DecidedAlone::LoopStart);
+        }
+        if tool == changes::PROPOSE_AGENT {
+            return Some(DecidedAlone::NewAgent);
         }
         if deletes {
             return Some(DecidedAlone::Deletes);

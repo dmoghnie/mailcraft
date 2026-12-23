@@ -42,6 +42,10 @@ pub(crate) const STEPS: &[Step] = &[
     // Version 8: search by meaning's vectors, in the `mail` schema `schema.sql` creates. They are
     // never in the store's own backup, so one from before restores as it is.
     Step { to: 8, sql: "SELECT 1", changes_data: false, backup: Some },
+    // Version 9: the indexed documents' records, in the `documents` schema `schema.sql` creates.
+    // Never in the store's own backup either (the window makes them again from its index), so
+    // one from before restores as it is.
+    Step { to: 9, sql: "SELECT 1", changes_data: false, backup: Some },
 ];
 
 /// A task's history may say its claimer's session ended. Only widened: no row changes. A store

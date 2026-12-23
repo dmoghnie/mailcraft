@@ -1,5 +1,6 @@
 //! How a chat names what its tools show the model: a short name, a letter (`m` a message, `e`
-//! an event, `p` a person, `t` a task, `n` a note) and ten hex digits of a hash of what it is.
+//! an event, `p` a person, `t` a task, `n` a note, `s` a saved document) and ten hex digits of a
+//! hash of what it is.
 //! A message's id holds its folder's name, which can have spaces and brackets, so it can't be a
 //! Markdown link; a name can (`[subject](mailcraft:m…)`), and the window opens it. A name is
 //! looked up only among what the chat has seen (found, read, changed or pointed at), so a link
@@ -55,6 +56,11 @@ pub enum Found {
         account: String,
         uid: String,
     },
+    /// A document in a folder the person granted (fork issue 213): its id is its name already
+    /// (`tools/documents/book.rs`).
+    Document {
+        id: String,
+    },
 }
 
 impl Found {
@@ -65,6 +71,7 @@ impl Found {
             Found::Person { account, uid } => name('p', &format!("person:{account}:{uid}")),
             Found::Task { account, uid } => name('t', &format!("task:{account}:{uid}")),
             Found::Note { account, uid } => name('n', &format!("note:{account}:{uid}")),
+            Found::Document { id } => id.clone(),
         }
     }
 
@@ -75,13 +82,15 @@ impl Found {
             Found::Person { .. } => "person",
             Found::Task { .. } => "task",
             Found::Note { .. } => "note",
+            Found::Document { .. } => "document",
         }
     }
 
-    /// The account it's of.
+    /// The account it's of; none for a document, which is of no account.
     pub(super) fn account(&self) -> &str {
         match self {
             Found::Event { account, .. } | Found::Person { account, .. } | Found::Task { account, .. } | Found::Note { account, .. } => account,
+            Found::Document { .. } => "",
         }
     }
 }
@@ -153,7 +162,7 @@ impl Chat {
         self.seen().any(|s| s == id).then_some(key)
     }
 
-    /// What `link` opens: a message, an event, a person, a task or a note it has seen.
+    /// What `link` opens: a message, an event, a person, a task, a note or a document it has seen.
     pub fn linked(&self, link: &str) -> Option<Linked> {
         if let Some(key) = self.linked_message(link) {
             return Some(Linked::Message(key));

@@ -198,3 +198,26 @@ fn the_files_text_is_capped_with_the_messages() {
     assert_eq!(long.text.matches("word").count(), 4 * 20_000, "100k characters of each");
     assert!(long.text.chars().count() <= MAX_INDEX_CHARS);
 }
+
+/// A file that isn't a message's (one on disk) is read by its name, as a message's is: a PDF by
+/// its pages, a picture and a scan marked with no text, one too big unread, junk as no text.
+#[test]
+fn a_file_of_no_message_read_by_its_name() {
+    let pdf = pdf_fixtures::text(&[&page("Statement 197299"), &page("Balance due")]);
+    let f = loose_file_text("statement.pdf", "", &pdf, &FileCaps::INDEX, None);
+    assert_eq!((f.kind, f.text.as_str(), f.pages, f.size, f.cut), (FileKind::Pdf, "Statement 197299\n\nBalance due", Some(2), pdf.len(), false));
+    assert_eq!(f.mime, "application/pdf");
+    let paged = loose_file_text("statement.pdf", "", &pdf, &FileCaps::TOOL, Pages::parse("2"));
+    assert_eq!(paged.text, "--- page 2 ---\nBalance due");
+    let word = loose_file_text("plan.docx", "", &docx("Launch on Monday"), &FileCaps::INDEX, None);
+    assert_eq!((word.kind, word.text.as_str()), (FileKind::Office, "Launch on Monday"));
+    assert_eq!(loose_file_text("notes.txt", "text/plain", b"Bring the storyboard", &FileCaps::INDEX, None).text, "Bring the storyboard");
+    assert_eq!(loose_file_text("photo.png", "", &[0x89, b'P', b'N', b'G'], &FileCaps::INDEX, None).kind, FileKind::Picture);
+    assert_eq!(loose_file_text("scan.pdf", "", &pdf_fixtures::scan(2), &FileCaps::INDEX, None).kind, FileKind::Scan);
+    let small = FileCaps { file_bytes: 10, chars_each: 5, ..FileCaps::INDEX };
+    let big = loose_file_text("big.txt", "", &[b'a'; 11], &small, None);
+    assert_eq!((big.kind, big.cut, big.text.as_str()), (FileKind::Unread, true, ""));
+    let cut = loose_file_text("long.txt", "", b"abcdefgh", &small, None);
+    assert_eq!((cut.text.as_str(), cut.cut), ("abcde", true));
+    assert_eq!(loose_file_text("junk.pdf", "", b"%PDF-1.4 not really", &FileCaps::INDEX, None).text, "");
+}

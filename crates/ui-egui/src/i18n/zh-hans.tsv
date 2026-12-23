@@ -4843,3 +4843,62 @@ which	{n} messages	{n} 封邮件
 	Nothing else is granted: Edit agent grants folders, secrets, MCP servers and the web	没有授予其他权限：可在“编辑代理”中授予文件夹、机密、MCP 服务器和网络
 	This agent's instructions changed {when}	此代理的指令已更改：{when}
 	in agent “{name}”	在代理“{name}”中
+	Every minute	每分钟
+	Every hour	每小时
+	Every {n} hours	每 {n} 小时
+	At {times}	{times}
+	Every {n} minutes from {from} to {to}	{from} 至 {to}，每 {n} 分钟
+	Every hour from {from} to {to}	{from} 至 {to}，每小时
+	At minute {minutes} of every hour	每小时的第 {minutes} 分钟
+	At minute {minutes} of hour {hours}	{hours} 点的第 {minutes} 分钟
+	{when} on weekdays	周一至周五，{when}
+	{when} on {days}	{days}，{when}
+	{when} on day {days} of the month	每月 {days} 日，{when}
+	{when} on the weekday nearest day {day} of the month	每月 {day} 日最近的工作日（周一至周五），{when}
+	{when} and every {weekdays}	{when}，以及每周 {weekdays}
+	{when} in {months}	{months}，{when}
+	A schedule has five parts: minute, hour, day of the month, month and day of the week	计划由五个部分组成：分钟、小时、日、月和星期
+	A schedule is at most {n} characters	计划最多 {n} 个字符
+	{field} is from {least} to {most}, as one number, a range (1-5), steps (*/2) or a list (1,15): {found} isn't	{field}的范围是 {least} 到 {most}，可写成一个数字、一个范围 (1-5)、步长 (*/2) 或列表 (1,15)：{found} 不符合
+	This schedule never runs: no month it names has that day	此计划永远不会运行：所指定的月份都没有这一天
+	The minute	分钟
+	The hour	小时
+	The day of the month	日
+	The month	月
+	The day of the week	星期
+	Once	一次
+	Five parts, as cron writes them: minute, hour, day of the month, month, day of the week	按 cron 的写法分为五个部分：分钟、小时、日、月、星期
+	Next: {times}	接下来：{times}
+	Give it a day and a time	请指定日期和时间
+	That time has passed: give it one to come	该时间已过：请指定将来的时间
+	Runs in	运行位置
+	A new conversation	新对话
+	Its standing conversation	其常驻对话
+	Only when this search finds mail	仅当此搜索找到邮件时
+	As typed in the search box, over the mail that came since it last ran. Nothing: it always runs	按在搜索框中输入的方式，在上次运行后收到的邮件中搜索。留空：始终运行
+	Once, {when}	一次，{when}
+	1 run was missed while MailCraft was closed	MailCraft 关闭期间错过了 1 次运行
+	{n} runs were missed while MailCraft was closed	MailCraft 关闭期间错过了 {n} 次运行
+	Skipped {when}: its conversation waited for your decision	{when} 已跳过：其对话正在等待你的决定
+	Skipped {when}: no new mail matched its search	{when} 已跳过：没有新邮件符合其搜索
+	Skipped {when}: MailCraft was closed at its time	{when} 已跳过：当时 MailCraft 已关闭
+	Last: skipped · {when}	上次: 已跳过 · {when}
+	It was for {when}	原定时间：{when}
+	Create the agent “{name}”	创建代理“{name}”
+	Runs: {when}, to do “{job}”	运行：{when}，任务是“{job}”
+	Reads no mail	不读取任何邮件
+	Reads: {accounts}	读取：{accounts}
+	No grants yet	尚未授予任何权限
+	Its instructions: “{text}”	其指令：“{text}”
+	Review first	先查看
+	Makes an agent: approved on its own	创建代理：需单独批准
+	Index the files already in it	为其中已有的文件建立索引
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	其中的文件会在这台电脑上读取，并可与邮件一起查找。建立索引不会向任何地方发送任何内容
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	只有 MailCraft 的 AI 保存到这里的内容可与邮件一起查找。开启后，这里已有的文件也会在这台电脑上读取
+	Looking through it…	正在查看…
+	Documents indexed: {count}	已建立索引的文档：{count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	已略过或未读取：{count}（过大、是链接或超出索引上限）
+	The folder couldn't be read	无法读取此文件夹
+	Choose whether the files already in a folder are indexed for MailCraft's AI	选择是否为文件夹中已有的文件建立索引，供 MailCraft 的 AI 使用
+	Look through the folders' files again for MailCraft's AI	为 MailCraft 的 AI 重新查看文件夹中的文件
+	Indexed documents	已建立索引的文档

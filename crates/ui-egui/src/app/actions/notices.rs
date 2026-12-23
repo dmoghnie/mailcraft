@@ -73,6 +73,15 @@ fn proposals_said(r: &AutomationReport) -> String {
     lines.join("\n")
 }
 
+/// What a run's notification says (`said`), after what came before it: how many of its
+/// schedule's times were missed while MailCraft was closed, and the moment a one-time
+/// automation was for, where it began late.
+fn with_what_was_missed(s: &Session, r: &AutomationReport, said: String) -> String {
+    let late = r.late_for.map(|at| tf!("It was for {when}", when = crate::i18n::date(&mailcraft_engine::model::dates::when_text(at, &s.clock))));
+    let missed = (r.missed > 0).then(|| crate::backstage::missed_said(r.missed));
+    missed.into_iter().chain(late).chain([said]).collect::<Vec<_>>().join("\n")
+}
+
 impl MailApp {
     /// A notification of these messages, with its buttons, kept to answer them; clicked, it
     /// shows `opens`; `sound`: with the system's new mail sound.
@@ -99,12 +108,13 @@ impl MailApp {
         let title = tf!("{name} ran", name = r.name);
         let private = self.automation_private(r);
         let (Some(chat), ReportSaid::Proposes(_)) = (r.chat.clone(), &r.said) else {
-            let body = self.automation_said(r, private);
+            let body = with_what_was_missed(&self.session, r, self.automation_said(r, private));
             self.notify_mail(ctx, &title, &body, Vec::new(), None, false, false);
             return;
         };
         let approve = !private && !r.proposals.is_empty() && r.proposals.iter().all(|p| p.here);
         let body = if private || r.proposals.is_empty() { self.automation_said(r, private) } else { proposals_said(r) };
+        let body = with_what_was_missed(&self.session, r, body);
         let calls = r.proposals.iter().map(|p| p.call.clone()).collect();
         let buttons = proposal_buttons(approve);
         self.notify_with(ctx, &title, &body, NoticeFor::Proposals { chat, calls }, &buttons, None, false);

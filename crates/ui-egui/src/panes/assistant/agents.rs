@@ -131,6 +131,12 @@ pub(crate) fn account_said(s: &Session, id: &str) -> String {
     board::facts::account_said(s, id)
 }
 
+/// Where model `p` runs, in a word or its provider's server, as an agent's box says it after
+/// the model's name.
+pub(super) fn model_where_said(p: &mailcraft_engine::AiProfile) -> String {
+    board::facts::where_said(p)
+}
+
 /// Whose conversation the chat shown is, over it: its agent's name, a link to that agent on the
 /// Agents tab, its box expanded with this conversation shown. A chat not begun yet in an
 /// agent's box says it's a new conversation of that agent. Nothing for the Assistant's chats.
