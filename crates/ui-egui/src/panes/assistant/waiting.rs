@@ -94,7 +94,10 @@ fn waiting(s: &Session, st: &UiState, shown: Option<&str>) -> Vec<Item> {
     let mut out = Vec::new();
     let review = &st.assistant.review;
     for i in review.items.iter().filter(|i| Some(i.chat.as_str()) != shown) {
-        let what = if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
+        // An agent proposed is said by its name here: its card says the rest.
+        let agent = s.ai.assistant.chat(&i.chat).and_then(|c| c.proposed_agent(&i.call)).map(|p| turns::agent_card::title(&p));
+        let line = || if i.what.is_empty() { turns::tool_title(&i.tool).to_string() } else { crate::i18n::line(i.line.as_ref(), &i.what) };
+        let what = agent.unwrap_or_else(line);
         // A loop's message is approved on its card, read in full with whom it goes to and what
         // may follow it: opened there, never allowed from here. A delete (a command's too) goes
         // on its own.

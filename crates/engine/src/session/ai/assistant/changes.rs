@@ -41,7 +41,8 @@ pub(super) use filing::{FILE_AS_MESSAGE, FiledKept, tool as file_as_message_tool
 pub(super) use follow_up::{FOLLOW_UP, FollowUpHow};
 pub(super) use instructions::{CHANGE_INSTRUCTIONS, tool as instructions_tool};
 pub(super) use loop_send::card_line as loop_card_line;
-pub(super) use new_agent::{PROPOSE_AGENT, ProposedAgent, approved_alone, tool as propose_agent_tool};
+pub use new_agent::{AgentProposal, approved_alone};
+pub(super) use new_agent::{PROPOSE_AGENT, ProposedAgent, tool as propose_agent_tool};
 use new_folder::Checked;
 pub(super) use new_folder::{CREATE_FOLDER, NewFolder, folders_first, made_order};
 pub(super) use new_rule::{ADD_RULE, add_rule_schema};

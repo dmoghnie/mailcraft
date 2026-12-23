@@ -41,10 +41,10 @@ impl Review {
     }
 }
 
-/// Whether `item` is a loop's message (its first, starting it, too): read in full on its own
-/// card, never approved from a list.
+/// Whether `item` is a loop's message (its first, starting it, too), or an agent proposed to
+/// be made: read in full on its own card, never approved from a list.
 pub(crate) fn sends(item: &ReviewItem) -> bool {
-    mailcraft_engine::loops::APPROVED_ALONE.contains(&item.tool.as_str())
+    mailcraft_engine::approved_alone(&item.tool)
 }
 
 /// Whether any chat may wait on the person: one that says so, or an older one that doesn't say.

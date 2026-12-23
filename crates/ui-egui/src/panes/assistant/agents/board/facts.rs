@@ -124,7 +124,7 @@ pub(in crate::panes::assistant::agents) fn last_said(s: &Session, run: &AgentRun
 }
 
 /// Where a model runs, in a word or its provider's server: said once, after its profile's name.
-fn where_said(p: &AiProfile) -> String {
+pub(in crate::panes::assistant::agents) fn where_said(p: &AiProfile) -> String {
     if p.local() { tl!("local").to_string() } else { mailcraft_engine::ai_server(&p.endpoint.url) }
 }
 

@@ -13,9 +13,9 @@ const CORE: [&str; 9] =
 /// What a question of a default profile carries at most, in bytes of its tools' names,
 /// descriptions and schemas. Told every tool, it carried 38 of them in 32,945 bytes (about 13k
 /// tokens), more than a model of 16k tokens has room for beside a chat. `load_tools` names
-/// every other tool in a line: the core stood at 10,240, and `file_as_message`'s line (fork
-/// issue 228) is 83 more.
-const CORE_BYTES_MOST: usize = 10_330;
+/// every other tool in a line: the core stood at 10,240, `file_as_message`'s line (fork
+/// issue 228) is 83 more, and `propose_agent`'s (issue #236) 66 more.
+const CORE_BYTES_MOST: usize = 10_400;
 
 fn bytes(tools: &[AiTool]) -> usize {
     tools.iter().map(|t| t.name.len() + t.description.len() + t.schema.to_string().len()).sum()
@@ -59,9 +59,9 @@ fn a_question_carries_a_small_core_and_lists_the_rest() {
     eprintln!("core {core} bytes, load_tools {load}, every tool {every}");
     // Wave 3's loop, commitment, command and review tools, then wave 5's delegate (helpers),
     // read_file, make_file, web_search and fetch_page, bring every tool to about 36 KB, and
-    // file_as_message (fork issue 228) to about 38.7 KB; the core above is what every question
-    // carries.
-    assert!(every - load < 39_000, "every tool takes {every} bytes, {load} of them load_tools'");
+    // file_as_message (fork issue 228) to about 38.7 KB, and propose_agent (issue #236) to
+    // about 40.2 KB; the core above is what every question carries.
+    assert!(every - load < 40_300, "every tool takes {every} bytes, {load} of them load_tools'");
     assert!(every > core * 2, "the core is a fraction of them: {core} of {every}");
 }
 

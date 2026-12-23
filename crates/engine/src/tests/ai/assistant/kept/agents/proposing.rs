@@ -4,8 +4,9 @@
 //! others, never by Always allow, and never by an outside agent. A run arriving mail started
 //! and a helper aren't given the tool.
 
-use super::editing::made;
+use super::editing::{kept, made};
 use super::*;
+use crate::AgentProposal;
 
 const PROPOSE_AGENT: &str = "propose_agent";
 
@@ -168,4 +169,54 @@ fn a_run_arriving_mail_started_proposes_no_agent() {
     assert!(!s.agents().iter().any(|a| a.name == "Forwarder"));
     let waiting = s.review_waiting();
     assert!(waiting.iter().all(|i| i.tool != PROPOSE_AGENT), "nothing waits: {waiting:?}");
+}
+
+/// Review first: the card's parts are read for the window, and the agent the person then saves
+/// from its editor, naming the proposal, is made from that card with what they changed and
+/// granted; its schedule is kept as its trigger, the card is settled, and the model hears the
+/// person made it. A save naming nothing that waits makes a plain agent.
+#[test]
+fn an_agent_saved_from_its_editor_settles_the_card_that_proposed_it() {
+    let mut s = ready("agents-propose-reviewed");
+    let (c, q) = chat_that_read_mail(&mut s, "Make me an agent that files invoices each weekday morning");
+    calls(&mut s, q, "", &[(PROPOSE_AGENT, invoices())]);
+    let call = waiting_call(&mut s, &c, PROPOSE_AGENT);
+    let shown = s.ai.assistant.chat(&c).and_then(|x| x.proposed_agent(&call)).expect("its card's parts");
+    let expected = AgentProposal {
+        name: "Invoices".into(),
+        about: "Files invoices, chases unpaid ones".into(),
+        instructions: "File each invoice by its sender.".into(),
+        accounts: vec!["sample".into()],
+        schedule: Some(("File the invoices that came in".into(), "0 9 * * 1-5".into())),
+    };
+    assert_eq!(shown, expected);
+    let edited = json!({"name": "Invoice filer", "instructions": "File each invoice by its date.", "accounts": ["sample"], "grants": {"web": true},
+        "proposal": {"chat": c, "call": call}});
+    let id = s.run("agent.save", &edited).unwrap()["id"].as_str().unwrap().to_string();
+    let made = kept(&mut s, &id);
+    assert_eq!((made.name.as_str(), made.instructions.as_str()), ("Invoice filer", "File each invoice by its date."));
+    assert_eq!(made.origin, AgentOrigin::Card { chat: c.clone() });
+    assert!(made.grants.web, "what the person granted in its editor");
+    let trigger = automation(&mut s, "Invoice filer");
+    assert_eq!((&trigger["when"], &trigger["agent"]), (&json!({"kind": "cron", "expr": "0 9 * * 1-5"}), &json!(id)), "{trigger}");
+    // The card is settled, and the chat goes on: its model hears the person made it.
+    assert!(s.review_waiting().is_empty(), "nothing waits");
+    let v = chat(&mut s, &c);
+    let state = v["chat"]["runs"].as_array().and_then(|r| r.iter().find(|r| r["call"] == call.as_str())).map(|r| r["state"].clone());
+    assert_eq!(state, Some(json!("done")), "{v}");
+    let (_, asked) = question(&mut s);
+    let (error, heard) = result_of(&asked);
+    assert!(
+        !error && heard.contains("the person made agent “Invoice filer” themselves") && heard.contains("Its schedule is kept as its trigger"),
+        "{heard}"
+    );
+    // Named again, nothing waits there: a plain agent of the person's is made.
+    let plain = s.run("agent.save", &json!({"name": "Another", "proposal": {"chat": c, "call": call}})).unwrap()["id"].as_str().unwrap().to_string();
+    assert_eq!(kept(&mut s, &plain).origin, AgentOrigin::Person);
+    assert!(s.run("agent.save", &json!({"name": "Third", "proposal": "c1"})).is_err(), "a proposal is a chat and a call");
+    // What a call proposes is read as hostile: no name, no card; each text cut to its cap.
+    assert_eq!(AgentProposal::read(&json!({"name": "  ", "instructions": "x"})), None);
+    assert_eq!(AgentProposal::read(&json!(["Invoices"])), None);
+    let long = AgentProposal::read(&json!({"name": "n".repeat(500), "instructions": "i".repeat(9000), "accounts": "sample", "schedule": 5})).unwrap();
+    assert_eq!((long.name.chars().count(), long.instructions.chars().count(), long.accounts.len(), long.schedule), (60, 2000, 0, None));
 }

@@ -52,7 +52,7 @@ fn example(tool: &str) -> Option<&'static str> {
         }
         "change_instructions" => r#"{"text": "Sign off as Sam. Quotes go out in euros.", "account": "work"}"#,
         "propose_agent" => {
-            r#"{"name": "Invoices", "about": "Files invoices, says which are unpaid", "instructions": "File each invoice by its sender, and say which are unpaid.", "accounts": ["work"], "schedule": {"cron": "0 9 * * 1-5", "job": "File the invoices that came in"}}"#
+            r#"{"name": "Invoices", "instructions": "File each invoice by its sender.", "accounts": ["work"], "schedule": {"cron": "0 9 * * 1-5", "job": "File new invoices"}}"#
         }
         _ => return None,
     })

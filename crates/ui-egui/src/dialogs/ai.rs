@@ -11,6 +11,7 @@ mod model;
 mod script;
 
 pub use agent::AgentForm;
+pub(crate) use agent::proposed_runs_said;
 pub(super) use agent::{draw as draw_agent, draw_delete as draw_delete_agent};
 
 pub use automation::AutomationForm;

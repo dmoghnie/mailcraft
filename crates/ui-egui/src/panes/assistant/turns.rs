@@ -10,6 +10,7 @@ use serde_json::json;
 
 use super::{AssistantUi, markdown, reasoning, trail};
 
+pub(super) mod agent_card;
 pub(super) mod always;
 pub(super) mod helpers;
 pub(super) mod made;
@@ -320,6 +321,13 @@ pub(super) fn script_parts(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, ca
 /// A tool the model called: what it did, or the change it proposes and whether it's made; `item`,
 /// a proposal as the review inbox lists it (what "Always allow this" would allow).
 pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item): (&ToolRun, Option<&ReviewItem>), acts: &mut Vec<Action>) {
+    // An agent proposed has a card of its own, part by part (`agent_card.rs`).
+    let decided = matches!(run.state, RunState::Proposed | RunState::Done | RunState::Declined | RunState::Failed);
+    if let Some(agent) = chat.proposed_agent(&run.call).filter(|_| decided) {
+        agent_card::card(ui, s, t, chat, run, &agent, acts);
+        next_model_said(ui, t, run);
+        return;
+    }
     let proposed = run.state == RunState::Proposed;
     let memory = MEMORY_WRITES.contains(&run.tool.as_str()) && run.state == RunState::Ran;
     let (icon, color, state) = match run.state {
@@ -376,7 +384,12 @@ pub(super) fn card(ui: &mut Ui, s: &Session, t: &Tokens, chat: &Chat, (run, item
             });
         }
     });
-    // From this step on the reply is another model's: the one for scripts and the browser.
+    next_model_said(ui, t, run);
+}
+
+/// Under a card whose step handed the reply on: from it on the reply is another model's, the
+/// one for scripts and the browser.
+fn next_model_said(ui: &mut Ui, t: &Tokens, run: &ToolRun) {
     if let Some(next) = &run.next_model {
         let said =
             tf!("{model} ({provider}) takes the next steps: the model for scripts and the browser", model = next.name, provider = next.provider);

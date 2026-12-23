@@ -13,7 +13,9 @@
 use std::collections::BTreeSet;
 
 use crate::menus::Choices as _;
+use mailcraft_engine::AgentProposal;
 use mailcraft_engine::blueprints::{Agent, AgentTools, NAME_MOST, Only};
+use mailcraft_engine::model::dates::cron::Cron;
 use serde_json::Value;
 
 use super::*;
@@ -79,15 +81,42 @@ pub struct AgentForm {
     pub secrets: Picked,
     pub mcp: Picked,
     pub web: bool,
+    /// The card it was opened from, where MailCraft's AI proposed it (its Review first): the
+    /// chat and the call. Saved, that card is settled as done.
+    pub proposal: Option<(String, String)>,
+    /// The schedule proposed with it (the job, and cron's five fields): kept as its trigger
+    /// when it's saved.
+    pub schedule: Option<(String, String)>,
     /// Save was tried: what's missing is said under its field.
     pub tried: bool,
     pub error: Option<String>,
+}
+
+/// A schedule proposed for an agent, in plain words with the job done on it; none where it
+/// doesn't read as one.
+pub(crate) fn proposed_runs_said(s: &Session, job: &str, cron: &str) -> Option<String> {
+    let schedule = Cron::parse(cron).ok()?;
+    Some(tf!("Runs: {when}, to do “{job}”", when = crate::i18n::phrase(&schedule.reading(s.clock.style)), job = job))
 }
 
 impl AgentForm {
     /// A new agent: no account ticked, nothing granted.
     pub fn new(_s: &Session) -> AgentForm {
         AgentForm::default()
+    }
+
+    /// A new agent filled in with what MailCraft's AI proposed on the card of chat `chat`'s
+    /// call `call`: for the person to change, and to grant what they choose, before saving.
+    pub fn proposed(p: &AgentProposal, chat: &str, call: &str) -> AgentForm {
+        AgentForm {
+            name: p.name.clone(),
+            about: p.about.clone(),
+            instructions: p.instructions.clone(),
+            accounts: Picked { all: false, these: p.accounts.iter().cloned().collect() },
+            proposal: Some((chat.to_string(), call.to_string())),
+            schedule: p.schedule.clone(),
+            ..AgentForm::default()
+        }
     }
 
     /// An agent kept, to change.
@@ -104,8 +133,7 @@ impl AgentForm {
             secrets: Picked::of(&a.grants.secrets),
             mcp: Picked::of(&a.grants.mcp),
             web: a.grants.web,
-            tried: false,
-            error: None,
+            ..AgentForm::default()
         }
     }
 
@@ -147,6 +175,9 @@ impl AgentForm {
         });
         if let Some(id) = &self.id {
             p["id"] = json!(id);
+        }
+        if let Some((chat, call)) = &self.proposal {
+            p["proposal"] = json!({"chat": chat, "call": call});
         }
         p
     }

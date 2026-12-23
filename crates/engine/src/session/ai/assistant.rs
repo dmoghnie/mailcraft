@@ -41,6 +41,7 @@ pub use automations::{
     Automation, AutomationReport, AutomationRun, AutomationWhen, Automations, NOTICE_APPROVE_MOST, ReportProposal, ReportSaid, RunEnd, RunSkip,
     RunsIn,
 };
+pub use changes::{AgentProposal, approved_alone};
 pub use commands::QUOTE_MOST as CONTEXT_QUOTE_MOST;
 pub(crate) use commands::commands as assistant_commands;
 pub use context::ChatSummary;

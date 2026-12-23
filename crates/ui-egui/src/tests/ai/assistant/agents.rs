@@ -15,6 +15,7 @@ use crate::{DirectoryRequest, DirectoryRow, DirectoryView, StorageReply, Storage
 
 mod board;
 mod editor;
+mod proposal;
 mod triggers;
 
 /// The sample app with a model on this computer, a chat answered and an automation kept, the
