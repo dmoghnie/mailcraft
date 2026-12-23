@@ -4886,3 +4886,13 @@ which	{n} messages	mesajele ({n})
 	Its instructions: “{text}”	Instrucțiunile sale: „{text}”
 	Review first	Verifică mai întâi
 	Makes an agent: approved on its own	Creează un agent: se aprobă separat
+	Index the files already in it	Indexează fișierele aflate deja în el
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Fișierele din el sunt citite pe acest computer și găsite alături de e-mailuri. Indexarea nu trimite nimic nicăieri
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Doar ce salvează aici IA MailCraft este găsit alături de e-mailuri. Odată activat, și fișierele aflate deja aici sunt citite pe acest computer
+	Looking through it…	Se parcurge…
+	Documents indexed: {count}	Documente indexate: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Omise sau necitite: {count} (prea mari, o legătură sau peste maximul indexat)
+	The folder couldn't be read	Folderul nu a putut fi citit
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Alege dacă fișierele aflate deja într-un folder sunt indexate pentru IA MailCraft
+	Look through the folders' files again for MailCraft's AI	Parcurge din nou fișierele din foldere pentru IA MailCraft
+	Indexed documents	Documente indexate

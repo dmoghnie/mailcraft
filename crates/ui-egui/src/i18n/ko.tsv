@@ -4883,3 +4883,13 @@ which	{n} messages	메시지 {n}개
 	Its instructions: “{text}”	지시: “{text}”
 	Review first	먼저 검토
 	Makes an agent: approved on its own	에이전트를 만듦: 따로 승인
+	Index the files already in it	이미 있는 파일도 색인
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	폴더의 파일은 이 컴퓨터에서 읽어 메일과 함께 검색됩니다. 색인은 어디에도 아무것도 보내지 않습니다
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	MailCraft AI가 여기에 저장한 것만 메일과 함께 검색됩니다. 켜면 이미 여기 있는 파일도 이 컴퓨터에서 읽습니다
+	Looking through it…	살펴보는 중…
+	Documents indexed: {count}	색인된 문서: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	제외되었거나 읽지 않음: {count} (너무 큼, 링크 또는 색인 한도 초과)
+	The folder couldn't be read	폴더를 읽을 수 없습니다
+	Choose whether the files already in a folder are indexed for MailCraft's AI	폴더에 이미 있는 파일을 MailCraft AI용으로 색인할지 선택
+	Look through the folders' files again for MailCraft's AI	MailCraft AI용으로 폴더의 파일을 다시 살펴보기
+	Indexed documents	색인된 문서

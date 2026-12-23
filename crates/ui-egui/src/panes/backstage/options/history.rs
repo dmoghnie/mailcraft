@@ -78,6 +78,7 @@ pub(super) fn purpose(p: &str) -> String {
         "chrome download" => tl!("Chrome download"),
         "chrome upload" => tl!("Chrome upload"),
         "save to folder" => tl!("Saved to a folder"),
+        "index documents" => tl!("Indexed documents"),
         "file as message" => tl!("Filed as a message"),
         "script HTTP" => tl!("Script web request"),
         "test" => tl!("A test"),

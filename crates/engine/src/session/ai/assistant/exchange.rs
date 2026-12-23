@@ -443,6 +443,8 @@ impl Session {
         // Chrome is told of only where its tools are given, or would be once it's connected.
         system.push_str(&self.chrome_said(chat, &offered));
         system.push_str(super::tools::saving_said(&offered));
+        // Documents in the folders granted, where this model may be given them.
+        system.push_str(self.documents_told(chat, profile));
         let tools = if chat.helper.as_ref().is_some_and(|h| h.told_all) { offered } else { told_tools(offered, chat) };
         (system, tools)
     }

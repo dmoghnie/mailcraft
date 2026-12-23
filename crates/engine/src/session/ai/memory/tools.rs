@@ -203,7 +203,7 @@ fn link_of(chat: &Chat, name: &str) -> Option<Link> {
         Linked::Found(Found::Task { account, uid }) => Some(Link::Task { account, uid }),
         Linked::Found(Found::Event { account, uid, .. }) => Some(Link::Event { account, uid }),
         Linked::Found(Found::Person { account, uid }) => Some(Link::Person { account, uid }),
-        Linked::Found(Found::Note { .. }) => None,
+        Linked::Found(Found::Note { .. } | Found::Document { .. }) => None,
     }
 }
 

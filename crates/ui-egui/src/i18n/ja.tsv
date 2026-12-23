@@ -4880,3 +4880,13 @@ which	{n} messages	{n} 件のメッセージ
 	Its instructions: “{text}”	指示: 「{text}」
 	Review first	先に確認
 	Makes an agent: approved on its own	エージェントを作成します: 個別に承認します
+	Index the files already in it	既にあるファイルもインデックスに登録
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	フォルダー内のファイルはこのコンピューター上で読み取られ、メールと並んで検索されます。インデックス登録では何も送信されません
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	メールと並んで検索されるのは、MailCraft の AI がここに保存したものだけです。オンにすると、既にあるファイルもこのコンピューター上で読み取られます
+	Looking through it…	確認中…
+	Documents indexed: {count}	インデックス登録済みのドキュメント: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	除外または未読: {count} (大きすぎる、リンク、または登録上限超過)
+	The folder couldn't be read	フォルダーを読み取れませんでした
+	Choose whether the files already in a folder are indexed for MailCraft's AI	フォルダーに既にあるファイルを MailCraft の AI 用にインデックス登録するかどうかを選択
+	Look through the folders' files again for MailCraft's AI	MailCraft の AI 用にフォルダーのファイルをもう一度確認
+	Indexed documents	インデックス登録済みのドキュメント

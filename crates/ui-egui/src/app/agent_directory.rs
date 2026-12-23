@@ -2,6 +2,7 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use super::MailApp;
+pub(crate) mod documents;
 pub(crate) mod hub;
 pub(crate) mod storage;
 pub(crate) mod tasks;
@@ -131,6 +132,8 @@ pub(crate) struct Directory {
     ended: Vec<i64>,
     /// The business hub's batch on its way to the store.
     hub: hub::HubAnswer,
+    /// The indexed documents' records on their way to the store.
+    documents: documents::DocumentsAnswer,
     outgoing: Option<DirectoryRequest>,
     incoming: Option<Receiver<Result<Vec<DirectoryRow>, String>>>,
 }

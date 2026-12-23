@@ -4888,3 +4888,13 @@ which	{n} messages	{n} رسائل
 	Its instructions: “{text}”	تعليماته: «{text}»
 	Review first	المراجعة أولًا
 	Makes an agent: approved on its own	ينشئ وكيلًا: يُوافَق عليه منفردًا
+	Index the files already in it	فهرسة الملفات الموجودة فيه مسبقًا
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	تُقرأ الملفات الموجودة فيه على هذا الحاسوب ويُعثر عليها بجانب البريد. الفهرسة لا ترسل أي شيء إلى أي مكان
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	لا يُعثر بجانب البريد إلا على ما يحفظه ذكاء MailCraft الاصطناعي هنا. عند التشغيل، تُقرأ أيضًا الملفات الموجودة هنا مسبقًا على هذا الحاسوب
+	Looking through it…	جارٍ تصفّحه…
+	Documents indexed: {count}	المستندات المفهرسة: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	مستبعدة أو غير مقروءة: {count} (كبيرة جدًا، أو رابط، أو تتجاوز الحد الأقصى للفهرسة)
+	The folder couldn't be read	تعذّرت قراءة المجلد
+	Choose whether the files already in a folder are indexed for MailCraft's AI	اختيار ما إذا كانت الملفات الموجودة مسبقًا في مجلد تُفهرس لذكاء MailCraft الاصطناعي
+	Look through the folders' files again for MailCraft's AI	تصفّح ملفات المجلدات من جديد لذكاء MailCraft الاصطناعي
+	Indexed documents	المستندات المفهرسة

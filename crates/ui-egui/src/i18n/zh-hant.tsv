@@ -4892,3 +4892,13 @@ which	{n} messages	{n} 封郵件
 	Its instructions: “{text}”	其指示：「{text}」
 	Review first	先檢視
 	Makes an agent: approved on its own	建立代理程式：需個別核准
+	Index the files already in it	為其中已有的檔案建立索引
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	其中的檔案會在這台電腦上讀取，並可與郵件一起尋找。建立索引不會向任何地方傳送任何內容
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	只有 MailCraft 的 AI 儲存到這裡的內容可與郵件一起尋找。開啟後，這裡已有的檔案也會在這台電腦上讀取
+	Looking through it…	正在查看…
+	Documents indexed: {count}	已建立索引的文件：{count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	已略過或未讀取：{count}（過大、是連結或超出索引上限）
+	The folder couldn't be read	無法讀取此資料夾
+	Choose whether the files already in a folder are indexed for MailCraft's AI	選擇是否為資料夾中已有的檔案建立索引，供 MailCraft 的 AI 使用
+	Look through the folders' files again for MailCraft's AI	為 MailCraft 的 AI 重新查看資料夾中的檔案
+	Indexed documents	已建立索引的文件

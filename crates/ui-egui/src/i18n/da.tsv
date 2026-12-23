@@ -4885,3 +4885,13 @@ which	{n} messages	{n} meddelelser
 	Its instructions: “{text}”	Dens instruktioner: ”{text}”
 	Review first	Gennemse først
 	Makes an agent: approved on its own	Opretter en agent: godkendes for sig
+	Index the files already in it	Indekser de filer, der allerede ligger i den
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Filerne i den læses på denne computer og findes ved siden af mailen. Indeksering sender intet nogen steder hen
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Kun det, MailCrafts AI gemmer her, findes ved siden af mailen. Slået til læses de filer, der allerede ligger her, også på denne computer
+	Looking through it…	Gennemses…
+	Documents indexed: {count}	Indekserede dokumenter: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Udeladt eller ulæst: {count} (for store, et link eller over det højeste antal)
+	The folder couldn't be read	Mappen kunne ikke læses
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Vælg, om de filer, der allerede ligger i en mappe, indekseres for MailCrafts AI
+	Look through the folders' files again for MailCraft's AI	Gennemse mappernes filer igen for MailCrafts AI
+	Indexed documents	Indekserede dokumenter

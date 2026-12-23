@@ -22,7 +22,7 @@ pub(super) mod tnef;
 use crate::parts::sent_bytes;
 pub(crate) use crate::parts::{contents, files_of, header_above_received, header_raw, header_top};
 use crate::uuencode;
-pub use files_text::{FileCaps, FileKind, FileText, Pages, file_text, files_text};
+pub use files_text::{FileCaps, FileKind, FileText, Pages, file_text, files_text, loose_file_text};
 #[doc(hidden)]
 pub use index_text::{IndexStats, index_doc_stats};
 pub use index_text::{index_doc, index_doc_with_files};

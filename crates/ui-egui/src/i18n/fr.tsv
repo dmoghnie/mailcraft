@@ -4884,3 +4884,13 @@ which	{n} messages	{n} messages
 	Its instructions: “{text}”	Ses instructions : « {text} »
 	Review first	Vérifier d’abord
 	Makes an agent: approved on its own	Crée un agent : approuvé séparément
+	Index the files already in it	Indexer les fichiers qui s'y trouvent déjà
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Les fichiers qu'il contient sont lus sur cet ordinateur et retrouvés à côté des messages. L'indexation n'envoie rien nulle part
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Seul ce que l'IA de MailCraft enregistre ici est retrouvé à côté des messages. Une fois activé, les fichiers déjà présents sont lus eux aussi sur cet ordinateur
+	Looking through it…	Parcours en cours…
+	Documents indexed: {count}	Documents indexés : {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Écartés ou non lus : {count} (trop volumineux, un lien, ou au-delà du maximum indexé)
+	The folder couldn't be read	Le dossier n'a pas pu être lu
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Choisir si les fichiers déjà présents dans un dossier sont indexés pour l'IA de MailCraft
+	Look through the folders' files again for MailCraft's AI	Parcourir à nouveau les fichiers des dossiers pour l'IA de MailCraft
+	Indexed documents	Documents indexés

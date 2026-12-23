@@ -4898,3 +4898,13 @@ which	{n} messages	správy ({n})
 	Its instructions: “{text}”	Jeho pokyny: „{text}“
 	Review first	Najprv skontrolovať
 	Makes an agent: approved on its own	Vytvorí agenta: schvaľuje sa samostatne
+	Index the files already in it	Indexovať súbory, ktoré v ňom už sú
+	The files in it are read on this computer and found beside the mail. Indexing sends nothing anywhere	Súbory v ňom sa čítajú na tomto počítači a nachádzajú sa popri pošte. Indexovanie nikam nič neodosiela
+	Only what MailCraft's AI saves here is found beside the mail. Turned on, the files already here are read on this computer too	Popri pošte sa nájde len to, čo sem uloží AI MailCraftu. Po zapnutí sa na tomto počítači čítajú aj súbory, ktoré tu už sú
+	Looking through it…	Prehľadáva sa…
+	Documents indexed: {count}	Indexované dokumenty: {count}
+	Left out or unread: {count} (too big, a link, or past the most indexed)	Vynechané alebo neprečítané: {count} (príliš veľké, odkaz alebo nad limit indexu)
+	The folder couldn't be read	Priečinok sa nepodarilo prečítať
+	Choose whether the files already in a folder are indexed for MailCraft's AI	Vybrať, či sa súbory, ktoré už sú v priečinku, indexujú pre AI MailCraftu
+	Look through the folders' files again for MailCraft's AI	Znova prehľadať súbory v priečinkoch pre AI MailCraftu
+	Indexed documents	Indexované dokumenty

@@ -53,6 +53,8 @@ pub(super) enum Work {
     Storage(mailcraft_ui_egui::StorageRequest),
     /// The business hub's changes the person approved, and every deal read back.
     Hub(mailcraft_ui_egui::HubRequest),
+    /// The indexed documents' records, a batch of the window's writes (fork issue 213).
+    Documents(mailcraft_ui_egui::DocumentsRequest),
     /// The person kept (`Some(true)`) or rejected (`Some(false)`) an agent's script draft put to
     /// them, or never answered (`None`: it is open again).
     Settle(i64, Option<bool>),
@@ -365,6 +367,7 @@ impl Bridge {
                 Some(Work::Local(req)) => local::directory(self, req),
                 Some(Work::Storage(req)) => local::storage(self, req),
                 Some(Work::Hub(req)) => local::hub(self, req),
+                Some(Work::Documents(req)) => local::documents(self, req),
                 Some(Work::Settle(draft, kept)) => local::settle(self, draft, kept),
                 // The helper that refused the store has ended; a new one carries on. A store
                 // that opened since (a failure that passed) is never set aside for its backup.
@@ -533,6 +536,13 @@ impl Events {
                 // Sent again a little later, with what's approved meanwhile.
                 let _ = req.reply.send(Err(mailcraft_engine::hub::NotKept::Unavailable("Agent storage unavailable or busy".into())));
             }
+            if let Some(req) = app.take_documents_request()
+                && let Err(TrySendError::Full(Work::Documents(req)) | TrySendError::Disconnected(Work::Documents(req))) =
+                    queue.try_send(Work::Documents(req))
+            {
+                // Sent again a little later, as it was.
+                let _ = req.reply.send(Err(mailcraft_engine::DocsNotKept::Unavailable("Agent storage unavailable or busy".into())));
+            }
             if app.take_agent_store_carry_on() && queue.try_send(Work::CarryOn).is_err() {
                 app.agent_store_unavailable(None, None);
             }
@@ -630,6 +640,9 @@ mod tests;
 
 #[cfg(all(test, unix))]
 mod deals_story;
+
+#[cfg(all(test, unix))]
+mod documents_story;
 
 #[cfg(all(test, unix))]
 mod afresh_tests;
