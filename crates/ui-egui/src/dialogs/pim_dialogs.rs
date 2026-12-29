@@ -786,17 +786,6 @@ fn event_rest(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm, acts: &mu
     // Forwarding someone else's meeting (issue #234) and delegating one's place (#254) are the
     // meeting's as it's read (issue #429: its toolbar and ⋯), where it opens; they were buttons
     // under each other here.
-    // A new time proposed (issue #238), of a meeting that doesn't repeat or of one occurrence
-    // opened on its own: for that occurrence alone. (As it's read, Change response has it for a
-    // series too, issue #519.)
-    if f.can_propose && !f.recurring {
-        ui.add_space(4.0);
-        if ui.button(tl!("Propose new time…")).clicked()
-            && let Some(form) = ProposeForm::from_event(s, f)
-        {
-            acts.push(Action::Dialog(crate::Dialog::Propose(Box::new(form))));
-        }
-    }
     form_buttons(ui, t, f, acts)
 }
 

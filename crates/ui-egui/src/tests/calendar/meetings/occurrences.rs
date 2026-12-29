@@ -1,15 +1,18 @@
-//! UI tests: a new time proposed from a meeting's form, and for one occurrence of a series (gap
-//! 13): a meeting that doesn't repeat and the occurrence opened on its own offer Propose new
-//! time…, whose proposal names the occurrence; the organizer reads which occurrence a guest's
-//! proposal is for, and Accept proposal moves that one alone.
+//! UI tests: a new time proposed from a meeting as it's read, and for one occurrence of a series
+//! (gap 13): Change response has Propose new time (issue #519), whose proposal names the
+//! occurrence opened on its own, or the one a series was opened at; the organizer reads which
+//! occurrence a guest's proposal is for, and Accept proposal moves that one alone.
 
 use super::*;
 
-/// The sample's invitation, accepted: its uid and start.
+/// The sample's invitation, accepted: its uid and start. The calendar is shown then, so that no
+/// invitation is read behind the meeting's window (its card has a Propose new time of its own).
 fn accepted_meeting(a: &mut MailApp) -> (String, i64) {
     let k = a.session.list.iter().find(|m| m.subject == "Sound mix, version 3").map(|m| m.key.clone()).unwrap();
     a.run("list.open", json!({"key": k.to_id()}));
     a.run("invite.respond", json!({"answer": "accepted"}));
+    a.session.prefs.animations = false;
+    a.run("view.module", json!({"name": "calendar"}));
     a.session
         .pim
         .get("sample")
@@ -31,6 +34,15 @@ fn daily_meeting(a: &mut MailApp) -> (String, i64) {
     (uid, start)
 }
 
+/// Propose new time, where a meeting read has it: under Change response (issue #519).
+fn propose_from_the_answer(ctx: &egui::Context, a: &mut MailApp) {
+    click_named(ctx, a, "Change response");
+    for _ in 0..2 {
+        frame(ctx, a, vec![]);
+    }
+    click_named(ctx, a, "Propose new time");
+}
+
 #[test]
 fn a_new_time_is_proposed_for_one_occurrence_from_its_form() {
     let (mut a, _) = app("propose-occurrence-form");
@@ -43,7 +55,7 @@ fn a_new_time_is_proposed_for_one_occurrence_from_its_form() {
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
-    click_named(&ctx, &mut a, "Propose new time…");
+    propose_from_the_answer(&ctx, &mut a);
     let Some(Dialog::Propose(f)) = a.ui.dialog.as_mut() else { panic!("the form: {:?}", a.ui.dialog) };
     assert_eq!(f.occurrence, Some(at), "for that occurrence");
     let day = crate::pim_dialogs::pattern_day(&f.date).unwrap();
@@ -60,15 +72,18 @@ fn a_new_time_is_proposed_for_one_occurrence_from_its_form() {
     let cal = a.session.message_calendar(&m.key).expect("a meeting");
     assert_eq!(cal.method.as_deref(), Some("COUNTER"));
     assert_eq!(cal.events.iter().map(|e| (e.recurrence_id, e.start)).collect::<Vec<_>>(), [(Some(at), at + 86_400)]);
-    // The series opened as a whole proposes nothing: a series' new time is the organizer's.
+    // The series opened as a whole proposes for the occurrence it was opened at, that one alone
+    // (issue #519): a series' own time is the organizer's.
     a.ui.dialog = Dialog::open_event(&a.session, &uid, start);
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
-    assert!(!has(&drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0)), "Propose new time…"));
+    propose_from_the_answer(&ctx, &mut a);
+    let Some(Dialog::Propose(f)) = a.ui.dialog.as_ref() else { panic!("the form: {:?}", a.ui.dialog) };
+    assert_eq!((f.uid.as_str(), f.occurrence), (uid.as_str(), Some(start)), "for the occurrence it was opened at");
 }
 
-/// Someone else's meeting that doesn't repeat, opened in the calendar, offers Propose new time…
+/// Someone else's meeting that doesn't repeat, opened in the calendar, offers Propose new time
 /// too: its proposal is for the whole meeting.
 #[test]
 fn a_new_time_is_proposed_from_a_single_meetings_form() {
@@ -80,7 +95,7 @@ fn a_new_time_is_proposed_from_a_single_meetings_form() {
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
-    click_named(&ctx, &mut a, "Propose new time…");
+    propose_from_the_answer(&ctx, &mut a);
     let Some(Dialog::Propose(f)) = a.ui.dialog.as_ref() else { panic!("the form: {:?}", a.ui.dialog) };
     assert_eq!((f.uid.as_str(), f.occurrence), (uid.as_str(), None), "for the whole meeting");
 }

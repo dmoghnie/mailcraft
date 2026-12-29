@@ -1,7 +1,7 @@
 //! The read view's toolbar (issue #429), what's needed less than when and where a meeting is:
-//! Edit, Delete, Show as, the reminder, Private, Reply, Forward, Propose new time, and ⋯ for the
-//! rest. Show as, the reminder and Private are the user's own and change at once, as a setting
-//! does; one line, fitted to the window (labels go before buttons do).
+//! Edit, Delete, Show as, the reminder, Private, Reply, Forward, and ⋯ for the rest. Show as, the
+//! reminder and Private are the user's own and change at once, as a setting does; one line,
+//! fitted to the window (labels go before buttons do).
 
 use super::*;
 use crate::calendar::show_as_label;
@@ -32,16 +32,6 @@ pub(super) fn bar(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm, acts:
                     &f.summary,
                     occurrence,
                 ))));
-            }
-            // A new time proposed (issue #238), of a meeting that doesn't repeat or of one
-            // occurrence opened on its own: for that occurrence alone. (Change response has it
-            // for a series too, issue #519.)
-            if f.can_propose
-                && !f.recurring
-                && ui.button(tl!("Propose new time…")).clicked()
-                && let Some(form) = ProposeForm::from_event(s, f)
-            {
-                acts.push(Action::Dialog(crate::Dialog::Propose(Box::new(form))));
             }
             more(ui, s, t, f, &uid, acts);
         });
