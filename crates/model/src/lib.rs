@@ -16,7 +16,6 @@ pub mod job;
 pub mod loops;
 pub mod mailto;
 pub mod messages;
-pub mod phrase;
 pub mod pim;
 pub mod search;
 pub mod site;
@@ -47,6 +46,8 @@ pub use addr::EmailAddress;
 pub use addr::identity::Identity;
 pub use dates::zone;
 pub use encoding::path;
+// What MailCraft says in its own words is with the other plain text, kept under its old path.
+pub use encoding::phrase;
 pub use encoding::{base64, utf7};
 pub use job::{
     AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiPages, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn,
