@@ -2,10 +2,17 @@
 //! message sent and one acknowledged each wait for the person, a message shown without the
 //! session's credential; File › Info lists the agents' runs and opens one's events, its
 //! conversations and what was said in them, and says how much a run keeps there, a restore
-//! asked about first.
+//! asked about first. Its scratch tables, its task board and its named channels are in pieces
+//! of their own.
 
 use super::*;
 use crate::AgentAnswer;
+
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod agent_tables;
+mod agent_tasks;
+#[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+mod channels;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
