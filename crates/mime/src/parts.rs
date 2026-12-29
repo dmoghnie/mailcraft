@@ -5,6 +5,8 @@ use std::borrow::Cow;
 
 use mail_parser::{Charset, DecodeProblems, Encoding, MessagePart, MessageRef, PartKind, PartRole};
 
+pub mod reports;
+
 /// The parts of `m` (not those of the messages attached to it) the attachment bar lists, in the
 /// order they come: mail-parser's attachments (RFC 8621), and also a picture, sound or video the
 /// body shows in both its text and HTML versions, which RFC 8621 leaves out of the attachments

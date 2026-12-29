@@ -40,9 +40,10 @@ use attachments::{card_picture, files, photos, tnef};
 mod html;
 mod outgoing;
 mod parts;
-mod quoted;
-pub use quoted::{QUOTE_LINES, quoted_line, quoted_start};
-pub mod reports;
+// Where a reply's quote starts is with what writes one; reports about sent mail are read from
+// a message's parts. Both kept under their old paths.
+pub use outgoing::reply::quoted::{QUOTE_LINES, quoted_line, quoted_start};
+pub use parts::reports;
 pub use reports::{Report, report_of};
 pub mod smime;
 /// Outlook's RTF bodies for tests (`test-support`).

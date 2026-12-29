@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Draft, Parsed, layout, rich};
 
+pub(crate) mod quoted;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ReplyMode {

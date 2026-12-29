@@ -798,7 +798,7 @@ agent writes and chases by mail, inside what the person approved. How people use
   `SendFailed` and `Queued` events, and at start the sends a restart left unknown (looked for in
   Sent by Message-ID).
 - **Reports** (`reports.rs`): a delivery report (RFC 3464, 6533) or read receipt (RFC 8098)
-  arriving for an account with a tracked send is downloaded, read by `mime/src/reports.rs`
+  arriving for an account with a tracked send is downloaded, read by `mime/src/parts/reports.rs`
   (capped, fuzzed as `reports`), matched by `ENVID` or the reported Message-ID, recorded per
   recipient, and filed to the account's Archive (`loop.reportToInbox` moves it back). Reports
   and replies are unauthenticated: they only change a loop's state or ask the person.
