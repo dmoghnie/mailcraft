@@ -468,33 +468,46 @@ fn someone_elses_all_day_meeting_keeps_its_days() {
     assert_eq!(when(&a, &uids[0]), before, "as it was");
 }
 
-/// The edges dragged of an all-day event and a timed one are named for a screen reader by which
-/// end of which event they are, and left out of the Tab order (the event's box is in it): they
-/// were nameless controls of no role, a screen reader stopping on each.
+/// The edges dragged of an all-day event and a timed one are the pointer's alone, as a timed
+/// event's are in `access::calendar::nothing_among_the_days_is_nameless` (which has no all-day
+/// event): nothing of them is told to a screen reader, so nothing nameless is, and Tab stops on
+/// none. The event's box is what's read and tabbed to, its times to change in its window.
 #[test]
-fn an_events_edges_are_named_and_not_tabbed_to() {
+fn an_events_edges_are_the_pointers_alone() {
     let made = [json!({"summary": "Festival", "start": "", "allDay": true}), json!({"summary": "Colour grade", "start": "T10:00", "end": "T11:00"})];
-    let (mut a, ctx, _, _) = calendar_with("edges-named", "week", &made);
+    let (mut a, ctx, _, _) = calendar_with("edges-quiet", "week", &made);
     ctx.enable_accesskit();
     for _ in 0..2 {
         texts(&ctx, &mut a, vec![]);
     }
     let out = sized_frame(&ctx, &mut a, windows::layout::SIZE.with(std::cell::Cell::get), vec![]);
     let nodes = out.platform_output.accesskit_update.expect("AccessKit is on").nodes;
-    use egui::accesskit::{Action, Role};
-    // The edges: controls a few points across.
-    let thin = |n: &egui::accesskit::Node| n.bounds().is_some_and(|b| b.width() <= 5.5 || b.height() <= 5.5);
+    use egui::accesskit::{Action, Node, Role};
+    let place = |n: &Node| n.bounds().map(|b| egui::Rect::from_min_max(egui::pos2(b.x0 as f32, b.y0 as f32), egui::pos2(b.x1 as f32, b.y1 as f32)));
+    // An edge: a control a few points across.
+    let thin = |r: egui::Rect| r.width() <= 5.5 || r.height() <= 5.5;
+    let acts = |n: &Node| n.supports_action(Action::Click) || n.supports_action(Action::Focus);
     let nameless: Vec<String> = nodes
         .iter()
-        .filter(|(_, n)| n.supports_action(Action::Click) && thin(n))
+        .filter(|(_, n)| n.supports_action(Action::Click) && place(n).is_some_and(thin))
         .filter(|(_, n)| n.role() == Role::Unknown || n.label().is_none_or(|l| l.trim().is_empty()))
         .map(|(_, n)| format!("{:?} at {:?}", n.role(), n.bounds()))
         .collect();
     assert!(nameless.is_empty(), "nameless edges: {nameless:?}");
-    for want in ["Start of Festival", "End of Festival", "Start of Colour grade", "End of Colour grade"] {
-        let edge = nodes.iter().find(|(_, n)| n.label() == Some(want)).map(|(_, n)| n).unwrap_or_else(|| panic!("{want}"));
-        assert_eq!(edge.role(), Role::Button, "{want}");
-        assert!(!edge.supports_action(Action::Focus), "{want} isn't tabbed to");
+    for title in ["Festival", "Colour grade"] {
+        // The event's own box is read, and Tab stops on it.
+        let named = |n: &Node| n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with(&format!("{title}, ")));
+        let boxed = nodes.iter().find(|(_, n)| named(n)).map(|(_, n)| n).unwrap_or_else(|| panic!("{title}'s box"));
+        assert!(boxed.supports_action(Action::Focus), "{title} is tabbed to");
+        let at = place(boxed).unwrap_or_else(|| panic!("{title}'s place"));
+        // Nothing else in it is pressed or tabbed to: no control along one of its sides.
+        let edges: Vec<String> = nodes
+            .iter()
+            .filter(|(_, n)| acts(n) && !named(n))
+            .filter(|(_, n)| place(n).is_some_and(|r| thin(r) && at.expand(1.0).contains_rect(r)))
+            .map(|(_, n)| format!("{:?} {:?} at {:?}", n.role(), n.label(), n.bounds()))
+            .collect();
+        assert!(edges.is_empty(), "{title}: its edges are told of: {edges:?}");
     }
 }
 
