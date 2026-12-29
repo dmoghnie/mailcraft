@@ -757,7 +757,7 @@ An open loop is a piece of work that owns one email conversation until its goal 
 agent writes and chases by mail, inside what the person approved. How people use them is
 [Open loops](open-loops.md).
 
-- **Pure part** (`model/src/loops.rs`, portable): the record (`LoopItem`: goal, account, the
+- **Pure part** (`model/src/job/ai/loops.rs`, portable): the record (`LoopItem`: goal, account, the
   conversations it follows, the people, its state, its next wake, its thread approval, its sends
   with each recipient's delivery and read state, a timeline of at most 200 events), every field cut
   to its cap as it's read back (`LoopItem::sound`). How a loop moves is one function, `next`

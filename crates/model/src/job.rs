@@ -25,6 +25,7 @@ mod status;
 mod transfer;
 mod vacation;
 pub mod work;
+pub use ai::loops;
 pub use ai::{
     AI_PDF, AiAnswer, AiApi, AiChat, AiDone, AiEffort, AiEndpoint, AiImage, AiPages, AiRole, AiThought, AiTool, AiToolCall, AiToolResult, AiTurn,
     AiWork, BROWSER_CHECK_SECONDS, BROWSER_RUNS_MOST, BrowserAction, BrowserNetworkPolicy, BrowserPaneAction, BrowserReadiness, BrowserResult,

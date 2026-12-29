@@ -3,6 +3,7 @@
 
 mod browser;
 mod chrome;
+pub mod loops;
 mod pictures;
 mod script_http;
 mod web;

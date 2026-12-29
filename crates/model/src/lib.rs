@@ -13,7 +13,6 @@ pub mod encoding;
 pub mod feed;
 pub mod grid;
 pub mod job;
-pub mod loops;
 pub mod mailto;
 pub mod messages;
 pub mod pim;
@@ -57,6 +56,8 @@ pub use job::{
     PgpSignature, PgpWork, Private, REMOTE_CERTIFICATE, Revocation, SCRIPT_FILE_MOST, ScriptHttp, ScriptHttpResponse, ScriptSecret, Secret,
     SignInFailure, SyncProgress, SyncStatus, UntrustedCertificate, WebFetch, WebHit, WebPage, WebPageKind, WebProvider, WebSearch,
 };
+// Open loops are with what MailCraft's AI is asked, kept under their old path.
+pub use job::loops;
 pub use path::file_name;
 pub use phrase::{Part, Phrase};
 pub use signature::Signature;
