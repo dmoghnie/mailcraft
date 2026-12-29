@@ -33,6 +33,8 @@ fn every_reading_tool_answers_structured_content_its_output_schema_describes() {
         ("list_messages", json!({"limit": 2})),
         ("search_mail", json!({"query": "ambience"})),
         ("read_message", json!({"key": key})),
+        // One read and one that isn't a key: each an item of its own.
+        ("read_messages", json!({"keys": [key, "nonsense"]})),
         ("list_events", json!({})),
         ("list_tasks", json!({})),
         ("find_people", json!({"query": "zo"})),
