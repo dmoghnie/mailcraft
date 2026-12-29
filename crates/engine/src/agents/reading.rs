@@ -5,7 +5,9 @@
 //!
 //! A long list comes a part at a time: `limit` and `offset` for a folder's mail, a search, the
 //! calendar and the tasks; a `cursor` (the `nextCursor` of the answer before) for the two that
-//! page several lists at once, `everything_with` and `open_loops`.
+//! page several lists at once, `everything_with` and `open_loops`. A folder's mail, a search and
+//! the tasks take a `cursor` in place of `offset` too, and answer a `nextCursor` while more
+//! remain, whichever of the two the caller paged by ([`start_at`], [`next_from`]).
 
 use mailcraft_model::summary::{MessageKey, Summary};
 
@@ -63,10 +65,10 @@ pub(super) fn cut_text(text: &str, most: usize) -> String {
     cut
 }
 
-/// Which page of tool `tool`'s lists an answer starts at, as the `cursor` it gave as `nextCursor`
-/// says (its own cursor alone: one of another tool's, or made up, is refused), else 0. Only for
-/// the tools that page several lists together (`everything_with`, `open_loops`): the others take
-/// `limit` and `offset`.
+/// Where tool `tool`'s answer starts, as the `cursor` it gave as `nextCursor` says (its own
+/// cursor alone: one of another tool's, or made up, is refused), else 0: a page's number for the
+/// tools that page several lists together (`everything_with`, `open_loops`), how many to skip
+/// for the others ([`start_at`]).
 fn page_at(tool: &str, args: &Value) -> Result<usize, String> {
     let Some(cursor) = args.get("cursor").filter(|c| !c.is_null()) else { return Ok(0) };
     let refused = || format!("cursor: give back a nextCursor {tool} answered");
@@ -80,6 +82,27 @@ fn page_at(tool: &str, args: &Value) -> Result<usize, String> {
 /// The cursor of tool `tool`'s answer starting `at`.
 fn cursor_at(tool: &str, at: usize) -> String {
     format!("{tool}:{at}")
+}
+
+/// How many of tool `tool`'s one list to skip: as its `cursor` says, else its `offset` (junk
+/// there is 0, as any number's default). Both given, neither is taken: which was meant isn't
+/// known.
+fn start_at(tool: &str, args: &Value) -> Result<usize, String> {
+    let given = |name: &str| args.get(name).is_some_and(|v| !v.is_null());
+    match (given("cursor"), given("offset")) {
+        (true, true) => Err("give `cursor` or `offset`, not both".into()),
+        (true, false) => page_at(tool, args),
+        (false, _) => Ok(count(args, "offset", 0, usize::MAX)),
+    }
+}
+
+/// Say in `v` where tool `tool`'s list goes on, as `nextCursor`, when `total` has more than the
+/// `limit` asked from `start`: however the caller came to `start`, so `offset` is never needed.
+fn next_from(v: &mut Value, tool: &str, (start, limit): (usize, usize), total: usize) {
+    let next = start.saturating_add(limit);
+    if next < total {
+        v["nextCursor"] = json!(cursor_at(tool, next));
+    }
 }
 
 /// Leave page `page` of the list at `pointer` in `v`, `size` to a page: whether it went on.
@@ -108,7 +131,7 @@ impl Session {
             "read_message" => self.agent_message(args),
             "read_messages" => self.agent_messages_read(args),
             "list_events" => self.agent_events(args),
-            "list_tasks" => Ok(self.agent_tasks(args)),
+            "list_tasks" => self.agent_tasks(args),
             "find_people" => {
                 let q = text(args, "query").ok_or("say whom to look for")?;
                 let limit = count(args, "limit", 10, PEOPLE_MAX);
@@ -242,13 +265,15 @@ impl Session {
             Some(f) => by_path(&account.folders, f).map(|f| f.path.clone()).ok_or_else(|| format!("no folder `{f}` in {id}"))?,
             None => account.folder(mailcraft_model::FolderRole::Inbox).map(|f| f.path.clone()).ok_or("the account has no Inbox")?,
         };
-        let (limit, offset) = (count(args, "limit", 50, MESSAGES_MAX), count(args, "offset", 0, usize::MAX));
+        let (limit, offset) = (count(args, "limit", 50, MESSAGES_MAX), start_at("list_messages", args)?);
         let mut list: Vec<mailcraft_model::summary::SharedSummary> =
             self.folder_state(&id, &folder).messages.iter().filter(|m| !m.flags.deleted).cloned().collect();
         list.sort_by_key(|m| std::cmp::Reverse(m.date));
         let total = list.len();
         let messages: Vec<Value> = list.iter().skip(offset).take(limit).map(|m| self.agent_summary(m)).collect();
-        Ok(json!({"account": id, "folder": folder, "total": total, "messages": messages}))
+        let mut v = json!({"account": id, "folder": folder, "total": total, "messages": messages});
+        next_from(&mut v, "list_messages", (offset, limit), total);
+        Ok(v)
     }
 
     fn agent_message(&mut self, args: &Value) -> Result<Value, String> {
@@ -408,14 +433,18 @@ impl Session {
     }
 
     /// `list_tasks`: under `tasks`, as every answer is an object.
-    fn agent_tasks(&self, args: &Value) -> Value {
+    fn agent_tasks(&self, args: &Value) -> Result<Value, String> {
         let done = args.get("done").and_then(Value::as_bool).unwrap_or(false);
-        let tasks: Vec<Value> = self
+        let (limit, offset) = (count(args, "limit", TASKS_MAX, TASKS_MAX), start_at("list_tasks", args)?);
+        let shown: Vec<_> = self
             .tasks_in_any_view(text(args, "query").unwrap_or(""))
             .into_iter()
             .filter(|t| (done || !t.task.is_done()) && self.agent_sees(t.account))
-            .skip(count(args, "offset", 0, usize::MAX))
-            .take(count(args, "limit", TASKS_MAX, TASKS_MAX))
+            .collect();
+        let tasks: Vec<Value> = shown
+            .iter()
+            .skip(offset)
+            .take(limit)
             .map(|t| {
                 json!({
                     "uid": t.task.uid,
@@ -428,13 +457,17 @@ impl Session {
                 })
             })
             .collect();
-        json!({"tasks": tasks})
+        let mut v = json!({"tasks": tasks});
+        next_from(&mut v, "list_tasks", (offset, limit), shown.len());
+        Ok(v)
     }
 
     /// `search_mail`: `indexed`, each account's search index read whole
     /// ([`Session::agent_read_here`]).
     fn agent_search(&mut self, args: &Value, indexed: bool) -> Result<Value, String> {
         let query = text(args, "query").ok_or("say what to search for")?;
+        // Read before anything is searched: a call that's refused looks through no mail.
+        let (limit, offset) = (count(args, "limit", 50, MESSAGES_MAX), start_at("search_mail", args)?);
         let folders: Vec<(String, String)> = match (text(args, "account"), text(args, "folder")) {
             (Some(a), Some(f)) => {
                 let account = self.agent_account(a)?;
@@ -458,7 +491,6 @@ impl Session {
         } else {
             (self.agent_search_in(query, &folders), None)
         };
-        let (limit, offset) = (count(args, "limit", 50, MESSAGES_MAX), count(args, "offset", 0, usize::MAX));
         let messages: Vec<Value> = found.hits.iter().skip(offset).take(limit).map(|m| self.agent_summary(m)).collect();
         let mut v = json!({
             "query": query,
@@ -467,6 +499,7 @@ impl Session {
             "textsRead": found.texts_read,
             "textsNotRead": found.texts_left,
         });
+        next_from(&mut v, "search_mail", (offset, limit), found.hits.len());
         if let Some(used) = index {
             v["searchIndex"] = json!({"read": true, "accountsWithout": used.without, "notIndexed": used.not_indexed});
             if let Some(note) = used.note() {

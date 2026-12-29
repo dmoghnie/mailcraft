@@ -32,7 +32,7 @@ fn any_object() -> Value {
 }
 
 /// The opaque cursor of the next page, when there's one: of the tools that page several lists
-/// together (the others take `limit` and `offset`).
+/// together, and of a folder's mail, a search and the tasks (which take `offset` too).
 fn next_cursor() -> Value {
     json!({"type": "string", "description": "Pass it back as `cursor` for the next page; absent on the last."})
 }
@@ -69,7 +69,7 @@ pub(crate) fn list_accounts() -> Value {
 
 pub(crate) fn list_messages() -> Value {
     exactly(
-        json!({"account": string(), "folder": string(), "total": integer(), "messages": list(summary())}),
+        json!({"account": string(), "folder": string(), "total": integer(), "messages": list(summary()), "nextCursor": next_cursor()}),
         &["account", "folder", "total", "messages"],
     )
 }
@@ -84,6 +84,7 @@ pub(crate) fn search_mail() -> Value {
             "textsNotRead": integer(),
             "searchIndex": any_object(),
             "note": string(),
+            "nextCursor": next_cursor(),
         }),
         &["query", "found", "messages", "textsRead", "textsNotRead"],
     )
@@ -140,7 +141,7 @@ pub(crate) fn list_tasks() -> Value {
     let task = json!({"type": "object", "properties": {
         "uid": string(), "account": string(), "list": string(), "title": string(), "due": {"type": ["integer", "null"]}, "done": boolean(), "notes": string()
     }, "required": ["uid", "account", "title", "done"]});
-    exactly(json!({"tasks": list(task)}), &["tasks"])
+    exactly(json!({"tasks": list(task), "nextCursor": next_cursor()}), &["tasks"])
 }
 
 pub(crate) fn find_people() -> Value {

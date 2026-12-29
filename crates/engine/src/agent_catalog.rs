@@ -40,6 +40,11 @@ fn cursor() -> Value {
     json!({"type": "string", "description": "The nextCursor its last answer gave, for the next page."})
 }
 
+/// The `cursor` argument of a tool that takes `offset` too: one or the other.
+fn cursor_or_offset() -> Value {
+    json!({"type": "string", "description": "The nextCursor its last answer gave, for the next page: in place of `offset`, never with it."})
+}
+
 /// Every tool agents read with.
 pub const AGENT_TOOLS: &[AgentTool] = &[
     AgentTool {
@@ -57,7 +62,7 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
         name: "list_messages",
         title: "Messages in a folder",
         description: concat!(
-            "The messages in one folder, newest first: each one's key (to read it with read_message or read_messages), date, sender, recipients, subject, the start of its text, and whether it's unread, flagged or has files. Reading them changes nothing. `total` says how many the folder has; `limit` and `offset` page through them. ",
+            "The messages in one folder, newest first: each one's key (to read it with read_message or read_messages), date, sender, recipients, subject, the start of its text, and whether it's unread, flagged or has files. Reading them changes nothing. `total` says how many the folder has; `limit` and `offset` page through them, or `cursor`: while more remain, the answer has a `nextCursor` to give back as `cursor`. ",
             others!()
         ),
         schema: || {
@@ -66,7 +71,8 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                     "account": {"type": "string", "description": "The account's id (list_accounts); default: the first account."},
                     "folder": {"type": "string", "description": "The folder's path (list_accounts); default: the account's Inbox."},
                     "limit": {"type": "integer", "description": "How many, at most (default 50, 200 at most)."},
-                    "offset": {"type": "integer", "description": "How many of the newest to skip (default 0)."}
+                    "offset": {"type": "integer", "description": "How many of the newest to skip (default 0)."},
+                    "cursor": cursor_or_offset()
                 }),
                 &[],
             )
@@ -77,7 +83,7 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
         name: "search_mail",
         title: "Search mail",
         description: concat!(
-            "Messages in every account's folders that match a search, newest first, as MailCraft's search box finds them: words anywhere (in the text and the files' names of the messages downloaded), attachment: a file's name, from:, to:, subject:, has:attachment, is:unread, is:flagged, received:2026-11, before:/after: a date, category:, -word to leave out, \"a phrase\". Reading them changes nothing, and the search box keeps what it had. ",
+            "Messages in every account's folders that match a search, newest first, as MailCraft's search box finds them: words anywhere (in the text and the files' names of the messages downloaded), attachment: a file's name, from:, to:, subject:, has:attachment, is:unread, is:flagged, received:2026-11, before:/after: a date, category:, -word to leave out, \"a phrase\". Reading them changes nothing, and the search box keeps what it had. While more were found than given, the answer has a `nextCursor` to give back as `cursor`. ",
             others!()
         ),
         schema: || {
@@ -87,7 +93,8 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                     "account": {"type": "string", "description": "Only this account (its id)."},
                     "folder": {"type": "string", "description": "Only this folder (its path; with account)."},
                     "limit": {"type": "integer", "description": "How many, at most (default 50, 200 at most)."},
-                    "offset": {"type": "integer", "description": "How many of the newest to skip (default 0). `found` says how many were found. With `textsNotRead` above 0, that many older messages' text wasn't looked in, and no `offset` reaches them: narrow the search (before:, `account`, `folder`)."}
+                    "offset": {"type": "integer", "description": "How many of the newest to skip (default 0). `found` says how many were found. With `textsNotRead` above 0, that many older messages' text wasn't looked in, and no `offset` reaches them: narrow the search (before:, `account`, `folder`)."},
+                    "cursor": cursor_or_offset()
                 }),
                 &["query"],
             )
@@ -143,7 +150,7 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
         name: "list_tasks",
         title: "Tasks",
         description: concat!(
-            "The user's tasks: title, due day, whether done, its list, and its notes. A search narrows them. Up to 500 an answer: one with 500, or as many as `limit`, may have more: ask again with `offset`. ",
+            "The user's tasks: title, due day, whether done, its list, and its notes. A search narrows them. Up to 500 an answer: one with 500, or as many as `limit`, may have more: ask again with `offset`, or with the answer's `nextCursor` as `cursor` (it has one while more remain). ",
             others!()
         ),
         schema: || {
@@ -152,7 +159,8 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
                     "query": {"type": "string", "description": "Words its title or notes have (default: every task)."},
                     "done": {"type": "boolean", "description": "Done ones too (default false)."},
                     "limit": {"type": "integer", "description": "How many, at most (default and most 500)."},
-                    "offset": {"type": "integer", "description": "How many to skip (default 0)."}
+                    "offset": {"type": "integer", "description": "How many to skip (default 0)."},
+                    "cursor": cursor_or_offset()
                 }),
                 &[],
             )

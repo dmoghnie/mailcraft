@@ -606,7 +606,8 @@ impl Tools for MailTools {
          read_message, read_messages (several in one call), read_thread (a whole conversation), read_attachment (a file's \
          text, or a picture), list_events, list_tasks, find_people, everything_with and open_loops (the work MailCraft's AI \
          does by mail): they change nothing (a message read isn't marked read), and a long list comes a part at a time \
-         (limit and offset; everything_with and open_loops by nextCursor, given back as cursor). {} With MailCraft open \
+         (limit and offset, or the answer's nextCursor given back as cursor; everything_with and open_loops by \
+         nextCursor alone). {} With MailCraft open \
          and AI agents let in \
          (File › Options › AI agents), list_commands lists what it can do, and execute_command runs one where the user \
          lets agents ask to run commands: MailCraft asks the user in its window first, so a command may wait for their \

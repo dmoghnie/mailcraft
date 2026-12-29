@@ -119,6 +119,8 @@ fn every_reading_tool_answers_as_its_output_schema_says() {
         ("read_messages", json!({"keys": [mix, "nonsense", 7]})),
         ("list_events", json!({"from": from, "to": to})),
         ("list_tasks", json!({"done": true})),
+        // More than asked for: each says where it goes on.
+        ("list_tasks", json!({"done": true, "limit": 1})),
         ("find_people", json!({"query": "zo"})),
         ("everything_with", json!({"email": "zoe@studio.example"})),
         ("open_loops", json!({"state": "all"})),
@@ -218,7 +220,8 @@ fn a_files_readability_is_said_with_it() {
 
 /// A folder's mail, a search, the calendar and the tasks go on by `limit` and `offset`
 /// (`tests/agents/reading/paging.rs` has the last three); `everything_with` and `open_loops`,
-/// which page several lists together, by the cursor their last answer gave.
+/// which page several lists together, by the cursor their last answer gave, as a folder's mail,
+/// a search and the tasks do too ([`a_folder_a_search_and_the_tasks_go_on_by_cursor_too`]).
 #[test]
 fn long_lists_come_a_page_at_a_time() {
     let mut s = sample_session("agents-pages");
@@ -239,13 +242,19 @@ fn long_lists_come_a_page_at_a_time() {
     assert_eq!(keys, all["messages"].as_array().unwrap().iter().map(|m| m["key"].clone()).collect::<Vec<_>>());
 
     let first = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1})).unwrap();
-    assert!(first["found"].as_u64().is_some_and(|n| n > 1) && first.get("nextCursor").is_none(), "{first}");
+    assert!(first["found"].as_u64().is_some_and(|n| n > 1), "{first}");
     let second = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1, "offset": 1})).unwrap();
     assert_ne!(first["messages"][0]["key"], second["messages"][0]["key"], "{second}");
 
     // A cursor is its tool's own.
     assert!(s.agent_read("everything_with", &json!({"email": "zoe@studio.example", "cursor": "open_loops:1"})).is_err());
-    for (tool, args) in [("everything_with", json!({"email": "zoe@studio.example"})), ("open_loops", json!({}))] {
+    for (tool, args) in [
+        ("list_messages", json!({})),
+        ("search_mail", json!({"query": "ana"})),
+        ("everything_with", json!({"email": "zoe@studio.example"})),
+        ("list_tasks", json!({})),
+        ("open_loops", json!({})),
+    ] {
         let long = format!("{tool}:{}", "9".repeat(10_000));
         for junk in [json!(1), json!(""), json!(":"), json!("x:1"), json!(format!("{tool}:-1")), json!(format!("{tool}:one")), json!(long), json!([])]
         {
@@ -258,5 +267,68 @@ fn long_lists_come_a_page_at_a_time() {
         a["cursor"] = json!(format!("{tool}:{}", usize::MAX));
         let past = s.agent_read(tool, &a).unwrap_or_else(|e| panic!("{tool}: {e}"));
         assert!(past.get("nextCursor").is_none(), "{tool}: {past}");
+    }
+}
+
+/// What `tool` lists under `field` as `args` ask, each one's `id`, and the answer's `nextCursor`.
+fn listed(s: &mut Session, tool: &str, (field, id): (&str, &str), args: &Value) -> (Vec<Value>, Option<Value>) {
+    let page = s.agent_read(tool, args).unwrap_or_else(|e| panic!("{tool} {args}: {e}"));
+    (page[field].as_array().unwrap().iter().map(|x| x[id].clone()).collect(), page.get("nextCursor").cloned())
+}
+
+/// A folder's mail, a search and the tasks take upstream's `limit` and `offset`, and the cursor
+/// of the answer before as well: an answer has a `nextCursor` while more remain, however it was
+/// asked for, so a caller needs no `offset` at all. Both at once is refused: one or the other.
+#[test]
+fn a_folder_a_search_and_the_tasks_go_on_by_cursor_too() {
+    let mut s = sample_session("agents-cursors");
+    for n in 0..5 {
+        s.run("task.create", &json!({"title": format!("Chore {n}"), "due": "2026-12-05"})).unwrap();
+    }
+    let tools = [
+        ("list_messages", ("messages", "key"), json!({})),
+        ("search_mail", ("messages", "key"), json!({"query": "to:riley"})),
+        ("list_tasks", ("tasks", "uid"), json!({})),
+    ];
+    for (tool, list, args) in &tools {
+        let with = |more: Value| {
+            let mut a = args.clone();
+            for (k, v) in more.as_object().unwrap() {
+                a[k.as_str()] = v.clone();
+            }
+            a
+        };
+        let (whole, end) = listed(&mut s, tool, *list, args);
+        assert!(whole.len() > 4 && end.is_none(), "{tool}: all of them, and nothing after: {whole:?} {end:?}");
+        // By the cursor alone, the first call with none: the pages make the whole.
+        let (mut all, mut cursor) = (Vec::new(), Value::Null);
+        // Bounded: a tool that ignored `cursor` would give the first page for ever.
+        for _ in 0..=whole.len() {
+            let (got, next) = listed(&mut s, tool, *list, &with(json!({"limit": 2, "cursor": cursor})));
+            all.extend(got);
+            match next {
+                Some(c) => cursor = c,
+                None => break,
+            }
+        }
+        assert_eq!(all, whole, "{tool}: none twice or missing");
+        // Asked by `offset`, the answer says where it goes on all the same, and the last has none.
+        let (first, next) = listed(&mut s, tool, *list, &with(json!({"limit": 2, "offset": 1})));
+        let next = next.unwrap_or_else(|| panic!("{tool}: more remain"));
+        assert_eq!(first, whole[1..3], "{tool}");
+        assert_eq!(listed(&mut s, tool, *list, &with(json!({"limit": 2, "cursor": next}))).0, whole[3..5], "{tool}");
+        for last in [whole.len() - 2, whole.len() - 1, whole.len()] {
+            let (_, next) = listed(&mut s, tool, *list, &with(json!({"limit": 2, "offset": last})));
+            assert!(next.is_none(), "{tool} from {last}: {next:?}");
+        }
+        // Both: which was meant isn't known, so neither is taken.
+        for offset in [json!(0), json!(2), json!("two")] {
+            let both = s.agent_read(tool, &with(json!({"cursor": next, "offset": offset})));
+            assert!(both.as_ref().is_err_and(|e| e.contains("`cursor` or `offset`, not both")), "{tool} {offset}: {both:?}");
+        }
+        // A cursor is its tool's own.
+        for (other, ..) in tools.iter().filter(|(other, ..)| other != tool) {
+            assert!(s.agent_read(tool, &with(json!({"cursor": format!("{other}:2")}))).is_err(), "{tool} given {other}'s");
+        }
     }
 }
