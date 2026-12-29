@@ -73,7 +73,7 @@ pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
         ),
         tool(
             CHROME_OPEN,
-            format!("Open an HTTPS page in a new background tab of the person's Chrome, waiting for it to load; gives its tab number. {approve} Example: {{\"url\": \"https://example.org/\"}}."),
+            format!("Open an HTTPS page in a new background tab of the person's Chrome, waiting for it to load; gives its tab number. Each call adds a tab that stays open: to go on in a tab already open (chrome_tabs lists them), or to follow a link on its page, use chrome_navigate or chrome_click in that tab instead. {approve} Example: {{\"url\": \"https://example.org/\"}}."),
             json!({"type": "object", "properties": {"url": {"type": "string", "description": "The page's HTTPS address"}}, "required": ["url"], "additionalProperties": false}),
         ),
     ];
@@ -90,7 +90,7 @@ pub(in crate::session::ai::assistant) fn chrome_tools() -> Vec<AiTool> {
         ),
         tool(
             CHROME_NAVIGATE,
-            "Go to an HTTPS address in a tab, waiting for it to load. The tab's site and the one it goes to are each approved the first time this chat uses them. Example: {\"tab\": 12, \"url\": \"https://example.org/orders\"}.".into(),
+            "Go to an HTTPS address in a tab that's already open, waiting for it to load: the way to move from page to page in one task, in place of opening new tabs. The tab's site and the one it goes to are each approved the first time this chat uses them. Example: {\"tab\": 12, \"url\": \"https://example.org/orders\"}.".into(),
             json!({"type": "object", "properties": {
                 "tab": tab,
                 "url": {"type": "string", "description": "The HTTPS address to go to"}},

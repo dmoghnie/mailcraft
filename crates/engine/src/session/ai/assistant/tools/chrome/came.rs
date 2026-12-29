@@ -10,6 +10,8 @@ use mailcraft_model::{AiWork, Job};
 use super::*;
 use crate::AiLogEntry;
 
+/// The most tabs already on a site that an opened tab's answer names.
+const BESIDE_SAID: usize = 3;
 /// What the record says the calls were for.
 const CHROME_PURPOSE: &str = "chrome tab";
 const DOWNLOAD_PURPOSE: &str = "chrome download";
@@ -75,10 +77,17 @@ impl Session {
         let held = self.chrome_link(&w.chat).is_some_and(|l| l.binding == w.binding);
         let came = match result {
             Ok(value) if held => {
+                // Looked for before the new tab joins them.
+                let beside = self.chrome_opened_beside(&w.chat, &w.op, &value);
                 self.chrome_saw(&w.chat, &w.op, &value);
                 let link = self.chrome_link(&w.chat);
                 let approved = |site: &str| link.is_some_and(|l| l.approved(site));
-                Ok((said::said(&w.op, &value, &approved), value))
+                let mut text = said::said(&w.op, &value, &approved);
+                if let Some(note) = beside {
+                    text.push('\n');
+                    text.push_str(&note);
+                }
+                Ok((text, value))
             }
             Ok(_) => Err("Chrome disconnected from this chat or moved to another before it answered.".to_string()),
             Err(why) if why == CHROME_NO_ANSWER => Err(no_answer_said(&w)),
@@ -172,6 +181,26 @@ impl Session {
         }
     }
 
+    /// What's said when `op` opened a tab on a site where chat `chat` already knew of one (as
+    /// Chrome answered, `value`): which, and to go on there. A model given a link opened a tab
+    /// for each page of one task, and left them all open (fork issue 239).
+    fn chrome_opened_beside(&self, chat: &str, op: &ChromeOp, value: &Value) -> Option<String> {
+        if !matches!(op, ChromeOp::OpenTab { .. }) {
+            return None;
+        }
+        let site = value["host"].as_str().and_then(|h| chrome_site(&format!("https://{h}/")))?;
+        let opened = value["tab"].as_u64().and_then(|n| u32::try_from(n).ok());
+        let link = self.chrome_link(chat)?;
+        let there: Vec<String> =
+            link.tabs.iter().filter(|(tab, on)| **on == site && Some(**tab) != opened).take(BESIDE_SAID).map(|(tab, _)| tab.to_string()).collect();
+        (!there.is_empty()).then(|| {
+            format!(
+                "Tab {} was on {site} already when last seen: to go on with the same task, use chrome_navigate or chrome_click there rather than opening more tabs.",
+                there.join(", ")
+            )
+        })
+    }
+
     /// Chat `chat`'s calls to Chrome forgotten as they stand: those waiting let go (their runs
     /// are the caller's to settle), and its cards' sites forgotten. One with Chrome already
     /// keeps its place on the connection until Chrome answers, and its answer is let go unread.
@@ -216,13 +245,18 @@ impl Session {
 
 /// What's said of call `w` that Chrome didn't answer in time: asked twice, for one that reads or
 /// waits; and for one that acts, that it wasn't asked again and may have been done, so the page
-/// is looked at before it's done again.
+/// is looked at before it's done again (the tabs, for one that opens a tab).
 fn no_answer_said(w: &Waiting) -> String {
     if w.again {
         "Chrome didn't answer in time, asked twice. The tab may be asleep or showing a dialog of its own: the person can bring it to the front."
             .into()
     } else if w.op.repeats_safely() {
         CHROME_NO_ANSWER.into()
+    } else if matches!(w.op, ChromeOp::OpenTab { .. }) {
+        // No tab's number came back to look at: the tabs are listed instead.
+        format!(
+            "{CHROME_NO_ANSWER} It wasn't asked again, as it may have been done: the tab may have opened and still be loading, so list the tabs with chrome_tabs and go on in the one on that site rather than opening it again."
+        )
     } else {
         format!("{CHROME_NO_ANSWER} It wasn't asked again, as it may have been done: look with chrome_snapshot before doing it again.")
     }

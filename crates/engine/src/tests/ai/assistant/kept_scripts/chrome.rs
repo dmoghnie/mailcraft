@@ -331,3 +331,45 @@ fn a_mail_started_chat_never_takes_chromes_request() {
     assert_eq!(s.chrome_asking(), Some("Chrome"), "still waiting for a chat that may take it");
     assert_eq!(accepted(&s, 2), None);
 }
+
+/// A tab opened on a site where the chat already knew of one says which, and to go on there
+/// (fork issue 239: a model opened a tab for each page of one task); on a site it knew no tab
+/// of, nothing more is said. The tools say it too: a new tab is for when no open one will do.
+/// One Chrome didn't answer for in time may have opened: the tabs are listed, and the page isn't
+/// opened again blind.
+#[test]
+fn a_tab_opened_where_one_is_already_says_to_go_on_there() {
+    let mut s = ready("chrome-tabs-beside");
+    chrome_on(&mut s);
+    let (chat, _, q) = connected_chat(&mut s, "Check my order");
+    let (q, asked) = listed(&mut s, q);
+    let told = |name: &str| asked.tools.iter().find(|t| t.name == name).map(|t| t.description.clone()).unwrap_or_default();
+    assert!(told("chrome_open").contains("use chrome_navigate or chrome_click in that tab instead"), "{}", told("chrome_open"));
+    assert!(told("chrome_navigate").contains("in place of opening new tabs"), "{}", told("chrome_navigate"));
+    // The shop has tab 12 open: a second tab there is opened, and said to be a second.
+    calls(&mut s, q, "", &[("chrome_open", json!({"url": "https://shop.example/orders"}))]);
+    approve(&mut s, &chat, "chrome_open");
+    let (id, op) = sent(&mut s).pop().unwrap();
+    assert!(matches!(op, ChromeOp::OpenTab { .. }), "{op:?}");
+    chrome_answers(&mut s, id, json!({"tab": 20, "host": "shop.example", "url": "https://shop.example/orders", "title": "Orders"}));
+    let (q, asked) = question(&mut s);
+    let said = unfenced(&asked.turns.last().unwrap().results[0].content).to_string();
+    assert!(said.contains("Tab 20 is on shop.example now") && said.contains("Tab 12 was on shop.example already when last seen"), "{said}");
+    assert!(said.contains("use chrome_navigate or chrome_click there"), "{said}");
+    // A site it knew no tab of: opened, with nothing to go back to.
+    calls(&mut s, q, "", &[("chrome_open", json!({"url": "https://print.example/"}))]);
+    approve(&mut s, &chat, "chrome_open");
+    let (id, _) = sent(&mut s).pop().unwrap();
+    chrome_answers(&mut s, id, json!({"tab": 21, "host": "print.example", "url": "https://print.example/", "title": "Print"}));
+    let (q, asked) = question(&mut s);
+    let said = unfenced(&asked.turns.last().unwrap().results[0].content).to_string();
+    assert!(said.contains("Tab 21 is on print.example now") && !said.contains("already"), "{said}");
+    // Not answered in time: it may have opened, so it isn't opened again blind.
+    calls(&mut s, q, "", &[("chrome_open", json!({"url": "https://print.example/prices"}))]);
+    let (id, _) = sent(&mut s).pop().expect("an approved site is used unasked");
+    s.apply(Event::Ai { done: AiDone::Browser { id, result: BrowserResult(Err(mailcraft_model::job::CHROME_NO_ANSWER.into())) } });
+    assert!(nothing_sent(&s), "never asked again: it may have been done");
+    let (_, asked) = question(&mut s);
+    let r = &asked.turns.last().unwrap().results[0];
+    assert!(r.error && r.content.contains("list the tabs with chrome_tabs") && !r.content.contains("chrome_snapshot"), "{}", r.content);
+}

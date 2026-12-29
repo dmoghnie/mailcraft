@@ -325,6 +325,7 @@ on GitHub.
 
 ### Fixed
 
+- MailCraft's AI goes on in a Chrome tab that's already open, where it opened a new tab for each page of one task and left them all: its tools say a new tab is for when no open one will do, a tab opened on a site that already has one says which to go on in, and one Chrome was slow to answer for is looked for among the tabs, not opened again.
 - On a Mac or Linux, agent storage keeps the PostgreSQL program files it runs from in your cache folder, where it kept them in the temporary folder: the system clears that of files not read for a few days, so most starts found some gone and put them back first, which took minutes on a busy computer. They're unpacked once for each version of MailCraft, and an older version's go at the next start (#237).
 - On a Mac or Linux, agent storage whose files are damaged starts again empty, or offers its backup, also when its PostgreSQL program files couldn't be put back first: it stayed off then, saying only that it couldn't open (#237).
 - Agent storage that is slow to start is waited for, and MailCraft says it's taking a while, where a start of more than two minutes was taken for storage that can't open; a start that failed for a reason that may pass is tried again by itself. **Restore from backup** is offered only when agent storage's own files can't be used on this computer (they're damaged, or another kind of processor or database version wrote them): any failed start offered it, a slow one too, and restoring would have set aside storage that opened a minute later (#237).
