@@ -52,7 +52,7 @@ impl Session {
         let mut accounts: Vec<&str> = folders.iter().map(|(a, _)| a.as_str()).collect();
         accounts.dedup();
         for a in accounts {
-            self.open_reader(a);
+            self.index_as_written(a);
         }
         let mut out = Grepped { total: kept.found.len(), ..Grepped::default() };
         let mut read = 0usize;
@@ -87,17 +87,27 @@ impl Session {
     /// them, else read from its source as the index reads it (the whole source counted); `None`
     /// when it has neither.
     fn grep_text(&mut self, m: &Summary) -> Option<(String, Vec<String>, usize)> {
-        if let Some(store) = self.store.clone()
-            && let Some(reader) = self.search_state.readers.get_mut(&m.key.account).and_then(|s| s.reader.as_mut())
-            && let Some(doc) = reader.doc(&m.key)
-        {
-            match reader.text(&store, doc) {
-                Ok(Some(blob)) => {
-                    let bytes = blob.text.len();
-                    return Some((blob.text, blob.names, bytes));
+        if let Some(store) = self.store.clone() {
+            // Twice at most: a page the index's writer has replaced since is asked of the index
+            // as it's written now (fork issue 238), and only one that still can't be read is said.
+            for again in [false, true] {
+                let Some(reader) = self.search_state.readers.get_mut(&m.key.account).and_then(|s| s.reader.as_mut()) else { break };
+                let Some(doc) = reader.doc(&m.key) else { break };
+                match reader.text(&store, doc) {
+                    Ok(Some(blob)) => {
+                        let bytes = blob.text.len();
+                        return Some((blob.text, blob.names, bytes));
+                    }
+                    Ok(None) => break,
+                    Err(e) if again => {
+                        log::warn!("{}: a message's text couldn't be read to grep it: {e}", m.key.account);
+                        break;
+                    }
+                    Err(_) => {
+                        self.index_moved_on(&m.key.account);
+                        self.index_as_written(&m.key.account);
+                    }
                 }
-                Ok(None) => {}
-                Err(e) => log::warn!("{}: a message's text couldn't be read to grep it: {e}", m.key.account),
             }
         }
         let raw = self.body_raw(&m.key)?;

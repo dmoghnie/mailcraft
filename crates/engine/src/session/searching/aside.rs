@@ -97,7 +97,7 @@ impl Session {
         words: &[(mailcraft_store::search::Field, String)],
         phrases: &[(mailcraft_store::search::Field, Vec<String>)],
     ) -> Option<Terms> {
-        self.open_reader(account);
+        self.index_as_written(account);
         if !self.search_state.readers.get(account).is_some_and(|s| s.reader.is_some()) {
             return None;
         }

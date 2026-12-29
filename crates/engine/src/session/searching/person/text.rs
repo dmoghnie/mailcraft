@@ -124,7 +124,7 @@ impl Session {
         if search.looking.is_none()
             && let Some(account) = search.accounts.pop()
         {
-            self.open_reader(&account);
+            self.index_as_written(&account);
             if self.search_state.readers.get(&account).is_some_and(|s| s.reader.is_some()) {
                 let (words, phrases) = query_terms(&search.q);
                 search.looking = Some((account, Terms::new(words, phrases), 0));

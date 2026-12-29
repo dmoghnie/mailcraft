@@ -134,6 +134,7 @@ impl Session {
     fn rescore(&mut self, ranked: &mut [Ranked], checks: &[WordChecks], idf: &[f64]) {
         let Some(store) = self.store.clone() else { return };
         let mut counted: HashMap<usize, (Vec<Option<u32>>, u32)> = HashMap::new();
+        let mut moved: Vec<String> = Vec::new();
         for (i, r) in ranked.iter().enumerate().take(RESCORED) {
             let Some(doc) = r.doc else { continue };
             let Some(reader) = self.search_state.readers.get_mut(&r.m.key.account).and_then(|s| s.reader.as_mut()) else { continue };
@@ -142,8 +143,17 @@ impl Session {
                     counted.insert(i, counts(&blob.text, checks));
                 }
                 Ok(None) => {}
-                Err(e) => log::warn!("{}: a message's text couldn't be read to rank it: {e}", r.m.key.account),
+                // Its writer has moved on: said once an account, and read again by the next search.
+                Err(e) => {
+                    if !moved.iter().any(|a| *a == r.m.key.account) {
+                        log::warn!("{}: a message's text couldn't be read to rank it: {e}", r.m.key.account);
+                        moved.push(r.m.key.account.clone());
+                    }
+                }
             }
+        }
+        for account in &moved {
+            self.index_moved_on(account);
         }
         if counted.is_empty() {
             return;

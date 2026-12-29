@@ -181,6 +181,54 @@ impl Session {
         true
     }
 
+    /// `account`'s index open as its writer last left it, for a search aside from the window's
+    /// (the assistant's, an agent's, a person's, the search box's suggestions): opened when none
+    /// is, and read again when a pass has written to it since, at most every
+    /// [`READER_REFRESH`](super::READER_REFRESH) seconds. The window's own search does this for
+    /// the accounts it reads ([`Session::follow_indexes`]), and those are left to it, as it
+    /// looks again at what it found. Nothing did for the rest: with no search in the window, the
+    /// assistant went on asking an index for pages its writer had since replaced, each read
+    /// failing and the message read from its source in its place (fork issue 238).
+    pub(super) fn index_as_written(&mut self, account: &str) {
+        if self.open_reader(account) {
+            return;
+        }
+        let Some(store) = self.store.clone() else { return };
+        if self.search_state.run.as_ref().is_some_and(|r| r.folders.iter().any(|(a, _)| a == account)) {
+            return;
+        }
+        let now = self.clock.now;
+        let Some(slot) = self.search_state.readers.get_mut(account) else { return };
+        // One that couldn't be read is let go (`terms_step`): it's read afresh here too.
+        let let_go = slot.reader.is_none() && !slot.damaged;
+        if !(slot.behind || let_go) || now.saturating_sub(slot.checked) < super::READER_REFRESH {
+            return;
+        }
+        slot.behind = false;
+        slot.checked = now;
+        let read_again = match slot.reader.as_mut().map(|r| r.refresh(&store)) {
+            Some(Ok(_)) => true,
+            Some(Err(e)) => {
+                log::warn!("{account}: the search index couldn't be read again: {e}");
+                false
+            }
+            None => false,
+        };
+        if !read_again {
+            slot.reader = mailcraft_store::search::Reader::open(&store, account).ok().flatten();
+        }
+    }
+
+    /// A page of `account`'s index wasn't where its reader had it: its writer has moved on, so
+    /// the next search aside reads the index again at once ([`Session::index_as_written`]),
+    /// whether or not a pass was heard (the writer may be another process's).
+    pub(super) fn index_moved_on(&mut self, account: &str) {
+        if let Some(slot) = self.search_state.readers.get_mut(account) {
+            slot.behind = true;
+            slot.checked = i64::MIN;
+        }
+    }
+
     /// Searching in the background (the window), an account's index opened a tick before anyone
     /// searches it: one account a tick, the first that has none open (or has one written since
     /// it had none). The first search's first steps then have its index open already (the one

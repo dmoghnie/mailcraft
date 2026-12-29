@@ -176,7 +176,7 @@ impl Session {
         let folded = fold_word(word);
         let accounts: BTreeSet<String> = self.view_folders().into_iter().map(|(a, _)| a).collect();
         for account in accounts {
-            self.open_reader(&account);
+            self.index_as_written(&account);
             let Some(reader) = self.search_state.readers.get_mut(&account).and_then(|s| s.reader.as_mut()) else { continue };
             let mut bits = Bits::new(reader.len());
             let scanned = reader.scan_prefix(&store, Field::Names, &folded, &mut ScanCursor::default(), &mut bits, FILE_PAGES);

@@ -158,3 +158,39 @@ fn the_same_search_twice_in_a_reply_is_not_run_again() {
     let (_, asked) = question(&mut s);
     assert!(!again(&asked.turns.last().unwrap().results[0]), "a new reply searches afresh");
 }
+
+/// An index its writer has written since the assistant last read it is read again before it's
+/// searched (fork issue 238). With no search in the window, nothing read it again: the reader
+/// went on asking for the pages it had opened with, which the writer had replaced, so every
+/// message on one was read from its source, with a warning each. One let go because it couldn't
+/// be read is opened afresh too, where it stayed unread.
+#[test]
+fn grep_reads_an_index_its_writer_has_written_since() {
+    let mut s = ready("assistant-grep-rewritten");
+    let a = sample::SAMPLE_ACCOUNT;
+    let index = |s: &mut Session| {
+        let generation = sample::big::index(s.store.as_ref().unwrap(), a).unwrap().generation;
+        s.apply(Event::Indexed { account: a.into(), work: Default::default(), generation, failed: 0, finished: true });
+        generation
+    };
+    let first = filed(&mut s, "Your order", 2_000, "Invoice INV-2041 is attached.", None, true);
+    let opened_at = index(&mut s);
+    send(&mut s, None, "Which invoices came?");
+    let (q, _) = question(&mut s);
+    let (q, r) = grep(&mut s, q, json!({"pattern": r"INV-\d+"}));
+    assert!(r.content.contains(&name_of(&first.to_id())), "{}", r.content);
+    assert_eq!(s.search_index_generation(a), Some(opened_at), "the grep opened the index");
+    // Mail filed and indexed since: the writer has moved on, and no search in the window follows it.
+    let second = filed(&mut s, "Quote", 2_100, "Our quote: see INV-2042 below", None, true);
+    let written = index(&mut s);
+    assert!(written > opened_at && s.search_index_generation(a) == Some(opened_at), "written since, not read yet");
+    let (q, r) = grep(&mut s, q, json!({"pattern": r"INV-20\d+"}));
+    assert!(r.content.contains(&name_of(&second.to_id())) && r.content.contains(&name_of(&first.to_id())), "{}", r.content);
+    assert_eq!(s.search_index_generation(a), Some(written), "read again before it's searched");
+    // Let go, as an index that couldn't be read is: the next search opens it afresh.
+    s.let_search_index_go(a);
+    s.clock.now += 60;
+    let (_, r) = grep(&mut s, q, json!({"pattern": r"INV-204\d"}));
+    assert!(r.content.contains(&name_of(&second.to_id())), "{}", r.content);
+    assert_eq!(s.search_index_generation(a), Some(written), "opened afresh");
+}

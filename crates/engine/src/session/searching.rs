@@ -688,6 +688,20 @@ impl Session {
         self.search_state.readers.get(account).is_some_and(|s| s.reader.is_some())
     }
 
+    /// The generation of `account`'s index its open reader has read (none when it isn't open).
+    #[cfg(test)]
+    pub(crate) fn search_index_generation(&self, account: &str) -> Option<u64> {
+        self.search_state.readers.get(account).and_then(|s| s.reader.as_ref()).map(Reader::generation)
+    }
+
+    /// A test's: `account`'s reader let go, as one whose index couldn't be read is.
+    #[cfg(test)]
+    pub(crate) fn let_search_index_go(&mut self, account: &str) {
+        if let Some(slot) = self.search_state.readers.get_mut(account) {
+            slot.reader = None;
+        }
+    }
+
     /// About how many bytes `account`'s open index holds in memory (none when it isn't open).
     #[cfg(test)]
     pub(crate) fn search_index_bytes(&self, account: &str) -> usize {

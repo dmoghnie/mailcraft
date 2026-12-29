@@ -325,6 +325,7 @@ on GitHub.
 
 ### Fixed
 
+- Searches MailCraft's AI makes, and the search box's suggestions, read an account's search index as it was last written. With nothing searched in the window, they went on reading the index as it was when first opened, and each message on a page written since was read from its source, a warning logged for each.
 - MailCraft's AI goes on in a Chrome tab that's already open, where it opened a new tab for each page of one task and left them all: its tools say a new tab is for when no open one will do, a tab opened on a site that already has one says which to go on in, and one Chrome was slow to answer for is looked for among the tabs, not opened again.
 - On a Mac or Linux, agent storage keeps the PostgreSQL program files it runs from in your cache folder, where it kept them in the temporary folder: the system clears that of files not read for a few days, so most starts found some gone and put them back first, which took minutes on a busy computer. They're unpacked once for each version of MailCraft, and an older version's go at the next start (#237).
 - On a Mac or Linux, agent storage whose files are damaged starts again empty, or offers its backup, also when its PostgreSQL program files couldn't be put back first: it stayed off then, saying only that it couldn't open (#237).
