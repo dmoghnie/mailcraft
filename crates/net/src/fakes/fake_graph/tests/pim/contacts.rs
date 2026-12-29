@@ -19,7 +19,7 @@ fn a_contacts_details_go_to_exchange_online_and_come_back() {
     let c = crate::graph::Client::connect(&server.base, TOKEN).unwrap();
     let mut pim = Pim::default();
     pim.cards.push(StoredCard { book: LOCAL.into(), card: detailed_card("p1"), dirty: true, ..Default::default() });
-    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000, Zone::UTC).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
     let read = sync.cards.iter().find(|k| k.card.given == "Zoë").unwrap().clone();
     assert_details(&read.card, false);
@@ -34,7 +34,7 @@ fn a_contacts_details_go_to_exchange_online_and_come_back() {
     changed.card.set_role("Writer");
     changed.dirty = true;
     let pim = Pim { cards: vec![changed], ..Default::default() };
-    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000, Zone::UTC).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
     let back = &sync.cards.iter().find(|k| k.href == read.href).unwrap().card;
     assert_eq!((back.nickname(), back.role(), back.middle(), back.prefix()), ("Zed".into(), "Writer".into(), "Marie".into(), "Dr.".into()));
@@ -69,7 +69,7 @@ fn a_contact_cached_without_its_details_keeps_them_on_exchange_online() {
         cards: vec![StoredCard { book: CONTACTS.into(), href: "contact:CT1".into(), etag: "ck1".into(), card, dirty: true }],
         ..Default::default()
     };
-    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000, Zone::UTC).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
     {
         let d = server.data.lock().unwrap();
@@ -116,7 +116,7 @@ fn a_contacts_picture_goes_to_exchange_online_and_comes_back() {
     let mut new = Card { uid: "new".into(), name: "Cy Moss".into(), ..Default::default() };
     new.set_photo(Some(("png", &mine)));
     let pim = Pim { cards: vec![StoredCard { book: LOCAL.into(), card: new, dirty: true, ..Default::default() }], ..Default::default() };
-    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    let sync = crate::graph_pim::sync(&c, &pim, 1_792_000_000, Zone::UTC).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
     assert_eq!(picture(&sync, "Ana Silva"), Some(theirs));
     assert_eq!(picture(&sync, "Bo Lind"), None);
@@ -132,7 +132,7 @@ fn a_contacts_picture_goes_to_exchange_online_and_comes_back() {
 
     // Nothing changed since: the pictures kept, none read.
     let pim = Pim { cards: sync.cards.clone(), ..Default::default() };
-    let again = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    let again = crate::graph_pim::sync(&c, &pim, 1_792_000_000, Zone::UTC).unwrap();
     assert_eq!(photo_reads(), 1);
     assert_eq!(picture(&again, "Ana Silva"), picture(&sync, "Ana Silva"));
     assert_eq!(picture(&again, "Cy Moss"), Some(mine));
@@ -149,7 +149,7 @@ fn a_contacts_picture_goes_to_exchange_online_and_comes_back() {
     cy.card.set_photo(Some(("jpeg", &changed)));
     cy.dirty = true;
     let pim = Pim { cards, ..Default::default() };
-    let third = crate::graph_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    let third = crate::graph_pim::sync(&c, &pim, 1_792_000_000, Zone::UTC).unwrap();
     assert!(third.errors.is_empty(), "{:?}", third.errors);
     assert_eq!(picture(&third, "Ana Silva"), Some(changed.clone()));
     assert_eq!(picture(&third, "Cy Moss"), Some(changed.clone()));

@@ -21,6 +21,7 @@ use crate::theme::{self, Tokens};
 use crate::{Action, Dialog};
 
 mod carets;
+pub(crate) mod cited;
 mod layout;
 mod links;
 mod mention;
@@ -111,6 +112,18 @@ pub(crate) struct Editor {
     /// Give the keyboard back to the text (after a ribbon button took the click), with this
     /// selection.
     pub(crate) refocus: Option<Range<usize>>,
+    /// Scroll to the cursor once it's drawn (the keyboard brought here from another text box).
+    pub(crate) reveal: bool,
+    /// Undo (`false`) or Redo (`true`) asked from the ribbon or the right-click menu, done by who
+    /// draws the editor: in a message, its last change may be in another of its text boxes.
+    pub(crate) asked: Option<bool>,
+    /// Whether there's something to undo, and to do again, in the message.
+    pub(crate) can_step: [bool; 2],
+    /// Where the text was drawn last.
+    origin: Option<egui::Pos2>,
+    /// For a block of a reply's original: where one's own paragraphs in it are drawn (what's
+    /// around the blocks draws the line beside the rest, [`cited::line`]).
+    pub own_lines: Option<Vec<egui::Rangef>>,
     /// The text box this tall at least, when not the room there is (a block of the quoted
     /// original, as tall as its text).
     pub(crate) min_height: Option<f32>,
@@ -153,6 +166,11 @@ impl Editor {
             resizing: None,
             placed: Vec::new(),
             refocus: None,
+            reveal: false,
+            asked: None,
+            can_step: [false; 2],
+            origin: None,
+            own_lines: None,
             min_height: None,
             keeps_escape: false,
             cards: Vec::new(),
@@ -172,7 +190,7 @@ impl Editor {
 
     /// Take an undo step back to `s` (what's to redo is gone).
     fn remember_snap(&mut self, s: Snap) {
-        self.undo.push(s);
+        self.undo.push(Snap { made: undo::next_step(), ..s });
         self.redo.clear();
     }
 }
@@ -184,12 +202,12 @@ pub(crate) fn busy(ed: &Editor) -> bool {
 }
 
 /// Take an undo step before a change made outside the text box: a table's cell, row or column
-/// changed (gap 21), undone with Undo in the text.
-pub(crate) fn step(ed: &mut Editor, c: &Compose) {
+/// changed (gap 21), undone with Undo in the text. ([`step`] is what takes one back.)
+pub(crate) fn take_step(ed: &mut Editor, c: &Compose) {
     ed.remember(c, ed.sel.end);
 }
 
-/// [`step`] for `change`, made outside the text box, only when it changes something (it says
+/// [`take_step`] for `change`, made outside the text box, only when it changes something (it says
 /// so): a column's line dragged where its widths come to what they were, a row too many asked
 /// for, left no step that Undo would take back without anything changing.
 pub(crate) fn step_for(ed: &mut Editor, c: &mut Compose, change: impl FnOnce(&mut Compose) -> bool) -> bool {
@@ -317,10 +335,13 @@ fn replace(ed: &mut Editor, c: &mut Compose, range: Range<usize>, text: &str, st
     ed.sel = range.start + n..range.start + n;
 }
 
-fn undo(ed: &mut Editor, c: &mut Compose, ctx: &egui::Context, redo: bool) {
+/// Undo the last change in `ed`'s box (or do it again); where the cursor is after.
+pub(crate) fn step(ed: &mut Editor, c: &mut Compose, ctx: &egui::Context, redo: bool) -> usize {
     let (from, to) = if redo { (&mut ed.redo, &mut ed.undo) } else { (&mut ed.undo, &mut ed.redo) };
-    let Some(s) = from.pop() else { return };
-    to.push(Snap::of(c, ed.sel.end, ed.tables));
+    let Some(s) = from.pop() else { return ed.sel.end };
+    to.push(Snap { made: s.made, ..Snap::of(c, ed.sel.end, ed.tables) });
+    // What's typed next is a step of its own, however soon.
+    ed.last_change = f64::NEG_INFINITY;
     c.body = s.text;
     c.styles = s.styles;
     // A table changed (gap 21) comes back as it was with its text.
@@ -336,6 +357,7 @@ fn undo(ed: &mut Editor, c: &mut Compose, ctx: &egui::Context, redo: bool) {
     ed.sel = at..at;
     ed.typing = None;
     set_selection(ctx, body_id(c), at..at);
+    at
 }
 
 /// Outlook's shortcuts in the text, taken before the text box sees them.
@@ -349,7 +371,7 @@ fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
     let cmd = Modifiers::COMMAND;
     let cs = Modifiers::COMMAND | Modifiers::SHIFT;
     let mut ops = Vec::new();
-    let (mut undo_k, mut redo_k, mut link_k, mut book_k) = (false, false, false, false);
+    let (mut undo_k, mut redo_k, mut link_k, mut book_k, mut quoted_k) = (false, false, false, false, false);
     // Lists: Enter on an empty item ends the list, Backspace at an item's start takes its bullet
     // away, Tab and Shift+Tab move it in and out.
     let (line, line_start, line_empty) = line_at(&c.body, ed.sel.start);
@@ -408,6 +430,7 @@ fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
         if listed && line_empty && ed.sel.is_empty() && i.consume_key(Modifiers::NONE, Key::Enter) {
             ops.push(if para.list == List::Bullet { Op::Bullets } else { Op::Numbers });
         }
+        quoted_k = para.quote && !c.sending && i.consume_key(Modifiers::NONE, Key::Enter);
         if at_start && (listed || para.indent > 0) && i.consume_key(Modifiers::NONE, Key::Backspace) {
             ops.push(if listed { if para.list == List::Bullet { Op::Bullets } else { Op::Numbers } } else { Op::Outdent });
         }
@@ -420,7 +443,10 @@ fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
     });
     spoken::apply_keyed(ui.ctx(), ed, c, ops);
     if undo_k || redo_k {
-        undo(ed, c, &ctx, redo_k);
+        step(ed, c, &ctx, redo_k);
+    }
+    if quoted_k {
+        cited::enter(ed, c, &ctx);
     }
     if link_k {
         ed.link = Some(LinkForm::open(c, ed.sel.clone()));
@@ -486,6 +512,15 @@ pub(crate) fn body_with(
 ) {
     let id = body_id(c);
     c.styles.fit(&c.body);
+    // A signature, a template or an automatic reply has this one text box, and a table's cell
+    // being typed in its own steps (a message's are `quote::undo_redo`'s).
+    if !a_message(c) || ed.keeps_escape {
+        if let Some(redo) = ed.asked.take() {
+            step(ed, c, ui.ctx(), redo);
+            ed.refocus = Some(ed.sel.clone());
+        }
+        ed.can_step = [!ed.undo.is_empty(), !ed.redo.is_empty()];
+    }
     // Back from the ribbon: the cursor (or selection) where it was, typing in the text again.
     // Not on the frame of the click itself, when the text box gives the keyboard up because
     // it was clicked elsewhere.
@@ -547,8 +582,9 @@ pub(crate) fn body_with(
         };
         layout_kept(laid, ui, now, Lay { st, plain, t: &tokens, wrap, own: &own, cards: moved_cards, font: font.as_deref(), size })
     };
-    // As tall as the pane, or, above the original of a reply shown as it came, as its text.
-    let height = ed.min_height.unwrap_or_else(|| if c.quote.is_some() { 96.0 } else { ui.available_height().max(220.0) });
+    // As tall as the pane, or, above the original of a reply shown as it came, as its text (a
+    // least height left a gap there, once the lines over the original were deleted: #571).
+    let height = ed.min_height.unwrap_or_else(|| if c.quote.is_some() { 0.0 } else { ui.available_height().max(220.0) });
     // A right-click inside the selection keeps it (egui's text box moves the cursor on any
     // press); one outside it moves the cursor there, as Outlook does.
     let kept = ed.sel.clone();
@@ -577,9 +613,14 @@ pub(crate) fn body_with(
         .cursor_at_end(false)
         .desired_width(f32::INFINITY)
         .min_size(vec2(ui.available_width(), height))
-        .desired_rows(if ed.min_height.is_some() { 1 } else { 4 })
+        .desired_rows(if ed.min_height.is_some() || c.quote.is_some() { 1 } else { 4 })
         .layouter(&mut layouter)
         .show(ui);
+    ed.origin = Some(out.galley_pos);
+    if std::mem::take(&mut ed.reveal) {
+        let at = out.galley.pos_from_cursor(CCursor::new(ed.sel.end));
+        ui.scroll_to_rect(at.translate(out.galley_pos.to_vec2()).expand2(vec2(0.0, 8.0)), None);
+    }
     // A double-click selects the word under the pointer alone (egui's took the word before a
     // one-letter one too).
     let word = word_select::narrow_double_click(ui, id, egui::TextBuffer::as_str(&text), &out);
@@ -644,7 +685,7 @@ pub(crate) fn body_with(
         c.styles.edit_at(&before, &c.body, &typing, cursor.as_ref().map(|r| r.end));
         if let Some(styles) = styles {
             let tables = ed.tables.then(|| c.tables.clone());
-            ed.remember_snap(Snap { text: before, styles, quote: c.quote.clone(), tables, cursor: ed.sel.start });
+            ed.remember_snap(Snap { text: before, styles, quote: c.quote.clone(), tables, cursor: ed.sel.start, made: 0 });
         }
         ui.ctx().request_repaint();
     } else if cursor.as_ref().is_some_and(|r| *r != ed.sel) {
@@ -660,7 +701,9 @@ pub(crate) fn body_with(
         ed.sel = at..at;
     }
     mention::follow(ui, t, ed, c, &out);
-    if !c.plain {
+    if c.plain {
+        cited::beside(ui, t, c, &out.galley, out.galley_pos);
+    } else {
         decorate(ui, t, ed, c, &out.galley, out.galley_pos);
     }
     spelling::marked(ui, t, ed, c, &out, right_press);
@@ -696,6 +739,8 @@ fn decorate(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, g: &Galle
     // (Nothing is drawn over a card's unseen letters: what stands for them is drawn there.)
     let cards = ed.cards.clone();
     let in_card = |i: usize| cards.iter().any(|c| c.range.contains(&i));
+    // Drawn from the top of the first quoted paragraph to the last's end, one's own left out.
+    let (mut own_lines, mut quoted): (Vec<egui::Rangef>, Option<egui::Rangef>) = (Vec::new(), None);
     for (n, line) in c.body.split('\n').enumerate() {
         let p = if in_card(i) { Default::default() } else { c.styles.para(n) };
         let r = at(i);
@@ -739,7 +784,18 @@ fn decorate(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, g: &Galle
                 pictures.push((i + k, cid));
             }
         }
+        let rows = egui::Rangef::new(r.top(), at(i + count).bottom());
+        if p.quote {
+            quoted = Some(quoted.map_or(rows, |q| egui::Rangef::new(q.min, rows.max)));
+        } else if quoted.is_some() || ed.own_lines.is_some() {
+            own_lines.push(rows);
+        }
         i += count + 1;
+    }
+    if ed.own_lines.is_some() {
+        ed.own_lines = Some(own_lines);
+    } else if let Some(q) = quoted {
+        cited::line(ui, t, origin.x - cited::ROOM / 2.0, q.min, q.max, &own_lines);
     }
     for (at, cid) in pictures {
         let last = c.body.chars().nth(at + 1).is_none_or(|ch| ch == '\n');

@@ -2,25 +2,26 @@
 //! control channel the desktop app serves while the user lets agents in (File › Options › AI
 //! agents). What reads (the agents' tools, the commands there are, what the window shows) is
 //! answered at once and changes nothing. A command waits for the user, in a small window of its
-//! own above the rest (a dialog being filled in stays): Allow, Always allow (that kind of change in
+//! own over other apps' (`asking.rs`; a dialog being filled in stays): Allow, Always allow (that kind of change in
 //! those accounts, from then on, where Undo puts it back: `always.rs`), or Deny; a proposal, which
 //! the agent doesn't wait on, also Later (`proposals.rs`). What agents asked, and what came of it,
-//! is listed in File › Info.
-
-use std::collections::VecDeque;
+//! is listed in File › Info and kept from one start to the next (`noted.rs`).
 
 use serde_json::{Value, json};
 
 use crate::*;
+use mailcraft_engine::agents::record::{Outcome, Unasked};
 
+mod addresses;
+mod asking;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod channels;
+mod ldap;
+pub(crate) mod noted;
 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
 mod tables;
 mod turn;
 
-/// What agents asked lately, kept for File › Info.
-const LOG_KEPT: usize = 50;
 /// The most commands waiting for the user at once; past that, one is refused.
 const ASKS_MAX: usize = 8;
 /// The most characters of a command's params the asking window shows; past that, it says so.
@@ -68,6 +69,8 @@ pub struct AgentAsk {
     pub changed: bool,
     /// When it was first shown asked again, at the window's time: Allow waits [`ALLOW_HOLD`].
     pub held_from: Option<f64>,
+    /// The name the agent gives itself, as it's shown; empty when it gave none.
+    pub by: String,
 }
 
 /// An agent session as the window names it: the name it gave itself, or its number.
@@ -113,62 +116,6 @@ pub enum AgentStoreRefusal {
     OtherVersion,
 }
 
-/// What an agent asked, and what came of it.
-#[derive(Clone, Debug)]
-pub struct AgentLogLine {
-    pub at: i64,
-    /// The tool, or the command's id.
-    pub what: String,
-    pub outcome: AgentOutcome,
-    /// It ran without the person being asked, and what let it (fork issue 188).
-    pub unasked: Option<Unasked>,
-}
-
-/// What let an agent's command run without asking: both are the person's, listed with Forget
-/// under File › Options › AI agents.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Unasked {
-    /// It's on the list of commands agents run without asking.
-    Listed,
-    /// An Always allow rule for outside agents covers the change.
-    Rule,
-}
-
-impl Unasked {
-    /// As the log says it, after what came of the command.
-    pub fn text(self) -> &'static str {
-        match self {
-            Unasked::Listed => tl!("Without asking: it's on your list"),
-            Unasked::Rule => tl!("Without asking: your rule covers it"),
-        }
-    }
-}
-
-/// What came of an agent's request.
-#[derive(Clone, Debug, PartialEq)]
-pub enum AgentOutcome {
-    /// Read; nothing changed.
-    Read,
-    /// The command ran.
-    Ran,
-    /// The user didn't allow it.
-    Denied,
-    /// It failed: why, as the engine said.
-    Failed(String),
-}
-
-impl AgentOutcome {
-    /// As File › Info says it.
-    pub fn text(&self) -> String {
-        match self {
-            AgentOutcome::Read => tl!("Looked, changed nothing").to_string(),
-            AgentOutcome::Ran => tl!("Ran").to_string(),
-            AgentOutcome::Denied => tl!("You didn't allow it").to_string(),
-            AgentOutcome::Failed(why) => tf!("Didn't run: {why}", why = why),
-        }
-    }
-}
-
 /// What agents asked of the window, and what's waiting.
 #[derive(Default)]
 pub struct Agents {
@@ -177,8 +124,13 @@ pub struct Agents {
     /// Asks answered in the assistant's Waiting for you (ticket, allow, always), as the asking
     /// window answers them, next frame.
     pub(crate) answered: Vec<(u64, bool, bool)>,
+    /// The agent whose request is being answered, by the name it gives itself.
+    by: String,
+    /// What lets the command being run go unasked, for the line noted of it (fork issue 188):
+    /// set while it runs, and none otherwise.
+    unasked: Option<Unasked>,
     decided: Vec<(u64, Result<Value, String>)>,
-    pub(crate) log: VecDeque<AgentLogLine>,
+    pub(crate) noted: noted::Noted,
     next: u64,
     /// The ask last brought to the user's attention.
     announced: u64,
@@ -209,7 +161,7 @@ pub struct Agents {
 /// its answer is what it reads with `refresh` false, once that isn't pending any more.
 const SETTLES: [&str; 2] = ["rules.server", "account.vacation"];
 /// How long a server's answer is awaited, in seconds.
-const SETTLE_WAIT: f64 = 60.0;
+const SETTLE_WAIT: i64 = 60;
 
 /// How long Allow waits, in seconds, when a question comes back changed: a second click of the
 /// first Allow isn't taken for an answer to it (found in review).
@@ -221,8 +173,8 @@ struct Settling {
     ticket: u64,
     command: String,
     params: Value,
-    /// When it was first looked at (the window's clock), once it has been.
-    since: Option<f64>,
+    /// When it was first looked at, once it has been.
+    since: Option<i64>,
 }
 
 /// A reply's error, refused because agents are off.
@@ -252,8 +204,7 @@ fn store_action(method: &str) -> Option<&'static str> {
 }
 
 mod always;
-mod asking_window;
-pub(crate) use asking_window::{Origin, asked_how};
+pub(crate) use asking::{Origin, asked_how};
 mod deals;
 mod gate;
 pub(crate) mod proposals;
@@ -277,6 +228,7 @@ impl MailApp {
         if !self.session.prefs.agents {
             return AgentAnswer::Now(Err(AGENTS_OFF.into()));
         }
+        self.agent_named(params);
         let text = |name: &str| params.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
         match method {
             "agents.read" => {
@@ -287,7 +239,8 @@ impl MailApp {
                 // isn't noted, or it would crowd out what agents did.
                 let nothing_new = tool == "mail_arrivals" && read.as_ref().is_ok_and(|v| v["keys"].as_array().is_some_and(Vec::is_empty));
                 if !nothing_new {
-                    self.agent_log(tool, read.as_ref().map_or_else(|e| AgentOutcome::Failed(e.clone()), |_| AgentOutcome::Read));
+                    let outcome = read.as_ref().map_or_else(|e| Outcome::Failed(addresses::why(e, &args)), |_| Outcome::Read);
+                    self.agent_log(&tool, &args, outcome);
                 }
                 AgentAnswer::Now(read)
             }
@@ -295,7 +248,7 @@ impl MailApp {
             "ui.inspect" => {
                 // What the window shows can be a message's subject and who it's from: noted.
                 self.session.agents_see_window();
-                self.agent_log("inspect".into(), AgentOutcome::Read);
+                self.agent_log("inspect", &Value::Null, Outcome::Read);
                 AgentAnswer::Now(Ok(self.agent_inspect()))
             }
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
@@ -431,13 +384,20 @@ impl MailApp {
         }
     }
 
+    /// Which agent a request is from: its name, as the MCP server had it from the agent
+    /// (`clientInfo`), in the agent's own words.
+    fn agent_named(&mut self, params: &Value) {
+        self.ui.agents.by = params.get("agent").and_then(Value::as_str).map(shown::shown_name).unwrap_or_default();
+    }
+
     /// Whether an agent may have a picture of the window now, noted as what it read when it may:
     /// agents let in, and no account kept from them (the window could show it: the calendar
     /// shows every account's).
-    pub fn agent_may_picture(&mut self) -> Result<(), String> {
+    pub fn agent_may_picture(&mut self, params: &Value) -> Result<(), String> {
         if !self.session.prefs.agents {
             return Err(AGENTS_OFF.into());
         }
+        self.agent_named(params);
         if !self.session.agents_kept().is_empty() {
             return Err("no picture of the window while an account is kept from AI agents: it could show it".into());
         }
@@ -447,7 +407,7 @@ impl MailApp {
             return Err("the local agent session directory is visible".into());
         }
         self.session.agents_see_window();
-        self.agent_log("screenshot".into(), AgentOutcome::Read);
+        self.agent_log("screenshot", &Value::Null, Outcome::Read);
         Ok(())
     }
 
@@ -498,7 +458,7 @@ impl MailApp {
         let given = params.clone();
         // Bound to what's selected, open and shown now, run unasked as asked (found in the
         // sixth review): one with nothing open, or no folder shown, is refused saying so.
-        let params = match self.agent_bound(command, params) {
+        let params = match self.agent_bound(command, params).and_then(|p| self.session.agent_keys_ready(command, &p).map(|()| p)) {
             Ok(p) => p,
             Err(e) => return AgentAnswer::Now(Err(e)),
         };
@@ -511,11 +471,10 @@ impl MailApp {
             if let Some(messages) = ruled {
                 self.agent_always_counted(messages);
             }
-            let ran = self.agent_run(command, &params);
-            // What let it run unasked, on the line just noted for it.
-            if let Some(line) = self.ui.agents.log.back_mut() {
-                line.unasked = Some(if ruled.is_some() { Unasked::Rule } else { Unasked::Listed });
-            }
+            // What lets it run unasked, said on the line noted for it.
+            self.ui.agents.unasked = Some(if ruled.is_some() { Unasked::Rule } else { Unasked::Listed });
+            let ran = self.agent_run(command, &params, Outcome::Unasked);
+            self.ui.agents.unasked = None;
             if awaits_server(command, &ran) {
                 self.ui.agents.next = self.ui.agents.next.wrapping_add(1);
                 let ticket = self.ui.agents.next;
@@ -524,7 +483,8 @@ impl MailApp {
             }
             return AgentAnswer::Now(ran);
         }
-        let shown = shown_params(&params);
+        // A password given, or one inside an address, isn't shown in the question asked.
+        let shown = shown_params(&unsaid::covered(&addresses::params(&params)));
         let (about, binds) = self.agent_question(command, &params);
         // Nothing being written: nothing to ask about (found in review: one written before Allow
         // was sent, never asked about).
@@ -562,6 +522,7 @@ impl MailApp {
         self.ui.agents.next = self.ui.agents.next.wrapping_add(1);
         let ticket = self.ui.agents.next;
         let Shown { text, about, open } = shown;
+        let by = self.ui.agents.by.clone();
         self.ui.agents.asks.push(AgentAsk {
             ticket,
             command: command.to_string(),
@@ -577,15 +538,17 @@ impl MailApp {
             binds: String::new(),
             changed: false,
             held_from: None,
+            by,
         });
         AgentAnswer::Asking(ticket)
     }
 
-    /// Run an agent's command, and note it. With an account kept from agents, what the command
-    /// returns isn't given them ([`Self::agent_answer`]).
-    fn agent_run(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+    /// Run an agent's command, and note it (`how` it came to run). With an account kept from
+    /// agents, what the command returns isn't given them ([`Self::agent_answer`]).
+    fn agent_run(&mut self, command: &str, params: &Value, how: Outcome) -> Result<Value, String> {
         let ran = self.session.run_for_agent(command, params).map_err(|e| e.to_string());
-        self.agent_log(command.to_string(), ran.as_ref().map_or_else(|e| AgentOutcome::Failed(e.clone()), |_| AgentOutcome::Ran));
+        let outcome = ran.as_ref().map_or_else(|e| Outcome::Failed(addresses::why(e, params)), |_| how);
+        self.agent_log(command, params, outcome);
         self.agent_answer(ran)
     }
 
@@ -609,7 +572,8 @@ impl MailApp {
             match self.in_agents_turn(&ask.command, |app| app.agent_gate(&ask.command, &ask.params)) {
                 Ok(_) => self.ui.agents.asks.push(ask),
                 Err(e) => {
-                    self.agent_log(ask.command.clone(), AgentOutcome::Failed(e.clone()));
+                    self.ui.agents.by.clone_from(&ask.by);
+                    self.agent_log(&ask.command, &ask.params, Outcome::Failed(addresses::why(&e, &ask.params)));
                     self.ui.agents.decided.push((ask.ticket, Err(e)));
                     self.agent_script_ended(&ask.command, &ask.params);
                 }
@@ -631,8 +595,8 @@ impl MailApp {
     }
 
     /// The commands awaiting a server's answer, answered once it came, or after [`SETTLE_WAIT`]
-    /// with what there is: every frame, at the window's time `now`.
-    pub(crate) fn agents_settle(&mut self, now: f64) {
+    /// with what there is: every frame, at `now`.
+    pub(crate) fn agents_settle(&mut self, now: i64) {
         for mut w in std::mem::take(&mut self.ui.agents.settling) {
             let since = *w.since.get_or_insert(now);
             let mut asked = w.params.clone();
@@ -670,6 +634,9 @@ impl MailApp {
 
     fn agent_decided(&mut self, ask: AgentAsk, allow: bool, always: bool) {
         let ticket = ask.ticket;
+        self.ui.agents.by.clone_from(&ask.by);
+        // Each message it names still there, its folder read again: else refused, never run on another.
+        let ready = if allow { self.session.agent_keys_ready(&ask.command, &ask.params) } else { Ok(()) };
         // What was asked about isn't what it would act on now, or would do (an agent, or the
         // user, changed the message, the Quick Step or the note meanwhile): not run, asked about
         // again as it is (GHSA-j6hp-9m89-5m2c). Only a command asked about in the usual words
@@ -677,7 +644,7 @@ impl MailApp {
         // Before its request is claimed, which is once.
         if allow && !ask.binds.is_empty() {
             let (about, binds) = self.agent_question(&ask.command, &ask.params);
-            if ask.about != about || ask.binds != binds {
+            if ready.is_ok() && (ask.about != about || ask.binds != binds) {
                 let again = AgentAsk { about, binds, changed: true, held_from: None, ..ask };
                 self.ui.agents.asks.insert(0, again);
                 return;
@@ -696,7 +663,7 @@ impl MailApp {
         }
         let answer = if allow {
             // As things are now, not as they were when it asked.
-            match self.agent_gate(&ask.command, &ask.params) {
+            match ready.and_then(|()| self.agent_gate(&ask.command, &ask.params)) {
                 #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
                 Ok(_) if ask.command == "agents.scriptWrite" => self.agent_script_written(&ask.params),
                 Ok(_) if store_action(&ask.command).is_some() => Ok(Value::Null),
@@ -704,7 +671,7 @@ impl MailApp {
                     if always {
                         self.agent_always_from(&ask);
                     }
-                    let ran = self.agent_run(&ask.command, &ask.params);
+                    let ran = self.agent_run(&ask.command, &ask.params, Outcome::Allowed);
                     if awaits_server(&ask.command, &ran) {
                         self.ui.agents.settling.push(Settling { ticket, command: ask.command.clone(), params: ask.params.clone(), since: None });
                         return;
@@ -712,7 +679,7 @@ impl MailApp {
                     ran
                 }
                 Err(e) => {
-                    self.agent_log(ask.command.clone(), AgentOutcome::Failed(e.clone()));
+                    self.agent_log(&ask.command, &ask.params, Outcome::Failed(addresses::why(&e, &ask.params)));
                     Err(e)
                 }
             }
@@ -720,7 +687,7 @@ impl MailApp {
             if ask.origin.proposal.is_some() {
                 self.ui.agents.proposals.denied(ticket);
             }
-            self.agent_log(ask.command.clone(), AgentOutcome::Denied);
+            self.agent_log(&ask.command, &ask.params, Outcome::Denied);
             Err(format!("the user didn't allow `{}`", ask.command))
         };
         self.ui.agents.decided.push((ticket, answer));
@@ -733,7 +700,7 @@ impl MailApp {
     }
 
     /// Whether commands agents asked to run are waiting for the user.
-    pub fn agents_asking(&self) -> bool {
+    pub fn agents_waiting(&self) -> bool {
         !self.ui.agents.asks.is_empty()
     }
 
@@ -742,27 +709,6 @@ impl MailApp {
         for ask in std::mem::take(&mut self.ui.agents.asks) {
             self.ui.agents.decided.push((ask.ticket, Err(why.to_string())));
             self.agent_script_ended(&ask.command, &ask.params);
-        }
-    }
-
-    /// Note what an agent asked, and what came of it. The tool or command is the agent's own
-    /// text, so it's cut short, as is why it failed.
-    fn agent_log(&mut self, what: String, outcome: AgentOutcome) {
-        let outcome = match outcome {
-            AgentOutcome::Failed(e) => AgentOutcome::Failed(e.chars().take(200).collect()),
-            o => o,
-        };
-        let code = match &outcome {
-            AgentOutcome::Read => "read",
-            AgentOutcome::Ran => "ran",
-            AgentOutcome::Denied => "denied",
-            AgentOutcome::Failed(_) => "failed",
-        };
-        self.session.record_agent_activity(&what, code);
-        let what = what.chars().take(80).collect();
-        self.ui.agents.log.push_back(AgentLogLine { at: self.session.clock.now, what, outcome, unasked: None });
-        while self.ui.agents.log.len() > LOG_KEPT {
-            self.ui.agents.log.pop_front();
         }
     }
 
@@ -792,22 +738,17 @@ impl MailApp {
 
     /// Record a committed store event in the agent activity list.
     pub fn agent_store_event(&mut self, id: i64) {
-        self.agent_log(format!("agent.event.{id}"), AgentOutcome::Ran);
+        self.agent_store_noted(&format!("agent.event.{id}"));
     }
 
     /// Show mailbox activity without putting conversation content in the log.
     pub fn agent_mailbox_message(&mut self, id: i64) {
-        self.agent_log(format!("agent.message.{id}"), AgentOutcome::Ran);
+        self.agent_store_noted(&format!("agent.message.{id}"));
     }
 
     /// Show a channel's activity by its channel and message row IDs, never their content.
     pub fn agent_channel_message(&mut self, channel: i64, message: i64) {
-        self.agent_log(format!("agent.channel.{channel}.{message}"), AgentOutcome::Ran);
-    }
-
-    /// What agents asked lately, the newest last.
-    pub fn agents_log(&self) -> impl Iterator<Item = &AgentLogLine> {
-        self.ui.agents.log.iter()
+        self.agent_store_noted(&format!("agent.channel.{channel}.{message}"));
     }
 
     /// The commands there are (those whose id, label or place has `search`), as the CLI's
@@ -838,7 +779,11 @@ impl MailApp {
                     d["why"] = json!(why);
                 }
                 if c.on_selection {
-                    d["keys"] = json!("the messages it acts on, in the list shown: [key]; else those selected");
+                    d["keys"] = json!(if mailcraft_engine::agents::KEYS_ANYWHERE.contains(&c.id) {
+                        "the messages it acts on, any you read (search_mail, list_messages), in any folder, acted on there: [key]; else those selected"
+                    } else {
+                        "the messages it acts on, in the list shown: [key]; else those selected"
+                    });
                 }
                 d
             })
@@ -891,6 +836,6 @@ fn shown_text(all: String) -> String {
     }
     let mut shown: String = all.chars().take(PARAMS_SHOWN).collect();
     shown.push('\n');
-    shown.push_str(&tf!("… and {n} more characters", n = total - PARAMS_SHOWN));
+    shown.push_str(&shown::more_characters(total - PARAMS_SHOWN));
     shown
 }

@@ -17,14 +17,9 @@ pub(crate) fn rng() -> rand_core::UnwrapErr<getrandom::SysRng> {
     rand_core::UnwrapErr(getrandom::SysRng)
 }
 
-/// The same, as rPGP takes it.
-fn rng06() -> crate::rng::Compat<rand_core::UnwrapErr<getrandom::SysRng>> {
-    crate::rng::Compat(rng())
-}
-
 /// A key made here: Ed25519 to sign, X25519 (or none) to encrypt, locked with `passphrase`.
 pub(crate) fn make(uid: &str, passphrase: Option<&str>, encrypts: bool) -> Vec<u8> {
-    let rng = rng06();
+    let mut rng = rng();
     let mut sub = Vec::new();
     if encrypts {
         sub.push(
@@ -45,7 +40,7 @@ pub(crate) fn make(uid: &str, passphrase: Option<&str>, encrypts: bool) -> Vec<u
         .subkeys(sub)
         .build()
         .unwrap();
-    params.generate(rng).unwrap().to_armored_bytes(Default::default()).unwrap()
+    params.generate(&mut rng).unwrap().to_armored_bytes(Default::default()).unwrap()
 }
 
 fn unlocked(uid: &str) -> Unlocked {
@@ -123,7 +118,7 @@ fn detached_signatures_hold_or_dont() {
         let k: pgp::composed::SignedSecretKey = pgp::composed::Deserializable::from_bytes(&bo.secret[..]).unwrap();
         let mut b = pgp::composed::MessageBuilder::from_bytes("", &b"hello"[..]);
         b.sign(&k.primary_key, pgp::types::Password::empty(), pgp::crypto::hash::HashAlgorithm::Sha256);
-        b.to_armored_string(rng06(), Default::default()).unwrap()
+        b.to_armored_string(&mut rng(), Default::default()).unwrap()
     };
     assert!(!is_encrypted(signed.as_bytes()));
     let d = open(signed.as_bytes(), &[&bo.public]).unwrap();
@@ -135,7 +130,7 @@ fn detached_signatures_hold_or_dont() {
 fn cleartext_signed_text_is_checked() {
     let bo = unlocked("Bo <bo@studio.example>");
     let k: pgp::composed::SignedSecretKey = pgp::composed::Deserializable::from_bytes(&bo.secret[..]).unwrap();
-    let csf = pgp::composed::CleartextSignedMessage::sign(rng06(), "Hello\n- dashes\nthere\n", &k.primary_key, &pgp::types::Password::empty())
+    let csf = pgp::composed::CleartextSignedMessage::sign(&mut rng(), "Hello\n- dashes\nthere\n", &k.primary_key, &pgp::types::Password::empty())
         .unwrap()
         .to_armored_string(Default::default())
         .unwrap();

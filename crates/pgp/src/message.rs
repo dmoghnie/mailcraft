@@ -3,7 +3,6 @@
 use std::io::Read as _;
 
 use crate::keys::{Analysis, Part, analyse, key_id, parse_public};
-use crate::rng::Compat;
 use crate::{Error, MAX, guard, stamp};
 use pgp::composed::{
     ArmorOptions, CleartextSignedMessage, Deserializable as _, DetachedSignature, Esk, Message, MessageBuilder, SignedPublicKey, SignedSecretKey,
@@ -303,15 +302,14 @@ fn signer(key: &SignedSecretKey, now: i64) -> Result<Signer<'_>, Error> {
 /// A detached signature (armored) over `data`, made at `now` with `key` (a binary secret key,
 /// unlocked): SHA-256, binary, as PGP/MIME signs the part exactly as sent.
 pub fn sign(data: &[u8], key: &[u8], now: i64, rng: &mut impl rand_core::CryptoRng) -> Result<String, Error> {
-    let mut rng = Compat(rng);
     let key = secret(key)?;
     let fail = |_| Error::Failed("the signature can't be made".into());
     let sig = match signer(&key, now)? {
         Signer::Primary(k) => {
-            DetachedSignature::sign_binary_data_with_subpackets(&mut rng, k, &Password::empty(), HashAlgorithm::Sha256, data, subpackets(k, now)?)
+            DetachedSignature::sign_binary_data_with_subpackets(rng, k, &Password::empty(), HashAlgorithm::Sha256, data, subpackets(k, now)?)
         }
         Signer::Sub(k) => {
-            DetachedSignature::sign_binary_data_with_subpackets(&mut rng, k, &Password::empty(), HashAlgorithm::Sha256, data, subpackets(k, now)?)
+            DetachedSignature::sign_binary_data_with_subpackets(rng, k, &Password::empty(), HashAlgorithm::Sha256, data, subpackets(k, now)?)
         }
     }
     .map_err(fail)?;
@@ -349,7 +347,6 @@ fn target<'a>(key: &'a SignedPublicKey, a: &Analysis, now: i64) -> Result<Target
 /// reads); else SEIPDv1, which every OpenPGP program reads, a version 6 key included (RFC 9580
 /// §5.13: one recipient that can't read SEIPDv2 keeps all of them on SEIPDv1).
 pub fn encrypt(data: &[u8], recipients: &[&[u8]], signer_key: Option<&[u8]>, now: i64, rng: &mut impl rand_core::CryptoRng) -> Result<String, Error> {
-    let mut rng = Compat(rng);
     let fail = |_| Error::Failed("it can't be encrypted".into());
     let keys = recipients.iter().map(|r| parse_public(r)).collect::<Result<Vec<_>, _>>()?;
     if keys.is_empty() {
@@ -367,8 +364,8 @@ pub fn encrypt(data: &[u8], recipients: &[&[u8]], signer_key: Option<&[u8]>, now
             let mut builder = $builder;
             for t in &targets {
                 match t {
-                    Target::Primary(k) => builder.encrypt_to_key(&mut rng, *k),
-                    Target::Sub(k) => builder.encrypt_to_key(&mut rng, *k),
+                    Target::Primary(k) => builder.encrypt_to_key(rng, *k),
+                    Target::Sub(k) => builder.encrypt_to_key(rng, *k),
                 }
                 .map_err(fail)?;
             }
@@ -381,12 +378,12 @@ pub fn encrypt(data: &[u8], recipients: &[&[u8]], signer_key: Option<&[u8]>, now
                 }
                 None => {}
             }
-            builder.to_armored_string(&mut rng, ArmorOptions::default()).map_err(fail)
+            builder.to_armored_string(rng, ArmorOptions::default()).map_err(fail)
         }};
     }
     if v2 {
-        seal!(message.seipd_v2(&mut rng, SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb, ChunkSize::default()))
+        seal!(message.seipd_v2(rng, SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb, ChunkSize::default()))
     } else {
-        seal!(message.seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256))
+        seal!(message.seipd_v1(rng, SymmetricKeyAlgorithm::AES256))
     }
 }

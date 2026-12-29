@@ -295,6 +295,15 @@ impl App {
         App { s, pool: Pool::new(store, Arc::new(MemoryCredentials::default())), password: password.to_string(), dir, watch: |_| {} }
     }
 
+    /// [`App::open`], keeping each account in a data file as the app does.
+    pub fn with_data_files(tag: &str, password: &str) -> App {
+        let mut app = App::open(tag, password);
+        let store = Store::open_packed(app.dir.join("app"), app.dir.join("Data files")).unwrap();
+        app.s = Session::open(Some(store.clone()), Clock::new(now(), 0));
+        app.pool = Pool::new(store, Arc::new(MemoryCredentials::default()));
+        app
+    }
+
     /// A new MailCraft for `email` (signing in as `username`), its mail on these IMAP and SMTP
     /// servers without TLS, on this computer; returns the account's id.
     pub fn at(imap: &str, smtp: &str, email: &str, username: &str, password: &str, tag: &str) -> (App, String) {
@@ -484,4 +493,10 @@ pub fn proxy(target: &str) -> (u16, Arc<std::sync::Mutex<Option<u64>>>) {
         }
     });
     (port, mode)
+}
+
+/// `time`, `days` from today: a meeting still to come (SOGo mails nothing of one in the past).
+pub fn day(days: i64, time: &str) -> String {
+    let (y, m, d) = mailcraft_engine::model::dates::civil_from_days(now() / 86_400 + days);
+    format!("{y:04}-{m:02}-{d:02}T{time}")
 }

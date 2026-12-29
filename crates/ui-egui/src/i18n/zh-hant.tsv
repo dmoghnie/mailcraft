@@ -2514,7 +2514,6 @@ count	occurrences	次
 	What AI agents did	AI 代理做過的事
 	{n} more waiting	還有 {n} 個在等待
 	Looked, changed nothing	已檢視，未做變更
-	Ran	已執行
 	You didn't allow it	你未允許
 	Didn't run: {why}	未執行：{why}
 	Let AI agents ask to run commands	允許 AI 代理程式要求執行命令
@@ -5019,3 +5018,279 @@ which	{n} messages	{n} 封郵件
 	Choose whether the files already in a folder are indexed for MailCraft's AI	選擇是否為資料夾中已有的檔案建立索引，供 MailCraft 的 AI 使用
 	Look through the folders' files again for MailCraft's AI	為 MailCraft 的 AI 重新查看資料夾中的檔案
 	Indexed documents	已建立索引的文件
+	The meeting changed before your answer could be given: answer its latest invitation	會議在你的回覆送出前已變更：請回覆最新的邀請
+	Rename account…	重新命名帳戶…
+	Rename account	重新命名帳戶
+	The folder pane shows {email} by this name. Left empty, it shows the address.	資料夾窗格以此名稱顯示 {email}。留空則顯示地址。
+	Account name	帳戶名稱
+	Rename…	重新命名…
+	The folder pane shows its address.	資料夾窗格顯示其地址。
+	The folder pane shows it as {name}.	資料夾窗格將其顯示為 {name}。
+	Help from your mail service	郵件服務提供的說明
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	你的設定已損壞，現已重設。損壞的檔案保留為 {file}
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	無法讀取你的設定，因此使用預設設定，對它們的變更不會儲存：{error}
+	Changes to your settings can't be saved: {error}	無法儲存對你的設定的變更：{error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	MailCraft 的 Flatpak 版無法開啟此位置的 {file}。請改用郵件中的「附加檔案」。
+	{file} is larger than {n} MB, the most that can be opened here	{file} 超過 {n} MB，這是此處能開啟的大小上限
+	Close a message's window when replying or forwarding from it	從郵件視窗回覆或轉寄時關閉該視窗
+	In the folder pane	在資料夾窗格中
+	Show the number of unread messages	顯示未讀郵件數
+	Show the number of all messages	顯示所有郵件數
+	What the folder pane counts	資料夾窗格的計數內容
+	Looking through the Inbox…	正在查看收件匣…
+	Your browser opens to sign in as {email}.	將開啟瀏覽器，以 {email} 登入。
+	Copy to new event	複製到新活動
+	Add a directory	新增目錄
+	Add directory…	新增目錄…
+	An LDAP directory, asked as you search	搜尋時查詢的 LDAP 目錄
+	Asks the directory {name} at {server} for the names typed	向 {server} 上的目錄 {name} 查詢輸入的姓名
+	Change a directory	變更目錄
+	Check a directory	檢查目錄
+	Directories	目錄
+	Directory server: {server}	目錄伺服器: {server}
+	Directory settings	目錄設定
+	Directory: {name}	目錄: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	填寫收件者時用來尋找人員的 LDAP 目錄，例如組織的目錄
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	填寫收件者時，除了連絡人之外也會找到其中的人員。MailCraft 只會讀取該目錄。
+	Remove a directory	移除目錄
+	Remove directory?	要移除目錄嗎？
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	MailCraft 將不再找到「{name}」中的人員。目錄本身不會有任何變更。
+	Search base (optional)	搜尋基準（選填）
+	Search base: {base}	搜尋基準: {base}
+	Left empty: where the server says people are	留空: 使用伺服器指出的人員位置
+	Directory server (LDAP)	目錄伺服器 (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	未加密時，網路上的其他人可以看到你查詢了誰，並能更改目錄的回答。
+	The directory answered, and people were found in it.	目錄已回應，並在其中找到人員。
+	The directory answered, but no one with an email address was found in it.	目錄已回應，但沒有找到有電子郵件地址的人員。
+	Searching the directory…	正在搜尋目錄…
+	Type a name to search the directory.	輸入姓名以搜尋目錄。
+	Test	測試
+	Shows the agent your directories: their servers, and whom each is signed in to as	向代理程式顯示你的目錄: 其伺服器以及各自的登入身分
+	Removes the directory, and forgets its password	移除目錄並忘記其密碼
+	not encrypted	未加密
+	not searched: your organisation requires encryption	不搜尋: 你的組織要求加密
+	The directory doesn't say where its people are: fill in the search base	目錄沒有指出人員的位置: 請填寫搜尋基準
+	give the server's name alone, such as ldap.example.org	請只填寫伺服器名稱，例如 ldap.example.org
+	type the directory's password	請輸入目錄的密碼
+	Type the user name the directory asks for	請輸入目錄要求的使用者名稱
+	Give a port from 1 to 65535	請填寫 1 到 65535 之間的連接埠
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	您的組織要求使用加密連線：請選擇 SSL/TLS 或 STARTTLS
+	there are ten directories already, the most there can be: remove one first	已有十個目錄，達到上限：請先移除一個
+	its password isn't kept on this computer: type it again in File › Options › Mail	其密碼未儲存在此電腦上：請在 檔案 › 選項 › 郵件 中重新輸入
+	A new password goes to {server}	新密碼會傳送到 {server}
+	the user name is too long for its password to be kept	使用者名稱太長，無法儲存其密碼
+	Remove directory…	移除目錄…
+	Port	連接埠
+	Add feed	新增摘要
+	News feeds	新聞摘要
+	Open web page	開啟網頁
+	Refresh feeds	重新整理摘要
+	Remove feed	移除摘要
+	Rename feed	重新命名摘要
+	Add feed…	新增摘要…
+	Remove all feeds…	移除所有摘要…
+	Remove all feeds?	要移除所有摘要嗎？
+	Remove feed…	移除摘要…
+	Remove feed?	要移除摘要嗎？
+	Rename feed…	重新命名摘要…
+	Open website	開啟網站
+	Copy feed address	複製摘要位址
+	The last refresh failed: {error}	上次重新整理失敗：{error}
+	Reading the feed…	正在讀取摘要…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	新項目會進入各自的資料夾，保存在這部電腦上。摘要每小時重新讀取一次，如果摘要有要求則間隔更長。
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	「{name}」及其項目將從 MailCraft 中移除。此動作無法復原。
+	Every feed and its items will be removed from MailCraft. This can't be undone.	所有摘要及其項目都將從 MailCraft 中移除。此動作無法復原。
+	News feed…	新聞摘要…
+	News feed	新聞摘要
+	You follow no feed.	你沒有追蹤任何摘要。
+	Feeds you follow: {n}	已追蹤的摘要：{n}
+	you follow that feed already	你已追蹤該摘要
+	the feed is damaged: it can't be read	摘要已損毀，無法讀取
+	the feed is damaged: only the items before that were read	摘要已損毀：只讀取了損毀處之前的項目
+	there's no feed at that address	該位址沒有摘要
+	the feed's server is busy: MailCraft tries again later	摘要的伺服器忙碌：MailCraft 稍後會重試
+	RSS feeds	RSS 摘要
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	追蹤網站的 RSS 和 Atom 摘要：每篇新文章都會進入郵件旁「RSS 摘要」下的資料夾。
+	Feed name	摘要名稱
+	Search filter (optional)	搜尋篩選條件（選填）
+	Only the people it fits are found	只會找到符合條件的人
+	Sign-in	登入
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	使用 Kerberos 登入，沒有時使用 NTLM：絕不會傳送密碼本身。
+	User name and password	使用者名稱和密碼
+	Windows account	Windows 帳戶
+	Enter the password for {file}.	請輸入 {file} 的密碼。
+	File password	檔案密碼
+	Other servers	其他伺服器
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	此目錄也存放在這些伺服器上。MailCraft 只查詢您勾選的伺服器，並以與此處相同的方式登入。
+	part of it is on other servers, not searched	有一部分在其他伺服器上，未搜尋
+	not searched until you sign in	登入後才會搜尋
+	searched	會搜尋
+	Sign out	登出
+	Sign in…	登入…
+	The directory has more people for this.	目錄中還有更多符合此搜尋的人。
+	The directory has more people than can be shown: type more of the name.	目錄中的人數超過可顯示的數量：請輸入更完整的姓名。
+	Search filter: {filter}	搜尋篩選條件：{filter}
+	Other servers it asks and signs in to: {servers}	還會查詢並登入的其他伺服器：{servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	讀取 {file} 中的憑證及其金鑰，用於登入目錄
+	Certificate: {name}	憑證：{name}
+	No certificate for signing in was found on this computer.	在此電腦上找不到用於登入的憑證。
+	Install the one your organisation or certificate authority gave you, or choose its file.	請安裝組織或憑證授權單位提供給您的憑證，或選擇其檔案。
+	Choose a certificate to sign in with	選擇用於登入的憑證
+	choose the certificate the directory is signed in to with	請選擇用於登入目錄的憑證
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	憑證只能透過加密連線登入：請選擇 SSL/TLS 或 STARTTLS
+	type the user name of your Windows account	請輸入您的 Windows 帳戶的使用者名稱
+	that certificate isn't one for signing in to servers	該憑證不是用於登入伺服器的
+	the search filter is too long	搜尋篩選條件太長
+	the search filter has too many brackets inside one another	搜尋篩選條件中巢狀的括號太多
+	the search filter's brackets don't match	搜尋篩選條件的括號不相符
+	the search filter can't be read: each part of it is like (department=Sales)	無法讀取搜尋篩選條件：每個部分都應類似 (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	目錄在那裡沒有任何人：它指向另一部伺服器。請在目錄設定中允許該伺服器，或將其填寫為伺服器
+	The certificate {name} is shown to {server}	憑證 {name} 會出示給 {server}
+	Signs out of the directory, and forgets its password	從目錄登出並忘記其密碼
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	其憑證的金鑰未儲存在此電腦上：請在 檔案 › 選項 › 郵件 中重新選擇憑證
+	Address of a feed or a website	摘要或網站的位址
+	Choose a feed	選擇摘要
+	Choose a feed…	選擇摘要…
+	Download file	下載檔案
+	Downloaded {name}	已下載 {name}
+	Downloading… {done}	正在下載… {done}
+	Downloading… {done} of {total}	正在下載… {done}/{total}
+	Export feeds	匯出摘要
+	Export feeds…	匯出摘要…
+	Feeds added: {n}	已新增的摘要：{n}
+	Feeds saved in {file}: {n}	已將 {n} 個摘要儲存到 {file}
+	Follow	追蹤
+	Followed already: {n}	先前已追蹤：{n}
+	Group	群組
+	Import feeds	匯入摘要
+	Import feeds…	匯入摘要…
+	Items of {feed}	{feed} 的項目
+	Its feeds stay: they move out of it.	其中的摘要會保留：它們會移出該群組。
+	Left out: {n}	已略過：{n}
+	Move to group…	移至群組…
+	New group…	新增群組…
+	Remove group…	移除群組…
+	Remove the group “{name}”?	是否移除群組「{name}」？
+	Rename group…	重新命名群組…
+	Run it now on the items already here	立即對已有的項目執行
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	將您的摘要清單儲存到檔案 (OPML)，以便保留或在其他閱讀器中追蹤。
+	Sign in to a feed	登入摘要
+	Stop download	停止下載
+	The feeds you follow in another reader, from the file it exports (OPML).	您在其他閱讀器中追蹤的摘要，來自它匯出的檔案 (OPML)。
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	此摘要的位址未加密 (http)：途中的任何人都能讀取您的密碼。
+	This feed's server asks for a user name and a password.	此摘要的伺服器要求提供使用者名稱和密碼。
+	This website has several feeds: choose the one to follow.	此網站有多個摘要：請選擇要追蹤的摘要。
+	{site} asks for a user name and a password. They're sent to that server alone.	{site} 要求提供使用者名稱和密碼。它們只會傳送到該伺服器。
+	{site} has several feeds. Which one do you want to follow?	{site} 有多個摘要。您想追蹤哪一個？
+	New group	新增群組
+	Rename group	重新命名群組
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	該位址是一個未指明任何摘要的網頁：請在其中尋找名為 RSS、Atom 或 feed 的連結
+	that address doesn't give a feed	該位址不提供摘要
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	摘要的伺服器要求 MailCraft 不支援的登入方式
+	the feed's address gives a web page now	摘要的位址現在是一個網頁
+	the feed's server doesn't let MailCraft read it	摘要的伺服器不允許 MailCraft 讀取它
+	the feed couldn't be read	無法讀取摘要
+	that file isn't a list of feeds (OPML)	該檔案不是摘要清單 (OPML)
+	that file lists no feeds	該檔案未列出任何摘要
+	the file isn't there any more	檔案已不在那裡
+	the file's server wants a sign-in	檔案的伺服器要求登入
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	這不能作為摘要的使用者名稱：它是空的、過長或包含冒號
+	a password is needed	需要密碼
+	choose which of the site's feeds it is first	請先選擇是該網站的哪個摘要
+	a file is being downloaded there already	已有檔案正在下載到那裡
+	a group can't be moved into itself	無法將群組移至其自身中
+	the feed's server didn't take the user name and password	摘要的伺服器未接受該使用者名稱和密碼
+	you follow the feeds of that site already	您已追蹤該網站的摘要
+	groups can't go any deeper	群組不能再巢狀得更深
+	no more groups can be made	無法再建立更多群組
+	no more feeds can be followed	無法再追蹤更多摘要
+	too many files are being downloaded: wait for one, or stop it	正在下載的檔案過多：請等待其中一個完成，或將其停止
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	該摘要的位址指向另一部要求登入的伺服器：請使用它在那部伺服器上的位址來追蹤
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	摘要中的項目只能標示為已讀、加上旗標、釘選、分類或刪除，郵件也不能放入其中
+	Is from the feed	來自摘要
+	is from the feed “{feed}”	來自摘要「{feed}」
+	A feed you no longer follow	您已不再追蹤的摘要
+	An address made for you alone, as a paid podcast's, is in it too.	其中也包含專為您建立的位址，例如付費 Podcast 的位址。
+	Its sign-in from the browser goes to {server}	瀏覽器中的登入資訊會傳送到 {server}
+	Ran, you allowed it	已執行，經你允許
+	Ran without asking you	未詢問你即已執行
+	Kept for 30 days on this computer, without the text they wrote or read	在此電腦上保留 30 天，不含其寫入或讀取的文字
+	Since MailCraft started, {when}	自 MailCraft 啟動以來，{when}
+	{when}, with MailCraft closed	{when}，MailCraft 已關閉
+	Your organisation set this account up for you.	您的組織已為您設定好此帳戶。
+	Move to another heading	移至其他標題
+	Redo (Ctrl+Y)	取消復原 (Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	{name} 於 {date} 寫道：
+	One line above the original in replies	回覆時原始郵件上方只顯示一行
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	回覆會註明郵件的傳送時間和作者，而不顯示寄件者、傳送時間、收件者和主旨。
+	Mark the original in replies	回覆時標記原始郵件
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	原始郵件左側有一條線。在其中按 Enter 可在段落之間書寫。
+	Turn off reminders	關閉提醒
+	Turn on reminders	開啟提醒
+	Send a copy of every message to me	將每封郵件的副本傳送給我
+	Each message you send also goes to the address it's from, in Bcc	您傳送的每封郵件也會以密件副本方式寄到其寄件地址
+	Keep replies with the message they answer	將回覆與所回覆的郵件放在一起
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	對您某個資料夾中郵件的回覆會放入該資料夾，而不是「寄件備份」。對收件匣中郵件的回覆仍留在「寄件備份」。
+	Save draft as PDF	將草稿另存為 PDF
+	Hide empty calendars and contacts on this computer	隱藏此電腦上的空白行事曆與連絡人
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	如果帳戶的伺服器不儲存行事曆或連絡人，則當其中有內容，或沒有任何帳戶將其儲存在伺服器上時，才會列出該帳戶自己的行事曆和連絡人。
+	Add an address book…	新增通訊錄…
+	Copy to another account…	複製到其他帳戶…
+	Copy folder to another account	將資料夾複製到其他帳戶
+	Stop copying a folder	停止複製資料夾
+	Copy “{folder}” to	將「{folder}」複製到
+	Copying {folder} to {account}	正在將 {folder} 複製到 {account}
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	複製到 Microsoft 365 的郵件會顯示為草稿，在 Outlook 中也是如此。
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	其中的資料夾也會一併複製，這裡的內容保持不變。已在那裡的郵件不會重複複製。
+	Calendar, People, Tasks or Notes in a window	在視窗中開啟行事曆、連絡人、任務或附註
+	“{agent}”, an AI agent, wants to: {command}	AI 代理程式「{agent}」想要：{command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	Microsoft 未授予 MailCraft 存取權。如果其頁面顯示需要系統管理員核准，則須先由貴組織的系統管理員核准 MailCraft。
+	Sign-in needed	需要登入
+	{email}: the directory can't be searched: {error}	{email}：無法搜尋目錄：{error}
+	1 task	1 個任務
+	1 note	1 則便箋
+	Saved 1 attachment in {folder}	已將 1 個附件儲存到 {folder}
+	Kept for 1 day	保留 1 天
+	Kept for 1 day, or until deleted from Deleted Items	保留 1 天，或直到從「刪除的郵件」中刪除
+	1 item in 1 folder	1 個資料夾中的 1 個項目
+	{items} items in 1 folder	1 個資料夾中的 {items} 個項目
+	1 item in {folders} folders	{folders} 個資料夾中的 1 個項目
+	1 message in 1 folder ({time})	1 個資料夾中的 1 封郵件 ({time})
+	{messages} messages in 1 folder ({time})	1 個資料夾中的 {messages} 封郵件 ({time})
+	1 message in {folders} folders ({time})	{folders} 個資料夾中的 1 封郵件 ({time})
+	1 message couldn't be read	1 封郵件無法讀取
+	1 message couldn't be put back together	1 封郵件無法重新組合
+	1 message couldn't be saved	1 封郵件無法儲存
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	1 個資料夾的清單無法儲存 (其郵件已保留，但未列出)
+	1 attachment couldn't be read	1 個附件無法讀取
+	1 attachment was too big to bring in	1 個附件太大，無法匯入
+	1 attachment was only a link to a file elsewhere	1 個附件只是指向別處檔案的連結
+	1 attached message couldn't be read	1 封附加的郵件無法讀取
+	1 attached message lost some of its files	1 封附加的郵件遺失了部分檔案
+	1 message was attached too deep inside others	1 封郵件在其他郵件中附加得太深
+	1 recipient had no address	1 個收件者沒有地址
+	1 message text couldn't be converted	1 封郵件的內文無法轉換
+	1 message text was in a character set MailCraft can't read	1 封郵件的內文使用了 MailCraft 無法讀取的字元集
+	1 folder couldn't be read	1 個資料夾無法讀取
+	1 folder was nested too deep	1 個資料夾巢狀過深
+	1 folder of a kind MailCraft has no place for	1 個 MailCraft 無處安放的資料夾
+	1 item in such a folder	這些資料夾中的 1 個項目
+	1 contact, calendar item, task or note couldn't be read	1 個連絡人、行事曆項目、工作或便箋無法讀取
+	1 item couldn't be used (such as an empty note)	1 個項目無法使用 (例如空白便箋)
+	1 item for another reason	1 個項目，因其他原因
+	Every minute	每分鐘
+	Every day, old mail is archived by each folder's settings.	每天依各資料夾的設定封存舊郵件。
+	Still reading 1 message…	仍在讀取 1 封郵件…
+	1 message so far	目前已處理 1 封
+	1 second after it's shown	顯示 1 秒後
+	Mail is deleted from the POP server 1 day after it's downloaded	郵件在下載 1 天後從 POP 伺服器刪除
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	附件和連結來自這台電腦上的郵件：其中 1 封郵件尚未下載。
+	Group of 1 person	1 人的群組
+	… and 1 more character	……還有 1 個字元
+	{done} of 1 subtask done	已完成 {done}/1 個子任務
+	1 unread	1 封未讀
+	1 overdue	1 個已逾期
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	已匯入 {n} 條規則；1 條因其帳戶不在此電腦上而關閉
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	已匯入類別：新增 {n} 個，變更 {changed} 個，略過 1 個（其關鍵字在此處屬於另一個類別）

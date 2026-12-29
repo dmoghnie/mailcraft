@@ -2520,7 +2520,6 @@ count	occurrences	opakovaní
 	What AI agents did	Čo urobili agenti AI
 	{n} more waiting	Ďalšie čakajúce: {n}
 	Looked, changed nothing	Len čítanie, bez zmien
-	Ran	Spustené
 	You didn't allow it	Nepovolili ste to
 	Didn't run: {why}	Nespustené: {why}
 	Let AI agents ask to run commands	Povoliť agentom AI žiadať o spustenie príkazov
@@ -5025,3 +5024,279 @@ which	{n} messages	správy ({n})
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Vybrať, či sa súbory, ktoré už sú v priečinku, indexujú pre AI MailCraftu
 	Look through the folders' files again for MailCraft's AI	Znova prehľadať súbory v priečinkoch pre AI MailCraftu
 	Indexed documents	Indexované dokumenty
+	The meeting changed before your answer could be given: answer its latest invitation	Schôdza sa zmenila skôr, než bolo možné odoslať odpoveď: odpovedzte na jej najnovšiu pozvánku
+	Rename account…	Premenovať konto…
+	Rename account	Premenovať konto
+	The folder pane shows {email} by this name. Left empty, it shows the address.	Tabla priečinkov zobrazuje {email} pod týmto názvom. Ak ostane prázdny, zobrazuje adresu.
+	Account name	Názov konta
+	Rename…	Premenovať…
+	The folder pane shows its address.	Tabla priečinkov zobrazuje jeho adresu.
+	The folder pane shows it as {name}.	Tabla priečinkov ho zobrazuje ako {name}.
+	Help from your mail service	Pomoc od vašej e-mailovej služby
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	Vaše nastavenia boli poškodené a obnovili sa predvolené. Poškodený súbor zostal uložený ako {file}
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	Vaše nastavenia sa nepodarilo prečítať, preto platia predvolené a ich zmeny sa neuložia: {error}
+	Changes to your settings can't be saved: {error}	Zmeny vašich nastavení sa nedajú uložiť: {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	MailCraft ako Flatpak nemôže otvoriť {file} na tomto mieste. Použite namiesto toho Priložiť súbor v správe.
+	{file} is larger than {n} MB, the most that can be opened here	{file} má viac ako {n} MB, čo je najviac, čo sa tu dá otvoriť
+	Close a message's window when replying or forwarding from it	Zavrieť okno správy pri odpovedi alebo preposlaní z neho
+	In the folder pane	Na table priečinkov
+	Show the number of unread messages	Zobraziť počet neprečítaných správ
+	Show the number of all messages	Zobraziť počet všetkých správ
+	What the folder pane counts	Čo počíta tabla priečinkov
+	Looking through the Inbox…	Prehľadáva sa doručená pošta…
+	Your browser opens to sign in as {email}.	Otvorí sa prehliadač na prihlásenie ako {email}.
+	Copy to new event	Kopírovať do novej udalosti
+	Add a directory	Pridať adresár
+	Add directory…	Pridať adresár…
+	An LDAP directory, asked as you search	Adresár LDAP, dopytovaný počas hľadania
+	Asks the directory {name} at {server} for the names typed	Vyhľadá zadané mená v adresári {name} na serveri {server}
+	Change a directory	Zmeniť adresár
+	Check a directory	Skontrolovať adresár
+	Directories	Adresáre
+	Directory server: {server}	Server adresára: {server}
+	Directory settings	Nastavenia adresára
+	Directory: {name}	Adresár: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	Adresáre LDAP, napríklad adresár vašej organizácie, v ktorých sa hľadajú ľudia pri adresovaní pošty
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	Ľudia v ňom sa ponúkajú pri adresovaní pošty vedľa vašich kontaktov. MailCraft ho iba číta.
+	Remove a directory	Odstrániť adresár
+	Remove directory?	Odstrániť adresár?
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	MailCraft už nenájde ľudí z adresára „{name}“. V samotnom adresári sa nič nezmení.
+	Search base (optional)	Základ hľadania (voliteľné)
+	Search base: {base}	Základ hľadania: {base}
+	Left empty: where the server says people are	Ak je prázdne: tam, kde sú ľudia podľa servera
+	Directory server (LDAP)	Server adresára (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	Bez šifrovania môžu iní v sieti vidieť, koho hľadáte, a zmeniť odpovede adresára.
+	The directory answered, and people were found in it.	Adresár odpovedal a našli sa v ňom ľudia.
+	The directory answered, but no one with an email address was found in it.	Adresár odpovedal, ale nenašiel sa v ňom nikto s e-mailovou adresou.
+	Searching the directory…	Prehľadáva sa adresár…
+	Type a name to search the directory.	Zadajte meno a prehľadajte adresár.
+	Test	Otestovať
+	Shows the agent your directories: their servers, and whom each is signed in to as	Ukáže agentovi vaše adresáre: ich servery a mená, pod ktorými sa do nich prihlasujete
+	Removes the directory, and forgets its password	Odstráni adresár a zabudne jeho heslo
+	not encrypted	nešifrované
+	not searched: your organisation requires encryption	neprehľadáva sa: vaša organizácia vyžaduje šifrovanie
+	The directory doesn't say where its people are: fill in the search base	Adresár neuvádza, kde sú jeho ľudia: vyplňte základ hľadania
+	give the server's name alone, such as ldap.example.org	Zadajte iba názov servera, napríklad ldap.example.org
+	type the directory's password	zadajte heslo adresára
+	Type the user name the directory asks for	Zadajte používateľské meno, ktoré adresár vyžaduje
+	Give a port from 1 to 65535	Zadajte port od 1 do 65535
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	vaša organizácia vyžaduje šifrované pripojenia: vyberte SSL/TLS alebo STARTTLS
+	there are ten directories already, the most there can be: remove one first	adresárov je už desať, viac ich byť nemôže: najprv jeden odstráňte
+	its password isn't kept on this computer: type it again in File › Options › Mail	jeho heslo nie je uložené v tomto počítači: zadajte ho znova v Súbor › Možnosti › Pošta
+	A new password goes to {server}	Nové heslo ide na {server}
+	the user name is too long for its password to be kept	používateľské meno je príliš dlhé na to, aby sa dalo uložiť jeho heslo
+	Remove directory…	Odstrániť adresár…
+	Port	Port
+	Add feed	Pridať kanál
+	News feeds	Spravodajské kanály
+	Open web page	Otvoriť webovú stránku
+	Refresh feeds	Obnoviť kanály
+	Remove feed	Odstrániť kanál
+	Rename feed	Premenovať kanál
+	Add feed…	Pridať kanál…
+	Remove all feeds…	Odstrániť všetky kanály…
+	Remove all feeds?	Odstrániť všetky kanály?
+	Remove feed…	Odstrániť kanál…
+	Remove feed?	Odstrániť kanál?
+	Rename feed…	Premenovať kanál…
+	Open website	Otvoriť webovú lokalitu
+	Copy feed address	Kopírovať adresu kanála
+	The last refresh failed: {error}	Posledné obnovenie zlyhalo: {error}
+	Reading the feed…	Kanál sa číta…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	Nové položky prichádzajú do vlastného priečinka v tomto počítači. Kanál sa znova číta každú hodinu alebo zriedkavejšie, ak o to požiada.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	„{name}“ a jeho položky sa odstránia z MailCraftu. Túto akciu nemožno vrátiť späť.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	Všetky kanály a ich položky sa odstránia z MailCraftu. Túto akciu nemožno vrátiť späť.
+	News feed…	Spravodajský kanál…
+	News feed	Spravodajský kanál
+	You follow no feed.	Nesledujete žiadny kanál.
+	Feeds you follow: {n}	Sledované kanály: {n}
+	you follow that feed already	tento kanál už sledujete
+	the feed is damaged: it can't be read	kanál je poškodený a nedá sa prečítať
+	the feed is damaged: only the items before that were read	kanál je poškodený: prečítali sa iba predchádzajúce položky
+	there's no feed at that address	na tejto adrese nie je žiadny kanál
+	the feed's server is busy: MailCraft tries again later	server kanála je zaneprázdnený: MailCraft to skúsi neskôr
+	RSS feeds	Kanály RSS
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	Sledujte kanály RSS a Atom webových lokalít: každý nový článok príde do priečinka vedľa vašej pošty v časti Kanály RSS.
+	Feed name	Názov kanála
+	Search filter (optional)	Vyhľadávací filter (voliteľné)
+	Only the people it fits are found	Nájdu sa iba ľudia, ktorí mu vyhovujú
+	Sign-in	Prihlásenie
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	Prihlasuje sa cez Kerberos, alebo cez NTLM, kde nie je: samotné heslo sa nikdy neposiela.
+	User name and password	Používateľské meno a heslo
+	Windows account	Účet Windows
+	Enter the password for {file}.	Zadajte heslo súboru {file}.
+	File password	Heslo súboru
+	Other servers	Ďalšie servery
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	Adresár je aj na týchto serveroch. MailCraft sa pýta iba tých, ktoré označíte, a prihlasuje sa k nim ako tu.
+	part of it is on other servers, not searched	časť je na iných serveroch, ktoré sa neprehľadávajú
+	not searched until you sign in	neprehľadáva sa, kým sa neprihlásite
+	searched	prehľadáva sa
+	Sign out	Odhlásiť sa
+	Sign in…	Prihlásiť sa…
+	The directory has more people for this.	Adresár má pre toto hľadanie viac ľudí.
+	The directory has more people than can be shown: type more of the name.	Adresár má viac ľudí, než sa dá zobraziť: zadajte viac z mena.
+	Search filter: {filter}	Vyhľadávací filter: {filter}
+	Other servers it asks and signs in to: {servers}	Ďalšie servery, ktorých sa pýta a ku ktorým sa prihlasuje: {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	Prečíta certifikát a jeho kľúč zo súboru {file} na prihlásenie do adresára
+	Certificate: {name}	Certifikát: {name}
+	No certificate for signing in was found on this computer.	V tomto počítači sa nenašiel žiadny certifikát na prihlásenie.
+	Install the one your organisation or certificate authority gave you, or choose its file.	Nainštalujte certifikát od svojej organizácie alebo certifikačnej autority, alebo vyberte jeho súbor.
+	Choose a certificate to sign in with	Vybrať certifikát na prihlásenie
+	choose the certificate the directory is signed in to with	vyberte certifikát, ktorým sa prihlasuje do adresára
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	certifikát prihlasuje iba cez šifrované pripojenie: vyberte SSL/TLS alebo STARTTLS
+	type the user name of your Windows account	zadajte používateľské meno svojho účtu Windows
+	that certificate isn't one for signing in to servers	tento certifikát nie je určený na prihlasovanie k serverom
+	the search filter is too long	vyhľadávací filter je príliš dlhý
+	the search filter has too many brackets inside one another	vyhľadávací filter má priveľa vnorených zátvoriek
+	the search filter's brackets don't match	zátvorky vyhľadávacieho filtra k sebe nepasujú
+	the search filter can't be read: each part of it is like (department=Sales)	vyhľadávací filter sa nedá prečítať: každá časť vyzerá ako (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	Adresár tam nikoho nemá: uvádza iný server. Povoľte ho v nastaveniach adresára alebo ho zadajte ako server
+	The certificate {name} is shown to {server}	Certifikát {name} sa ukáže serveru {server}
+	Signs out of the directory, and forgets its password	Odhlási z adresára a zabudne jeho heslo
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	kľúč jeho certifikátu nie je uložený v tomto počítači: vyberte certifikát znova v Súbor › Možnosti › Pošta
+	Address of a feed or a website	Adresa kanála alebo webovej lokality
+	Choose a feed	Vybrať kanál
+	Choose a feed…	Vybrať kanál…
+	Download file	Stiahnuť súbor
+	Downloaded {name}	Stiahnuté: {name}
+	Downloading… {done}	Sťahuje sa… {done}
+	Downloading… {done} of {total}	Sťahuje sa… {done} z {total}
+	Export feeds	Exportovať kanály
+	Export feeds…	Exportovať kanály…
+	Feeds added: {n}	Pridané kanály: {n}
+	Feeds saved in {file}: {n}	Kanály uložené do {file}: {n}
+	Follow	Sledovať
+	Followed already: {n}	Už sledované: {n}
+	Group	Skupina
+	Import feeds	Importovať kanály
+	Import feeds…	Importovať kanály…
+	Items of {feed}	Položky z {feed}
+	Its feeds stay: they move out of it.	Jej kanály zostanú: presunú sa mimo nej.
+	Left out: {n}	Vynechané: {n}
+	Move to group…	Presunúť do skupiny…
+	New group…	Nová skupina…
+	Remove group…	Odstrániť skupinu…
+	Remove the group “{name}”?	Odstrániť skupinu „{name}“?
+	Rename group…	Premenovať skupinu…
+	Run it now on the items already here	Spustiť ho teraz na položky, ktoré tu už sú
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	Uložte zoznam svojich kanálov do súboru (OPML), aby ste si ho ponechali alebo ich sledovali v inej čítačke.
+	Sign in to a feed	Prihlásiť sa ku kanálu
+	Stop download	Zastaviť sťahovanie
+	The feeds you follow in another reader, from the file it exports (OPML).	Kanály, ktoré sledujete v inej čítačke, zo súboru, ktorý exportuje (OPML).
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	Adresa tohto kanála nie je šifrovaná (http): ktokoľvek po ceste si môže prečítať vaše heslo.
+	This feed's server asks for a user name and a password.	Server tohto kanála žiada používateľské meno a heslo.
+	This website has several feeds: choose the one to follow.	Táto webová lokalita má viacero kanálov: vyberte ten, ktorý chcete sledovať.
+	{site} asks for a user name and a password. They're sent to that server alone.	{site} žiada používateľské meno a heslo. Odosielajú sa iba tomuto serveru.
+	{site} has several feeds. Which one do you want to follow?	{site} má viacero kanálov. Ktorý chcete sledovať?
+	New group	Nová skupina
+	Rename group	Premenovať skupinu
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	táto adresa vedie na webovú stránku, ktorá neuvádza žiadny kanál: pohľadajte na nej odkaz s názvom RSS, Atom alebo feed
+	that address doesn't give a feed	táto adresa neposkytuje kanál
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	server kanála vyžaduje druh prihlásenia, ktorý MailCraft nepozná
+	the feed's address gives a web page now	adresa kanála teraz vedie na webovú stránku
+	the feed's server doesn't let MailCraft read it	server kanála nedovolí aplikácii MailCraft čítať ho
+	the feed couldn't be read	kanál sa nepodarilo prečítať
+	that file isn't a list of feeds (OPML)	tento súbor nie je zoznam kanálov (OPML)
+	that file lists no feeds	tento súbor neobsahuje žiadne kanály
+	the file isn't there any more	súbor tam už nie je
+	the file's server wants a sign-in	server súboru vyžaduje prihlásenie
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	toto nemôže byť používateľské meno kanála: je prázdne, príliš dlhé alebo obsahuje dvojbodku
+	a password is needed	je potrebné heslo
+	choose which of the site's feeds it is first	najprv vyberte, ktorý z kanálov lokality to je
+	a file is being downloaded there already	na toto miesto sa už sťahuje súbor
+	a group can't be moved into itself	skupinu nemožno presunúť do nej samej
+	the feed's server didn't take the user name and password	server kanála neprijal používateľské meno a heslo
+	you follow the feeds of that site already	kanály tejto lokality už sledujete
+	groups can't go any deeper	skupiny sa už nedajú viac vnárať
+	no more groups can be made	ďalšie skupiny sa už nedajú vytvoriť
+	no more feeds can be followed	ďalšie kanály sa už nedajú sledovať
+	too many files are being downloaded: wait for one, or stop it	sťahuje sa príliš veľa súborov: počkajte na niektorý alebo ho zastavte
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	adresa kanála vedie na iný server, ktorý vyžaduje prihlásenie: sledujte kanál pod jeho adresou na tom serveri
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	položky kanálov možno iba označiť ako prečítané, označiť príznakom, pripnúť, kategorizovať alebo odstrániť, a pošta medzi ne nepatrí
+	Is from the feed	Je z kanála
+	is from the feed “{feed}”	je z kanála „{feed}“
+	A feed you no longer follow	Kanál, ktorý už nesledujete
+	An address made for you alone, as a paid podcast's, is in it too.	Je v ňom aj adresa vytvorená len pre vás, napríklad adresa plateného podcastu.
+	Its sign-in from the browser goes to {server}	Prihlásenie z prehliadača ide na {server}
+	Ran, you allowed it	Spustené, povolili ste to
+	Ran without asking you	Spustené bez opýtania
+	Kept for 30 days on this computer, without the text they wrote or read	Uchované 30 dní v tomto počítači, bez textu, ktorý napísali alebo prečítali
+	Since MailCraft started, {when}	Od spustenia MailCraftu, {when}
+	{when}, with MailCraft closed	{when}, so zatvoreným MailCraftom
+	Your organisation set this account up for you.	Vaša organizácia vám nastavila tento účet.
+	Move to another heading	Presunúť pod iný nadpis
+	Redo (Ctrl+Y)	Znova (Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	Dňa {date} {name} píše:
+	One line above the original in replies	Jeden riadok nad originálom v odpovediach
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	Odpovede uvádzajú, kedy bola správa odoslaná a kto ju napísal, namiesto Od, Odoslané, Komu a Predmet.
+	Mark the original in replies	Označiť originál v odpovediach
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	Originál má vľavo čiaru. Stlačením klávesu Enter v ňom môžete písať medzi jeho odseky.
+	Turn off reminders	Vypnúť pripomenutia
+	Turn on reminders	Zapnúť pripomenutia
+	Send a copy of every message to me	Posielať mi kópiu každej správy
+	Each message you send also goes to the address it's from, in Bcc	Každá odoslaná správa ide aj na adresu, z ktorej odchádza, v poli Skrytá kópia
+	Keep replies with the message they answer	Uchovávať odpovede pri správe, na ktorú odpovedajú
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	Odpoveď na správu v niektorom z vašich priečinkov ide do toho priečinka, nie do priečinka Odoslaná pošta. Odpovede na správy v priečinku Doručená pošta zostávajú v priečinku Odoslaná pošta.
+	Save draft as PDF	Uložiť koncept ako PDF
+	Hide empty calendars and contacts on this computer	Skryť prázdne kalendáre a kontakty v tomto počítači
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	Účet, ktorého server neuchováva kalendár ani kontakty, zobrazí vlastné, keď v nich niečo je, alebo ak ich žiadny účet neuchováva na serveri.
+	Add an address book…	Pridať adresár…
+	Copy to another account…	Kopírovať do iného konta…
+	Copy folder to another account	Kopírovať priečinok do iného konta
+	Stop copying a folder	Zastaviť kopírovanie priečinka
+	Copy “{folder}” to	Kopírovať „{folder}“ do
+	Copying {folder} to {account}	Kopíruje sa {folder} do {account}
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	Microsoft 365 zobrazuje poštu, ktorá sa tam skopíruje, ako koncepty, aj v Outlooku.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	Skopírujú sa aj priečinky v ňom a všetko zostane aj tu. Správy, ktoré tam už sú, sa neskopírujú dvakrát.
+	Calendar, People, Tasks or Notes in a window	Kalendár, Ľudia, Úlohy alebo Poznámky v okne
+	“{agent}”, an AI agent, wants to: {command}	Agent AI „{agent}“ chce: {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	Microsoft nedal MailCraftu prístup. Ak bolo na stránke uvedené, že je potrebné schválenie správcom, správca vašej organizácie musí MailCraft najprv schváliť.
+	Sign-in needed	Vyžaduje sa prihlásenie
+	{email}: the directory can't be searched: {error}	{email}: v adresári sa nedá vyhľadávať: {error}
+	1 task	1 úloha
+	1 note	1 poznámka
+	Saved 1 attachment in {folder}	Uložená 1 príloha do priečinka {folder}
+	Kept for 1 day	Ponecháva sa 1 d.
+	Kept for 1 day, or until deleted from Deleted Items	Ponecháva sa 1 d. alebo do odstránenia z priečinka Odstránené položky
+	1 item in 1 folder	Položky: 1, priečinky: 1
+	{items} items in 1 folder	Položky: {items}, priečinky: 1
+	1 item in {folders} folders	Položky: 1, priečinky: {folders}
+	1 message in 1 folder ({time})	Správy: 1, priečinky: 1 ({time})
+	{messages} messages in 1 folder ({time})	Správy: {messages}, priečinky: 1 ({time})
+	1 message in {folders} folders ({time})	Správy: 1, priečinky: {folders} ({time})
+	1 message couldn't be read	Správy, ktoré sa nepodarilo prečítať: 1
+	1 message couldn't be put back together	Správy, ktoré sa nepodarilo zostaviť: 1
+	1 message couldn't be saved	Správy, ktoré sa nepodarilo uložiť: 1
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	Priečinky, ktorých zoznamy sa nepodarilo uložiť (ich pošta sa ponechá, mimo zoznamu): 1
+	1 attachment couldn't be read	Prílohy, ktoré sa nepodarilo prečítať: 1
+	1 attachment was too big to bring in	Prílohy príliš veľké na načítanie: 1
+	1 attachment was only a link to a file elsewhere	Prílohy, ktoré boli len odkazmi na súbory inde: 1
+	1 attached message couldn't be read	Priložené správy, ktoré sa nepodarilo prečítať: 1
+	1 attached message lost some of its files	Priložené správy, ktoré prišli o niektoré súbory: 1
+	1 message was attached too deep inside others	Správy priložené príliš hlboko v iných správach: 1
+	1 recipient had no address	Príjemcovia bez adresy: 1
+	1 message text couldn't be converted	Texty správ, ktoré sa nepodarilo previesť: 1
+	1 message text was in a character set MailCraft can't read	Texty správ v znakovej sade, ktorú MailCraft nevie prečítať: 1
+	1 folder couldn't be read	Priečinky, ktoré sa nepodarilo prečítať: 1
+	1 folder was nested too deep	Priečinky vnorené príliš hlboko: 1
+	1 folder of a kind MailCraft has no place for	Priečinky typu, pre ktorý MailCraft nemá miesto: 1
+	1 item in such a folder	Položky v týchto priečinkoch: 1
+	1 contact, calendar item, task or note couldn't be read	Kontakty, položky kalendára, úlohy alebo poznámky, ktoré sa nepodarilo prečítať: 1
+	1 item couldn't be used (such as an empty note)	Položky, ktoré sa nedali použiť (napríklad prázdna poznámka): 1
+	1 item for another reason	Položky z iných dôvodov: 1
+	Every minute	Každú minútu
+	Every day, old mail is archived by each folder's settings.	Stará pošta sa archivuje každý deň podľa nastavení každého priečinka.
+	Still reading 1 message…	Ešte sa čítajú správy: 1…
+	1 message so far	Zatiaľ správ: 1
+	1 second after it's shown	1 s po zobrazení
+	Mail is deleted from the POP server 1 day after it's downloaded	Pošta sa odstráni zo servera POP 1 deň po stiahnutí
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	Prílohy a odkazy pochádzajú z pošty v tomto počítači: nestiahnuté správy: 1.
+	Group of 1 person	Skupina (ľudia: 1)
+	… and 1 more character	… a ďalší 1 znak
+	{done} of 1 subtask done	Hotové podúlohy: {done} z 1
+	1 unread	Neprečítané: 1
+	1 overdue	Po termíne: 1
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Importované pravidlá: {n} (vypnuté: 1, lebo jeho konto nie je na tomto počítači)
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Importované kategórie – nové: {n}, zmenené: {changed}, vynechané: 1 (jej kľúčové slovo tu patrí inej kategórii)

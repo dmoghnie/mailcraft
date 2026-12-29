@@ -3,6 +3,8 @@
 use super::*;
 
 mod checking;
+mod feeds;
+mod help;
 
 impl Session {
     /// The address and domain `account.discover` with `params` would ask the web and that
@@ -20,9 +22,10 @@ impl Session {
 
 pub(super) fn commands() -> Vec<CommandSpec> {
     let mut all = checking::commands();
+    all.extend(feeds::commands());
     all.extend(vec![
         CommandSpec::new("folder.empty", "Empty folder", "Folder › Empty", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             let folder = match (p::str(v, "folder"), p::str(v, "role")) {
                 (Some(f), _) => f.to_string(),
                 (None, Some(r)) => {
@@ -41,7 +44,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("account.checked", "Sign-in checked", "File › Accounts", |s, _| Ok(s.account_check_json())),
         CommandSpec::new("account.exportPst", "Export to Outlook data file", "File › Open & Export", |s, v| {
             let path = p::req_str(v, "path")?.to_string();
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.export_pst(&account, &path)
         }).on_shown_account()
         .params(r#"{"path": string (the .pst file to write; one already there in Outlook's Unicode format or Outlook 97–2002's ANSI one, encoded or not, is added to, its messages not written twice), "account"?: string (default: the current one)}"#)
@@ -85,6 +88,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.move_account(&id, by.clamp(-1000, 1000))
         })
         .params(r#"{"account": string, "by": number (-1 moves it up, 1 down)}"#),
+        // Asked about, for an agent: a name is what tells accounts apart (issue #450).
+        CommandSpec::new("account.rename", "Rename account", "Folder pane › account menu", |s, v| {
+            let id = p::req_str(v, "account")?.to_string();
+            s.rename_account(&id, p::str(v, "name").unwrap_or_default())
+        })
+        .params(r#"{"account": string, "name"?: string (what the folder pane shows it by; empty or missing: its address)}"#),
         CommandSpec::new("folderPane.move", "Move mailbox", "Folder pane › mailbox menu", |s, v| {
             let key = p::req_str(v, "key")?.to_string();
             let by = p::i64(v, "by").ok_or_else(|| CmdError::Params("`by` is required: -1 (up) or 1 (down)".into()))?;
@@ -101,20 +110,25 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("account.signIn", "Sign in with the browser", "File › Accounts", |s, v| {
             let id = p::req_str(v, "account")?;
             let config = s.config_of(id)?;
+            let before = s.jobs.len();
             if config.oauth.is_none() {
                 // A Microsoft account signing in with a password (refused there) switches over.
                 if mailcraft_model::microsoft_password_account(&config) {
                     if !s.oauth_available.iter().any(|p| p == "microsoft") {
                         return Err(CmdError::Params("signing in with Microsoft isn't set up in this copy of MailCraft".into()));
                     }
-                    return s.use_microsoft_sign_in(id);
+                    let done = s.use_microsoft_sign_in(id)?;
+                    let config = s.config_of(id)?;
+                    remember(s, v, config, before);
+                    return Ok(done);
                 }
                 return Err(CmdError::Params("this account signs in with a password".into()));
             }
-            s.push_job(mailcraft_model::Job::SignIn { account: config });
+            s.push_job(mailcraft_model::Job::SignIn { account: config.clone() });
+            remember(s, v, config, before);
             Ok(json!({"signingIn": id}))
         })
-        .params(r#"{"account": string} (a Microsoft account that signs in with a password switches to Sign in with Microsoft, keeping its mail)"#)
+        .params(r#"{"account": string, "remember"?: bool (a portable copy's, as account.setPassword's)} (a Microsoft account that signs in with a password switches to Sign in with Microsoft, keeping its mail)"#)
         .asks().ai_asks(),
         CommandSpec::new("account.useGraph", "Connect through Microsoft Graph", "File › Accounts", |s, v| {
             let id = p::req_str(v, "account")?.to_string();
@@ -202,7 +216,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         )
         .asks().ai_asks(),
         CommandSpec::new("account.findAddresses", "Find addresses on the server", "File › Info › Account settings", |s, v| {
-            let id = account_param(s, v)?;
+            let id = shown_param(s, v)?;
             if s.account(&id).is_none_or(|a| a.config.jmap.is_none()) {
                 return Err(CmdError::Params("only a JMAP server says which addresses it sends from: add the others by hand".into()));
             }
@@ -220,14 +234,14 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         )
         .asks().ai_asks(),
         CommandSpec::new("account.mailbox", "Mailbox settings", "File › Info › Mailbox settings", |s, v| {
-            let id = account_param(s, v)?;
+            let id = shown_param(s, v)?;
             let a = s.account(&id).ok_or_else(|| CmdError::Params(format!("no account `{id}`")))?;
             let quota = a.quota.map(|(used, limit)| json!({"used": used, "limit": limit}));
             Ok(json!({"account": id, "quota": quota, "cached": s.cache_size(&id)}))
         }).agents_free(READS).on_shown_account()
         .params(r#"{"account"?: string}"#),
         CommandSpec::new("account.vacation", "Automatic replies", "File › Info › Automatic replies", |s, v| {
-            let id = account_param(s, v)?;
+            let id = shown_param(s, v)?;
             if p::bool(v, "refresh").unwrap_or(true) {
                 s.load_vacation(&id)
             } else {
@@ -236,7 +250,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         }).on_shown_account()
         .params(r#"{"account"?: string, "refresh"?: bool} (asks the server; call with refresh=false for the answer)"#),
         CommandSpec::new("account.setVacation", "Turn automatic replies on or off", "File › Info › Automatic replies", |s, v| {
-            let id = account_param(s, v)?;
+            let id = shown_param(s, v)?;
             let day = |k: &str| p::str(v, k).map(str::trim).filter(|d| !d.is_empty()).map(str::to_string);
             // A time of day on the first or last day (issue #330): empty for the whole day.
             let time = |k: &str| match v.get(k).filter(|t| !t.is_null()) {
@@ -386,6 +400,8 @@ pub(super) fn new_account(s: &Session, v: &Value) -> Result<NewAccount, CmdError
     let config = AccountConfig {
         id: String::new(),
         name: p::str(v, "name").map(str::to_string).unwrap_or(guess.name.clone()),
+        account_name: String::new(),
+        provider_help: Vec::new(),
         email: email.to_string(),
         username: p::str(v, "username").map(str::to_string).unwrap_or(guess.username.clone()),
         imap: if plain || pop.is_some() { ServerConfig::default() } else { server(v, "imap", &guess.imap)? },
@@ -419,6 +435,7 @@ pub(super) fn new_account(s: &Session, v: &Value) -> Result<NewAccount, CmdError
         online_only: p::bool(v, "onlineOnly").unwrap_or(false),
         check_every: None,
         check_by_hand: false,
+        feeds: false,
         read_receipt: false,
         // Its calendar and contacts servers, when the provider's settings named them (issue
         // #176); otherwise found from the address as the account connects.
@@ -460,6 +477,8 @@ pub(super) fn new_account(s: &Session, v: &Value) -> Result<NewAccount, CmdError
         None => None,
     };
     config.trusted_certificates = trusted_certificates(s, v)?;
+    // The pages of help found with its settings (issue #486).
+    config.provider_help = help::found_help(s, &config);
     Ok(NewAccount { config, password, smtp_password, pst })
 }
 
@@ -554,8 +573,15 @@ pub(super) fn set_password(s: &mut Session, v: &Value) -> CmdResult {
     let config = s.config_of(id)?;
     let before = s.jobs.len();
     let done = s.update_account(config.clone(), Some(pw.to_string()))?;
-    // A portable copy keeps passwords in memory unless asked to keep one on this computer
-    // (issue #260); an installed copy keeps every one in the keychain, with nothing to choose.
+    remember(s, v, config, before);
+    Ok(done)
+}
+
+/// A portable copy keeps sign-ins in memory unless asked to keep one on this computer (issue
+/// #260; a browser's too, #549); an installed copy keeps every one in the keychain, with nothing
+/// to choose. Asked ahead of the jobs queued from `before` on, which bring the sign-in: it's kept
+/// where this says.
+fn remember(s: &mut Session, v: &Value, config: mailcraft_model::AccountConfig, before: usize) {
     if let Some(on) = p::bool(v, "remember")
         && s.portable
     {
@@ -564,10 +590,8 @@ pub(super) fn set_password(s: &mut Session, v: &Value) -> CmdResult {
         } else {
             s.remembered.remove(&config.id);
         }
-        // Ahead of the start with the password, which keeps it where this says.
         s.jobs.insert(before.min(s.jobs.len()), mailcraft_model::Job::Remember { account: config, on });
     }
-    Ok(done)
 }
 
 pub(super) fn update_account(s: &mut Session, v: &Value) -> CmdResult {
@@ -752,6 +776,7 @@ pub(super) fn list_accounts(s: &mut Session, _: &Value) -> CmdResult {
             "account": a.config.id,
             "email": a.config.email,
             "name": a.config.name,
+            "accountName": a.config.account_name,
             "addresses": a.config.identities.iter().map(|i| json!({"address": i.email, "name": i.name, "replyTo": i.reply_to, "signature": i.signature})).collect::<Vec<_>>(),
             "graph": a.config.graph,
             "pop": a.config.pop.as_ref().map(|p| format!("{}:{} ({})", p.host, p.port, p.security.code())),

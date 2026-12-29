@@ -301,6 +301,11 @@ pub struct Tombstone {
     /// The calendar it was in, when that decides where it's deleted (someone else's calendar).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub calendar: String,
+    /// The meeting's uid, when it's the user's copy that MailCraft put there from the invitation
+    /// ([`Pim::guest_copies`]): deleted without the server telling the organizer, as MailCraft
+    /// does (issue #537). Empty: anything else.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub guest_uid: String,
 }
 
 /// An account's calendars and address books.
@@ -310,6 +315,15 @@ pub struct Pim {
     pub calendars: Vec<CalendarInfo>,
     #[serde(default)]
     pub events: Vec<StoredEvent>,
+    /// Other copies of `events`, in others of the server's calendars (a holiday list put in two,
+    /// issue #569): shown in theirs, and no more; what's done to the event is done to the copy
+    /// in `events`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub twins: Vec<StoredEvent>,
+    /// The calendars were read since `twins` came in: before, those copies weren't kept, and a
+    /// calendar that hasn't changed isn't read again.
+    #[serde(default)]
+    pub twins_read: bool,
     #[serde(default)]
     pub books: Vec<BookInfo>,
     #[serde(default)]
@@ -399,6 +413,10 @@ pub struct Pim {
     /// be put in the calendar once it's known (issue #30); kept, so a restart doesn't lose them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub held: Vec<HeldInvite>,
+    /// Answers waiting for the server's copy of their meeting (issue #385); kept, so a restart
+    /// doesn't lose them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub awaited: Vec<AwaitedAnswer>,
     /// Invitations MailCraft itself put in the calendar on this computer as they arrived (their
     /// uids), because the account had no calendar on its server yet: they move there when it
     /// has one (issue #30).
@@ -494,6 +512,16 @@ pub struct HeldInvite {
     pub from: String,
 }
 
+/// The user's answer to an invitation, given before the server's copy of its meeting was read
+/// (issue #385): given on that copy once it's here.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AwaitedAnswer {
+    /// The invitation, and when it was answered (`since`).
+    pub invite: HeldInvite,
+    /// `ACCEPTED`, `TENTATIVE` or `DECLINED`.
+    pub answer: String,
+}
+
 /// What a CalDAV / CardDAV sync found, for the engine to merge into its [`Pim`].
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DavSync {
@@ -522,6 +550,10 @@ pub struct DavSync {
     pub kept: Vec<String>,
     /// Changes stored on the server, with their new addresses and etags.
     pub pushed_events: Vec<StoredEvent>,
+    /// Those of them (their uids) that are the user's copy of someone else's meeting, put there
+    /// by MailCraft ([`Pim::guest_copies`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub guest_copies: Vec<String>,
     pub pushed_cards: Vec<StoredCard>,
     /// The server's notes, read in full (`None`: it keeps none, so notes stay on this
     /// computer), and the notes stored there this time.
@@ -581,6 +613,10 @@ pub struct DavSync {
     /// when it names none; `None`: not asked this time, what was known stays.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_calendar: Option<String>,
+    /// The calendar that's the user's before any other, the server's own ones among them
+    /// (Google's, issue #546): a meeting in it and in others under one uid is this one's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_calendar: Option<String>,
     /// Asking for it failed: what was known is forgotten, so it's asked again at the next sync,
     /// though the calendars are the same then (they changed this time, or it was never known).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

@@ -271,16 +271,20 @@ impl Pool {
         }
     }
 
-    /// Stop every account's threads, pause the imports and stop the backup being made, waiting
-    /// a few seconds at most for the imports to write what they hold and the backup to take away
-    /// what it made (MailCraft closing). The changes to mail made so far are on disk first (a
-    /// message marked read just before closing stays read).
+    /// Stop every account's threads and the downloads of feeds' files, pause the imports and stop
+    /// the backup being made, waiting a few seconds at most for the imports to write what they
+    /// hold and the backup to take away what it made (MailCraft closing). The changes to mail made
+    /// so far are on disk first (a message marked read just before closing stays read), and so
+    /// are the directories' and feeds' passwords in the keychain: MailCraft may end right after,
+    /// dropping nothing.
     pub fn shutdown(&mut self) {
         self.cancel_compacts();
         self.stop_backup();
         self.edits.finish();
         self.indexer.shutdown();
         self.stop_all();
+        self.feed_files.shutdown();
+        self.ldap.finish();
         self.pause_imports(Some(IMPORT_STOP_WAIT));
         // Asked to stop first, so it has likely taken away what it made by now.
         self.stop_backup_closing(Some(super::backups::BACKUP_STOP_WAIT));

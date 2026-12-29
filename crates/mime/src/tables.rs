@@ -140,14 +140,14 @@ fn no_pictures_behind(t: &mut Table) {
 }
 
 /// A table's text: each row a line, its cells apart by tabs, a cell's own lines and tabs as
-/// spaces.
+/// spaces; where a cell above spans the row, a tab for each column it's in.
 fn text_of(t: &Table) -> String {
     let cell_text = |cell: &layout::Cell| -> String {
         let lines: Vec<String> = layout::text_blocks(&cell.blocks).into_iter().map(|(lines, _)| rich::from_rich(lines).0).collect();
         lines.join(" ").replace(['\n', '\t', '\r'], " ").trim().to_string()
     };
     // Each cell under its column, an empty field for each other column it spans or a cell from
-    // a row above takes (gap 21); its row's cells one after another where it has no grid.
+    // a row above takes (gap 21, #544); its row's cells one after another where it has no grid.
     let grid = edit::grid_columns(t);
     t.rows
         .iter()

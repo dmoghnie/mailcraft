@@ -4,7 +4,7 @@
 //! reply all, Ctrl+F forward, Ctrl+Q / Ctrl+U read / unread, Insert flag, Delete, Backspace
 //! archive, Ctrl+Shift+V move, F9 send/receive, Ctrl+Enter send.
 
-use mailcraft_mime::{OutAttachment, ReplyMode, mime_from_name, sanitize_filename, title_filename};
+use mailcraft_mime::{OutAttachment, ReplyMode, mime_from_name, sanitize_filename, title_filename_as};
 use mailcraft_model::{AccountConfig, Flag, FolderRole, Security, ServerConfig};
 use serde_json::{Value, json};
 
@@ -54,6 +54,11 @@ fn has_account(s: &Session) -> Option<&'static str> {
     if s.accounts.is_empty() { Some("add an account first") } else { None }
 }
 
+/// What's written or planned is kept with an account of the user's own: the news feeds' isn't.
+fn has_mail_account(s: &Session) -> Option<&'static str> {
+    if s.has_mail_account() { None } else { Some("add an account first") }
+}
+
 /// Connecting needs an account, and not working offline.
 fn can_connect(s: &Session) -> Option<&'static str> {
     has_account(s).or(if s.prefs.work_offline { Some("working offline") } else { None })
@@ -92,23 +97,49 @@ macro_rules! quick_step {
 fn set_module(s: &mut Session, module: crate::Module) -> CmdResult {
     // Leaving Mail ends a search of mail, as Outlook's does (issue #187): it went on behind the
     // calendar, its words still in the box on the way back. A Search Folder's isn't one typed.
-    if module != crate::Module::Mail && s.search.is_some() && s.open_search_folder_name().is_none() {
+    // (One in a window of its own comes forward: the mail and its search stay.)
+    let leaves = module != crate::Module::Mail && !s.module_windows.contains(&module);
+    if leaves && s.search.is_some() && s.open_search_folder_name().is_none() {
         s.run_search("", crate::SearchScope::All);
     }
     // The Files view read again as it opens: the mail kept here changes while it's away.
     if module == crate::Module::Files && s.module != module {
         s.files_restart();
     }
-    s.module = module;
-    Ok(json!({"module": s.module}))
+    s.show_module(module);
+    Ok(json!({"module": module}))
+}
+
+/// Calendar, People, Tasks or Notes opened in a window of its own, or that window closed.
+fn module_window(s: &mut Session, module: crate::Module, on: bool) -> CmdResult {
+    if module == crate::Module::Mail {
+        return Err(CmdError::Params("mail stays in the main window: open Calendar, People, Tasks or Notes beside it".into()));
+    }
+    // The Files view has no window of its own.
+    if module == crate::Module::Files {
+        return Err(CmdError::Params("files stay in the main window: open Calendar, People, Tasks or Notes beside the mail".into()));
+    }
+    let open = s.module_windows.contains(&module);
+    if on && !open {
+        s.module_windows.push(module);
+        // Each is open once: the main window goes back to the mail.
+        if s.module == module {
+            s.module = crate::Module::Mail;
+        }
+    } else if on {
+        s.module_raised = Some(module);
+    } else {
+        s.module_windows.retain(|m| *m != module);
+    }
+    Ok(json!({"module": module, "open": on}))
 }
 
 mod accounts;
 pub(crate) mod asking;
 mod attached;
 mod compose;
-pub use compose::insert_picture_at;
 pub(crate) use compose::{ATTACH_MAX, mark_from_internet, refuse_runnable};
+pub use compose::{ATTACH_MAX_MB, insert_picture_at};
 mod data_files;
 mod files;
 pub(crate) use files::message_preview;
@@ -141,6 +172,7 @@ pub fn registry() -> Registry {
     all.extend(view::commands());
     all.extend(pim::commands());
     all.extend(pim::group_commands());
+    all.extend(pim::ldap::commands());
     all.extend(tasks::commands());
     all.extend(meetings::commands());
     all.extend(files::commands());
@@ -202,6 +234,15 @@ fn open_is(s: &Session, v: &Value) -> Result<(), CmdError> {
 /// `account` from the params, else the account of the folder on screen.
 fn account_param(s: &Session, v: &Value) -> Result<String, CmdError> {
     s.account_or_shown(p::str(v, "account"))
+}
+
+/// The account a command on a folder, an account or a data file is for: the one named, else the
+/// one on screen ([`Session::account_for`]).
+fn shown_param(s: &Session, v: &Value) -> Result<String, CmdError> {
+    match p::str(v, "account") {
+        None => s.account_for("folder.").map(|a| a.config.id.clone()).ok_or_else(|| CmdError::Disabled("add an account first".into())),
+        named => s.account_or_shown(named),
+    }
 }
 
 /// The `categories` of an event or a task (a text split at `,` and `;`, or a list): trimmed,

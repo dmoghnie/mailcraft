@@ -3,6 +3,7 @@
 
 mod backup;
 pub(super) mod dropped;
+mod feeds;
 pub(crate) mod folder_backups;
 mod lists;
 pub(crate) mod moved_in;

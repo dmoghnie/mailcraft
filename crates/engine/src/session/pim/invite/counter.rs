@@ -79,11 +79,12 @@ impl Session {
         // when it's the version proposed for). For one occurrence, that occurrence's answer alone.
         if let Some(a) = answer {
             match part.recurrence_id {
-                None if open => self.respond_to_invite(a).map(drop)?,
+                // Not kept for a server's copy still to come (issue #385): the proposal says it.
+                None if open => self.respond_open(a, Missing::Refuse).map(drop)?,
                 // That account's copy: another of the user's may have one too, its own to
                 // answer (found in GHSA-j6hp-9m89-5m2c's twenty-ninth review).
                 None => self.respond_in(&account, uid, a).map(drop)?,
-                Some(at) => self.answer_proposed_occurrence(uid, at, part_open, a)?,
+                Some(at) => self.answer_proposed_occurrence(&account, uid, at, part_open, a)?,
             }
         }
         let config = self.account(&account).map(|a| a.config.clone()).unwrap_or_default();
@@ -147,12 +148,17 @@ impl Session {
         }
     }
 
-    /// Answer the occurrence `at` of `uid` alone, as a proposal for it says: in the calendar, or
-    /// by its own invitation open (one naming that occurrence alone). An invitation to the whole
-    /// series not answered yet is answered first: answering it here would answer every occurrence.
-    fn answer_proposed_occurrence(&mut self, uid: &str, at: i64, open: bool, answer: &str) -> Result<(), CmdError> {
+    /// Answer the occurrence `at` of `uid` alone, as a proposal for it says: in `account`'s
+    /// calendar, or by its own invitation open (one naming that occurrence alone). An invitation
+    /// to the whole series not answered yet is answered first: answering it here would answer
+    /// every occurrence.
+    fn answer_proposed_occurrence(&mut self, account: &str, uid: &str, at: i64, open: bool, answer: &str) -> Result<(), CmdError> {
         if !open {
-            return self.respond_to_occurrence(uid, at, answer).map(drop);
+            // In that account's copy: another of the user's may have one too.
+            let named = self.event_account.replace(account.to_string());
+            let answered = self.respond_to_occurrence(uid, at, answer);
+            self.event_account = named;
+            return answered.map(drop);
         }
         let key = self.reading.as_ref().map(|r| r.key.clone());
         let only_it = key.and_then(|k| self.message_invitation(&k)).is_some_and(|(cal, _)| {
@@ -162,7 +168,8 @@ impl Session {
         if !only_it {
             return Err(CmdError::Disabled("answer the invitation first: then the proposal answers that occurrence alone".into()));
         }
-        self.respond_to_invite(answer).map(drop)
+        // As the whole meeting's with a proposal: not kept for a server's copy still to come.
+        self.respond_open(answer, Missing::Refuse).map(drop)
     }
 
     /// The meeting `uid` as a proposal or a forward is made of: its newest version, the calendar's copy or
@@ -206,9 +213,11 @@ impl Session {
         let text = |k: &str| params.get(k).and_then(serde_json::Value::as_str);
         let uid = text("uid").map(str::to_string).or_else(|| self.invite().map(|i| i.event.uid))?;
         let (account, meeting, open) = self.newest_meeting_in(text("account"), &uid)?;
-        let at = params.get("occurrence").and_then(serde_json::Value::as_i64).filter(|_| meeting.repeats() && command != "invite.propose");
+        let at = params.get("occurrence").and_then(serde_json::Value::as_i64).filter(|_| meeting.repeats());
         let sent = match command {
+            // A time is proposed for an occurrence alone as it's forwarded alone.
             "invite.forward" => self.forwarded_parts(&account, &meeting, at).unwrap_or_default(),
+            "invite.propose" if at.is_some() => self.forwarded_parts(&account, &meeting, at).unwrap_or_default(),
             "invite.delegate" => self.delegated_parts(&account, &meeting, open, at),
             _ => vec![meeting.clone()],
         };

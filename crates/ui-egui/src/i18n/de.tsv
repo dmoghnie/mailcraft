@@ -2505,7 +2505,6 @@ count	occurrences	Terminen
 	What AI agents did	Was KI-Agenten getan haben
 	{n} more waiting	{n} weitere warten
 	Looked, changed nothing	Nur gelesen, nichts geändert
-	Ran	Ausgeführt
 	You didn't allow it	Von Ihnen nicht erlaubt
 	Didn't run: {why}	Nicht ausgeführt: {why}
 	Let AI agents ask to run commands	KI-Agenten dürfen um das Ausführen von Befehlen bitten
@@ -5011,3 +5010,279 @@ which	{n} messages	{n} Nachrichten
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Wählen, ob die bereits vorhandenen Dateien eines Ordners für die KI von MailCraft indiziert werden
 	Look through the folders' files again for MailCraft's AI	Die Dateien der Ordner für die KI von MailCraft erneut durchsehen
 	Indexed documents	Indizierte Dokumente
+	The meeting changed before your answer could be given: answer its latest invitation	Die Besprechung wurde geändert, bevor Ihre Antwort gegeben werden konnte: Antworten Sie auf die neueste Einladung
+	Rename account…	Konto umbenennen…
+	Rename account	Konto umbenennen
+	The folder pane shows {email} by this name. Left empty, it shows the address.	Der Ordnerbereich zeigt {email} unter diesem Namen. Bleibt er leer, wird die Adresse gezeigt.
+	Account name	Kontoname
+	Rename…	Umbenennen…
+	The folder pane shows its address.	Der Ordnerbereich zeigt seine Adresse.
+	The folder pane shows it as {name}.	Der Ordnerbereich zeigt es als {name}.
+	Help from your mail service	Hilfe von Ihrem E-Mail-Anbieter
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	Ihre Einstellungen waren beschädigt und wurden zurückgesetzt. Die beschädigte Datei bleibt als {file} erhalten
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	Ihre Einstellungen konnten nicht gelesen werden. Es gelten die Standardeinstellungen, und Änderungen daran werden nicht gespeichert: {error}
+	Changes to your settings can't be saved: {error}	Änderungen an Ihren Einstellungen können nicht gespeichert werden: {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	Als Flatpak kann MailCraft {file} an diesem Ort nicht öffnen. Verwenden Sie stattdessen „Datei anhängen“ in einer Nachricht.
+	{file} is larger than {n} MB, the most that can be opened here	{file} ist größer als {n} MB, mehr lässt sich hier nicht öffnen
+	Close a message's window when replying or forwarding from it	Fenster einer Nachricht beim Antworten oder Weiterleiten daraus schließen
+	In the folder pane	Im Ordnerbereich
+	Show the number of unread messages	Anzahl der ungelesenen Nachrichten anzeigen
+	Show the number of all messages	Anzahl aller Nachrichten anzeigen
+	What the folder pane counts	Was der Ordnerbereich zählt
+	Looking through the Inbox…	Der Posteingang wird durchsucht…
+	Your browser opens to sign in as {email}.	Ihr Browser wird geöffnet, um Sie als {email} anzumelden.
+	Copy to new event	In neuen Termin kopieren
+	Add a directory	Verzeichnis hinzufügen
+	Add directory…	Verzeichnis hinzufügen…
+	An LDAP directory, asked as you search	Ein LDAP-Verzeichnis, beim Suchen abgefragt
+	Asks the directory {name} at {server} for the names typed	Fragt das Verzeichnis {name} auf {server} nach den eingegebenen Namen
+	Change a directory	Verzeichnis ändern
+	Check a directory	Verzeichnis prüfen
+	Directories	Verzeichnisse
+	Directory server: {server}	Verzeichnisserver: {server}
+	Directory settings	Verzeichniseinstellungen
+	Directory: {name}	Verzeichnis: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	LDAP-Verzeichnisse, etwa das Ihrer Organisation, in denen Personen beim Adressieren gesucht werden
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	Personen darin werden beim Adressieren neben Ihren Kontakten gefunden. MailCraft liest das Verzeichnis nur.
+	Remove a directory	Verzeichnis entfernen
+	Remove directory?	Verzeichnis entfernen?
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	Personen in „{name}“ werden von MailCraft nicht mehr gefunden. Am Verzeichnis selbst ändert sich nichts.
+	Search base (optional)	Suchbasis (optional)
+	Search base: {base}	Suchbasis: {base}
+	Left empty: where the server says people are	Leer gelassen: wo der Server die Personen angibt
+	Directory server (LDAP)	Verzeichnisserver (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	Ohne Verschlüsselung können andere im Netzwerk sehen, wen Sie suchen, und die Antworten des Verzeichnisses ändern.
+	The directory answered, and people were found in it.	Das Verzeichnis hat geantwortet, und es wurden Personen darin gefunden.
+	The directory answered, but no one with an email address was found in it.	Das Verzeichnis hat geantwortet, aber niemand mit einer E-Mail-Adresse wurde darin gefunden.
+	Searching the directory…	Verzeichnis wird durchsucht…
+	Type a name to search the directory.	Geben Sie einen Namen ein, um das Verzeichnis zu durchsuchen.
+	Test	Testen
+	Shows the agent your directories: their servers, and whom each is signed in to as	Zeigt dem Agenten Ihre Verzeichnisse: ihre Server und als wer Sie sich jeweils anmelden
+	Removes the directory, and forgets its password	Entfernt das Verzeichnis und vergisst sein Kennwort
+	not encrypted	unverschlüsselt
+	not searched: your organisation requires encryption	nicht durchsucht: Ihre Organisation verlangt Verschlüsselung
+	The directory doesn't say where its people are: fill in the search base	Das Verzeichnis gibt nicht an, wo seine Personen sind: Füllen Sie die Suchbasis aus
+	give the server's name alone, such as ldap.example.org	Geben Sie nur den Namen des Servers an, etwa ldap.example.org
+	type the directory's password	geben Sie das Kennwort des Verzeichnisses ein
+	Type the user name the directory asks for	Geben Sie den Benutzernamen ein, den das Verzeichnis verlangt
+	Give a port from 1 to 65535	Geben Sie einen Port von 1 bis 65535 an
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	Ihre Organisation verlangt verschlüsselte Verbindungen: Wählen Sie SSL/TLS oder STARTTLS
+	there are ten directories already, the most there can be: remove one first	es gibt schon zehn Verzeichnisse, mehr sind nicht möglich: Entfernen Sie zuerst eines
+	its password isn't kept on this computer: type it again in File › Options › Mail	das Kennwort ist auf diesem Computer nicht gespeichert: Geben Sie es unter Datei › Optionen › E-Mail erneut ein
+	A new password goes to {server}	Ein neues Kennwort geht an {server}
+	the user name is too long for its password to be kept	der Benutzername ist zu lang, um sein Kennwort zu speichern
+	Remove directory…	Verzeichnis entfernen…
+	Port	Port
+	Add feed	Feed hinzufügen
+	News feeds	Newsfeeds
+	Open web page	Webseite öffnen
+	Refresh feeds	Feeds aktualisieren
+	Remove feed	Feed entfernen
+	Rename feed	Feed umbenennen
+	Add feed…	Feed hinzufügen…
+	Remove all feeds…	Alle Feeds entfernen…
+	Remove all feeds?	Alle Feeds entfernen?
+	Remove feed…	Feed entfernen…
+	Remove feed?	Feed entfernen?
+	Rename feed…	Feed umbenennen…
+	Open website	Website öffnen
+	Copy feed address	Feed-Adresse kopieren
+	The last refresh failed: {error}	Die letzte Aktualisierung ist fehlgeschlagen: {error}
+	Reading the feed…	Der Feed wird gelesen…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	Neue Einträge kommen in einen eigenen Ordner auf diesem Computer. Der Feed wird jede Stunde erneut gelesen, oder seltener, wenn er darum bittet.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	„{name}“ und seine Einträge werden aus MailCraft entfernt. Dies kann nicht rückgängig gemacht werden.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	Alle Feeds und ihre Einträge werden aus MailCraft entfernt. Dies kann nicht rückgängig gemacht werden.
+	News feed…	Newsfeed…
+	News feed	Newsfeed
+	You follow no feed.	Sie folgen keinem Feed.
+	Feeds you follow: {n}	Feeds, denen Sie folgen: {n}
+	you follow that feed already	diesem Feed folgen Sie schon
+	the feed is damaged: it can't be read	der Feed ist beschädigt und kann nicht gelesen werden
+	the feed is damaged: only the items before that were read	der Feed ist beschädigt: nur die Einträge davor wurden gelesen
+	there's no feed at that address	an dieser Adresse gibt es keinen Feed
+	the feed's server is busy: MailCraft tries again later	der Server des Feeds ist ausgelastet: MailCraft versucht es später erneut
+	RSS feeds	RSS-Feeds
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	Folgen Sie den RSS- und Atom-Feeds von Websites: Jeder neue Artikel kommt in einen Ordner neben Ihren E-Mails, unter RSS-Feeds.
+	Feed name	Name des Feeds
+	Search filter (optional)	Suchfilter (optional)
+	Only the people it fits are found	Nur Personen, auf die er zutrifft, werden gefunden
+	Sign-in	Anmeldung
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	Die Anmeldung läuft über Kerberos oder, wo es das nicht gibt, über NTLM: Ihr Kennwort selbst wird nie gesendet.
+	User name and password	Benutzername und Kennwort
+	Windows account	Windows-Konto
+	Enter the password for {file}.	Geben Sie das Kennwort für {file} ein.
+	File password	Kennwort der Datei
+	Other servers	Weitere Server
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	Das Verzeichnis liegt auch auf diesen Servern. MailCraft fragt nur die ausgewählten ab und meldet sich dort wie hier an.
+	part of it is on other servers, not searched	ein Teil liegt auf anderen Servern, die nicht durchsucht werden
+	not searched until you sign in	wird erst nach der Anmeldung durchsucht
+	searched	wird durchsucht
+	Sign out	Abmelden
+	Sign in…	Anmelden…
+	The directory has more people for this.	Das Verzeichnis enthält dazu weitere Personen.
+	The directory has more people than can be shown: type more of the name.	Das Verzeichnis enthält mehr Personen, als angezeigt werden können: Geben Sie mehr vom Namen ein.
+	Search filter: {filter}	Suchfilter: {filter}
+	Other servers it asks and signs in to: {servers}	Weitere Server, die abgefragt werden und an denen es sich anmeldet: {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	Liest das Zertifikat und seinen Schlüssel in {file}, um sich damit an einem Verzeichnis anzumelden
+	Certificate: {name}	Zertifikat: {name}
+	No certificate for signing in was found on this computer.	Auf diesem Computer wurde kein Zertifikat zum Anmelden gefunden.
+	Install the one your organisation or certificate authority gave you, or choose its file.	Installieren Sie das Zertifikat Ihrer Organisation oder Zertifizierungsstelle, oder wählen Sie seine Datei.
+	Choose a certificate to sign in with	Zertifikat zum Anmelden auswählen
+	choose the certificate the directory is signed in to with	wählen Sie das Zertifikat für die Anmeldung am Verzeichnis
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	ein Zertifikat meldet nur über eine verschlüsselte Verbindung an: Wählen Sie SSL/TLS oder STARTTLS
+	type the user name of your Windows account	geben Sie den Benutzernamen Ihres Windows-Kontos ein
+	that certificate isn't one for signing in to servers	dieses Zertifikat ist nicht zum Anmelden an Servern bestimmt
+	the search filter is too long	der Suchfilter ist zu lang
+	the search filter has too many brackets inside one another	der Suchfilter hat zu viele ineinander verschachtelte Klammern
+	the search filter's brackets don't match	die Klammern des Suchfilters passen nicht zusammen
+	the search filter can't be read: each part of it is like (department=Sales)	der Suchfilter ist nicht lesbar: Jeder Teil sieht aus wie (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	Das Verzeichnis hat dort niemanden: Es nennt einen anderen Server. Erlauben Sie ihn in den Einstellungen des Verzeichnisses, oder geben Sie ihn als Server an
+	The certificate {name} is shown to {server}	Das Zertifikat {name} wird {server} vorgelegt
+	Signs out of the directory, and forgets its password	Meldet Sie vom Verzeichnis ab und vergisst sein Kennwort
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	der Schlüssel des Zertifikats ist auf diesem Computer nicht gespeichert: Wählen Sie das Zertifikat unter Datei › Optionen › E-Mail erneut aus
+	Address of a feed or a website	Adresse eines Feeds oder einer Website
+	Choose a feed	Feed auswählen
+	Choose a feed…	Feed auswählen…
+	Download file	Datei herunterladen
+	Downloaded {name}	{name} wurde heruntergeladen
+	Downloading… {done}	Wird heruntergeladen… {done}
+	Downloading… {done} of {total}	Wird heruntergeladen… {done} von {total}
+	Export feeds	Feeds exportieren
+	Export feeds…	Feeds exportieren…
+	Feeds added: {n}	Hinzugefügte Feeds: {n}
+	Feeds saved in {file}: {n}	In {file} gespeicherte Feeds: {n}
+	Follow	Folgen
+	Followed already: {n}	Bereits gefolgt: {n}
+	Group	Gruppe
+	Import feeds	Feeds importieren
+	Import feeds…	Feeds importieren…
+	Items of {feed}	Einträge aus {feed}
+	Its feeds stay: they move out of it.	Die Feeds darin bleiben: Sie werden aus der Gruppe herausgenommen.
+	Left out: {n}	Ausgelassen: {n}
+	Move to group…	In Gruppe verschieben…
+	New group…	Neue Gruppe…
+	Remove group…	Gruppe entfernen…
+	Remove the group “{name}”?	Gruppe „{name}“ entfernen?
+	Rename group…	Gruppe umbenennen…
+	Run it now on the items already here	Jetzt auf die vorhandenen Einträge anwenden
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	Speichern Sie die Liste Ihrer Feeds in einer Datei (OPML), um sie aufzubewahren oder den Feeds in einem anderen Reader zu folgen.
+	Sign in to a feed	Bei einem Feed anmelden
+	Stop download	Download beenden
+	The feeds you follow in another reader, from the file it exports (OPML).	Die Feeds, denen Sie in einem anderen Reader folgen, aus der von ihm exportierten Datei (OPML).
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	Die Adresse dieses Feeds ist nicht verschlüsselt (http): Unterwegs kann jeder Ihr Kennwort lesen.
+	This feed's server asks for a user name and a password.	Der Server dieses Feeds fragt nach einem Benutzernamen und einem Kennwort.
+	This website has several feeds: choose the one to follow.	Diese Website hat mehrere Feeds: Wählen Sie aus, welchem Sie folgen möchten.
+	{site} asks for a user name and a password. They're sent to that server alone.	{site} fragt nach einem Benutzernamen und einem Kennwort. Sie werden nur an diesen Server gesendet.
+	{site} has several feeds. Which one do you want to follow?	{site} hat mehrere Feeds. Welchem möchten Sie folgen?
+	New group	Neue Gruppe
+	Rename group	Gruppe umbenennen
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	diese Adresse führt zu einer Webseite, die keinen Feed nennt: Suchen Sie dort nach einem Link namens RSS, Atom oder Feed
+	that address doesn't give a feed	diese Adresse liefert keinen Feed
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	der Server des Feeds verlangt eine Art der Anmeldung, die MailCraft nicht kennt
+	the feed's address gives a web page now	die Adresse des Feeds führt jetzt zu einer Webseite
+	the feed's server doesn't let MailCraft read it	der Server des Feeds lässt MailCraft ihn nicht lesen
+	the feed couldn't be read	der Feed konnte nicht gelesen werden
+	that file isn't a list of feeds (OPML)	diese Datei ist keine Liste von Feeds (OPML)
+	that file lists no feeds	diese Datei führt keine Feeds auf
+	the file isn't there any more	die Datei ist nicht mehr vorhanden
+	the file's server wants a sign-in	der Server der Datei verlangt eine Anmeldung
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	das kann kein Benutzername für einen Feed sein: Er ist leer, zu lang oder enthält einen Doppelpunkt
+	a password is needed	ein Kennwort ist erforderlich
+	choose which of the site's feeds it is first	wählen Sie zuerst aus, welcher Feed der Website es ist
+	a file is being downloaded there already	dorthin wird bereits eine Datei heruntergeladen
+	a group can't be moved into itself	eine Gruppe kann nicht in sich selbst verschoben werden
+	the feed's server didn't take the user name and password	der Server des Feeds hat den Benutzernamen und das Kennwort nicht angenommen
+	you follow the feeds of that site already	Sie folgen den Feeds dieser Website bereits
+	groups can't go any deeper	Gruppen können nicht tiefer verschachtelt werden
+	no more groups can be made	es können keine weiteren Gruppen angelegt werden
+	no more feeds can be followed	es kann keinen weiteren Feeds gefolgt werden
+	too many files are being downloaded: wait for one, or stop it	es werden zu viele Dateien heruntergeladen: Warten Sie auf eine, oder halten Sie sie an
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	die Adresse des Feeds führt zu einem anderen Server, der eine Anmeldung verlangt: Folgen Sie dem Feed unter seiner Adresse dort
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	Artikel aus Newsfeeds können nur als gelesen markiert, gekennzeichnet, angeheftet, kategorisiert oder gelöscht werden, und E-Mails kommen nicht dazwischen
+	Is from the feed	Ist aus dem Feed
+	is from the feed “{feed}”	aus dem Feed „{feed}“ ist
+	A feed you no longer follow	Ein Feed, dem Sie nicht mehr folgen
+	An address made for you alone, as a paid podcast's, is in it too.	Auch eine Adresse, die nur für Sie bestimmt ist, etwa die eines bezahlten Podcasts, steht darin.
+	Its sign-in from the browser goes to {server}	Die Anmeldung aus dem Browser geht an {server}
+	Ran, you allowed it	Ausgeführt, von Ihnen erlaubt
+	Ran without asking you	Ohne Nachfrage ausgeführt
+	Kept for 30 days on this computer, without the text they wrote or read	30 Tage auf diesem Computer aufbewahrt, ohne den Text, den sie geschrieben oder gelesen haben
+	Since MailCraft started, {when}	Seit dem Start von MailCraft, {when}
+	{when}, with MailCraft closed	{when}, bei geschlossenem MailCraft
+	Your organisation set this account up for you.	Ihre Organisation hat dieses Konto für Sie eingerichtet.
+	Move to another heading	Unter eine andere Überschrift verschieben
+	Redo (Ctrl+Y)	Wiederholen (Strg+Y)
+	Ctrl+Z	Strg+Z
+	Ctrl+Y	Strg+Y
+	On {date}, {name} wrote:	Am {date} schrieb {name}:
+	One line above the original in replies	Eine Zeile über dem Original in Antworten
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	Antworten nennen, wann die Nachricht gesendet wurde und wer sie geschrieben hat, statt Von, Gesendet, An und Betreff.
+	Mark the original in replies	Original in Antworten kennzeichnen
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	Links neben dem Original steht eine Linie. Drücken Sie darin die Eingabetaste, um zwischen seinen Absätzen zu schreiben.
+	Turn off reminders	Erinnerungen ausschalten
+	Turn on reminders	Erinnerungen einschalten
+	Send a copy of every message to me	Eine Kopie jeder Nachricht an mich senden
+	Each message you send also goes to the address it's from, in Bcc	Jede Nachricht, die Sie senden, geht auch als Bcc an die Adresse, von der sie kommt
+	Keep replies with the message they answer	Antworten bei der beantworteten Nachricht aufbewahren
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	Eine Antwort auf eine Nachricht in einem Ihrer Ordner kommt in diesen Ordner, nicht in Gesendete Elemente. Antworten auf Nachrichten im Posteingang bleiben in Gesendete Elemente.
+	Save draft as PDF	Entwurf als PDF speichern
+	Hide empty calendars and contacts on this computer	Leere Kalender und Kontakte auf diesem Computer ausblenden
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	Ein Konto, dessen Server keinen Kalender und keine Kontakte hat, zeigt seine eigenen an, sobald etwas darin ist oder wenn kein Konto sie auf einem Server hat.
+	Add an address book…	Adressbuch hinzufügen…
+	Copy to another account…	In ein anderes Konto kopieren…
+	Copy folder to another account	Ordner in ein anderes Konto kopieren
+	Stop copying a folder	Kopieren eines Ordners beenden
+	Copy “{folder}” to	„{folder}“ kopieren nach
+	Copying {folder} to {account}	{folder} wird nach {account} kopiert
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	Microsoft 365 zeigt dorthin kopierte E-Mails als Entwürfe an, auch in Outlook.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	Die Ordner darin werden mitkopiert, und alles bleibt auch hier. Nachrichten, die schon dort sind, werden nicht doppelt kopiert.
+	Calendar, People, Tasks or Notes in a window	Kalender, Personen, Aufgaben oder Notizen in einem Fenster
+	“{agent}”, an AI agent, wants to: {command}	Der KI-Agent „{agent}“ möchte: {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	Microsoft hat MailCraft keinen Zugriff gegeben. Verlangt die Seite eine Administratorgenehmigung, muss Ihr Administrator MailCraft zuerst genehmigen.
+	Sign-in needed	Anmeldung erforderlich
+	{email}: the directory can't be searched: {error}	{email}: Das Verzeichnis kann nicht durchsucht werden: {error}
+	1 task	1 Aufgabe
+	1 note	1 Notiz
+	Saved 1 attachment in {folder}	1 Anlage in {folder} gespeichert
+	Kept for 1 day	1 Tag lang behalten
+	Kept for 1 day, or until deleted from Deleted Items	1 Tag lang behalten oder bis sie aus „Gelöschte Elemente“ gelöscht wird
+	1 item in 1 folder	1 Element in 1 Ordner
+	{items} items in 1 folder	{items} Elemente in 1 Ordner
+	1 item in {folders} folders	1 Element in {folders} Ordnern
+	1 message in 1 folder ({time})	1 Nachricht in 1 Ordner ({time})
+	{messages} messages in 1 folder ({time})	{messages} Nachrichten in 1 Ordner ({time})
+	1 message in {folders} folders ({time})	1 Nachricht in {folders} Ordnern ({time})
+	1 message couldn't be read	1 Nachricht konnte nicht gelesen werden
+	1 message couldn't be put back together	1 Nachricht konnte nicht wieder zusammengesetzt werden
+	1 message couldn't be saved	1 Nachricht konnte nicht gespeichert werden
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	Die Liste von 1 Ordner konnte nicht gespeichert werden (seine E-Mails bleiben erhalten, ungelistet)
+	1 attachment couldn't be read	1 Anlage konnte nicht gelesen werden
+	1 attachment was too big to bring in	1 Anlage war zu groß für die Übernahme
+	1 attachment was only a link to a file elsewhere	1 Anlage war nur ein Verweis auf eine Datei an anderer Stelle
+	1 attached message couldn't be read	1 angehängte Nachricht konnte nicht gelesen werden
+	1 attached message lost some of its files	1 angehängte Nachricht hat einige ihrer Dateien verloren
+	1 message was attached too deep inside others	1 Nachricht war zu tief in andere eingebettet
+	1 recipient had no address	1 Empfänger hatte keine Adresse
+	1 message text couldn't be converted	Der Text von 1 Nachricht konnte nicht umgewandelt werden
+	1 message text was in a character set MailCraft can't read	Der Text von 1 Nachricht war in einem Zeichensatz, den MailCraft nicht lesen kann
+	1 folder couldn't be read	1 Ordner konnte nicht gelesen werden
+	1 folder was nested too deep	1 Ordner war zu tief verschachtelt
+	1 folder of a kind MailCraft has no place for	1 Ordner einer Art, für die MailCraft keinen Platz hat
+	1 item in such a folder	1 Element in einem solchen Ordner
+	1 contact, calendar item, task or note couldn't be read	1 Kontakt, Kalenderelement, Aufgabe oder Notiz konnte nicht gelesen werden
+	1 item couldn't be used (such as an empty note)	1 Element war nicht verwendbar (etwa eine leere Notiz)
+	1 item for another reason	1 Element aus einem anderen Grund
+	Every minute	Jede Minute
+	Every day, old mail is archived by each folder's settings.	Jeden Tag werden alte E-Mails nach den Einstellungen jedes Ordners archiviert.
+	Still reading 1 message…	1 Nachricht wird noch gelesen…
+	1 message so far	Bisher 1 Nachricht
+	1 second after it's shown	1 Sekunde nach der Anzeige
+	Mail is deleted from the POP server 1 day after it's downloaded	E-Mails werden 1 Tag nach dem Herunterladen vom POP-Server gelöscht
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	Anlagen und Links stammen aus den E-Mails auf diesem Computer: 1 dieser Nachrichten ist nicht heruntergeladen.
+	Group of 1 person	Gruppe mit 1 Person
+	… and 1 more character	… und 1 weiteres Zeichen
+	{done} of 1 subtask done	{done} von 1 Teilaufgabe erledigt
+	1 unread	1 ungelesen
+	1 overdue	1 überfällig
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Importierte Regeln: {n}; 1 ausgeschaltet, da ihr Konto nicht auf diesem Computer ist
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Kategorien importiert: {n} neu, {changed} geändert, 1 ausgelassen (ihr Schlüsselwort gehört hier einer anderen Kategorie)

@@ -138,6 +138,15 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .when(has_compose)
             // As `compose.expandGroup`.
             .agents_free_when(own_message, OWN),
+        CommandSpec::new("compose.exportPdf", "Save draft as PDF", "Message › More actions › Print", |s, v| {
+            let path = p::req_str(v, "path")?;
+            let bytes = s.compose_pdf()?;
+            std::fs::write(path, &bytes).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+            Ok(json!({"saved": path, "bytes": bytes.len()}))
+        })
+        .params(r#"{"path": string}"#)
+        .when(has_compose)
+        .asks(),
         CommandSpec::new("compose.saveDraft", "Save draft", "Message", |s, _| s.save_draft()).agents_free_when(own_message, OWN).key("Mod+S").when(has_compose),
         // What the user wrote, thrown away by an AI agent, asks: nothing undoes it (found in review).
         CommandSpec::new("compose.discard", "Discard", "Message", discard).when(has_compose).agents_free_when(own_message, OWN),
@@ -313,7 +322,7 @@ pub(super) fn compose_update(s: &mut Session, v: &Value) -> CmdResult {
 /// Largest attachment accepted (most servers refuse messages over 25–35 MB).
 pub(crate) const ATTACH_MAX: usize = 25 << 20;
 /// [`ATTACH_MAX`] in MB, as the messages say it.
-const ATTACH_MAX_MB: usize = ATTACH_MAX >> 20;
+pub const ATTACH_MAX_MB: usize = ATTACH_MAX >> 20;
 
 /// Most files kept handed over at once ([`Session::hand`]): each command takes its own.
 const HANDED_KEPT: usize = 4;
@@ -430,7 +439,7 @@ pub(super) fn attach_messages(s: &mut Session, v: &Value) -> CmdResult {
         if size > ATTACH_MAX {
             return Err(CmdError::Failed(format!("attachments are limited to {ATTACH_MAX_MB} MB in total")));
         }
-        let name = title_filename(&format!("{}.eml", if subject.is_empty() { "message" } else { subject.as_str() }));
+        let name = title_filename_as(if subject.is_empty() { "message" } else { subject.as_str() }, ".eml");
         found.push(OutAttachment { name, mime: "message/rfc822".into(), data, ..Default::default() });
     }
     let names: Vec<String> = found.iter().map(|a| a.name.clone()).collect();
@@ -662,30 +671,10 @@ pub(crate) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
     Ok(())
 }
 
-/// Windows' mark that a file came from the internet (its `Zone.Identifier` stream, zone 3), as
-/// browsers and mail programs add: SmartScreen checks a program before it runs, and Office opens
-/// the file in Protected View. Not on a picture that is one, or plain text: there it guards
-/// nothing, and Windows' Photos asks "Is this file from a trusted source?" before every picture
-/// that has it (when MailCraft hands it over). Writing a file keeps the streams it had, so on such
-/// a file a mark an earlier copy at its name left (an older MailCraft marked pictures too) is
-/// removed. Best effort; nothing elsewhere.
+/// [`crate::store::mark_from_internet`] for a file written with `data`.
 pub(crate) fn mark_from_internet(path: &std::path::Path, data: &[u8]) {
-    if !cfg!(windows) {
-        return;
-    }
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let mut stream = path.as_os_str().to_owned();
-    stream.push(":Zone.Identifier");
-    if mailcraft_mime::harmless_to_open(&name, data) {
-        let _ = std::fs::remove_file(stream);
-    } else {
-        let _ = std::fs::write(
-            stream,
-            "[ZoneTransfer]
-ZoneId=3
-",
-        );
-    }
+    crate::store::mark_from_internet(path, mailcraft_mime::harmless_to_open(&name, data));
 }
 
 /// Save every attachment (not the pictures inside the text) into a folder; names that are
@@ -777,6 +766,8 @@ pub(super) fn save_message(s: &mut Session, v: &Value) -> CmdResult {
     let path = p::req_str(v, "path")?;
     let raw = s.message_source()?;
     std::fs::write(path, &raw).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    // It holds the attachments as they were sent, for whichever mail app opens it.
+    mark_from_internet(std::path::Path::new(path), &raw);
     Ok(json!({"saved": path, "bytes": raw.len()}))
 }
 

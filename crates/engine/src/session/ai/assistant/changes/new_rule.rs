@@ -201,6 +201,9 @@ fn condition_said(c: &Condition) -> String {
         Condition::Subject { value, op } => text("a subject", op, value),
         Condition::AnyText { value, op } => text("a sender, recipient or subject", op, value),
         Condition::ListId { value, op } => text("a mailing list", op, value),
+        // Its feed's id is MailCraft's own, never a name to say: a rule made from a feed, which
+        // a model can't write (it's left out of the schema it fills).
+        Condition::Feed { .. } => "is an item of a news feed".into(),
         Condition::Preview { value, op } => text("text", op, value),
         Condition::Header { name, value, op } => text(&format!("a header {}", short(name)), op, value),
         Condition::HeaderExists { name } => format!("has a header {}", short(name)),

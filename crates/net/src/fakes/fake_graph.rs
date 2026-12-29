@@ -43,6 +43,8 @@ pub struct Msg {
     pub flagged: bool,
     /// Its follow-up marked complete (`flagStatus` `complete`).
     pub complete: bool,
+    /// Its categories, by name.
+    pub categories: Vec<String>,
     /// When its flag is due (`flag.dueDateTime`, in UTC), as written.
     pub due: Option<String>,
     /// Its single-value extended properties (a flag's reminder), by id as written.
@@ -91,6 +93,7 @@ impl SharedMailBox {
             read,
             flagged: false,
             complete: false,
+            categories: Vec::new(),
             due: None,
             props: Vec::new(),
             draft: false,
@@ -109,6 +112,8 @@ impl SharedMailBox {
 pub struct Data {
     pub folders: Vec<Fo>,
     pub messages: Vec<Msg>,
+    /// The user's own list of categories: each one's name and colour (`preset0`).
+    pub master: Vec<(String, String)>,
     /// Another computer's copy of the next message put here, beside it: when it was made.
     pub twin: Option<String>,
     /// The twin's computer takes its own out too, as this one's is.
@@ -244,6 +249,8 @@ pub struct Data {
     /// Microsoft's documentation allows).
     pub delta_gone_status: Option<u16>,
     pub delta_refused: bool,
+    /// A To Do task's repeat, sent to one already there, fails on the server.
+    pub todo_repeats_down: bool,
     /// The bearer token and headers of the request being answered.
     bearer: String,
     headers: Vec<(String, String)>,
@@ -281,6 +288,7 @@ impl Data {
             read,
             flagged: false,
             complete: false,
+            categories: Vec::new(),
             due: None,
             props: Vec::new(),
             draft: false,
@@ -344,6 +352,7 @@ impl Data {
                 "flagStatus": if m.flagged { "flagged" } else if m.complete { "complete" } else { "notFlagged" },
                 "dueDateTime": m.due.as_ref().map(|d| json!({"dateTime": d, "timeZone": "UTC"})),
             },
+            "categories": m.categories,
             "subject": p.as_ref().map(|p| p.subject.clone()),
             "from": p.as_ref().map(|p| addr(&p.from)),
             "toRecipients": p.as_ref().map(|p| p.to.iter().map(addr).collect::<Vec<_>>()),
@@ -405,6 +414,7 @@ impl Data {
             (_, ["me", "mailFolders", ..]) => self.on_mail_folders(method, &parts, &input, path, query, base),
             (_, ["me", "messages", ..]) => self.on_messages(method, &parts, &input, body, query),
             ("POST", ["me", "sendMail"]) => self.send_mail(body),
+            (_, ["me", "outlook", "masterCategories"]) => self.on_master_categories(method, &input),
             (_, ["me", "mailboxSettings", ..]) => self.on_mailbox_settings(method, &parts, &input),
             // A shared mailbox's: answered as the account's own are, its `/users/{who}/…`
             // written `/me/…` where the handlers read it, with its mail put in its place.
@@ -683,3 +693,4 @@ mod mail;
 mod rules;
 #[cfg(test)]
 mod tests;
+mod todo;

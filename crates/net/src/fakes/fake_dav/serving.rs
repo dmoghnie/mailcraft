@@ -30,7 +30,7 @@ pub(super) struct Request {
 /// An answer: its status line's code and text, its headers, its body.
 pub(super) type Reply = (&'static str, Vec<(&'static str, String)>, String);
 
-fn reply(status: &'static str) -> Reply {
+pub(super) fn reply(status: &'static str) -> Reply {
     (status, Vec::new(), String::new())
 }
 
@@ -120,6 +120,7 @@ impl Data {
             "REPORT" => self.report(&r.path, &r.body),
             "PUT" => self.put_item(r),
             "PROPPATCH" => self.proppatch(&r.path, &r.body),
+            "DELETE" if self.refuses_delete => reply("403 Forbidden"),
             // The task list deleted with its tasks (gap 14), unless the user may only read it.
             "DELETE" if r.path == TASKS => match self.task_list {
                 Some(true) => reply("403 Forbidden"),
@@ -153,6 +154,10 @@ impl Data {
         // A tag it can't give fails the whole answer, the home's listing too.
         if (body.contains("getctag") || body.contains("sync-token")) && self.broken_tag.as_deref().is_some_and(|b| b.starts_with(path)) {
             return reply("500 Internal Server Error");
+        }
+        #[cfg(test)]
+        if path.starts_with("/caldav/v2/") {
+            return self.google(path, body);
         }
         match path {
             // Who the user is, asked alone of their calendars' home (as MailCraft finds the outbox).
@@ -198,6 +203,7 @@ impl Data {
             )])),
             "/dav/principals/me/" => {
                 let props = "<c:calendar-home-set><d:href>/dav/cal/</d:href></c:calendar-home-set><card:addressbook-home-set><d:href>/dav/card/</d:href></card:addressbook-home-set>";
+                let props = if self.contacts_only { &props[props.find("<card:").unwrap()..] } else { props };
                 found(multistatus(&[response("/dav/principals/me/", props)]))
             }
             "/dav/cal/" | "/dav/card/" => {
@@ -281,7 +287,9 @@ impl Data {
             }
             return ("207 Multi-Status", Vec::new(), multistatus(&rs));
         }
-        if p != CAL && p != BOOK && p != TASKS && !(p == HOME && self.home) {
+        // (An item at SOGo's kind of address is in a folder of its own.)
+        let sogo = p.trim_end_matches('/') == format!("{CAL}SOGo");
+        if !sogo && p != CAL && p != BOOK && p != TASKS && !(p == HOME && self.home) && !self.at_google(p) {
             return reply("404 Not Found");
         }
         let field = if p == BOOK { "card:address-data" } else { "c:calendar-data" };
@@ -301,6 +309,12 @@ impl Data {
         if self.forbidden.iter().any(|f| f == p) {
             return reply("403 Forbidden");
         }
+        if let Some(status) = self.refuses_guests
+            && r.body.contains("ORGANIZER")
+            && self.items.get(p).is_some_and(|(_, v)| !v.contains("ORGANIZER"))
+        {
+            return reply(status);
+        }
         let taken = !self.items.contains_key(p)
             && uid_of(&r.body).is_some_and(|u| {
                 let folder = p.rsplit_once('/').map_or("", |(f, _)| f);
@@ -317,10 +331,25 @@ impl Data {
             _ => true,
         };
         if ok {
+            if let Some((_, old)) = self.items.get(p) {
+                self.sogo_answers(p, answer_in(old), answer_in(&r.body));
+            }
             let etag = self.put(p, &r.body);
             ("201 Created", vec![("ETag", etag)], String::new())
         } else {
             reply("412 Precondition Failed")
+        }
+    }
+
+    /// SOGo's way (an item whose path has `/SOGo/`), as a Mailcow showed it: an answer of the
+    /// user's changed in a meeting's copy it has, or the copy deleted, is mailed to the organizer,
+    /// whatever the copy or the request says; nothing for a copy that was no meeting.
+    fn sogo_answers(&mut self, path: &str, was: Option<String>, now: Option<String>) {
+        if let (Some(was), Some(now)) = (was, now)
+            && path.contains("/SOGo/")
+            && was != now
+        {
+            self.mailed.push(now);
         }
     }
 
@@ -412,11 +441,19 @@ impl Data {
         {
             return reply("412 Precondition Failed");
         }
-        if self.items.remove(p).is_some() {
+        if let Some((_, old)) = self.items.remove(p) {
+            self.sogo_answers(p, answer_in(&old), Some("DECLINED".into()));
             self.ctag += 1;
             reply("204 No Content")
         } else {
             reply("404 Not Found")
         }
     }
+}
+
+/// The user's answer in a meeting's copy (`None`: they aren't asked).
+fn answer_in(data: &str) -> Option<String> {
+    let events = mailcraft_model::ical::parse(data, 0).events;
+    let e = events.first().filter(|e| e.organizer.is_some())?;
+    e.attendees.iter().find(|a| a.email.eq_ignore_ascii_case(USER)).map(|a| a.partstat.clone())
 }

@@ -1412,8 +1412,8 @@ month	May	mai
 	Another signature has that name.	Une autre signature porte ce nom.
 	Add to the list	Ajouter à la liste
 	All categories…	Toutes les catégories…
-	Categories imported: {n} new, {changed} changed	Catégories importées : {n} nouvelles, {changed} modifiées
-	Categories imported: {n} new, {changed} changed, {skipped} left out (their keyword is another category's here)	Catégories importées : {n} nouvelles, {changed} modifiées, {skipped} laissées de côté (leur mot-clé est celui d’une autre catégorie ici)
+	Categories imported: {n} new, {changed} changed	Catégories importées. Nouvelles : {n}, modifiées : {changed}
+	Categories imported: {n} new, {changed} changed, {skipped} left out (their keyword is another category's here)	Catégories importées. Nouvelles : {n}, modifiées : {changed}, laissées de côté : {skipped} (leur mot-clé est celui d’une autre catégorie ici)
 	Categories saved in {file}: {n}	Catégories enregistrées dans {file} : {n}
 	Each category is kept with the mail on the server as a keyword, which other mail programs see too.	Chaque catégorie est conservée avec le courrier sur le serveur sous forme de mot-clé, que les autres logiciels de messagerie voient aussi.
 	Edit category	Modifier la catégorie
@@ -1803,7 +1803,7 @@ count	occurrences	occurrences
 	Updating {folder}: {listed} of {total} listed	Actualisation : dossier {folder}, {listed} sur {total} listés
 	Updating {folder}: {done} of {all} downloaded	Actualisation : dossier {folder}, {done} sur {all} téléchargés
 	Waiting: {folders}	En attente : {folders}
-	Waiting: {folders} and {n} more	En attente : {folders} et {n} autres
+	Waiting: {folders} and {n} more	En attente : {folders} et {n} de plus
 	Checking for new mail…	Recherche de nouveaux messages…
 	{account}: sending	{account} : envoi
 	{account}: receiving	{account} : réception
@@ -2504,9 +2504,8 @@ count	occurrences	occurrences
 	Nothing yet	Rien pour l’instant
 	Run without asking	Exécuter sans demander
 	What AI agents did	Ce qu’ont fait les agents IA
-	{n} more waiting	{n} autres en attente
+	{n} more waiting	{n} de plus en attente
 	Looked, changed nothing	Consulté, rien de modifié
-	Ran	Exécuté
 	You didn't allow it	Vous ne l'avez pas autorisé
 	Didn't run: {why}	Non exécuté : {why}
 	Let AI agents ask to run commands	Autoriser les agents IA à demander l'exécution de commandes
@@ -5011,3 +5010,279 @@ which	{n} messages	{n} messages
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Choisir si les fichiers déjà présents dans un dossier sont indexés pour l'IA de MailCraft
 	Look through the folders' files again for MailCraft's AI	Parcourir à nouveau les fichiers des dossiers pour l'IA de MailCraft
 	Indexed documents	Documents indexés
+	The meeting changed before your answer could be given: answer its latest invitation	La réunion a changé avant que votre réponse puisse être donnée : répondez à sa dernière invitation
+	Rename account…	Renommer le compte…
+	Rename account	Renommer le compte
+	The folder pane shows {email} by this name. Left empty, it shows the address.	Le volet Dossiers affiche {email} sous ce nom. Laissé vide, il affiche l'adresse.
+	Account name	Nom du compte
+	Rename…	Renommer…
+	The folder pane shows its address.	Le volet Dossiers affiche son adresse.
+	The folder pane shows it as {name}.	Le volet Dossiers l'affiche sous le nom {name}.
+	Help from your mail service	Aide de votre service de messagerie
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	Vos paramètres étaient endommagés et ont été réinitialisés. Le fichier endommagé est conservé sous le nom {file}
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	Vos paramètres n'ont pas pu être lus : ceux par défaut sont utilisés et leurs modifications ne seront pas enregistrées. {error}
+	Changes to your settings can't be saved: {error}	Les modifications de vos paramètres ne peuvent pas être enregistrées : {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	Le Flatpak de MailCraft ne peut pas ouvrir {file} là où il se trouve. Utilisez plutôt Joindre un fichier dans un message.
+	{file} is larger than {n} MB, the most that can be opened here	{file} dépasse {n} Mo, le maximum qui peut être ouvert ici
+	Close a message's window when replying or forwarding from it	Fermer la fenêtre d'un message en répondant ou en transférant depuis celle-ci
+	In the folder pane	Dans le volet Dossiers
+	Show the number of unread messages	Afficher le nombre de messages non lus
+	Show the number of all messages	Afficher le nombre de tous les messages
+	What the folder pane counts	Ce que compte le volet Dossiers
+	Looking through the Inbox…	Recherche dans la boîte de réception…
+	Your browser opens to sign in as {email}.	Votre navigateur s'ouvre pour la connexion de : {email}.
+	Copy to new event	Copier dans un nouvel événement
+	Add a directory	Ajouter un annuaire
+	Add directory…	Ajouter un annuaire…
+	An LDAP directory, asked as you search	Un annuaire LDAP, interrogé pendant la recherche
+	Asks the directory {name} at {server} for the names typed	Cherche les noms saisis dans l'annuaire {name} sur {server}
+	Change a directory	Modifier un annuaire
+	Check a directory	Vérifier un annuaire
+	Directories	Annuaires
+	Directory server: {server}	Serveur d'annuaire : {server}
+	Directory settings	Paramètres de l'annuaire
+	Directory: {name}	Annuaire : {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	Des annuaires LDAP, comme celui de votre organisation, où les personnes sont cherchées quand vous adressez un message
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	Les personnes qui s'y trouvent sont proposées quand vous adressez un message, à côté de vos contacts. MailCraft ne fait que le lire.
+	Remove a directory	Retirer un annuaire
+	Remove directory?	Retirer l'annuaire ?
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	Les personnes de l'annuaire « {name} » ne sont plus trouvées par MailCraft. Rien ne change dans l'annuaire lui-même.
+	Search base (optional)	Base de recherche (facultatif)
+	Search base: {base}	Base de recherche : {base}
+	Left empty: where the server says people are	Laissé vide : là où le serveur situe les personnes
+	Directory server (LDAP)	Serveur d'annuaire (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	Sans chiffrement, d'autres sur le réseau peuvent voir qui vous cherchez et modifier les réponses de l'annuaire.
+	The directory answered, and people were found in it.	L'annuaire a répondu, et des personnes y ont été trouvées.
+	The directory answered, but no one with an email address was found in it.	L'annuaire a répondu, mais personne ayant une adresse e-mail n'y a été trouvé.
+	Searching the directory…	Recherche dans l'annuaire…
+	Type a name to search the directory.	Tapez un nom pour chercher dans l'annuaire.
+	Test	Tester
+	Shows the agent your directories: their servers, and whom each is signed in to as	Montre vos annuaires à l'agent : leurs serveurs et le nom utilisé pour se connecter à chacun
+	Removes the directory, and forgets its password	Retire l'annuaire et oublie son mot de passe
+	not encrypted	non chiffré
+	not searched: your organisation requires encryption	non consulté : votre organisation exige le chiffrement
+	The directory doesn't say where its people are: fill in the search base	L'annuaire n'indique pas où se trouvent ses personnes : remplissez la base de recherche
+	give the server's name alone, such as ldap.example.org	Indiquez seulement le nom du serveur, par exemple ldap.example.org
+	type the directory's password	saisissez le mot de passe de l'annuaire
+	Type the user name the directory asks for	Saisissez le nom d'utilisateur demandé par l'annuaire
+	Give a port from 1 to 65535	Indiquez un port de 1 à 65535
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	votre organisation exige des connexions chiffrées : choisissez SSL/TLS ou STARTTLS
+	there are ten directories already, the most there can be: remove one first	il y a déjà dix annuaires, le maximum : retirez-en un d'abord
+	its password isn't kept on this computer: type it again in File › Options › Mail	son mot de passe n'est pas enregistré sur cet ordinateur : saisissez-le à nouveau dans Fichier › Options › Courrier
+	A new password goes to {server}	Un nouveau mot de passe part vers {server}
+	the user name is too long for its password to be kept	le nom d'utilisateur est trop long pour que son mot de passe soit enregistré
+	Remove directory…	Retirer l'annuaire…
+	Port	Port
+	Add feed	Ajouter un flux
+	News feeds	Flux d’actualités
+	Open web page	Ouvrir la page web
+	Refresh feeds	Actualiser les flux
+	Remove feed	Supprimer le flux
+	Rename feed	Renommer le flux
+	Add feed…	Ajouter un flux…
+	Remove all feeds…	Supprimer tous les flux…
+	Remove all feeds?	Supprimer tous les flux ?
+	Remove feed…	Supprimer le flux…
+	Remove feed?	Supprimer le flux ?
+	Rename feed…	Renommer le flux…
+	Open website	Ouvrir le site web
+	Copy feed address	Copier l’adresse du flux
+	The last refresh failed: {error}	La dernière actualisation a échoué : {error}
+	Reading the feed…	Lecture du flux…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	Les nouveaux articles arrivent dans leur propre dossier, conservé sur cet ordinateur. Le flux est relu toutes les heures, ou moins souvent s’il le demande.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	« {name} » et ses articles seront supprimés de MailCraft. Cette action est irréversible.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	Tous les flux et leurs articles seront supprimés de MailCraft. Cette action est irréversible.
+	News feed…	Flux d’actualités…
+	News feed	Flux d’actualités
+	You follow no feed.	Vous ne suivez aucun flux.
+	Feeds you follow: {n}	Flux suivis : {n}
+	you follow that feed already	vous suivez déjà ce flux
+	the feed is damaged: it can't be read	le flux est endommagé : il est illisible
+	the feed is damaged: only the items before that were read	le flux est endommagé : seuls les articles qui précèdent ont été lus
+	there's no feed at that address	il n’y a pas de flux à cette adresse
+	the feed's server is busy: MailCraft tries again later	le serveur du flux est occupé : MailCraft réessaiera plus tard
+	RSS feeds	Flux RSS
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	Suivez les flux RSS et Atom des sites web : chaque nouvel article arrive dans un dossier à côté de vos e-mails, sous Flux RSS.
+	Feed name	Nom du flux
+	Search filter (optional)	Filtre de recherche (facultatif)
+	Only the people it fits are found	Seules les personnes qui y correspondent sont trouvées
+	Sign-in	Connexion
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	Connexion par Kerberos, ou par NTLM à défaut : votre mot de passe lui-même n'est jamais envoyé.
+	User name and password	Nom d'utilisateur et mot de passe
+	Windows account	Compte Windows
+	Enter the password for {file}.	Mot de passe à saisir pour le fichier : {file}.
+	File password	Mot de passe du fichier
+	Other servers	Autres serveurs
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	L'annuaire se trouve aussi sur ces serveurs. MailCraft n'interroge que ceux que vous cochez, et s'y connecte comme ici.
+	part of it is on other servers, not searched	une partie se trouve sur d'autres serveurs, non consultés
+	not searched until you sign in	non consulté tant que vous n'êtes pas connecté
+	searched	consulté
+	Sign out	Se déconnecter
+	Sign in…	Se connecter…
+	The directory has more people for this.	L'annuaire contient d'autres personnes pour cette recherche.
+	The directory has more people than can be shown: type more of the name.	L'annuaire contient plus de personnes qu'il n'est possible d'en afficher : précisez le nom.
+	Search filter: {filter}	Filtre de recherche : {filter}
+	Other servers it asks and signs in to: {servers}	Autres serveurs interrogés, avec connexion : {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	Lit le certificat et sa clé dans {file}, pour se connecter à un annuaire
+	Certificate: {name}	Certificat : {name}
+	No certificate for signing in was found on this computer.	Aucun certificat de connexion n'a été trouvé sur cet ordinateur.
+	Install the one your organisation or certificate authority gave you, or choose its file.	Installez celui que votre organisation ou votre autorité de certification vous a donné, ou choisissez son fichier.
+	Choose a certificate to sign in with	Choisir un certificat de connexion
+	choose the certificate the directory is signed in to with	choisissez le certificat de connexion à l'annuaire
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	un certificat ne sert à se connecter que par une connexion chiffrée : choisissez SSL/TLS ou STARTTLS
+	type the user name of your Windows account	saisissez le nom d'utilisateur de votre compte Windows
+	that certificate isn't one for signing in to servers	ce certificat n'est pas prévu pour se connecter à des serveurs
+	the search filter is too long	le filtre de recherche est trop long
+	the search filter has too many brackets inside one another	le filtre de recherche a trop de parenthèses imbriquées
+	the search filter's brackets don't match	les parenthèses du filtre de recherche ne correspondent pas
+	the search filter can't be read: each part of it is like (department=Sales)	le filtre de recherche est illisible : chaque partie s'écrit comme (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	L'annuaire n'a personne à cet endroit : il désigne un autre serveur. Autorisez-le dans les paramètres de l'annuaire, ou indiquez-le comme serveur
+	The certificate {name} is shown to {server}	Le certificat {name} est présenté à {server}
+	Signs out of the directory, and forgets its password	Vous déconnecte de l'annuaire et oublie son mot de passe
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	la clé de son certificat n'est pas enregistrée sur cet ordinateur : choisissez-le à nouveau dans Fichier › Options › Courrier
+	Address of a feed or a website	Adresse d’un flux ou d’un site web
+	Choose a feed	Choisir un flux
+	Choose a feed…	Choisir un flux…
+	Download file	Télécharger le fichier
+	Downloaded {name}	{name} a été téléchargé
+	Downloading… {done}	Téléchargement… {done}
+	Downloading… {done} of {total}	Téléchargement… {done} sur {total}
+	Export feeds	Exporter les flux
+	Export feeds…	Exporter les flux…
+	Feeds added: {n}	Flux ajoutés : {n}
+	Feeds saved in {file}: {n}	Flux enregistrés dans {file} : {n}
+	Follow	Suivre
+	Followed already: {n}	Déjà suivis : {n}
+	Group	Groupe
+	Import feeds	Importer des flux
+	Import feeds…	Importer des flux…
+	Items of {feed}	Articles du flux {feed}
+	Its feeds stay: they move out of it.	Ses flux restent : ils sortent du groupe.
+	Left out: {n}	Laissés de côté : {n}
+	Move to group…	Déplacer vers un groupe…
+	New group…	Nouveau groupe…
+	Remove group…	Supprimer le groupe…
+	Remove the group “{name}”?	Supprimer le groupe « {name} » ?
+	Rename group…	Renommer le groupe…
+	Run it now on the items already here	L’exécuter maintenant sur les articles déjà présents
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	Enregistrez la liste de vos flux dans un fichier (OPML), pour la conserver ou pour les suivre dans un autre lecteur.
+	Sign in to a feed	Se connecter à un flux
+	Stop download	Arrêter le téléchargement
+	The feeds you follow in another reader, from the file it exports (OPML).	Les flux que vous suivez dans un autre lecteur, à partir du fichier qu’il exporte (OPML).
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	L’adresse de ce flux n’est pas chiffrée (http) : n’importe qui en chemin peut lire votre mot de passe.
+	This feed's server asks for a user name and a password.	Le serveur de ce flux demande un nom d’utilisateur et un mot de passe.
+	This website has several feeds: choose the one to follow.	Ce site web a plusieurs flux : choisissez celui à suivre.
+	{site} asks for a user name and a password. They're sent to that server alone.	{site} demande un nom d’utilisateur et un mot de passe. Ils ne sont envoyés qu’à ce serveur.
+	{site} has several feeds. Which one do you want to follow?	{site} a plusieurs flux. Lequel voulez-vous suivre ?
+	New group	Nouveau groupe
+	Rename group	Renommer le groupe
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	cette adresse mène à une page web qui n’indique aucun flux : cherchez-y un lien appelé RSS, Atom ou flux
+	that address doesn't give a feed	cette adresse ne donne pas de flux
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	le serveur du flux demande un type de connexion que MailCraft ne prend pas en charge
+	the feed's address gives a web page now	l’adresse du flux mène maintenant à une page web
+	the feed's server doesn't let MailCraft read it	le serveur du flux ne laisse pas MailCraft le lire
+	the feed couldn't be read	le flux n’a pas pu être lu
+	that file isn't a list of feeds (OPML)	ce fichier n’est pas une liste de flux (OPML)
+	that file lists no feeds	ce fichier ne contient aucun flux
+	the file isn't there any more	le fichier n’existe plus
+	the file's server wants a sign-in	le serveur du fichier demande une connexion
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	ce nom d’utilisateur ne convient pas à un flux : il est vide, trop long ou contient un deux-points
+	a password is needed	un mot de passe est nécessaire
+	choose which of the site's feeds it is first	choisissez d’abord lequel des flux du site suivre
+	a file is being downloaded there already	un fichier est déjà en cours de téléchargement à cet endroit
+	a group can't be moved into itself	un groupe ne peut pas être déplacé dans lui-même
+	the feed's server didn't take the user name and password	le serveur du flux n’a pas accepté le nom d’utilisateur et le mot de passe
+	you follow the feeds of that site already	vous suivez déjà les flux de ce site
+	groups can't go any deeper	les groupes ne peuvent pas être imbriqués davantage
+	no more groups can be made	il n’est plus possible de créer de groupes
+	no more feeds can be followed	il n’est plus possible de suivre d’autres flux
+	too many files are being downloaded: wait for one, or stop it	trop de fichiers sont en cours de téléchargement : attendez-en un, ou arrêtez-le
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	l’adresse du flux mène à un autre serveur qui demande une connexion : suivez le flux par son adresse sur ce serveur
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	les articles des flux peuvent seulement être marqués comme lus, signalés, épinglés, classés ou supprimés, et aucun message ne va parmi eux
+	Is from the feed	Vient du flux
+	is from the feed “{feed}”	vient du flux « {feed} »
+	A feed you no longer follow	Un flux que vous ne suivez plus
+	An address made for you alone, as a paid podcast's, is in it too.	Une adresse créée pour vous seul, comme celle d’un podcast payant, y figure aussi.
+	Its sign-in from the browser goes to {server}	Sa connexion faite dans le navigateur part vers {server}
+	Ran, you allowed it	Exécuté, vous l’avez autorisé
+	Ran without asking you	Exécuté sans vous demander
+	Kept for 30 days on this computer, without the text they wrote or read	Conservé 30 jours sur cet ordinateur, sans le texte qu’ils ont écrit ou lu
+	Since MailCraft started, {when}	Depuis le démarrage de MailCraft, {when}
+	{when}, with MailCraft closed	{when}, MailCraft fermé
+	Your organisation set this account up for you.	Votre organisation a configuré ce compte pour vous.
+	Move to another heading	Déplacer sous un autre en-tête
+	Redo (Ctrl+Y)	Rétablir (Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	Le {date}, {name} a écrit :
+	One line above the original in replies	Une seule ligne au-dessus de l’original dans les réponses
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	Les réponses indiquent quand le message a été envoyé et qui l’a écrit, au lieu de De, Envoyé, À et Objet.
+	Mark the original in replies	Marquer l’original dans les réponses
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	L’original a un trait à sa gauche. Appuyez sur Entrée dedans pour écrire entre ses paragraphes.
+	Turn off reminders	Désactiver les rappels
+	Turn on reminders	Activer les rappels
+	Send a copy of every message to me	M’envoyer une copie de chaque message
+	Each message you send also goes to the address it's from, in Bcc	Chaque message que vous envoyez va aussi à l’adresse d’où il part, en Cci
+	Keep replies with the message they answer	Garder les réponses avec le message auquel elles répondent
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	La réponse à un message d’un de vos dossiers va dans ce dossier, pas dans Éléments envoyés. Les réponses au courrier de la Boîte de réception restent dans Éléments envoyés.
+	Save draft as PDF	Enregistrer le brouillon en PDF
+	Hide empty calendars and contacts on this computer	Masquer les calendriers et contacts vides de cet ordinateur
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	Un compte dont le serveur ne garde ni calendrier ni contacts affiche les siens dès qu’ils contiennent quelque chose, ou si aucun compte ne les garde sur un serveur.
+	Add an address book…	Ajouter un carnet d'adresses…
+	Copy to another account…	Copier vers un autre compte…
+	Copy folder to another account	Copier le dossier vers un autre compte
+	Stop copying a folder	Arrêter la copie d’un dossier
+	Copy “{folder}” to	Copier « {folder} » vers
+	Copying {folder} to {account}	Copie du dossier {folder} vers {account}
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	Microsoft 365 affiche les messages qui y sont copiés comme des brouillons, dans Outlook aussi.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	Les dossiers qu’il contient sont copiés aussi, et tout reste ici. Les messages déjà présents là-bas ne sont pas copiés deux fois.
+	Calendar, People, Tasks or Notes in a window	Calendrier, Contacts, Tâches ou Notes dans une fenêtre
+	“{agent}”, an AI agent, wants to: {command}	L’agent IA « {agent} » souhaite : {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	Microsoft n'a pas donné accès à MailCraft. Si sa page indiquait qu'une approbation de l'administrateur est nécessaire, l'administrateur de votre organisation doit d'abord approuver MailCraft.
+	Sign-in needed	Connexion requise
+	{email}: the directory can't be searched: {error}	{email} : impossible de rechercher dans l'annuaire : {error}
+	1 task	1 tâche
+	1 note	1 note
+	Saved 1 attachment in {folder}	1 pièce jointe enregistrée dans {folder}
+	Kept for 1 day	Conservée 1 jour
+	Kept for 1 day, or until deleted from Deleted Items	Conservée 1 jour, ou jusqu'à sa suppression des Éléments supprimés
+	1 item in 1 folder	1 élément dans 1 dossier
+	{items} items in 1 folder	{items} éléments dans 1 dossier
+	1 item in {folders} folders	1 élément dans {folders} dossiers
+	1 message in 1 folder ({time})	1 message dans 1 dossier ({time})
+	{messages} messages in 1 folder ({time})	{messages} messages dans 1 dossier ({time})
+	1 message in {folders} folders ({time})	1 message dans {folders} dossiers ({time})
+	1 message couldn't be read	Impossible de lire 1 message
+	1 message couldn't be put back together	Impossible de reconstituer 1 message
+	1 message couldn't be saved	Impossible d’enregistrer 1 message
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	Liste de dossier non enregistrée : 1 (son courrier est conservé, hors liste)
+	1 attachment couldn't be read	Impossible de lire 1 pièce jointe
+	1 attachment was too big to bring in	1 pièce jointe était trop volumineuse pour être importée
+	1 attachment was only a link to a file elsewhere	1 pièce jointe n’était qu’un lien vers un fichier situé ailleurs
+	1 attached message couldn't be read	Impossible de lire 1 message joint
+	1 attached message lost some of its files	1 message joint a perdu une partie de ses fichiers
+	1 message was attached too deep inside others	1 message était joint trop profondément dans d’autres
+	1 recipient had no address	1 destinataire n’avait pas d’adresse
+	1 message text couldn't be converted	Texte de message non converti : 1
+	1 message text was in a character set MailCraft can't read	Message au texte dans un jeu de caractères illisible pour MailCraft : 1
+	1 folder couldn't be read	Impossible de lire 1 dossier
+	1 folder was nested too deep	1 dossier était imbriqué trop profondément
+	1 folder of a kind MailCraft has no place for	1 dossier d’un type qui n’a pas sa place dans MailCraft
+	1 item in such a folder	1 élément dans un dossier de ce type
+	1 contact, calendar item, task or note couldn't be read	Impossible de lire 1 contact, élément de calendrier, tâche ou note
+	1 item couldn't be used (such as an empty note)	1 élément était inutilisable (une note vide, par exemple)
+	1 item for another reason	1 élément pour une autre raison
+	Every minute	Toutes les minutes
+	Every day, old mail is archived by each folder's settings.	Tous les jours, les anciens messages sont archivés selon les paramètres de chaque dossier.
+	Still reading 1 message…	Encore 1 message à lire…
+	1 message so far	1 message pour l'instant
+	1 second after it's shown	1 seconde après son affichage
+	Mail is deleted from the POP server 1 day after it's downloaded	Les messages sont supprimés du serveur POP 1 jour après leur téléchargement
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	Les pièces jointes et les liens viennent du courrier présent sur cet ordinateur : 1 de ces messages n'est pas téléchargé.
+	Group of 1 person	Groupe : 1 personne
+	… and 1 more character	… et 1 caractère de plus
+	{done} of 1 subtask done	{done} sous-tâche terminée sur 1
+	1 unread	1 non lu
+	1 overdue	1 en retard
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Règles importées : {n} ; 1 désactivée, car son compte n'est pas sur cet ordinateur
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Catégories importées. Nouvelles : {n}, modifiées : {changed}, laissées de côté : 1 (son mot-clé est celui d’une autre catégorie ici)

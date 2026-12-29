@@ -100,7 +100,7 @@ impl MailApp {
                 // review: Add to folder took the account shown by the time it was allowed).
                 Some(f) if a_name(&f) => {
                     if given(o, "account").is_none()
-                        && let Some(a) = s.current_account()
+                        && let Some(a) = s.account_for(command)
                     {
                         o.insert("account".into(), json!(a.config.id));
                     }
@@ -111,7 +111,7 @@ impl MailApp {
         if on_shown_account {
             match given(o, "account") {
                 None => {
-                    if let Some(a) = s.current_account() {
+                    if let Some(a) = s.account_for(command) {
                         o.insert("account".into(), json!(a.config.id));
                     }
                 }
@@ -131,7 +131,8 @@ impl MailApp {
         if command == "compose.checkNames" {
             self.session.ready_names();
         }
-        (self.described(command, params), self.agent_binding(command, params))
+        // Tied to what's given as it is, a password in an address covered in the words alone.
+        (self.described(command, &super::addresses::params(params)), self.agent_binding(command, params))
     }
 
     /// What `command` with `params` acts on that could change while the user is asked and
@@ -185,8 +186,8 @@ impl MailApp {
         }
         let unsaid = super::unsaid::params(&rest, |without| {
             let mut without = without.clone();
-            if let (Some(on), Some(given)) = (&on, without.as_object_mut()) {
-                given.insert("on".into(), on.clone());
+            if let Some(given) = without.as_object_mut() {
+                given.extend(on.iter().map(|on| ("on".to_string(), on.clone())));
             }
             self.described_in_words(command, &without) == words
         });
@@ -242,7 +243,8 @@ impl MailApp {
             | "outbox.undoSend"
             | "outbox.edit"
             | "note.update"
-            | "task.update" => self.described_writing(command, params),
+            | "task.update"
+            | "task.regroup" => self.described_writing(command, params),
             "contact.delete"
             | "note.delete"
             | "task.delete"
@@ -269,6 +271,7 @@ impl MailApp {
             "calendar.moveLocal" => self.described_move_local(params),
             "account.restartImport" => self.described_restart(params),
             "calendar.unsubscribe" | "calendar.closeShared" | "calendar.groupDelete" => self.described_calendar_gone(command, params),
+            c if c.starts_with("feed.") => self.described_feed(command, params),
             "compose.hideRecipients" | "compose.expandGroup" | "compose.checkNames" => self.described_recipients(command, params),
             "quickStep.edit" => self.described_quick_edit(params),
             "account.readReceipt"
@@ -284,6 +287,7 @@ impl MailApp {
             | "account.useProviderServers"
             | "account.signatureDefaults" => self.described_setting(command, params),
             c if c.starts_with("rules.") => return self.described_rules(command, params),
+            c if c.starts_with("ldap.") => self.described_ldap(command, params),
             c if c.starts_with("quickStep.") => self.described_quick_step(command, params),
             _ => Vec::new(),
         };
@@ -323,14 +327,10 @@ impl MailApp {
         }
         let keys = params.get("keys").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
         let named: Vec<&str> = text("key").into_iter().chain(keys).collect();
-        for k in named.iter().take(SHOWN) {
-            out.extend(mailcraft_engine::model::MessageKey::from_id(k).and_then(|k| self.described_key(&k)));
-        }
-        // How many more (found in the eighth review: past the fifth, nothing said there were).
-        if named.len() > SHOWN {
-            out.push(tf!("And {count} more", count = named.len() - SHOWN));
-        }
-        if command == "mail.delete" && s.prefs.conversations {
+        out.extend(self.described_named(command, &named));
+        // Mail outside the list is deleted alone, as `with_conversations` leaves it.
+        let in_list = |k: &&str| MessageKey::from_id(k).is_some_and(|k| s.index_of(&k).is_some());
+        if command == "mail.delete" && s.prefs.conversations && named.iter().all(in_list) {
             out.push(tl!("Whole conversations, every message in each").to_string());
         }
         // A list row's button, by its name there (found in the fifteenth review: asked about by

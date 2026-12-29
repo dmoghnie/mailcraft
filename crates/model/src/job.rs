@@ -7,7 +7,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccountConfig, Flags, Folder, Identity, MessageKey, ServerConfig, Summary};
+use crate::feed::FeedSource;
+use crate::{AccountConfig, Flags, Folder, Identity, LdapDirectory, MessageKey, ServerConfig, Summary};
 
 mod ai;
 mod backup;
@@ -40,7 +41,7 @@ pub use compact::*;
 pub use eta::Eta;
 pub use event::{DRAFT_KEY_NOT_READY, DRAFT_NO_KEY, DRAFT_NOT_ENCRYPTED, DRAFT_NOT_KEPT, DRAFTS_HELD, Event};
 pub use import::*;
-pub use keys::{HeldKey, Revocation};
+pub use keys::{CertificateKey, HeldKey, Revocation};
 pub use mcp::{McpAction, McpAnswer, McpAsk, McpDone, McpField, McpFieldKind, McpLets, McpOAuth, McpTarget, McpTool, McpTurn, McpWork};
 pub use op::{FollowUpDay, Op};
 pub use progress::Work;
@@ -208,6 +209,17 @@ pub enum Job {
     /// Read a calendar subscribed to by its link (issue #7), unless it's unchanged since the
     /// version named by `etag` / `modified`; answered by [`Event::CalendarFetched`].
     FetchCalendar { account: String, calendar: String, url: String, etag: String, modified: String },
+    /// Read a news feed (issue #543), unless it's unchanged since the version named by `etag` /
+    /// `modified`; answered by [`Event::FeedFetched`], which has the number it's `asked` with.
+    FetchFeed { account: String, feed: FeedSource, etag: String, modified: String, asked: u64 },
+    /// Keep the password `feed` is signed in to with; an empty one forgets it. `remember`: a
+    /// portable copy's choice, as [`Job::Remember`]'s.
+    FeedPassword { feed: FeedSource, password: Secret, remember: Option<bool> },
+    /// Download the file at `url` that an item of `feed` comes with to `path`, because the user
+    /// asked for it; `download` names it in the [`Event::FeedFile`]s that answer.
+    FetchFeedFile { download: u64, feed: FeedSource, url: String, path: String },
+    /// Stop that download: nothing of it is left.
+    StopFeedFile { download: u64 },
     /// Look up the server settings for an address (autoconfiguration), the ways `rules` allow.
     Discover { email: String, rules: crate::DiscoverRules },
     /// Sign in to a new account's servers, as it will connect, and sign out again, before it's
@@ -229,6 +241,8 @@ pub enum Job {
     /// Work offline (every account's connection closed, changes and mail kept to send later), or
     /// connect again.
     WorkOffline { on: bool },
+    /// The user's list of categories: Exchange and Microsoft 365 keep mail's by name.
+    Categories { list: Vec<crate::organize::Category> },
     /// How much mail is kept on this computer: the newest `messages` of each folder (0: all of
     /// them), and the newest `offline` of them downloaded in full ahead of reading
     /// ([`OFFLINE_ALL`]: every one), each of up to `offline_mb` megabytes (0: any size; larger
@@ -266,6 +280,18 @@ pub enum Job {
     /// Look people up in the account's organisation directory (Exchange's Global Address List,
     /// issue #9), asked of the server each time; answered by [`Event::Directory`].
     SearchDirectory { account: String, query: String },
+    /// Look people up in an LDAP directory of the user's (issue #536), on a connection of its own;
+    /// answered by [`Event::LdapFound`], then [`Event::Directory`] with the directory's id as its
+    /// account. `all`: as many as MailCraft shows, not only the first.
+    SearchLdap { directory: LdapDirectory, query: String, all: bool },
+    /// Check an LDAP directory before it's added or changed: connected to, signed in to and
+    /// searched once. `password` is what was typed, or for a certificate its [`CertificateKey`];
+    /// `None` takes the one kept for it. Answered by [`Event::LdapChecked`] with the same `check`.
+    CheckLdap { check: u64, directory: LdapDirectory, password: Option<Secret> },
+    /// Keep the password (or [`CertificateKey`]) an LDAP directory is signed in to with in the
+    /// keychain; an empty one forgets it, `None` is the one kept already. `remember`, on a portable copy: whether it's kept on this
+    /// computer past MailCraft's closing (`None`: as it was).
+    LdapPassword { directory: LdapDirectory, password: Option<Secret>, remember: Option<bool> },
     /// Ask the account's server for the photo the organisation has for someone (issue #223,
     /// Exchange's `GetUserPhoto`); answered by [`Event::Photo`].
     FetchPhoto { account: String, email: String },
@@ -301,9 +327,10 @@ pub enum Job {
     /// Put copies of messages kept here (each by its key, with the flags it's to have) into a
     /// folder of the account, on its server (issue #82: mail copied there, or moved there from
     /// another account). Their sources are read from the cache. Answered by
-    /// [`Event::CopiesFiled`], which says `moved` again. `once`, a rule's: none is put where the
-    /// message is already, as another computer running the same rule may have put it there.
-    FileCopies { account: String, folder: String, mail: Vec<(MessageKey, Flags)>, moved: bool, once: bool },
+    /// [`Event::CopiesFiled`], which says `moved` again. A message isn't put where
+    /// the folder has `unless` of its Message-ID already (0: put as asked): 1, a rule's, as
+    /// another computer running the same rule may have put it there.
+    FileCopies { account: String, folder: String, mail: Vec<(MessageKey, Flags)>, moved: bool, unless: usize },
     /// Put messages MailCraft made into a folder of the account, on its server, each as mail
     /// received and read on its own day (fork issue 228: a document MailCraft's AI files as a
     /// message). Answered by [`Event::MadeFiled`].
@@ -440,8 +467,10 @@ pub enum Job {
     CheckRevocation { chain: Vec<Vec<u8>> },
     /// The certificates whose private keys are held where MailCraft can't read them: on the smart
     /// cards the PKCS #11 module at `module` sees (logging in with `pin`), or with no module in
-    /// the system's keychain (macOS). Answered by [`Event::HeldKeys`].
-    FindHeldKeys { module: Option<String>, pin: Option<Secret> },
+    /// the system's keychain (macOS, Windows). `sign_in`: those that sign in to a server, not
+    /// email's (a card gives all it has: whether one can is asked as it's chosen).
+    /// Answered by [`Event::HeldKeys`].
+    FindHeldKeys { module: Option<String>, pin: Option<Secret>, sign_in: bool },
     /// Sign and decrypt the account's mail with a key [`Job::FindHeldKeys`] found (`at`, its
     /// [`HeldKey::at`]; `pin` kept in the system's keychain for it). Answered by
     /// [`Event::Identity`].
@@ -545,6 +574,7 @@ impl Job {
             | Job::FreeBusy { account, .. }
             | Job::FindRooms { account }
             | Job::FetchCalendar { account, .. }
+            | Job::FetchFeed { account, .. }
             | Job::ImportPst { account, .. }
             | Job::FileMessages { account, .. }
             | Job::FindIdentities { account }
@@ -569,7 +599,16 @@ impl Job {
             | Job::FindProviderServers { .. }
             // Not an account's yet (or not as it is): checked on a thread of its own.
             | Job::CheckAccount { .. }
+            // No account's: the user's own directories.
+            | Job::SearchLdap { .. }
+            | Job::CheckLdap { .. }
+            | Job::LdapPassword { .. }
+            // The feeds' account has no thread of its own.
+            | Job::FeedPassword { .. }
+            | Job::FetchFeedFile { .. }
+            | Job::StopFeedFile { .. }
             | Job::WorkOffline { .. }
+            | Job::Categories { .. }
             | Job::SetSync { .. }
             | Job::KeepHeaders { .. }
             | Job::CheckUpdates
@@ -612,4 +651,13 @@ pub struct DirectoryPerson {
     pub title: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub department: String,
+    /// What else a signature takes, where an LDAP directory says it (issue #536).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub phone: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub mobile: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub office: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub company: String,
 }

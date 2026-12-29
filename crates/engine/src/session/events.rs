@@ -82,6 +82,8 @@ impl Session {
                 };
                 self.apply_web_calendar(&account, &calendar, read);
             }
+            Event::FeedFetched { account, feed, asked, read } => self.apply_feed(&account, &feed, asked, read),
+            Event::FeedFile { download, done, total, end } => self.feed_file_came(download, done, total, end),
             Event::DirectoryAllowed { account, error } => self.directory_allowed(&account, error),
             Event::Photo { email, photo, error, .. } => self.photo_came(&email, photo, error),
             Event::GroupsExpanded { account, groups, error } => self.groups_expanded(&account, groups, error.as_deref()),
@@ -151,6 +153,7 @@ impl Session {
                     a.quota = Some((used, limit));
                 }
             }
+            Event::CategoriesRead { list, .. } => self.categories_read(list),
             Event::SharedRefused { account, refused } => {
                 if let Some(a) = self.account_mut(&account) {
                     a.shared_refused = refused;
@@ -171,7 +174,7 @@ impl Session {
                 if !self.defer_arrived(&key, &raw) {
                     self.show_body(&key, &raw);
                 }
-                self.invitation_body(&key);
+                self.invitation_body(&key, Some(&raw));
                 self.assistant_body(&key, None);
                 self.drafting_body(&key, false);
                 self.loops_body(&key, &raw);
@@ -186,6 +189,7 @@ impl Session {
                 self.assistant_body(&key, Some(&error));
                 self.drafting_body(&key, true);
                 self.loops_body_failed(&key);
+                self.arriving.text_failed(&key);
                 self.source_failed(&key, &error);
                 self.transfer_failed(&key, &error);
                 self.archive_source(&key, true);
@@ -243,11 +247,14 @@ impl Session {
             }
             Event::SignedIn { account, user } => self.signed_in(&account, user),
             Event::Remembered { account } => {
-                if self.account(&account).is_some() {
+                // An account's sign-in, or an LDAP directory's.
+                if self.account(&account).is_some() || self.ldap_directory(&account).is_some_and(|d| d.id == account) {
                     self.remembered.insert(account);
                 }
             }
             Event::ProviderServers { account, host, imap, pop, smtp } => self.found_provider_servers(account, host, imap, pop, smtp),
+            Event::LdapChecked { check, result, found, others } => self.ldap_checked(check, result, found, others),
+            Event::LdapFound { directory, query, more, others, unreached } => self.ldap_found(&directory, &query, more, others, unreached),
             Event::AccountChecked { check, incoming, outgoing } => self.account_checked(check, incoming, outgoing),
             Event::Discovered { email, config, source, elsewhere } => {
                 let email = email.trim().to_ascii_lowercase();
@@ -346,6 +353,7 @@ impl Session {
         // changed) is marked, so its first message counts as arriving, not as the backlog.
         if matches!(status, SyncStatus::Online { .. }) {
             self.mark_role(&account, FolderRole::Inbox);
+            self.arrived_meanwhile(&account);
         }
         // What it had under way for Send / Receive stops with it.
         self.transfers_stopped(&account, &status);
@@ -376,6 +384,7 @@ impl Session {
             }
         }
         let (root, imap) = self.account(&account).map(|a| (a.config.root_folder.clone(), a.config.is_imap())).unwrap_or_default();
+        self.keep_folders_made(&account, &mut folders);
         mailcraft_model::arrange_folders(&mut folders, root.as_deref(), imap);
         // The pool counts a folder as it syncs it, and lists them all again now and then
         // (Drafts made, a draft's folder synced) with the others' counts from their last

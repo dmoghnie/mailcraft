@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use super::{AgentAnswer, AgentAsk, AgentOutcome, Shown, agent_who, shown_text, verdict_words};
+use super::{AgentAnswer, AgentAsk, Outcome, Shown, agent_who, shown_text, verdict_words};
 use crate::*;
 
 type Claim = Arc<dyn Fn() -> bool + Send + Sync>;
@@ -171,20 +171,22 @@ impl MailApp {
     pub(super) fn agent_script_decide(&mut self, ask: &AgentAsk, allow: bool) -> Result<Value, String> {
         let draft = &ask.params["draft"];
         let id = draft["id"].as_i64().filter(|id| *id > 0).ok_or("invalid script draft")?;
+        // Noted by the draft's id alone: its text can be a message's.
+        let noted = json!({"draft": id});
         if !allow {
-            self.agent_log(ask.command.clone(), AgentOutcome::Denied);
+            self.agent_log(&ask.command, &noted, Outcome::Denied);
             self.ui.agents.script_settles.push((id, Some(false)));
             return Err("the user didn't keep the script: it is marked rejected".into());
         }
         let kept = self.agent_gate(&ask.command, &ask.params).and_then(|_| self.session.keep_agent_draft(draft).map_err(|e| e.to_string()));
         match kept {
             Ok(name) => {
-                self.agent_log(ask.command.clone(), AgentOutcome::Ran);
+                self.agent_log(&ask.command, &noted, Outcome::Allowed);
                 self.ui.agents.script_settles.push((id, Some(true)));
                 Ok(json!({"kept": name, "draft": id}))
             }
             Err(e) => {
-                self.agent_log(ask.command.clone(), AgentOutcome::Failed(e.clone()));
+                self.agent_log(&ask.command, &noted, Outcome::Failed(e.clone()));
                 self.agent_script_unanswered(id);
                 Err(e)
             }

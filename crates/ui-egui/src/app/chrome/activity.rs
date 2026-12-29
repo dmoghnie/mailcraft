@@ -155,6 +155,10 @@ pub(crate) enum Do {
     /// What waits for the person (changes MailCraft's AI proposed, open loops, what AI agents
     /// ask): the review inbox shown.
     Review,
+    /// The download of a file a news feed's item comes with, stopped.
+    StopFeedFile(u64),
+    /// A folder being copied into another account, stopped (issue #583).
+    StopFolderCopy,
 }
 
 impl Do {
@@ -172,6 +176,8 @@ impl Do {
             Do::BackupNow => Action::FolderBackup(BackupAction::Now),
             Do::BackupOptions => Action::FolderBackup(BackupAction::Options),
             Do::Review => Action::Review,
+            Do::StopFolderCopy => Action::Run("folder.stopCopy", json!({})),
+            Do::StopFeedFile(download) => Action::Run("feed.stopFile", json!({"download": download})),
         }
     }
 }
@@ -404,6 +410,18 @@ impl Activity {
                 quiet: false,
             });
         }
+        if let Some(c) = s.copying_folder() {
+            let to = s.account(c.to).map(|a| a.shown_name().to_string()).unwrap_or_default();
+            self.work.push(Work {
+                key: "folder-copy".into(),
+                icon: Icon::Folder,
+                title: tf!("Copying {folder} to {account}", folder = c.name, account = to),
+                detail: tf!("Messages: {done} of {total}", done = crate::i18n::number(c.done as u64), total = crate::i18n::number(c.total as u64)),
+                permille: mailcraft_engine::model::job::progress::permille(c.done as u64, c.total as u64),
+                action: Some(("Stop", Do::StopFolderCopy)),
+                quiet: false,
+            });
+        }
         if let Some((_, path)) = s.archiving_now() {
             let title = if path.is_empty() {
                 tl!("Deleting old mail").to_string()
@@ -412,6 +430,18 @@ impl Activity {
             };
             let detail = so_far(s.archive_so_far().unwrap_or(0));
             self.work.push(Work { key: "archive".into(), icon: Icon::Archive, title, detail, permille: None, action: None, quiet: false });
+        }
+        // Files of news feeds' items (issue #543), also once the item or its feed is gone.
+        for d in s.feed_downloads() {
+            self.work.push(Work {
+                key: format!("feed-file:{}", d.id),
+                icon: Icon::Download,
+                title: mailcraft_engine::model::file_name(&d.path).to_string(),
+                detail: crate::feeds::downloading(d),
+                permille: mailcraft_engine::model::job::progress::permille(d.done, d.total),
+                action: Some(("Stop", Do::StopFeedFile(d.id))),
+                quiet: false,
+            });
         }
         if let UpdateState::Downloading { version, done, total } = update {
             self.work.push(Work {
@@ -482,7 +512,11 @@ impl Activity {
 
 /// "120 messages so far", or nothing before the first.
 fn so_far(n: usize) -> String {
-    if n == 0 { String::new() } else { tf!("{n} messages so far", n = i18n::number(u64::try_from(n).unwrap_or(u64::MAX))) }
+    match n {
+        0 => String::new(),
+        1 => tl!("1 message so far").to_string(),
+        n => tf!("{n} messages so far", n = i18n::number(u64::try_from(n).unwrap_or(u64::MAX))),
+    }
 }
 
 /// An account that waits for you to do something: sign in (again, or with Microsoft rather than
@@ -583,6 +617,11 @@ pub(crate) fn account_words(s: &Session, a: &mailcraft_engine::AccountState) -> 
         SyncStatus::Error { kind: FailureKind::MicrosoftNoPasswords, .. } => tl!("Sign in with Microsoft").to_string(),
         SyncStatus::Error { kind: FailureKind::MicrosoftImapClosed, .. } => tl!("Mailbox won't open").to_string(),
         SyncStatus::Error { kind: FailureKind::UntrustedCertificate(..), .. } => tl!("Certificate not trusted yet").to_string(),
+        // One that signs in in the browser has no password here: why it was refused, where
+        // that's known to need someone else (issue #582).
+        SyncStatus::NeedsPassword { error } if a.config.oauth.is_some() => {
+            i18n::fixed_reason(error).unwrap_or_else(|| tl!("Sign-in needed").to_string())
+        }
         SyncStatus::NeedsPassword { .. } => tl!("Password needed").to_string(),
         SyncStatus::Syncing { folder, progress, .. } => syncing_words(s, &a.config.id, folder, progress.as_ref()),
         SyncStatus::Connecting => tl!("Connecting…").to_string(),

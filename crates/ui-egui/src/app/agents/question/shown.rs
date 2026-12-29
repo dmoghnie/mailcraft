@@ -3,6 +3,7 @@
 //! password goes with it. Each line as it is, its hidden characters shown and cut short where
 //! it's long; and what Send sends tied to what was asked about.
 
+use super::addresses;
 use serde_json::Value;
 
 use crate::*;
@@ -61,6 +62,54 @@ pub(crate) fn shown(text: &str) -> String {
     cut(text, LINE_SHOWN)
 }
 
+/// What closes a quotation in some language, or looks like it (primes, their full-width and
+/// ornamental forms).
+fn is_quote(c: char) -> bool {
+    matches!(
+        c,
+        '"' | '«' | '»'
+            | '`'
+            | '´'
+            | '\u{02B9}'..='\u{02BF}'
+            | '\u{02DD}'
+            | '\u{02EE}'
+            | '\u{05F3}'..='\u{05F4}'
+            | '\u{2018}'..='\u{201F}'
+            | '\u{2032}'..='\u{2037}'
+            | '\u{2039}'..='\u{203A}'
+            | '\u{2057}'
+            | '\u{275B}'..='\u{2760}'
+            | '\u{276E}'..='\u{276F}'
+            | '\u{2E00}'..='\u{2E0D}'
+            | '\u{2E1C}'..='\u{2E1D}'
+            | '\u{2E20}'..='\u{2E21}'
+            | '\u{2E42}'
+            | '\u{300A}'..='\u{300F}'
+            | '\u{301D}'..='\u{301F}'
+            | '\u{FF02}'
+            | '\u{FF07}'
+            | '\u{FF40}'
+            | '\u{FF62}'..='\u{FF63}'
+            | '\u{1F676}'..='\u{1F678}'
+    )
+}
+
+/// An agent's own name as the question has it, without the quotes of any language it's put in.
+pub(in crate::app::agents) fn shown_name(name: &str) -> String {
+    let name: String = name.trim().chars().filter(|c| !is_quote(*c)).collect();
+    cut(&name, 40)
+}
+
+/// [`shown`], with more of it: a command's params where agents' actions are listed.
+pub(in crate::app::agents) fn shown_most(text: &str) -> String {
+    cut(text, 900)
+}
+
+/// "… and 12 more characters": how much of a text cut short isn't shown.
+pub(in crate::app::agents) fn more_characters(n: usize) -> String {
+    if n == 1 { tl!("… and 1 more character").to_string() } else { tf!("… and {n} more characters", n = n) }
+}
+
 /// [`shown`], cut past `most` characters.
 fn cut(text: &str, most: usize) -> String {
     let total = text.chars().count();
@@ -68,7 +117,7 @@ fn cut(text: &str, most: usize) -> String {
     for (i, c) in text.chars().enumerate() {
         if i == most {
             out.push(' ');
-            out.push_str(&tf!("… and {n} more characters", n = total - most));
+            out.push_str(&more_characters(total - most));
             break;
         }
         if hidden(c) {
@@ -83,8 +132,20 @@ fn cut(text: &str, most: usize) -> String {
 /// A file or folder on this computer, or what a rule or a Quick Step does, as the question shows
 /// it: whole, its hidden characters marked (found in the ninth review: cut short, where it went
 /// could be hidden past the cut; in the eleventh, a long condition hid a rule's delete).
-pub(super) fn whole(text: &str) -> String {
+pub(in crate::app::agents) fn whole(text: &str) -> String {
     cut(text, usize::MAX)
+}
+
+/// A server, whole as a URL is (found in the thirteenth review: a server's name, cut at 200
+/// characters, hid where the password went past what was shown), and how it's encrypted.
+pub(in crate::app::agents) fn server_whole(srv: &mailcraft_engine::model::ServerConfig) -> String {
+    use mailcraft_engine::model::Security;
+    let server = format!("{}:{}", whole(&addresses::shown(srv.host.trim())), srv.port);
+    match srv.security {
+        Security::None => tf!("{server}, not encrypted", server = server),
+        Security::Tls => format!("{server}, SSL/TLS"),
+        Security::StartTls => format!("{server}, STARTTLS"),
+    }
 }
 
 /// A person as the question shows them: their address whole, its hidden characters marked, after
@@ -203,25 +264,20 @@ impl MailApp {
     /// As [`MailApp::described_check`], of `config` where it's given in place of what the params
     /// make (`account.useProviderServers`'s servers).
     pub(super) fn described_config(&self, config: Option<mailcraft_engine::model::AccountConfig>, params: &Value, check: bool) -> Vec<String> {
-        use mailcraft_engine::model::{IncomingServer, Security, ServerConfig};
+        use mailcraft_engine::model::IncomingServer;
         let s = &self.session;
         let Some(c) = config.or_else(|| s.account_to_check(params)) else { return Vec::new() };
         let kept = params.get("account").and_then(Value::as_str).and_then(|id| s.account(id)).map(|a| a.config.clone());
         // Each how it's encrypted (found in review: a change of it alone said nothing).
-        let at = |srv: &ServerConfig| {
-            // Whole, as a URL is (found in the thirteenth review: a server's name, cut at 200
-            // characters, hid where the password went past what was shown).
-            let server = format!("{}:{}", whole(srv.host.trim()), srv.port);
-            match srv.security {
-                Security::None => tf!("{server}, not encrypted", server = server),
-                Security::Tls => format!("{server}, SSL/TLS"),
-                Security::StartTls => format!("{server}, STARTTLS"),
-            }
-        };
+        let at = server_whole;
         // The one the check signs in to, as it chooses it (found in the thirteenth review: this
         // chose JMAP first and the check POP, on a POP account given a JMAP address).
         let incoming = |a: &mailcraft_engine::model::AccountConfig| match a.incoming_server() {
-            IncomingServer::Graph(u) | IncomingServer::Ews(u) | IncomingServer::Jmap(u) => Some(whole(u)),
+            // Looked for where the address's domain says it is.
+            IncomingServer::Ews(mailcraft_engine::model::EWS_AUTODISCOVER) => {
+                Some(format!("{} (Autodiscover)", whole(a.email.rsplit('@').next().unwrap_or_default())))
+            }
+            IncomingServer::Graph(u) | IncomingServer::Ews(u) | IncomingServer::Jmap(u) => Some(whole(&addresses::shown(u))),
             IncomingServer::Pop(srv) => Some(at(srv)),
             IncomingServer::Imap(srv) => (!srv.host.trim().is_empty()).then(|| at(srv)),
         };
@@ -255,12 +311,35 @@ impl MailApp {
         if let Some((delete, keep_days, with_trash)) = pop(&c).filter(|p| differs(&|k| pop(k).as_ref() != Some(p))) {
             out.push(match (delete, keep_days) {
                 (true, _) => tl!("Mail is deleted from the POP server once it's downloaded").to_string(),
+                (false, Some(1)) => tl!("Mail is deleted from the POP server 1 day after it's downloaded").to_string(),
                 (false, Some(days)) => tf!("Mail is deleted from the POP server {days} days after it's downloaded", days = days),
                 (false, None) => tl!("A copy of mail stays on the POP server").to_string(),
             });
             if with_trash && !delete {
                 out.push(tl!("Mail deleted here for good is deleted from the POP server").to_string());
             }
+        }
+        // One given, and the servers it's sent to (never the password itself): the words named
+        // the servers alone, and said nothing of it. Sent to none (the sign-in is in the browser,
+        // or the outgoing server takes none), it's only said to be given.
+        let given = |key: &str| params.get(key).and_then(Value::as_str).is_some_and(|p| !p.is_empty());
+        let own = c.smtp_username.is_some();
+        let sends = outgoing(&c).filter(|_| c.smtp_sign_in != mailcraft_engine::model::SignInMethod::None);
+        // One that signs in in the browser has no password to send, and calendars alone aren't
+        // checked before they're added.
+        let by_password = c.oauth.is_none() && c.graph.is_none();
+        let sent = by_password && !(check && params.get("dav").is_some_and(Value::is_string));
+        let mut goes = Vec::new();
+        for (key, servers) in [("password", [incoming(&c), sends.clone().filter(|_| !own)]), ("smtpPassword", [None, sends.clone().filter(|_| own)])]
+        {
+            if !given(key) {
+                continue;
+            }
+            let to: Vec<String> = servers.into_iter().flatten().filter(|_| sent).collect();
+            if to.is_empty() {
+                goes.push(super::unsaid::is_given(key));
+            }
+            goes.extend(to.into_iter().map(|server| tf!("A new password goes to {server}", server = server)));
         }
         if let Some(k) = &kept {
             if k.sign_in != c.sign_in {
@@ -287,12 +366,18 @@ impl MailApp {
             // whatever made it ask; a change's, where it signs in elsewhere or otherwise (found in
             // the fifteenth review: the outgoing server's own went to a new outgoing server, said
             // of neither, when the incoming one's alone was given).
-            let given = |key: &str| params.get(key).and_then(Value::as_str).is_some_and(|p| !p.is_empty());
-            if check || !out.is_empty() {
+            // A sign-in in the browser goes where a change of its servers says; its check sends none.
+            if !by_password {
+                if !check && !out.is_empty() {
+                    let servers = [incoming(&c), sends].into_iter().flatten();
+                    let said: Vec<String> = servers.map(|server| tf!("Its sign-in from the browser goes to {server}", server = server)).collect();
+                    out.extend(said);
+                }
+            } else if check || !out.is_empty() {
                 if let Some(i) = incoming(&c).filter(|_| !given("password")) {
                     out.push(tf!("The password it has goes to {server}", server = i));
                 }
-                match (outgoing(&c), c.smtp_username.is_some()) {
+                match (sends, own) {
                     (Some(o), true) if !given("smtpPassword") => {
                         out.push(tf!("The outgoing server's password it has goes to {server}", server = o));
                     }
@@ -304,6 +389,7 @@ impl MailApp {
                 out.push(tf!("Name: {name}", name = whole(&c.name)));
             }
         }
+        out.extend(goes);
         out
     }
 
@@ -325,10 +411,10 @@ impl MailApp {
         let user = user.map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
         let mut out = Vec::new();
         if !caldav.trim().is_empty() {
-            out.push(tf!("Calendar server: {url}", url = whole(caldav.trim())));
+            out.push(tf!("Calendar server: {url}", url = whole(&addresses::shown(caldav.trim()))));
         }
         if !carddav.trim().is_empty() {
-            out.push(tf!("Contacts server: {url}", url = whole(carddav.trim())));
+            out.push(tf!("Contacts server: {url}", url = whole(&addresses::shown(carddav.trim()))));
         }
         out.push(tf!("Signs in as: {user}", user = whole(user.as_deref().unwrap_or(a.config.login_name()))));
         if user.is_none() {
@@ -407,9 +493,9 @@ impl MailApp {
             "meetings.addRoom" => text("url").map(|u| tf!("Meeting room link: {link}", link = whole(u))),
             // Found in the twenty-second review: its links shown as ways to join, unasked.
             "meetings.addHost" => text("host").map(|h| tf!("Links to {host} in invitations are shown as ways to join the meeting", host = whole(h))),
-            "meetings.defaultRoom" => {
-                text("room").and_then(|r| s.meeting_room_link(r)).map(|u| tf!("Default meeting room link: {link}", link = whole(&u)))
-            }
+            "meetings.defaultRoom" => text("room")
+                .and_then(|r| s.meeting_room_link(r))
+                .map(|u| tf!("Default meeting room link: {link}", link = whole(&addresses::shown(&u)))),
             "meetings.forAll" => {
                 let on = params.get("on").and_then(Value::as_bool).unwrap_or(!s.prefs.meeting_for_all);
                 let link = s.meeting_room_link("").map_or_else(|| tl!("None").to_string(), |u| whole(&u));
@@ -800,7 +886,7 @@ impl MailApp {
             out.push(tf!("Folder on this computer: {dir}", dir = whole(dir)));
         }
         if command.starts_with("folder.") {
-            let account = text("account").map(str::to_string).or_else(|| s.current_account().map(|a| a.config.id.clone())).unwrap_or_default();
+            let account = text("account").map(str::to_string).or_else(|| s.account_for(command).map(|a| a.config.id.clone())).unwrap_or_default();
             let role = text("role").and_then(mailcraft_engine::model::FolderRole::from_code);
             let folder = text("folder").map(str::to_string).or_else(|| role.and_then(|r| s.account(&account)?.folder(r)).map(|f| f.path.clone()));
             if let Some(f) = &folder {

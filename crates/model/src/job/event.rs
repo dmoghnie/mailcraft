@@ -105,6 +105,12 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "FailureKind::is_other")]
         kind: FailureKind,
     },
+    /// The categories in an Exchange or Microsoft 365 account's own list (Outlook's Color
+    /// Categories), read as it syncs.
+    CategoriesRead {
+        account: String,
+        list: Vec<crate::organize::Category>,
+    },
     /// The shared mailboxes added to an Exchange or Microsoft 365 account that its folder
     /// listing couldn't open, each one's address and why (said in Account settings); none when
     /// every one opened. Said after each listing of its folders.
@@ -154,6 +160,22 @@ pub enum Event {
         unchanged: bool,
         error: Option<String>,
     },
+    /// What [`Job::FetchFeed`] came to, for the feed `feed`: the one of that number, so an answer
+    /// that was on its way as the feed was signed in to, or its address changed, isn't that one's.
+    FeedFetched {
+        account: String,
+        feed: String,
+        asked: u64,
+        read: crate::feed::FeedRead,
+    },
+    /// How a [`Job::FetchFeedFile`] goes: `done` bytes of `total` (0: not said), until `end` says
+    /// how it went (an error's text; `None`: whole).
+    FeedFile {
+        download: u64,
+        done: u64,
+        total: u64,
+        end: Option<Result<(), String>>,
+    },
     /// Server settings found for an address (`None`: nothing published; guess instead).
     /// `elsewhere`: found through DNS alone, they name a server in this other domain.
     Discovered {
@@ -185,6 +207,27 @@ pub enum Event {
         check: u64,
         incoming: Checked,
         outgoing: Checked,
+    },
+    /// How an LDAP directory checked ([`Job::CheckLdap`] with this `check`). `found`: a search of
+    /// it finds people; one that went through and finds none is likely searched in the wrong
+    /// place, or shows them only once signed in.
+    LdapChecked {
+        check: u64,
+        result: Checked,
+        found: bool,
+        /// The other servers it sends MailCraft on to that the user hasn't allowed.
+        others: Vec<ServerConfig>,
+    },
+    /// More on what an LDAP directory answered to `query`, before its [`Event::Directory`].
+    LdapFound {
+        directory: String,
+        query: String,
+        /// There are more people than it gave.
+        more: bool,
+        /// The other servers it named that weren't asked: the user hasn't allowed them.
+        others: Vec<ServerConfig>,
+        /// Why servers the user allowed couldn't be asked, each with its name.
+        unreached: Vec<String>,
     },
     /// Show this page in the browser (an OAuth sign-in page).
     OpenUrl {

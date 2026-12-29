@@ -16,14 +16,13 @@ mod signature;
 
 pub use accounts::{ENCRYPTION_REQUIRED, NO_EXCEPTIONS};
 pub use agents::KEPT_BY_ORGANISATION;
-pub use signature::DETAILS;
 
 /// Said of a setting the organisation locked.
 pub const BY_ORGANISATION: &str = "Set by your organisation";
 
 /// The settings an organisation may set: every one MailCraft has but the person's own state
 /// (what's open, folded, ordered or searched lately, and what names their accounts' folders).
-pub const ORG_SETTINGS: [&str; 118] = [
+pub const ORG_SETTINGS: [&str; 124] = [
     "ai.scriptBrowserOn",
     "ai.scriptBrowserEndpoint",
     "ai.scriptBrowserAlternate",
@@ -81,6 +80,11 @@ pub const ORG_SETTINGS: [&str; 118] = [
     "composeHtml",
     "signatureLine",
     "attachmentReminder",
+    "replyOneLine",
+    "replyQuoted",
+    "bccMyself",
+    "repliesInFolder",
+    "hideEmptyLocal",
     "textSize",
     "closeToTray",
     "startInTray",
@@ -92,6 +96,7 @@ pub const ORG_SETTINGS: [&str; 118] = [
     "blockedSenders",
     "safeSenders",
     "newMailWindow",
+    "replyClosesWindow",
     "replyWindow",
     "ctrlEnter",
     "undoSendSecs",
@@ -211,6 +216,7 @@ impl Session {
     fn refresh_effective(&mut self) {
         if self.organisation.is_empty() {
             self.org = crate::policy::Effective::default();
+            self.refresh_given_ldap();
             return;
         }
         let mut domains: Vec<String> = self.accounts.iter().map(|a| domain_of(&a.config.email)).filter(|d| !d.is_empty()).collect();
@@ -251,6 +257,7 @@ impl Session {
         e.notes = notes;
         e.held = held;
         self.org = e;
+        self.refresh_given_ldap();
         self.apply_org_defaults();
         self.hold_org_locks();
         self.apply_org_signatures();

@@ -115,7 +115,7 @@ pub(super) fn text_with_tables(html: &str, tables: &mut Vec<mime::PastedTable>) 
     let mut rest = html.to_string();
     while tables.len() < TABLES_MAX {
         let Some((before, code, after)) = mime::split_marked(&rest, mime::TABLE_CLASS) else { break };
-        let (t, st) = rich::from_written(&mime::written_rich(&before));
+        let (t, st) = written(&before);
         rich::append(&mut text, &mut styles, &t, &st);
         let table = mime::own_table(&code);
         if !text.is_empty() && !text.ends_with('\n') {
@@ -129,7 +129,7 @@ pub(super) fn text_with_tables(html: &str, tables: &mut Vec<mime::PastedTable>) 
             }
             // No table any more (one changed on the server into a box of text): its text.
             None => {
-                let (t, st) = rich::from_written(&mime::written_rich(&code));
+                let (t, st) = written(&code);
                 let lines = format!("{t}\n");
                 let mut line_styles = st;
                 line_styles.fit(&lines);
@@ -138,7 +138,7 @@ pub(super) fn text_with_tables(html: &str, tables: &mut Vec<mime::PastedTable>) 
         }
         rest = after;
     }
-    let (t, st) = rich::from_written(&mime::written_rich(&rest));
+    let (t, st) = written(&rest);
     if t.trim().is_empty() {
         // Nothing after the last table: no empty line after it.
         if text.ends_with('\n') {
@@ -149,6 +149,18 @@ pub(super) fn text_with_tables(html: &str, tables: &mut Vec<mime::PastedTable>) 
         rich::append(&mut text, &mut styles, &t, &st);
     }
     (text, styles)
+}
+
+/// A part of a saved message's own HTML as text and styles, its quoted paragraphs quoted.
+fn written(html: &str) -> (String, Styles) {
+    let (text, styles) = rich::from_written(&mime::written_rich(&rich::cited::mark_quoted(html)));
+    match rich::cited::take_marks(&text, &styles) {
+        Some((text, mut styles, lines)) => {
+            styles.paras.iter_mut().zip(lines).for_each(|(p, quoted)| p.quote = quoted);
+            (text, styles)
+        }
+        None => (text, styles),
+    }
 }
 
 #[cfg(test)]

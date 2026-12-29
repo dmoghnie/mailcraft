@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// The right-click menu on the text, as Outlook's: a misspelled word's suggestions, Ignore all
-/// and Add to dictionary; Cut, Copy, Paste and Select all; the link (insert, edit, open,
-/// remove); and clearing the formatting.
+/// The right-click menu on the text, as Outlook's: Undo and Redo; a misspelled word's
+/// suggestions, Ignore all and Add to dictionary; Cut, Copy, Paste and Select all; the link
+/// (insert, edit, open, remove); and clearing the formatting.
 /// `more` adds to its end (a table's cell: its rows and columns, gap 21).
 pub(super) fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>, mut more: Option<&mut dyn FnMut(&mut Ui)>) {
     let n = c.body.chars().count();
@@ -24,6 +24,14 @@ pub(super) fn text_menu(resp: &egui::Response, ed: &mut Editor, c: &mut Compose,
             clicked
         };
         let some = !sel.is_empty();
+        let [can_undo, can_redo] = ed.can_step.map(|can| can && !c.sending);
+        if item(ui, "Undo", "Ctrl+Z", can_undo) {
+            ed.asked = Some(false);
+        }
+        if item(ui, "Redo", "Ctrl+Y", can_redo) {
+            ed.asked = Some(true);
+        }
+        ui.separator();
         if let Some(offer) = ed.spelling.offer.clone() {
             spelling::menu_items(ui, ed, c, &offer, acts);
         }

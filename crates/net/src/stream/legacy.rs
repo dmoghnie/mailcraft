@@ -6,9 +6,10 @@
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpStream};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-/// How long the second hello waits, to connect and for each answer: it only adds to a failure.
+/// How long the second hello waits, to connect and then for the whole answer (a server sending a
+/// byte now and then held it for hours): it only adds to a failure.
 const PATIENCE: Duration = Duration::from_secs(8);
 /// How long the server is listened to before the second hello, when it sent nothing on the
 /// first connection: one that refuses this computer closes this one as fast, where a TLS
@@ -92,7 +93,7 @@ pub(crate) fn ask(at: SocketAddr, host: &str, listen_first: bool) -> Asked {
     if ready.and_then(|()| sock.write_all(&hello(host))).is_err() {
         return Asked::Unknown;
     }
-    answer(&mut sock).map_or(Asked::Unknown, Asked::Chose)
+    answer(&mut super::Until { s: sock, end: Instant::now() + PATIENCE, stop: None }).map_or(Asked::Unknown, Asked::Chose)
 }
 
 /// Whether the server closes `sock` within [`QUIET`], nothing having been said to it; what it

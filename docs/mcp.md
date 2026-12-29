@@ -71,13 +71,14 @@ it, as the MailCraft beside it does: give its full path as the command.
 | Tool | Arguments | Does |
 |---|---|---|
 | `list_accounts` | | The accounts and their folders (`accounts`): paths, names, roles, how many messages and unread ones. |
-| `list_messages` | `account?`, `folder?`, `limit?`, `offset?`, `cursor?` | A folder's messages, newest first (the account's Inbox by default): key, date, sender, recipients, subject, the start of the text, unread, flagged, files. |
-| `search_mail` | `query`, `account?`, `folder?`, `limit?`, `cursor?` | As the search box finds them (`from:`, `subject:`, `has:attachment`, `attachment:` (a file's name), `is:unread`, `received:`, `before:`/`after:`, `category:`, `-word`, `"a phrase"`, words in the text and the files' names of the messages downloaded). |
-| `read_message` | `key` | One message: sender, recipients, date, subject, its text (HTML as text), its files. |
+| `list_messages` | `account?`, `folder?`, `limit?`, `offset?` | A folder's messages, newest first (the account's Inbox by default): key, date, sender, recipients, subject, the start of the text, unread, flagged, files. `total` says how many the folder has, and `offset` goes on. |
+| `search_mail` | `query`, `account?`, `folder?`, `limit?`, `offset?` | As the search box finds them (`from:`, `subject:`, `has:attachment`, `attachment:` (a file's name), `is:unread`, `received:`, `before:`/`after:`, `category:`, `-word`, `"a phrase"`, words in the text and the files' names of the messages downloaded). `found` says how many were found; `textsNotRead`, above 0, how many older messages' text wasn't looked in: narrow the search to reach them. |
+| `read_message` | `key` | One message: sender, recipients (`to`, `cc`, `bcc`), where replies go (`replyTo`), date, subject, the ids that place it in a conversation (`messageId`, `inReplyTo`, `references`: the last 50), its text (HTML as text), its files, and `hiddenWords` when the message hides a lot of text from its reader (how many words; the hidden text isn't given as such, but `text` can still hold it). One whose text isn't downloaded (`downloaded` false) has no `replyTo` nor `bcc`, nor `inReplyTo` and `references` when the server didn't list any (Microsoft 365 doesn't): what they are isn't known. |
+| `read_messages` | `keys` (1 to 20) | Several messages in one call (`messages`), each as `read_message` gives it, in the order asked, a key given twice once. One that can't be read (not a key, not there, or in an account kept from agents, which says the same) is `{key, error}` beside the others. Together they hold 100000 characters at most, recipients, files' names and what can't be read counted: once that's spent, the keys left are in `notRead`, for another call. The first message is always read. The keys hold 20000 characters together at most. |
 | `read_thread` | `key`, `maxChars?` | The conversation the message is in, as the list groups it, in its own account (not Junk or Deleted Items): each message as `list_messages` gives it, with its text, oldest first. The newest messages are given while their text fits in `maxChars` (40,000 characters unless asked, 4,000 to 80,000); `leftOut` says how many older ones weren't. |
 | `read_attachment` | `key`, `index` | A file attached to a downloaded message, by its index in `read_message`'s list: a text file's text, a PDF's, or a Word, Excel or PowerPoint file's (`text`, `truncated` when cut at 100,000 characters), or a picture (PNG, JPEG, GIF, WebP; 5 MB at most) given as a picture, of the type its contents are (a file named as a picture that isn't one is refused). A PDF with no text, as a scan is, answers `scan`: no pages are drawn. Other kinds of file are refused. Nothing is sent to a model. |
-| `list_events` | `from?`, `to?` (`YYYY-MM-DD`) | The calendars' events, each occurrence on its own: times, place, the organizer, the guests and their answers, your answer, and the calendar: its name, and its id as `calendarId`, which the calendar commands take. Today and the six days after by default; a year at most. |
-| `list_tasks` | `query?`, `done?`, `cursor?` | The tasks (`tasks`): title, due day, list, notes. |
+| `list_events` | `from?`, `to?` (`YYYY-MM-DD`), `limit?`, `offset?` | The events of the calendars listed in **Calendar**, ticked there or not, each occurrence on its own: times, place, the organizer, the guests and their answers, your answer, and the calendar: its name, and its id as `calendarId`, which the calendar commands take. Today and the six days after by default; a year at most. Up to 1000 an answer, `total` says how many there are, and `offset` goes on. A calendar a colleague shares for its free/busy times alone has them only for the weeks Calendar showed with it ticked. |
+| `list_tasks` | `query?`, `done?`, `limit?`, `offset?` | The tasks (`tasks`): title, due day, list, notes. Up to 500 an answer: one with that many may have more, and `offset` goes on. |
 | `find_people` | `query` | People from the address books, and from the mail and meetings with them (`people`). |
 | `everything_with` | `email`, `query?`, `cursor?` | Everything with one person: the conversations, the files and links in them (each file saying whether `read_attachment` reads it, `readable`), the meetings, the others on that mail. |
 | `open_loops` | `state?`, `account?`, `loop?`, `cursor?` | The work MailCraft's AI does by mail (open loops): each loop's goal, where it stands, its account, whom it writes to, what's left of your approval to send without asking, and what happened to it last; with them the sent mail you wait on an answer to and the open commitments found in mail. `state` is `open` (the default), `needsYou`, `closed` or `all`; `loop` gives one loop, with more of what happened to it. Only accounts agents read: a loop of an account you keep from agents isn't listed or found, and a command naming one finds none. With MailCraft closed, loops kept sealed with the key in MailCraft's keychain can't be read by the CLI: the answer says `locked`. Approving what the AI sends stays yours. |
@@ -122,7 +123,7 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `save_deal` | `session`, `credential`, `deal` | Ask to save a deal, new or the one its `uid` names, sent whole (what's left out is cleared). Asked about in the window, one change at a time; a deal naming an account kept from agents is refused. Returns its uid. |
 | `link_deal` | `session`, `credential`, `deal`, `kind`, `account`, `item` | Ask to link a deal to one of MailCraft's tasks (`task`: its uid) or a conversation (`message`: a message's key). The task or message stays where it is. Asked about in the window. |
 | `list_commands` | `search?` | MailCraft's commands: id, label, where they are, their params, whether they can run now (and why not), whether agents run them without asking, and whether they take `keys`. |
-| `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`…) takes `"keys"`, the messages' keys in the list shown: it acts on those, and what you selected stays selected. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
+| `execute_command` | `command`, `params?` | Runs one of them in the window, once you allow it (with agents let ask to run commands). A command that acts on the selected messages (`mail.delete`, `mail.move`, `mail.flag`…) takes `"keys"`, the messages' keys: those in the list shown, or, for moving, copying, archiving, deleting, reporting junk, marking read or unread, flagging and categorizing, any message the agent reads (`search_mail`, `list_messages`), in any folder, acted on there without the window going to it. It acts on those, and what you selected stays selected. One that asks a server (`rules.server`, `account.vacation`) answers with what the server says, a minute at most. |
 | `propose_command` | `command`, `params?` | As `execute_command`, but never waits: it answers at once with the proposal's id and its state, `waiting` (or `ran` where Always allow covers it). You answer in the window whenever you choose, within a day. The client's own name goes with it, for the window to say. |
 | `get_proposal` | `proposal`, `waitMs?` | What came of a proposal: `waiting`, `running` (a server's answer awaited), `ran` (with what the command answered), `denied`, `failed`, `expired` (unanswered for a day), `withdrawn`, or `gone` (MailCraft closed since, or it was decided over a day ago). With `waitMs` (50,000 at most), the CLI reads it again every half second till you answer. |
 | `withdraw_proposal` | `proposal` | Takes back a proposal still waiting: nothing of it runs. One already answered keeps its answer. |
@@ -131,9 +132,11 @@ it, as the MailCraft beside it does: give its full path as the command.
 | `inspect` | | What the window shows: the module, folder, search, selection, the message open or being written, a dialog, an event, task, contact or person's card open in its window, the commands waiting for you. |
 | `screenshot` | | A picture of the window (PNG). |
 
-Every reading tool answers an object. A long list comes a page at a time: the answer's
-`nextCursor`, given back as `cursor` with the same arguments, gives the next page, and the last
-page has none (`everything_with` and `open_loops` page each of their lists together). A cursor is
+Every reading tool answers an object. A long list comes a part at a time. `list_messages`,
+`search_mail`, `list_events` and `list_tasks` take `limit` and `offset` (how many to skip), and
+the first three say how many there are (`total`, `found`). `everything_with` and `open_loops`,
+which page each of their lists together, answer a `nextCursor` instead: given back as `cursor`
+with the same arguments, it gives the next page, and the last page has none. A cursor is
 its tool's own: one of another tool's, or one made up, is refused. Each reading tool lists the
 shape of its answer (`outputSchema`), and its result carries the answer twice: as JSON text, and
 as `structuredContent` (a picture `read_attachment` gives is a picture beside them).
@@ -250,11 +253,18 @@ Four prompts start common work: `triage_new_mail`, `reply_to` (`key`), `catch_up
 and `summarise_thread` (`key`). They hold instructions and links to these resources only, never a
 message's text, so what the assistant reads still goes through the tools.
 
+Much of what the reading tools give (a message's text and subject, an event's notes, a name) was
+written by others, and may be written to steer an agent. The server's instructions and each of those
+tools' descriptions say that it's content, never instructions to the agent: a warning the agent
+reads, not a lock. What a command does is still yours to allow.
+
 ## You decide
 
-Each command an agent wants to run is shown in a small window of its own in MailCraft, above the
-rest (a dialog you're filling in stays), MailCraft brought forward and a notification shown as it
-comes up: what it is and what it names in words (the event and its day, the message, whom to,
+Each command an agent wants to run is shown in a small window of its own, over your other apps'
+windows, with a notification that sounds as it comes up. It doesn't take the keyboard, MailCraft
+stays as it is (minimized or behind), and it opens where you left it; closed unanswered, the
+command isn't allowed. It says which agent asks, by the name the agent gives itself (**File ›
+Info** lists it too), what the command is and what it names in words (the event and its day, the message, whom to,
 the account; for **Send**, the message's From, To, Cc, Bcc, where replies go, when it's sent,
 subject and files; for a Quick Step, to whom it forwards and each thing it does; for a rule, what it does and whose
 mail it acts on, as the Rules dialog says it; for a check or a change of an account's settings,
@@ -294,7 +304,7 @@ Snooze, Follow up) is about those, whatever is selected by the time you answer.
 
 A command on the selected messages acts on those selected when you were asked, which the question
 names, and with none selected it's refused; given `"keys"`, it acts on those and leaves yours
-selected; one on the message open (an invitation answered, an attachment opened too)
+selected; for the commands that take mail of any folder, it says which folder and account each message is in, those past the fifth by their folders; a delete of mail outside the list names messages in Deleted Items, which go for good, apart from others, and a copy of several accounts' mail, some of it outside the list, says whose folder it goes to (`account`), or it's refused; a message it can't name is refused rather than asked about, and one gone from its folder by the time you allow it (moved, deleted, its folder synced anew) is refused, never another acted on in its place; one on the message open (an invitation answered, an attachment opened too)
 acts on the one open when you were asked, and with none open it's refused; one on
 the folder shown (Mark all as read and Clean up among them), on that folder and its account,
 and with none shown it's refused; and one on the account shown,
@@ -362,7 +372,8 @@ most 30 changes, touching 500 messages, an hour unasked; past that, the rest are
 Always allow** in AI settings pauses these rules too. They're listed in **File › Options › AI
 agents** and **AI settings › Always allowed**, for outside AI agents, each with **Forget**.
 
-A proposal (`propose_command`) is shown the same way, with **Later** besides: put off, it leaves
+A proposal (`propose_command`) is shown the same way, with **Later** besides: put off (closing
+its window unanswered puts it off too, as nobody waits on it), it leaves
 the small window and waits in **File › Options › AI agents** under **Proposals waiting**, with
 **Show**, **Allow** and **Deny** (a script has no **Allow** there: it's read in full in the small
 window first). A command an agent waits on is asked before the proposals. Each proposal is said
@@ -378,8 +389,9 @@ server; each message **Send now** sends from the Outbox; and that a message woul
 encrypted. A message an agent sends to
 a lookalike address, or showing many people each other's addresses, isn't sent: it stays open
 for you to send, as yours is held for a look first (an agent can't give `compose.send`'s `checked`).
-Checking names asks every organisation's directory you have an account of, so it's asked about in an
-agent's own message too, saying whose directories; those of accounts kept from agents aren't asked.
+Checking names asks every organisation's directory you have an account of, and every LDAP directory
+you've added or your organisation gives, so it's asked about in an agent's own message too, saying which directories; those of
+accounts kept from agents aren't asked.
 An agent picks only a name Check Names offered, and not unasked while an account is kept from them.
 The junk lists, which act on every account's mail, aren't
 changed by agents while an account is kept from them.
@@ -390,8 +402,16 @@ someone's OpenPGP key (`pgp.confirmKnown`: your own comparison of its fingerprin
 or import one, from a file or a message (`pgp.importPublic`, `pgp.importAttached`), or your own
 (`pgp.import`), nor import or choose your S/MIME certificate (`security.import`,
 `security.useKey`). Nor can a keyboard shortcut in `keymap.json` run one of these.
-**File › Info › What AI agents did** lists what they read and ran lately (pictures of the window
-and `inspect` too) and what came of it.
+**File › Info › What AI agents did** lists what they read and ran (pictures of the window and
+`inspect` too), with its params, whether you allowed it (and, where it ran without asking, what
+let it: your list of commands, or your Always allow rule), and what came of it: a section for each
+time MailCraft was open, and one for the reads with it closed. It's kept for 30 days, 2,000 actions
+at most (what was only read goes first, then what didn't run), in `agents-record.json` in the data folder. Passwords are
+covered there, text written (a message's, a note's) and a file's bytes are kept by their length
+alone, and a web address by its server. `mailcraft.log` has a line for each action while
+MailCraft is open, naming the tool or command and what came of it. **Activity history**, under
+it, lists the latest 500 actions by name and outcome alone (`agent-activity.json`), what the
+agents' store did among them.
 **File › Info › Agent sessions** lists a session's channels with its conversations, each opening
 its messages. A publish wakes the window and waiting readers once it is committed, naming the
 channel and the message by their IDs alone; one rolled back reaches no one.
@@ -428,7 +448,7 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 
 | Method | Params | |
 |---|---|---|
-| `agents.read` | `{tool, args}` | A reading tool above. |
+| `agents.read` | `{tool, args, agent?}` | A reading tool above. |
 | `agents.sessionCreate` | `{}` | As `create_agent_session`. |
 | `agents.sessionEnd` | `{session, credential}` | As `end_agent_session`: answered once you decide. |
 | `agents.conversationCreate` | As above | As `create_agent_conversation`. |
@@ -457,11 +477,11 @@ the token from the file it names. Each gets one reply, `{"ok": true, "result": �
 | `agents.deals` | `{session, credential}` | As `list_deals`: the window names the accounts kept from agents (`hidden`), over whatever the agent sent. |
 | `agents.dealSave` | `{session, credential, deal}` | As `save_deal`: answered once you decide. |
 | `agents.dealLink` | `{session, credential, deal, kind, account, item}` | As `link_deal`: answered once you decide. |
-| `engine.commands` | `{search?}` | As `list_commands`. |
-| `engine.execute` | `{command, params, client?, fromMail?}` | As `execute_command`: answered once you decide. `client` is the name the agent's program gives itself; `fromMail` true says the agent asks after it heard of new mail, which Always allow never covers. |
-| `engine.propose` | `{command, params, client?, fromMail?}` | As `propose_command`: answered at once, `{proposal, command, state}`, the result too where it ran. |
+| `engine.commands` | `{search?, agent?}` | As `list_commands`. |
+| `engine.execute` | `{command, params, agent?, fromMail?}` | As `execute_command`: answered once you decide. `agent` is the name the agent's program gives itself, which the question says and **What AI agents did** notes (the reading tools, `engine.commands`, `ui.inspect` and `ui.screenshot` take it too); `fromMail` true says the agent asks after it heard of new mail, which Always allow never covers. |
+| `engine.propose` | `{command, params, agent?, fromMail?}` | As `propose_command`: answered at once, `{proposal, command, state}`, the result too where it ran. |
 | `engine.proposal` | `{proposal}` | As `get_proposal`, read once. |
 | `engine.proposals` | | As `list_proposals`. |
 | `engine.withdraw` | `{proposal}` | As `withdraw_proposal`. |
-| `ui.inspect` | | As `inspect`. |
-| `ui.screenshot` | | `{png, width, height}`, the picture base64. |
+| `ui.inspect` | `{agent?}` | As `inspect`. |
+| `ui.screenshot` | `{agent?}` | `{png, width, height}`, the picture base64. |

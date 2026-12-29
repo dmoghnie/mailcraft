@@ -151,6 +151,8 @@ fn a_held_draft_is_never_filed() {
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     eventually("the other filed", || on_the_server(&st).len() == 1);
+    // Its kept copy goes once the server has said it has it, however long that takes.
+    eventually("the other kept no more", || kept_texts(&store).len() == 1);
     // Done once the account's thread waits: the other is out of the list, and the held one was
     // passed over. A fixed 300 ms after the other reached the server wasn't always enough.
     crate::waiting::until_idle(&pool, "a1");

@@ -70,6 +70,10 @@ pub enum Condition {
         #[serde(default, skip_serializing_if = "TextOp::is_contains")]
         op: TextOp,
     },
+    /// The news feed it's an item of, by the feed's id (issue #543).
+    Feed {
+        value: String,
+    },
     /// A header by its name (`X-Mailer`, a service's own header), any time the message has it,
     /// its value compared as `op` says. Its value is known as the list's entry keeps it: rules
     /// ask the sync to keep the headers they name (`headers.rs`).
@@ -235,6 +239,7 @@ impl Condition {
             Condition::AnyText { value, op } => op.test(&m.subject, value) || person(&m.from, *op, value) || anyone(*op, value),
             Condition::Preview { value, op } => op.test(&m.preview, value),
             Condition::ListId { value, op } => op.test(&m.list_id, value),
+            Condition::Feed { value } => !value.is_empty() && m.message_id.ends_with(&super::item_id("", value)),
             Condition::HasAttachment => m.has_attachments,
             Condition::Bulk => m.bulk,
             Condition::Importance { value: Importance::High } => m.importance > 0,
@@ -434,6 +439,7 @@ mod tests {
             (text(), op()).prop_map(|(value, op)| Condition::Preview { value, op }),
             ("[a-zA-Z: -]{0,8}", text(), op()).prop_map(|(name, value, op)| Condition::Header { name, value, op }),
             "[a-zA-Z: -]{0,8}".prop_map(|name| Condition::HeaderExists { name }),
+            "[a-z0-9]{0,8}".prop_map(|value| Condition::Feed { value }),
             Just(Condition::HasAttachment),
             Just(Condition::Bulk),
             prop_oneof![Just(Importance::High), Just(Importance::Low)].prop_map(|value| Condition::Importance { value }),

@@ -1391,8 +1391,8 @@ month	May	maj
 	Another signature has that name.	En anden signatur har det navn.
 	Add to the list	Føj til listen
 	All categories…	Alle kategorier…
-	Categories imported: {n} new, {changed} changed	Kategorier importeret: {n} nye, {changed} ændret
-	Categories imported: {n} new, {changed} changed, {skipped} left out (their keyword is another category's here)	Kategorier importeret: {n} nye, {changed} ændret, {skipped} udeladt (deres nøgleord tilhører en anden kategori her)
+	Categories imported: {n} new, {changed} changed	Kategorier importeret. Nye: {n}, ændret: {changed}
+	Categories imported: {n} new, {changed} changed, {skipped} left out (their keyword is another category's here)	Kategorier importeret. Nye: {n}, ændret: {changed}, udeladt: {skipped} (deres nøgleord tilhører en anden kategori her)
 	Categories saved in {file}: {n}	Kategorier gemt i {file}: {n}
 	Each category is kept with the mail on the server as a keyword, which other mail programs see too.	Hver kategori gemmes sammen med mailen på serveren som et nøgleord, som andre mailprogrammer også ser.
 	Edit category	Redigér kategori
@@ -2034,7 +2034,6 @@ count	occurrences	forekomster
 	What AI agents did	Hvad AI-agenter har gjort
 	{n} more waiting	{n} mere venter
 	Looked, changed nothing	Så efter, ændrede intet
-	Ran	Kørt
 	You didn't allow it	Du tillod det ikke
 	Didn't run: {why}	Blev ikke kørt: {why}
 	Let AI agents ask to run commands	Lad AI-agenter bede om at køre kommandoer
@@ -5012,3 +5011,279 @@ which	{n} messages	{n} meddelelser
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Vælg, om de filer, der allerede ligger i en mappe, indekseres for MailCrafts AI
 	Look through the folders' files again for MailCraft's AI	Gennemse mappernes filer igen for MailCrafts AI
 	Indexed documents	Indekserede dokumenter
+	The meeting changed before your answer could be given: answer its latest invitation	Mødet blev ændret, før dit svar kunne gives: svar på den nyeste invitation
+	Rename account…	Omdøb konto…
+	Rename account	Omdøb konto
+	The folder pane shows {email} by this name. Left empty, it shows the address.	Mapperuden viser {email} med dette navn. Står det tomt, vises adressen.
+	Account name	Kontonavn
+	Rename…	Omdøb…
+	The folder pane shows its address.	Mapperuden viser dens adresse.
+	The folder pane shows it as {name}.	Mapperuden viser den som {name}.
+	Help from your mail service	Hjælp fra din e-mailtjeneste
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	Dine indstillinger var beskadiget og er blevet nulstillet. Den beskadigede fil er gemt som {file}
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	Dine indstillinger kunne ikke læses, så standardindstillingerne bruges, og ændringer i dem bliver ikke gemt: {error}
+	Changes to your settings can't be saved: {error}	Ændringer i dine indstillinger kan ikke gemmes: {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	MailCrafts Flatpak kan ikke åbne {file}, hvor den ligger. Brug i stedet Vedhæft fil i en meddelelse.
+	{file} is larger than {n} MB, the most that can be opened here	{file} er større end {n} MB, det største der kan åbnes her
+	Close a message's window when replying or forwarding from it	Luk en meddelelses vindue, når du svarer eller videresender fra det
+	In the folder pane	I mapperuden
+	Show the number of unread messages	Vis antallet af ulæste meddelelser
+	Show the number of all messages	Vis antallet af alle meddelelser
+	What the folder pane counts	Hvad mapperuden tæller
+	Looking through the Inbox…	Gennemser indbakken…
+	Your browser opens to sign in as {email}.	Din browser åbner, så du kan logge ind som {email}.
+	Copy to new event	Kopiér til ny begivenhed
+	Add a directory	Tilføj et adressekartotek
+	Add directory…	Tilføj adressekartotek…
+	An LDAP directory, asked as you search	Et LDAP-adressekartotek, der spørges, mens du søger
+	Asks the directory {name} at {server} for the names typed	Spørger adressekartoteket {name} på {server} om de indtastede navne
+	Change a directory	Ret et adressekartotek
+	Check a directory	Kontrollér et adressekartotek
+	Directories	Adressekartoteker
+	Directory server: {server}	Adressekartotekets server: {server}
+	Directory settings	Indstillinger for adressekartotek
+	Directory: {name}	Adressekartotek: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	LDAP-adressekartoteker, f.eks. din organisations, hvor personer slås op, når du adresserer mail
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	Personer i det findes, når du adresserer mail, ved siden af dine kontakter. MailCraft læser det kun.
+	Remove a directory	Fjern et adressekartotek
+	Remove directory?	Fjern adressekartoteket?
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	MailCraft finder ikke længere personer i “{name}”. Intet ændres i selve adressekartoteket.
+	Search base (optional)	Søgebase (valgfri)
+	Search base: {base}	Søgebase: {base}
+	Left empty: where the server says people are	Hvis tom: der, hvor serveren siger, at personerne er
+	Directory server (LDAP)	Adressekartotekets server (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	Uden kryptering kan andre på netværket se, hvem du slår op, og ændre adressekartotekets svar.
+	The directory answered, and people were found in it.	Adressekartoteket svarede, og der blev fundet personer i det.
+	The directory answered, but no one with an email address was found in it.	Adressekartoteket svarede, men der blev ikke fundet nogen med en mailadresse.
+	Searching the directory…	Søger i adressekartoteket…
+	Type a name to search the directory.	Skriv et navn for at søge i adressekartoteket.
+	Test	Test
+	Shows the agent your directories: their servers, and whom each is signed in to as	Viser agenten dine adressekartoteker: deres servere, og hvem du logger på hvert som
+	Removes the directory, and forgets its password	Fjerner adressekartoteket og glemmer dets adgangskode
+	not encrypted	ikke krypteret
+	not searched: your organisation requires encryption	søges ikke: din organisation kræver kryptering
+	The directory doesn't say where its people are: fill in the search base	Adressekartoteket siger ikke, hvor dets personer er: udfyld søgebasen
+	give the server's name alone, such as ldap.example.org	Angiv kun serverens navn, f.eks. ldap.example.org
+	type the directory's password	skriv adressekartotekets adgangskode
+	Type the user name the directory asks for	Skriv det brugernavn, adressekartoteket beder om
+	Give a port from 1 to 65535	Angiv en port fra 1 til 65535
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	din organisation kræver krypterede forbindelser: vælg SSL/TLS eller STARTTLS
+	there are ten directories already, the most there can be: remove one first	der er allerede ti adressekartoteker, det højeste antal: fjern et først
+	its password isn't kept on this computer: type it again in File › Options › Mail	adgangskoden er ikke gemt på denne computer: skriv den igen i Filer › Indstillinger › Mail
+	A new password goes to {server}	En ny adgangskode sendes til {server}
+	the user name is too long for its password to be kept	brugernavnet er for langt til, at adgangskoden kan gemmes
+	Remove directory…	Fjern adressekartotek…
+	Port	Port
+	Add feed	Tilføj feed
+	News feeds	Nyhedsfeeds
+	Open web page	Åbn webside
+	Refresh feeds	Opdatér feeds
+	Remove feed	Fjern feed
+	Rename feed	Omdøb feed
+	Add feed…	Tilføj feed…
+	Remove all feeds…	Fjern alle feeds…
+	Remove all feeds?	Fjern alle feeds?
+	Remove feed…	Fjern feed…
+	Remove feed?	Fjern feed?
+	Rename feed…	Omdøb feed…
+	Open website	Åbn websted
+	Copy feed address	Kopiér feedets adresse
+	The last refresh failed: {error}	Den seneste opdatering mislykkedes: {error}
+	Reading the feed…	Læser feedet…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	Nye elementer kommer i en mappe for sig, som gemmes på denne computer. Feedet læses igen hver time, eller sjældnere hvis det beder om det.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	”{name}” og dets elementer fjernes fra MailCraft. Det kan ikke fortrydes.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	Alle feeds og deres elementer fjernes fra MailCraft. Det kan ikke fortrydes.
+	News feed…	Nyhedsfeed…
+	News feed	Nyhedsfeed
+	You follow no feed.	Du følger ingen feeds.
+	Feeds you follow: {n}	Feeds du følger: {n}
+	you follow that feed already	du følger allerede det feed
+	the feed is damaged: it can't be read	feedet er beskadiget og kan ikke læses
+	the feed is damaged: only the items before that were read	feedet er beskadiget: kun elementerne før det blev læst
+	there's no feed at that address	der er intet feed på den adresse
+	the feed's server is busy: MailCraft tries again later	feedets server er optaget: MailCraft prøver igen senere
+	RSS feeds	RSS-feeds
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	Følg websteders RSS- og Atom-feeds: hver ny artikel kommer i en mappe ved siden af din mail, under RSS-feeds.
+	Feed name	Feednavn
+	Search filter (optional)	Søgefilter (valgfrit)
+	Only the people it fits are found	Kun de personer, det passer på, findes
+	Sign-in	Login
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	Du logges på med Kerberos, eller med NTLM hvor det ikke findes: selve din adgangskode sendes aldrig.
+	User name and password	Brugernavn og adgangskode
+	Windows account	Windows-konto
+	Enter the password for {file}.	Skriv adgangskoden til {file}.
+	File password	Filens adgangskode
+	Other servers	Andre servere
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	Adressekartoteket ligger også på disse servere. MailCraft spørger kun dem, du markerer, og logger på dem som her.
+	part of it is on other servers, not searched	en del ligger på andre servere, som ikke gennemsøges
+	not searched until you sign in	gennemsøges ikke, før du logger på
+	searched	gennemsøges
+	Sign out	Log af
+	Sign in…	Log på…
+	The directory has more people for this.	Adressekartoteket har flere personer til denne søgning.
+	The directory has more people than can be shown: type more of the name.	Adressekartoteket har flere personer, end der kan vises: skriv mere af navnet.
+	Search filter: {filter}	Søgefilter: {filter}
+	Other servers it asks and signs in to: {servers}	Andre servere, det spørger og logger på: {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	Læser certifikatet og dets nøgle i {file} for at logge på et adressekartotek
+	Certificate: {name}	Certifikat: {name}
+	No certificate for signing in was found on this computer.	Der blev ikke fundet noget certifikat til login på denne computer.
+	Install the one your organisation or certificate authority gave you, or choose its file.	Installér det, du har fået af din organisation eller dit nøglecenter, eller vælg filen med det.
+	Choose a certificate to sign in with	Vælg et certifikat til login
+	choose the certificate the directory is signed in to with	vælg det certifikat, der logges på adressekartoteket med
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	et certifikat kan kun bruges til login over en krypteret forbindelse: vælg SSL/TLS eller STARTTLS
+	type the user name of your Windows account	skriv brugernavnet til din Windows-konto
+	that certificate isn't one for signing in to servers	det certifikat er ikke til at logge på servere med
+	the search filter is too long	søgefilteret er for langt
+	the search filter has too many brackets inside one another	søgefilteret har for mange parenteser inden i hinanden
+	the search filter's brackets don't match	søgefilterets parenteser passer ikke sammen
+	the search filter can't be read: each part of it is like (department=Sales)	søgefilteret kan ikke læses: hver del ser ud som (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	Adressekartoteket har ingen der: det nævner en anden server. Tillad den i adressekartotekets indstillinger, eller angiv den som server
+	The certificate {name} is shown to {server}	Certifikatet {name} vises til {server}
+	Signs out of the directory, and forgets its password	Logger af adressekartoteket og glemmer dets adgangskode
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	nøglen til certifikatet er ikke gemt på denne computer: vælg certifikatet igen i Filer › Indstillinger › Mail
+	Address of a feed or a website	Adresse på et feed eller et websted
+	Choose a feed	Vælg et feed
+	Choose a feed…	Vælg et feed…
+	Download file	Hent fil
+	Downloaded {name}	{name} er hentet
+	Downloading… {done}	Henter… {done}
+	Downloading… {done} of {total}	Henter… {done} af {total}
+	Export feeds	Eksportér feeds
+	Export feeds…	Eksportér feeds…
+	Feeds added: {n}	Feeds tilføjet: {n}
+	Feeds saved in {file}: {n}	Feeds gemt i {file}: {n}
+	Follow	Følg
+	Followed already: {n}	Følges allerede: {n}
+	Group	Gruppe
+	Import feeds	Importér feeds
+	Import feeds…	Importér feeds…
+	Items of {feed}	Elementer fra {feed}
+	Its feeds stay: they move out of it.	Dens feeds bliver: de flyttes ud af gruppen.
+	Left out: {n}	Udeladt: {n}
+	Move to group…	Flyt til gruppe…
+	New group…	Ny gruppe…
+	Remove group…	Fjern gruppe…
+	Remove the group “{name}”?	Fjern gruppen “{name}”?
+	Rename group…	Omdøb gruppe…
+	Run it now on the items already here	Kør den nu på de elementer, der allerede er her
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	Gem listen over dine feeds i en fil (OPML) for at beholde den eller følge dem i en anden læser.
+	Sign in to a feed	Log på et feed
+	Stop download	Stop hentning
+	The feeds you follow in another reader, from the file it exports (OPML).	De feeds, du følger i en anden læser, fra den fil, den eksporterer (OPML).
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	Adressen på dette feed er ikke krypteret (http): alle undervejs kan læse din adgangskode.
+	This feed's server asks for a user name and a password.	Serveren for dette feed beder om et brugernavn og en adgangskode.
+	This website has several feeds: choose the one to follow.	Dette websted har flere feeds: vælg det, du vil følge.
+	{site} asks for a user name and a password. They're sent to that server alone.	{site} beder om et brugernavn og en adgangskode. De sendes kun til den server.
+	{site} has several feeds. Which one do you want to follow?	{site} har flere feeds. Hvilket vil du følge?
+	New group	Ny gruppe
+	Rename group	Omdøb gruppe
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	den adresse giver en webside, der ikke nævner noget feed: se efter et link på den, der hedder RSS, Atom eller feed
+	that address doesn't give a feed	den adresse giver ikke et feed
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	feedets server kræver en slags logon, som MailCraft ikke har
+	the feed's address gives a web page now	feedets adresse giver nu en webside
+	the feed's server doesn't let MailCraft read it	feedets server lader ikke MailCraft læse det
+	the feed couldn't be read	feedet kunne ikke læses
+	that file isn't a list of feeds (OPML)	den fil er ikke en liste over feeds (OPML)
+	that file lists no feeds	den fil indeholder ingen feeds
+	the file isn't there any more	filen er der ikke længere
+	the file's server wants a sign-in	filens server kræver, at du logger på
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	det kan ikke være et brugernavn til et feed: det er tomt, for langt eller indeholder et kolon
+	a password is needed	der skal bruges en adgangskode
+	choose which of the site's feeds it is first	vælg først, hvilket af webstedets feeds det er
+	a file is being downloaded there already	der hentes allerede en fil dertil
+	a group can't be moved into itself	en gruppe kan ikke flyttes ind i sig selv
+	the feed's server didn't take the user name and password	feedets server godtog ikke brugernavnet og adgangskoden
+	you follow the feeds of that site already	du følger allerede feeds fra det websted
+	groups can't go any deeper	grupper kan ikke ligge dybere
+	no more groups can be made	der kan ikke oprettes flere grupper
+	no more feeds can be followed	der kan ikke følges flere feeds
+	too many files are being downloaded: wait for one, or stop it	der hentes for mange filer: vent på en af dem, eller stop den
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	feedets adresse fører til en anden server, der kræver logon: følg feedet via dets adresse på den server
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	elementer fra feeds kan kun markeres som læst, flages, fastgøres, kategoriseres eller slettes, og ingen mail lægges blandt dem
+	Is from the feed	Er fra feedet
+	is from the feed “{feed}”	er fra feedet ”{feed}”
+	A feed you no longer follow	Et feed, du ikke længere følger
+	An address made for you alone, as a paid podcast's, is in it too.	En adresse, der er lavet kun til dig, f.eks. en betalt podcasts, er også med.
+	Its sign-in from the browser goes to {server}	Dens login fra browseren sendes til {server}
+	Ran, you allowed it	Kørt, du tillod det
+	Ran without asking you	Kørt uden at spørge dig
+	Kept for 30 days on this computer, without the text they wrote or read	Gemmes i 30 dage på denne computer, uden den tekst de skrev eller læste
+	Since MailCraft started, {when}	Siden MailCraft startede, {when}
+	{when}, with MailCraft closed	{when}, mens MailCraft var lukket
+	Your organisation set this account up for you.	Din organisation har konfigureret denne konto for dig.
+	Move to another heading	Flyt til en anden overskrift
+	Redo (Ctrl+Y)	Annuller fortryd (Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	Den {date} skrev {name}:
+	One line above the original in replies	Én linje over originalen i svar
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	Svar angiver, hvornår meddelelsen blev sendt, og hvem der skrev den, i stedet for Fra, Sendt, Til og Emne.
+	Mark the original in replies	Markér originalen i svar
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	Originalen har en streg til venstre. Tryk på Enter i den for at skrive mellem dens afsnit.
+	Turn off reminders	Slå påmindelser fra
+	Turn on reminders	Slå påmindelser til
+	Send a copy of every message to me	Send en kopi af hver meddelelse til mig
+	Each message you send also goes to the address it's from, in Bcc	Hver meddelelse, du sender, går også til den adresse, den er fra, i Bcc
+	Keep replies with the message they answer	Behold svar sammen med den meddelelse, de besvarer
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	Et svar på en meddelelse i en af dine mapper lægges i den mappe, ikke i Sendt post. Svar på mail i Indbakke bliver i Sendt post.
+	Save draft as PDF	Gem kladde som PDF
+	Hide empty calendars and contacts on this computer	Skjul tomme kalendere og kontakter på denne computer
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	En konto, hvis server ikke har kalender eller kontakter, viser sine egne, når der er noget i dem, eller hvis ingen konto har dem på en server.
+	Add an address book…	Tilføj en adressebog…
+	Copy to another account…	Kopiér til en anden konto…
+	Copy folder to another account	Kopiér mappe til en anden konto
+	Stop copying a folder	Stop kopiering af en mappe
+	Copy “{folder}” to	Kopiér ”{folder}” til
+	Copying {folder} to {account}	Kopierer {folder} til {account}
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	Microsoft 365 viser mails, der kopieres dertil, som kladder, også i Outlook.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	Mapperne i den kopieres også, og alt bliver her. Meddelelser, der allerede er der, kopieres ikke igen.
+	Calendar, People, Tasks or Notes in a window	Kalender, Personer, Opgaver eller Noter i et vindue
+	“{agent}”, an AI agent, wants to: {command}	AI-agenten “{agent}” vil: {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	Microsoft gav ikke MailCraft adgang. Hvis siden sagde, at en administrators godkendelse er nødvendig, skal din organisations administrator først godkende MailCraft.
+	Sign-in needed	Du skal logge på
+	{email}: the directory can't be searched: {error}	{email}: Der kan ikke søges i adressekartoteket: {error}
+	1 task	1 opgave
+	1 note	1 note
+	Saved 1 attachment in {folder}	1 vedhæftet fil er gemt i {folder}
+	Kept for 1 day	Beholdes i 1 dag
+	Kept for 1 day, or until deleted from Deleted Items	Beholdes i 1 dag, eller til den slettes fra Slettet post
+	1 item in 1 folder	1 element i 1 mappe
+	{items} items in 1 folder	{items} elementer i 1 mappe
+	1 item in {folders} folders	1 element i {folders} mapper
+	1 message in 1 folder ({time})	1 meddelelse i 1 mappe ({time})
+	{messages} messages in 1 folder ({time})	{messages} meddelelser i 1 mappe ({time})
+	1 message in {folders} folders ({time})	1 meddelelse i {folders} mapper ({time})
+	1 message couldn't be read	1 meddelelse kunne ikke læses
+	1 message couldn't be put back together	1 meddelelse kunne ikke samles igen
+	1 message couldn't be saved	1 meddelelse kunne ikke gemmes
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	1 mappes liste kunne ikke gemmes (dens mail er beholdt, men ikke på en liste)
+	1 attachment couldn't be read	1 vedhæftet fil kunne ikke læses
+	1 attachment was too big to bring in	1 vedhæftet fil var for stor til at komme med
+	1 attachment was only a link to a file elsewhere	1 vedhæftet fil var kun et link til en fil et andet sted
+	1 attached message couldn't be read	1 vedhæftet meddelelse kunne ikke læses
+	1 attached message lost some of its files	1 vedhæftet meddelelse mistede nogle af sine filer
+	1 message was attached too deep inside others	1 meddelelse var vedhæftet for dybt inde i andre
+	1 recipient had no address	1 modtager havde ingen adresse
+	1 message text couldn't be converted	1 meddelelsestekst kunne ikke konverteres
+	1 message text was in a character set MailCraft can't read	1 meddelelsestekst brugte et tegnsæt, MailCraft ikke kan læse
+	1 folder couldn't be read	1 mappe kunne ikke læses
+	1 folder was nested too deep	1 mappe lå for dybt inde i andre
+	1 folder of a kind MailCraft has no place for	1 mappe af en slags, som MailCraft ikke understøtter
+	1 item in such a folder	1 element i en sådan mappe
+	1 contact, calendar item, task or note couldn't be read	1 kontakt, kalenderelement, opgave eller note kunne ikke læses
+	1 item couldn't be used (such as an empty note)	1 element kunne ikke bruges (f.eks. en tom note)
+	1 item for another reason	1 element af en anden årsag
+	Every minute	Hvert minut
+	Every day, old mail is archived by each folder's settings.	Hver dag arkiveres gammel mail efter hver mappes indstillinger.
+	Still reading 1 message…	Læser stadig 1 meddelelse…
+	1 message so far	1 meddelelse indtil nu
+	1 second after it's shown	1 sekund efter, at den vises
+	Mail is deleted from the POP server 1 day after it's downloaded	Mail slettes fra POP-serveren 1 dag efter, at den er hentet
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	Filer og links kommer fra mailen på denne computer: 1 af disse meddelelser er ikke hentet.
+	Group of 1 person	Gruppe på 1 person
+	… and 1 more character	… og 1 tegn mere
+	{done} of 1 subtask done	{done} af 1 delopgave færdig
+	1 unread	1 ulæst
+	1 overdue	Forfaldne: 1
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Regler importeret: {n} (1 slået fra, da dens konto ikke er på denne computer)
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Kategorier importeret. Nye: {n}, ændret: {changed}, udeladt: 1 (dens nøgleord tilhører en anden kategori her)

@@ -1,6 +1,7 @@
 //! What AI agents read here (issue #255): the accounts and their folders, a folder's mail, a
-//! search of it, one message, its conversation and its files (`files.rs`), the calendar, the tasks and the people, everything with one
-//! person (issue #178), and the open loops (`loops/agents.rs`), each a tool of MailCraft's MCP server. Nothing of it changes anything:
+//! search of it, one message or several, its conversation and its files (`files.rs`), the calendar, the tasks and the people, everything with one
+//! person (issue #178), and the open loops (`loops/agents.rs`), each a tool of MailCraft's MCP server (`reading.rs` reads them;
+//! `crate::agent_catalog` lists them). Nothing of it changes anything:
 //! no message is marked read, the window's folder, search and reading pane stay as they are,
 //! and nothing is asked of a server. Changes go through the commands, which the window asks the
 //! user about first.
@@ -20,19 +21,18 @@ mod files;
 mod params;
 mod place;
 mod reading;
+pub mod record;
 mod sealed;
+pub use crate::session::KEYS_ANYWHERE;
 pub use params::agents_params;
 pub use place::AgentsTurn;
+// What the tools beside `reading.rs` read with (`files.rs`, `arrivals.rs`).
+use reading::{count, cut_text, text};
 
 /// The most messages one answer lists.
 pub const MESSAGES_MAX: usize = 200;
 /// The most characters of a message's text one answer holds.
 pub const TEXT_MAX: usize = 100_000;
-/// The longest a span of days asked for the calendar may be.
-const DAYS_MAX: i64 = 366;
-
-/// The most people one answer lists.
-const PEOPLE_MAX: usize = 50;
 
 /// The params that name a file or folder on this computer, in any command: none an AI agent's
 /// command names may be in MailCraft's own data, a data file open, or off this computer's drives
@@ -155,7 +155,9 @@ const SECRET_PERSON_ONLY_SAID: &str = "Only the person using MailCraft keeps a s
 
 pub mod always;
 
-pub use crate::agent_catalog::{AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, SCRIPT_STORE, TASK_CHANGES, TASK_HOLDS, TASK_READS};
+pub use crate::agent_catalog::{
+    AGENT_TOOLS, AgentTool, DEAL_CHANGES, DEAL_READS, KEYS_MAX, OTHERS_WORDS, SCRIPT_STORE, TASK_CHANGES, TASK_HOLDS, TASK_READS,
+};
 
 /// The tools' definitions as MCP lists them (`name`, `title`, `description`, `inputSchema`, read
 /// only).
@@ -172,61 +174,6 @@ pub fn agent_tool_list() -> Vec<Value> {
             })
         })
         .collect()
-}
-
-/// A number argument within `0..=most`, else `default`.
-fn count(args: &Value, name: &str, default: usize, most: usize) -> usize {
-    args.get(name).and_then(Value::as_u64).map_or(default, |n| usize::try_from(n).unwrap_or(most).min(most))
-}
-
-/// The folder of `folders` at `path`.
-fn by_path<'a>(folders: &'a [mailcraft_model::Folder], path: &str) -> Option<&'a mailcraft_model::Folder> {
-    folders.iter().find(|f| f.path == path)
-}
-
-fn text<'a>(args: &'a Value, name: &str) -> Option<&'a str> {
-    args.get(name).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
-}
-
-/// `text`'s first `most` characters, and `[…]` after them when it went on.
-fn cut_text(text: &str, most: usize) -> String {
-    let mut cut: String = text.chars().take(most).collect();
-    if text.chars().nth(most).is_some() {
-        cut.push_str("\n[…]");
-    }
-    cut
-}
-
-/// The longest cursor read: longer is junk.
-const CURSOR_LONGEST: usize = 64;
-/// How many of each list `open_loops` gives a page.
-const LOOPS_PAGE: usize = 100;
-
-/// Where tool `tool`'s answer starts, as the `cursor` it gave as `nextCursor` says (its own
-/// cursor alone: one of another tool's, or made up, is refused), else 0: an offset, or a page's
-/// number, as the tool counts.
-fn page_at(tool: &str, args: &Value) -> Result<usize, String> {
-    let Some(cursor) = args.get("cursor").filter(|c| !c.is_null()) else { return Ok(0) };
-    let refused = || format!("cursor: give back a nextCursor {tool} answered");
-    let cursor = cursor.as_str().filter(|c| c.len() <= CURSOR_LONGEST).ok_or_else(refused)?;
-    match cursor.split_once(':') {
-        Some((named, at)) if named == tool => at.parse().map_err(|_| refused()),
-        _ => Err(refused()),
-    }
-}
-
-/// The cursor of tool `tool`'s answer starting `at`.
-fn cursor_at(tool: &str, at: usize) -> String {
-    format!("{tool}:{at}")
-}
-
-/// Leave page `page` of the list at `pointer` in `v`, `size` to a page: whether it went on.
-fn page_of(v: &mut Value, pointer: &str, page: usize, size: usize) -> bool {
-    let Some(Value::Array(items)) = v.pointer_mut(pointer) else { return false };
-    let start = page.saturating_mul(size);
-    let more = items.len() > start.saturating_add(size);
-    *items = std::mem::take(items).into_iter().skip(start).take(size).collect();
-    more
 }
 
 impl Session {
@@ -395,6 +342,7 @@ impl Session {
         // command after it, the user's own, kept to what agents see).
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run(id, params)));
         self.for_agent.set(was);
+        self.elsewhere_over();
         self.agents_see_window();
         self.note_agents_writing(writing);
         self.note_agents_place(writing_in, given);
@@ -568,91 +516,6 @@ impl Session {
     /// organisation keeps ([`Session::agents_kept`]).
     pub fn agent_sees(&self, id: &str) -> bool {
         !self.prefs.agents_hidden.iter().any(|a| a == id) && !self.org_keeps_from_agents(id)
-    }
-
-    /// Run the agents' tool `tool` with `args`: what it read, or why it couldn't. An account kept
-    /// from agents is left out of all of it, as if it weren't there.
-    pub fn agent_read(&mut self, tool: &str, args: &Value) -> Result<Value, String> {
-        match tool {
-            "list_accounts" => {
-                let mut v = self.run("account.list", &json!({})).map_err(|e| e.to_string())?;
-                if let Value::Array(list) = &mut v {
-                    list.retain(|a| a["account"].as_str().is_some_and(|id| self.agent_sees(id)));
-                }
-                Ok(json!({"accounts": v}))
-            }
-            "list_messages" => self.agent_messages(args),
-            "search_mail" => self.agent_search(args, false),
-            "read_message" => self.agent_message(args),
-            "list_events" => self.agent_events(args),
-            "list_tasks" => self.agent_tasks(args),
-            "find_people" => {
-                let q = text(args, "query").ok_or("say whom to look for")?;
-                let limit = count(args, "limit", 10, PEOPLE_MAX);
-                // Nothing asked of a directory's server. With an account kept from agents, those
-                // only it knows of (its mail, its address book) aren't told of, nor its
-                // organisation's directory: the most asked for, then those the others know.
-                let kept = !self.agents_kept().is_empty();
-                let mut people = self.suggest_contacts_here(q, if kept { PEOPLE_MAX } else { limit }, !kept);
-                if kept {
-                    let known = self.agent_known_people();
-                    people.retain(|c| known.contains(&c.address.email.trim().to_lowercase()));
-                    people.truncate(limit);
-                }
-                Ok(json!({"people": people.iter().map(|c| json!({"name": c.address.name, "email": c.address.email})).collect::<Vec<_>>()}))
-            }
-            "everything_with" => self.agent_person(args),
-            "open_loops" => {
-                let page = page_at(tool, args)?;
-                let mut v = self.agent_loops(args)?;
-                // One loop asked for is given whole; the lists a page at a time.
-                if v.get("loop").is_none() {
-                    // Every list is paged, whichever goes on.
-                    let more: Vec<bool> = ["/loops", "/waitingOn", "/commitments/mine", "/commitments/theirs"]
-                        .iter()
-                        .map(|list| page_of(&mut v, list, page, LOOPS_PAGE))
-                        .collect();
-                    if more.contains(&true) {
-                        v["nextCursor"] = json!(cursor_at(tool, page.saturating_add(1)));
-                    }
-                }
-                Ok(v)
-            }
-            "read_thread" => self.agent_thread(args),
-            "read_attachment" => self.agent_attachment(args),
-            // What came into an Inbox: read by `mailcraft-cli mcp` for its arrival tools, not a
-            // tool of its own.
-            "mail_arrivals" => self.agent_arrivals(args, true),
-            other => Err(format!("no tool `{other}`")),
-        }
-    }
-
-    /// [`Session::agent_read`] in a session opened for this one call, with MailCraft closed
-    /// (`mailcraft-cli mcp`): a search reads each account's whole search index, which the window
-    /// keeps, rather than the text of the newest thousand messages, and says when an index was
-    /// missing or out of date. Nothing here waits on a window's thread.
-    pub fn agent_read_here(&mut self, tool: &str, args: &Value) -> Result<Value, String> {
-        // No feed of new mail runs here: only what the Inboxes hold since a time.
-        if tool == "mail_arrivals" {
-            return self.agent_arrivals(args, false);
-        }
-        if tool != "search_mail" {
-            return self.agent_read(tool, args);
-        }
-        // An index is a file like any other: one a search can't get through is left for the
-        // messages' text, as the window's search leaves it.
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.agent_search(args, true))) {
-            Ok(found) => found,
-            Err(_) => {
-                log::error!("an agent's search stopped: a search index couldn't be searched");
-                crate::PANICS_CAUGHT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                let mut v = self.agent_search(args, false)?;
-                v["note"] = json!(
-                    "The search index couldn't be searched: the newest messages' text was searched instead (textsNotRead says how many weren't)."
-                );
-                Ok(v)
-            }
-        }
     }
 }
 

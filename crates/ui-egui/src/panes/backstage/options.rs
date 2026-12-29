@@ -16,13 +16,14 @@ pub(super) use backups::{
 };
 mod calendar;
 pub(crate) use calendar::utc_text;
+mod directories;
 mod general;
 mod history;
 mod inbox;
 mod mail;
 mod safety;
 mod spam_check;
-pub(super) use agents::log as agents_log;
+pub(super) use agents::{LogView as AgentsLog, log as agents_log};
 
 /// The parts of Options, each a page of its own under it in the rail (one page of thirteen cards
 /// ran seven screens or more, with no way to a part but scrolling).
@@ -119,6 +120,7 @@ fn cards(section: Section) -> &'static [Card] {
             |s, st, ui, acts| mail::checking(s, &st.tokens, ui, acts),
             |s, st, ui, acts| mail::receipts(s, &st.tokens, ui, acts),
             |s, st, ui, acts| mail::kept(s, &st.tokens, ui, acts),
+            |s, st, ui, acts| directories::directories(s, &st.tokens, ui, acts),
         ],
         Section::Calendar => {
             &[|s, st, ui, acts| calendar::calendar(s, &st.tokens, ui, acts), |s, st, ui, acts| super::meetings::meetings(s, st, ui, acts)]

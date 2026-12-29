@@ -2506,7 +2506,6 @@ count	occurrences	előfordulás
 	What AI agents did	Amit az MI-ügynökök tettek
 	{n} more waiting	Még {n} várakozik
 	Looked, changed nothing	Megnézte, semmit nem változtatott
-	Ran	Lefutott
 	You didn't allow it	Nem lett engedélyezve
 	Didn't run: {why}	Nem futott le: {why}
 	Let AI agents ask to run commands	Az MI-ügynökök kérhetik parancsok futtatását
@@ -5011,3 +5010,279 @@ which	{n} messages	{n} üzenet
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Annak megadása, hogy a mappában már meglévő fájlokat indexelje-e a MailCraft MI-je számára
 	Look through the folders' files again for MailCraft's AI	A mappák fájljainak újbóli átnézése a MailCraft MI-je számára
 	Indexed documents	Indexelt dokumentumok
+	The meeting changed before your answer could be given: answer its latest invitation	Az értekezlet megváltozott, mielőtt a válaszát el lehetett volna küldeni: válaszoljon a legújabb meghívására
+	Rename account…	Fiók átnevezése…
+	Rename account	Fiók átnevezése
+	The folder pane shows {email} by this name. Left empty, it shows the address.	A mappapanel ezen a néven mutatja ezt: {email}. Ha üresen marad, a címet mutatja.
+	Account name	Fióknév
+	Rename…	Átnevezés…
+	The folder pane shows its address.	A mappapanel a címét mutatja.
+	The folder pane shows it as {name}.	A mappapanel így mutatja: {name}.
+	Help from your mail service	Súgó a levelezőszolgáltatótól
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	A beállításaid megsérültek, ezért alaphelyzetbe kerültek. A sérült fájl {file} néven megmaradt
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	A beállításaid nem olvashatók, ezért az alapértelmezettek érvényesek, és a módosításaik nem lesznek mentve: {error}
+	Changes to your settings can't be saved: {error}	A beállításaid módosításai nem menthetők: {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	A MailCraft Flatpak-változata nem tudja megnyitni a helyén ezt: {file}. Használd helyette egy üzenetben a Fájl csatolása parancsot.
+	{file} is larger than {n} MB, the most that can be opened here	A(z) {file} nagyobb, mint {n} MB, itt legfeljebb ekkora nyitható meg
+	Close a message's window when replying or forwarding from it	Az üzenet ablakának bezárása, ha onnan válaszol vagy továbbít
+	In the folder pane	A mappapanelen
+	Show the number of unread messages	Az olvasatlan üzenetek számának megjelenítése
+	Show the number of all messages	Az összes üzenet számának megjelenítése
+	What the folder pane counts	Mit számol a mappapanel
+	Looking through the Inbox…	Keresés a beérkezett üzenetek között…
+	Your browser opens to sign in as {email}.	Megnyílik a böngésző a bejelentkezéshez a következőként: {email}.
+	Copy to new event	Másolás új eseménybe
+	Add a directory	Címtár hozzáadása
+	Add directory…	Címtár hozzáadása…
+	An LDAP directory, asked as you search	LDAP-címtár, keresés közben lekérdezve
+	Asks the directory {name} at {server} for the names typed	A beírt neveket lekérdezi a(z) {name} címtárból itt: {server}
+	Change a directory	Címtár módosítása
+	Check a directory	Címtár ellenőrzése
+	Directories	Címtárak
+	Directory server: {server}	Címtárkiszolgáló: {server}
+	Directory settings	Címtár beállításai
+	Directory: {name}	Címtár: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	LDAP-címtárak, például a szervezetedé, amelyekben a címzettek megadásakor személyeket keres
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	A benne lévő személyek a címzettek megadásakor a névjegyeid mellett jelennek meg. A MailCraft csak olvassa.
+	Remove a directory	Címtár eltávolítása
+	Remove directory?	Eltávolítod a címtárat?
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	A MailCraft többé nem találja meg a(z) „{name}” címtárban lévő személyeket. Magában a címtárban semmi sem változik.
+	Search base (optional)	Keresési alap (nem kötelező)
+	Search base: {base}	Keresési alap: {base}
+	Left empty: where the server says people are	Üresen hagyva: ahol a kiszolgáló szerint a személyek vannak
+	Directory server (LDAP)	Címtárkiszolgáló (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	Titkosítás nélkül mások a hálózaton láthatják, kit keresel, és módosíthatják a címtár válaszait.
+	The directory answered, and people were found in it.	A címtár válaszolt, és személyeket is talált benne.
+	The directory answered, but no one with an email address was found in it.	A címtár válaszolt, de nem található benne senki, akinek van e-mail-címe.
+	Searching the directory…	Keresés a címtárban…
+	Type a name to search the directory.	Írj be egy nevet a címtárban való kereséshez.
+	Test	Tesztelés
+	Shows the agent your directories: their servers, and whom each is signed in to as	Megmutatja az ügynöknek a címtáraidat: a kiszolgálóikat, és hogy melyikbe milyen néven jelentkezel be
+	Removes the directory, and forgets its password	Eltávolítja a címtárat, és elfelejti a jelszavát
+	not encrypted	nem titkosított
+	not searched: your organisation requires encryption	nem keres benne: a szervezeted titkosítást követel meg
+	The directory doesn't say where its people are: fill in the search base	A címtár nem adja meg, hol vannak a személyek: töltsd ki a keresési alapot
+	give the server's name alone, such as ldap.example.org	Csak a kiszolgáló nevét add meg, például ldap.example.org
+	type the directory's password	írd be a címtár jelszavát
+	Type the user name the directory asks for	Írd be a címtár által kért felhasználónevet
+	Give a port from 1 to 65535	Adj meg egy portot 1 és 65535 között
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	a szervezeted titkosított kapcsolatot követel meg: válaszd az SSL/TLS vagy a STARTTLS lehetőséget
+	there are ten directories already, the most there can be: remove one first	már tíz címtár van, több nem lehet: előbb távolíts el egyet
+	its password isn't kept on this computer: type it again in File › Options › Mail	a jelszava nincs elmentve ezen a számítógépen: írd be újra itt: Fájl › Beállítások › Levelezés
+	A new password goes to {server}	Egy új jelszó ide megy: {server}
+	the user name is too long for its password to be kept	a felhasználónév túl hosszú ahhoz, hogy a jelszava menthető legyen
+	Remove directory…	Címtár eltávolítása…
+	Port	Port
+	Add feed	Hírcsatorna hozzáadása
+	News feeds	Hírcsatornák
+	Open web page	Weblap megnyitása
+	Refresh feeds	Hírcsatornák frissítése
+	Remove feed	Hírcsatorna eltávolítása
+	Rename feed	Hírcsatorna átnevezése
+	Add feed…	Hírcsatorna hozzáadása…
+	Remove all feeds…	Összes hírcsatorna eltávolítása…
+	Remove all feeds?	Eltávolítja az összes hírcsatornát?
+	Remove feed…	Hírcsatorna eltávolítása…
+	Remove feed?	Eltávolítja a hírcsatornát?
+	Rename feed…	Hírcsatorna átnevezése…
+	Open website	Webhely megnyitása
+	Copy feed address	Hírcsatorna címének másolása
+	The last refresh failed: {error}	A legutóbbi frissítés nem sikerült: {error}
+	Reading the feed…	A hírcsatorna olvasása…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	Az új elemek saját mappába kerülnek ezen a számítógépen. A hírcsatornát óránként újraolvassa, vagy ritkábban, ha a hírcsatorna azt kéri.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	„{name}” és elemei törlődnek a MailCraftból. Ez nem vonható vissza.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	Minden hírcsatorna és azok elemei törlődnek a MailCraftból. Ez nem vonható vissza.
+	News feed…	Hírcsatorna…
+	News feed	Hírcsatorna
+	You follow no feed.	Nem követ egyetlen hírcsatornát sem.
+	Feeds you follow: {n}	Követett hírcsatornák: {n}
+	you follow that feed already	már követi ezt a hírcsatornát
+	the feed is damaged: it can't be read	a hírcsatorna sérült, nem olvasható
+	the feed is damaged: only the items before that were read	a hírcsatorna sérült: csak az az előtti elemeket sikerült beolvasni
+	there's no feed at that address	ezen a címen nincs hírcsatorna
+	the feed's server is busy: MailCraft tries again later	a hírcsatorna kiszolgálója foglalt: a MailCraft később újra próbálja
+	RSS feeds	RSS-hírcsatornák
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	Kövesse webhelyek RSS- és Atom-hírcsatornáit: minden új cikk egy mappába érkezik a levelei mellé, az RSS-hírcsatornák alá.
+	Feed name	Hírcsatorna neve
+	Search filter (optional)	Keresési szűrő (nem kötelező)
+	Only the people it fits are found	Csak az ennek megfelelő személyek jelennek meg
+	Sign-in	Bejelentkezés
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	A bejelentkezés Kerberosszal, ennek hiányában NTLM-mel történik: magát a jelszavadat soha nem küldi el.
+	User name and password	Felhasználónév és jelszó
+	Windows account	Windows-fiók
+	Enter the password for {file}.	Írd be a(z) {file} jelszavát.
+	File password	A fájl jelszava
+	Other servers	További kiszolgálók
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	A címtár ezeken a kiszolgálókon is megtalálható. A MailCraft csak a bejelölteket kérdezi le, és ugyanúgy jelentkezik be rájuk, mint itt.
+	part of it is on other servers, not searched	egy része más kiszolgálókon van, ezekben nem keres
+	not searched until you sign in	nem keres benne, amíg be nem jelentkezel
+	searched	keres benne
+	Sign out	Kijelentkezés
+	Sign in…	Bejelentkezés…
+	The directory has more people for this.	A címtárban több személy is van ehhez.
+	The directory has more people than can be shown: type more of the name.	A címtárban több személy van, mint amennyi megjeleníthető: írj be többet a névből.
+	Search filter: {filter}	Keresési szűrő: {filter}
+	Other servers it asks and signs in to: {servers}	További kiszolgálók, amelyeket lekérdez, és amelyekre bejelentkezik: {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	Beolvassa a tanúsítványt és a kulcsát innen: {file}, hogy bejelentkezzen vele egy címtárba
+	Certificate: {name}	Tanúsítvány: {name}
+	No certificate for signing in was found on this computer.	Ezen a számítógépen nem található bejelentkezésre való tanúsítvány.
+	Install the one your organisation or certificate authority gave you, or choose its file.	Telepítsd a szervezetedtől vagy a hitelesítésszolgáltatótól kapott tanúsítványt, vagy válaszd ki a fájlját.
+	Choose a certificate to sign in with	Tanúsítvány választása a bejelentkezéshez
+	choose the certificate the directory is signed in to with	válaszd ki a címtárba való bejelentkezés tanúsítványát
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	tanúsítvánnyal csak titkosított kapcsolaton lehet bejelentkezni: válaszd az SSL/TLS vagy a STARTTLS lehetőséget
+	type the user name of your Windows account	írd be a Windows-fiókod felhasználónevét
+	that certificate isn't one for signing in to servers	ez a tanúsítvány nem kiszolgálókra való bejelentkezésre szolgál
+	the search filter is too long	a keresési szűrő túl hosszú
+	the search filter has too many brackets inside one another	a keresési szűrőben túl sok az egymásba ágyazott zárójel
+	the search filter's brackets don't match	a keresési szűrő zárójelei nem illenek össze
+	the search filter can't be read: each part of it is like (department=Sales)	a keresési szűrő nem olvasható: minden része olyan, mint (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	A címtárban ott nincs senki: másik kiszolgálót nevez meg. Engedélyezd a címtár beállításaiban, vagy add meg kiszolgálóként
+	The certificate {name} is shown to {server}	A(z) {name} tanúsítványt megkapja: {server}
+	Signs out of the directory, and forgets its password	Kijelentkezik a címtárból, és elfelejti a jelszavát
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	a tanúsítványának kulcsa nincs elmentve ezen a számítógépen: válaszd ki újra itt: Fájl › Beállítások › Levelezés
+	Address of a feed or a website	Hírcsatorna vagy webhely címe
+	Choose a feed	Hírcsatorna kiválasztása
+	Choose a feed…	Hírcsatorna kiválasztása…
+	Download file	Fájl letöltése
+	Downloaded {name}	Letöltve: {name}
+	Downloading… {done}	Letöltés… {done}
+	Downloading… {done} of {total}	Letöltés… {done} / {total}
+	Export feeds	Hírcsatornák exportálása
+	Export feeds…	Hírcsatornák exportálása…
+	Feeds added: {n}	Hozzáadott hírcsatornák: {n}
+	Feeds saved in {file}: {n}	Mentett hírcsatornák száma a(z) {file} fájlban: {n}
+	Follow	Követés
+	Followed already: {n}	Már követett: {n}
+	Group	Csoport
+	Import feeds	Hírcsatornák importálása
+	Import feeds…	Hírcsatornák importálása…
+	Items of {feed}	{feed} elemei
+	Its feeds stay: they move out of it.	A benne lévő hírcsatornák megmaradnak: kikerülnek a csoportból.
+	Left out: {n}	Kihagyva: {n}
+	Move to group…	Áthelyezés csoportba…
+	New group…	Új csoport…
+	Remove group…	Csoport eltávolítása…
+	Remove the group “{name}”?	Eltávolítja a(z) „{name}” csoportot?
+	Rename group…	Csoport átnevezése…
+	Run it now on the items already here	Futtatás most a már itt lévő elemeken
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	Mentse a hírcsatornái listáját egy fájlba (OPML), hogy megőrizze, vagy hogy egy másik olvasóban kövesse őket.
+	Sign in to a feed	Bejelentkezés egy hírcsatornához
+	Stop download	Letöltés leállítása
+	The feeds you follow in another reader, from the file it exports (OPML).	A másik olvasóban követett hírcsatornák, az általa exportált fájlból (OPML).
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	A hírcsatorna címe nincs titkosítva (http): útközben bárki elolvashatja a jelszavát.
+	This feed's server asks for a user name and a password.	A hírcsatorna kiszolgálója felhasználónevet és jelszót kér.
+	This website has several feeds: choose the one to follow.	Ennek a webhelynek több hírcsatornája van: válassza ki, melyiket szeretné követni.
+	{site} asks for a user name and a password. They're sent to that server alone.	{site} felhasználónevet és jelszót kér. Csak ennek a kiszolgálónak küldjük el őket.
+	{site} has several feeds. Which one do you want to follow?	{site}: több hírcsatorna is van. Melyiket szeretné követni?
+	New group	Új csoport
+	Rename group	Csoport átnevezése
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	ez a cím egy weblapra vezet, amely nem ad meg hírcsatornát: keressen rajta egy RSS, Atom vagy feed nevű hivatkozást
+	that address doesn't give a feed	ez a cím nem ad hírcsatornát
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	a hírcsatorna kiszolgálója olyan bejelentkezést kér, amelyet a MailCraft nem ismer
+	the feed's address gives a web page now	a hírcsatorna címe most egy weblapra vezet
+	the feed's server doesn't let MailCraft read it	a hírcsatorna kiszolgálója nem engedi, hogy a MailCraft elolvassa
+	the feed couldn't be read	a hírcsatornát nem sikerült beolvasni
+	that file isn't a list of feeds (OPML)	ez a fájl nem hírcsatornák listája (OPML)
+	that file lists no feeds	ez a fájl nem tartalmaz hírcsatornát
+	the file isn't there any more	a fájl már nincs ott
+	the file's server wants a sign-in	a fájl kiszolgálója bejelentkezést kér
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	ez nem lehet egy hírcsatorna felhasználóneve: üres, túl hosszú, vagy kettőspont van benne
+	a password is needed	jelszó szükséges
+	choose which of the site's feeds it is first	előbb válassza ki, hogy a webhely melyik hírcsatornája az
+	a file is being downloaded there already	oda már folyamatban van egy fájl letöltése
+	a group can't be moved into itself	egy csoport nem helyezhető át önmagába
+	the feed's server didn't take the user name and password	a hírcsatorna kiszolgálója nem fogadta el a felhasználónevet és a jelszót
+	you follow the feeds of that site already	ennek a webhelynek a hírcsatornáit már követi
+	groups can't go any deeper	a csoportok nem ágyazhatók mélyebbre
+	no more groups can be made	nem hozható létre több csoport
+	no more feeds can be followed	nem követhető több hírcsatorna
+	too many files are being downloaded: wait for one, or stop it	túl sok fájl letöltése van folyamatban: várja meg az egyiket, vagy állítsa le
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	a hírcsatorna címe egy másik, bejelentkezést kérő kiszolgálóra vezet: kövesse a hírcsatornát az ottani címén
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	a hírcsatornák elemei csak olvasottként jelölhetők, megjelölhetők, rögzíthetők, kategorizálhatók vagy törölhetők, és levél nem kerülhet közéjük
+	Is from the feed	Ebből a hírcsatornából való
+	is from the feed “{feed}”	ebből a hírcsatornából való: „{feed}”
+	A feed you no longer follow	Egy már nem követett hírcsatorna
+	An address made for you alone, as a paid podcast's, is in it too.	A csak Önnek készült cím, például egy fizetős podcasté, is benne van.
+	Its sign-in from the browser goes to {server}	A böngészőben végzett bejelentkezése ide megy: {server}
+	Ran, you allowed it	Lefutott, Ön engedélyezte
+	Ran without asking you	Kérdés nélkül lefutott
+	Kept for 30 days on this computer, without the text they wrote or read	30 napig ezen a számítógépen marad, az általuk írt vagy olvasott szöveg nélkül
+	Since MailCraft started, {when}	A MailCraft indulása óta, {when}
+	{when}, with MailCraft closed	{when}, bezárt MailCraft mellett
+	Your organisation set this account up for you.	A szervezete beállította Önnek ezt a fiókot.
+	Move to another heading	Áthelyezés másik fejléc alá
+	Redo (Ctrl+Y)	Mégis (Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	{name} ezt írta ({date}):
+	One line above the original in replies	Egy sor az eredeti fölött a válaszokban
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	A válaszok azt írják, mikor küldték az üzenetet és ki írta, a Feladó, Elküldve, Címzett és Tárgy helyett.
+	Mark the original in replies	Az eredeti megjelölése a válaszokban
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	Az eredeti bal oldalán egy vonal van. Nyomjon Entert benne, ha a bekezdései közé szeretne írni.
+	Turn off reminders	Emlékeztetők kikapcsolása
+	Turn on reminders	Emlékeztetők bekapcsolása
+	Send a copy of every message to me	Másolat küldése nekem minden üzenetről
+	Each message you send also goes to the address it's from, in Bcc	Minden elküldött üzenet titkos másolatként arra a címre is megy, amelyről küldi
+	Keep replies with the message they answer	A válaszok tárolása a megválaszolt üzenettel
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	Az egyik mappájában lévő üzenetre adott válasz abba a mappába kerül, nem az Elküldött elemek közé. A Beérkezett üzenetekre adott válaszok az Elküldött elemek között maradnak.
+	Save draft as PDF	Piszkozat mentése PDF-ként
+	Hide empty calendars and contacts on this computer	A számítógépen lévő üres naptárak és névjegyek elrejtése
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	Az a fiók, amelynek kiszolgálója nem tárol naptárat vagy névjegyeket, akkor mutatja a sajátját, ha van benne valami, vagy ha egyik fiók sem tárolja őket kiszolgálón.
+	Add an address book…	Címjegyzék hozzáadása…
+	Copy to another account…	Másolás másik fiókba…
+	Copy folder to another account	Mappa másolása másik fiókba
+	Stop copying a folder	Mappa másolásának leállítása
+	Copy “{folder}” to	A(z) „{folder}” másolása ide
+	Copying {folder} to {account}	{folder} másolása ide: {account}
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	A Microsoft 365 az oda másolt leveleket piszkozatként mutatja, az Outlookban is.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	A benne lévő mappák is átmásolódnak, és itt is minden megmarad. A már ott lévő üzenetek nem másolódnak át kétszer.
+	Calendar, People, Tasks or Notes in a window	Naptár, Személyek, Feladatok vagy Jegyzetek külön ablakban
+	“{agent}”, an AI agent, wants to: {command}	A(z) „{agent}” MI-ügynök ezt szeretné: {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	A Microsoft nem adott hozzáférést a MailCraftnak. Ha az oldalán az állt, hogy rendszergazdai jóváhagyás szükséges, előbb a szervezet rendszergazdájának kell jóváhagynia a MailCraftot.
+	Sign-in needed	Bejelentkezés szükséges
+	{email}: the directory can't be searched: {error}	{email}: a címtárban nem lehet keresni: {error}
+	1 task	1 feladat
+	1 note	1 jegyzet
+	Saved 1 attachment in {folder}	1 melléklet mentve ide: {folder}
+	Kept for 1 day	Megőrzés 1 napig
+	Kept for 1 day, or until deleted from Deleted Items	Megőrzés 1 napig vagy a Törölt elemekből való törlésig
+	1 item in 1 folder	1 elem 1 mappában
+	{items} items in 1 folder	{items} elem 1 mappában
+	1 item in {folders} folders	1 elem {folders} mappában
+	1 message in 1 folder ({time})	1 üzenet 1 mappában ({time})
+	{messages} messages in 1 folder ({time})	{messages} üzenet 1 mappában ({time})
+	1 message in {folders} folders ({time})	1 üzenet {folders} mappában ({time})
+	1 message couldn't be read	1 üzenetet nem sikerült beolvasni
+	1 message couldn't be put back together	1 üzenetet nem sikerült újra összeállítani
+	1 message couldn't be saved	1 üzenetet nem sikerült menteni
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	1 mappa listáját nem sikerült menteni (a levelei megmaradtak, de nem szerepelnek a listában)
+	1 attachment couldn't be read	1 mellékletet nem sikerült beolvasni
+	1 attachment was too big to bring in	1 melléklet túl nagy volt az importáláshoz
+	1 attachment was only a link to a file elsewhere	1 melléklet csak máshol tárolt fájlra mutató hivatkozás volt
+	1 attached message couldn't be read	1 csatolt üzenetet nem sikerült beolvasni
+	1 attached message lost some of its files	1 csatolt üzenetből néhány fájl elveszett
+	1 message was attached too deep inside others	1 üzenet túl mélyen volt más üzenetekbe ágyazva
+	1 recipient had no address	1 címzetthez nem tartozott cím
+	1 message text couldn't be converted	1 üzenet szövegét nem sikerült átalakítani
+	1 message text was in a character set MailCraft can't read	1 üzenet szövege a MailCraft által nem támogatott karakterkészletet használ
+	1 folder couldn't be read	1 mappát nem sikerült beolvasni
+	1 folder was nested too deep	1 mappa túl mélyen volt beágyazva
+	1 folder of a kind MailCraft has no place for	1 mappa típusa nem támogatott a MailCraftban
+	1 item in such a folder	1 elem ilyen mappában
+	1 contact, calendar item, task or note couldn't be read	1 névjegyet, naptárelemet, feladatot vagy jegyzetet nem sikerült beolvasni
+	1 item couldn't be used (such as an empty note)	1 elem nem volt használható (például üres jegyzet)
+	1 item for another reason	1 elem egyéb okból maradt ki
+	Every minute	Percenként
+	Every day, old mail is archived by each folder's settings.	A régi e-mailek archiválása naponta történik, az egyes mappák beállításai szerint.
+	Still reading 1 message…	Még 1 üzenet beolvasása folyamatban…
+	1 message so far	Eddig 1 üzenet
+	1 second after it's shown	1 másodperccel a megjelenése után
+	Mail is deleted from the POP server 1 day after it's downloaded	A levelek a letöltés után 1 nappal törlődnek a POP-kiszolgálóról
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	A mellékletek és hivatkozások a számítógépen lévő levelekből származnak: 1 üzenet nincs letöltve.
+	Group of 1 person	1 fős csoport
+	… and 1 more character	… és még 1 karakter
+	{done} of 1 subtask done	1 részfeladatból {done} kész
+	1 unread	1 olvasatlan
+	1 overdue	1 lejárt
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Importált szabályok: {n} (1 kikapcsolva, mert a hozzá tartozó fiók nincs ezen a számítógépen)
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Kategóriák importálva: {n} új, {changed} módosított, 1 kihagyva (a kulcsszava itt már másik kategóriához tartozik)

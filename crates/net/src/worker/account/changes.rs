@@ -127,7 +127,7 @@ impl Worker {
             }
             Job::SaveDraft { raw, folder, replaces, .. } => self.save_draft(raw, folder, replaces),
             Job::FileMessages { folder, paths, .. } => self.file_messages(folder, paths),
-            Job::FileCopies { folder, mail, moved, once, .. } => self.file_copies(folder, mail, (moved, once)),
+            Job::FileCopies { folder, mail, moved, unless, .. } => self.file_copies(folder, mail, (moved, unless)),
             Job::FileMade { folder, mail, .. } => self.file_made(folder, mail),
             Job::FlushOutbox { .. } => self.flush_outbox(),
             // The pool raises the account's flag itself, whatever its thread is doing.
@@ -176,6 +176,10 @@ impl Worker {
             Job::WorkTime { request, set, seen, .. } => self.work_time(request, set.as_ref(), seen.as_ref()),
             Job::FetchUrl { .. }
             | Job::FetchCalendar { .. }
+            | Job::FetchFeed { .. }
+            | Job::FeedPassword { .. }
+            | Job::FetchFeedFile { .. }
+            | Job::StopFeedFile { .. }
             | Job::Discover { .. }
             | Job::CheckSignIn { .. }
             | Job::FindProviderServers { .. }
@@ -210,6 +214,9 @@ impl Worker {
             | Job::FindHeldKeys { .. }
             | Job::UseHeldKey { .. }
             | Job::Pgp { .. }
+            | Job::SearchLdap { .. }
+            | Job::CheckLdap { .. }
+            | Job::LdapPassword { .. }
             | Job::CheckUpdates
             | Job::Ai { .. }
             | Job::Mcp { .. }
@@ -221,6 +228,7 @@ impl Worker {
             | Job::Remove { .. }
             | Job::StartOver { .. }
             | Job::WorkOffline { .. }
+            | Job::Categories { .. }
             | Job::SetSync { .. }
             | Job::KeepHeaders { .. } => {}
         }

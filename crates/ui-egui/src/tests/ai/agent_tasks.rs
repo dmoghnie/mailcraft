@@ -38,7 +38,7 @@ fn every_change_an_agent_asks_of_the_board_waits_for_the_person() {
     for method in mailcraft_engine::agents::TASK_HOLDS {
         let params = json!({"session":2,"credential":TOKEN,"task":7});
         assert!(matches!(app.agent_request(method, &params), AgentAnswer::Now(Err(_))), "{method}");
-        assert!(!app.agents_asking(), "{method}");
+        assert!(!app.agents_waiting(), "{method}");
     }
     let shown = |app: &mut MailApp, params: &serde_json::Value| {
         let AgentAnswer::Asking(ticket) = app.agent_request("agents.taskOffer", params) else { panic!("expected approval") };
@@ -151,7 +151,7 @@ fn the_board_lists_tasks_by_state_and_the_person_withdraws_or_reassigns_one() {
     }
     let drawn = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1200.0));
     assert!(has(&drawn, "Summarised") && !has(&drawn, "Withdraw…") && !has(&drawn, "Reassign…"), "{drawn:?}");
-    assert!(a.agent_may_picture().is_err(), "the board is not pictured for agents");
+    assert!(a.agent_may_picture(&json!({})).is_err(), "the board is not pictured for agents");
 }
 
 /// A kept script's change to the board (fork issue 136) is asked about as an agent's is, and the

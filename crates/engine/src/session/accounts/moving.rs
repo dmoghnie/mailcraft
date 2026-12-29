@@ -134,7 +134,10 @@ pub(super) fn on_graph(c: AccountConfig) -> AccountConfig {
         id: _,
         color: _,
         name,
+        account_name,
         email,
+        // Help its mail service gives (the same service).
+        provider_help,
         // Who signs in: the address, until the browser says who did.
         username: _,
         oauth_user: _,
@@ -160,6 +163,8 @@ pub(super) fn on_graph(c: AccountConfig) -> AccountConfig {
         pop_delete_with_trash: _,
         // Graph gives the mailbox's own calendar and contacts, and no server is asked beside it.
         dav: _,
+        // The news feeds' own account, never a Microsoft one.
+        feeds: _,
         // What it writes with: its signatures with their look and pictures, its other addresses.
         signatures,
         signature_new,
@@ -179,7 +184,9 @@ pub(super) fn on_graph(c: AccountConfig) -> AccountConfig {
     } = c;
     AccountConfig {
         name,
+        account_name,
         email,
+        provider_help,
         oauth: Some("microsoft".into()),
         graph: Some(mailcraft_model::GRAPH_URL.to_string()),
         signatures,

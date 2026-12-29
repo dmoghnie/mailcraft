@@ -1,7 +1,8 @@
 //! An event dragged to another time or day (issue #192), as in Outlook: while it's dragged, where
 //! it would go is outlined with its new times; let go there, it moves (`event.move`), all of it,
 //! as long as it was; of a repeating event, the occurrence dragged alone (issue #241). Esc while
-//! dragging leaves it where it was. Its edges, dragged, change when it starts or ends alone
+//! dragging leaves it where it was. Let go with Ctrl held (issue #539), it stays and a copy of it
+//! opens there, to save or send. Its edges, dragged, change when it starts or ends alone
 //! (issue #318): a timed event's by quarter hours, an all-day event's by days (`day_edges`).
 
 use super::*;
@@ -16,9 +17,28 @@ pub(super) struct Drag {
     pub done: bool,
 }
 
+/// What a drag of an event's box can do: move it (`movable`), or copy it alone (someone else's
+/// meeting, one in a calendar that can't be changed), as Ctrl does with any of them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Grip {
+    Moves,
+    Copies,
+    /// A task, or a colleague's time taken: neither.
+    None,
+}
+
+pub(super) fn grip(s: &Session, it: &AgendaItem) -> Grip {
+    match (s.movable(it), it.task || it.busy_only) {
+        (true, _) => Grip::Moves,
+        (false, false) => Grip::Copies,
+        (false, true) => Grip::None,
+    }
+}
+
 /// The box `resp` (drawn at `rect`) being dragged: where, and whether it was let go. `None` when
-/// it isn't, Esc called the drag off, or it's over the side pane's calendars.
-pub(super) fn dragged(ui: &Ui, resp: &egui::Response, rect: Rect) -> Option<Drag> {
+/// it isn't, Esc called the drag off, it can only be copied and Ctrl isn't held, or it's over the
+/// side pane's calendars.
+pub(super) fn dragged(ui: &Ui, resp: &egui::Response, rect: Rect, grip: Grip) -> Option<Drag> {
     let grab_id = resp.id.with("grab");
     let off_id = resp.id.with("called-off");
     if resp.drag_started() {
@@ -43,6 +63,9 @@ pub(super) fn dragged(ui: &Ui, resp: &egui::Response, rect: Rect) -> Option<Drag
     if ui.data(|d| d.get_temp::<bool>(off_id)).unwrap_or(false) {
         return None;
     }
+    if grip != Grip::Moves && !copies(ui) {
+        return None;
+    }
     let pointer = ui.ctx().pointer_latest_pos().or_else(|| resp.interact_pointer_pos())?;
     // An event over the side pane's calendars: one of them takes it there (gap 23), not a day
     // here. (Its edges, dragged, carry nothing: past the days, they stop at the first.)
@@ -50,12 +73,28 @@ pub(super) fn dragged(ui: &Ui, resp: &egui::Response, rect: Rect) -> Option<Drag
         return None;
     }
     let grab = ui.data(|d| d.get_temp::<Vec2>(grab_id)).unwrap_or(Vec2::ZERO);
-    ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    ui.ctx().set_cursor_icon(if copies(ui) { egui::CursorIcon::Copy } else { egui::CursorIcon::Grabbing });
     Some(Drag { pointer, top_left: pointer - grab, done: resp.drag_stopped() })
 }
 
-/// The event `it` moved by `by` seconds: none when it stays where it was.
-pub(super) fn moved(it: &AgendaItem, by: i64) -> Option<Action> {
+/// Whether the drag copies the event (Ctrl, Cmd on a Mac, as messages dragged to a folder): held
+/// now, or as it was let go (the key let go in the same frame was gone from the input's).
+fn copies(ui: &Ui) -> bool {
+    ui.input(|i| {
+        let released = i.events.iter().rev().find_map(|e| match e {
+            egui::Event::PointerButton { pressed: false, modifiers, .. } => Some(*modifiers),
+            _ => None,
+        });
+        released.unwrap_or(i.modifiers).command
+    })
+}
+
+/// The event `it` let go `by` seconds from where it was: moved there, or its copy opened there
+/// with Ctrl held; none when it's where it was.
+pub(super) fn moved(ui: &Ui, s: &Session, it: &AgendaItem, by: i64) -> Option<Action> {
+    if by != 0 && copies(ui) {
+        return crate::pim_dialogs::copy_dragged(s, it, by).map(|f| Action::Dialog(Dialog::Event(Box::new(f))));
+    }
     moved_at(it, by, None)
 }
 
@@ -83,7 +122,7 @@ pub(super) fn ghost(ui: &Ui, t: &Tokens, r: Rect, label: &str) {
 fn moved_at(it: &AgendaItem, by: i64, edge: Option<&str>) -> Option<Action> {
     (by != 0).then(|| {
         // That account's copy (two of the user's accounts may each have one, issue #429).
-        let mut p = json!({"account": it.account, "uid": it.uid, "by": by});
+        let mut p = json!({"account": it.account, "uid": it.uid, "by": by, "shownIn": it.calendar});
         if it.recurring {
             p["occurrence"] = json!(it.occurrence);
         }
@@ -147,9 +186,11 @@ pub(super) fn edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &Edges
             (_, true) => r.with_min_x(r.max.x - grip),
         };
         let id = ui.scope_id().with(("edge", &it.account, &it.calendar, &it.uid, it.start, edge));
+        // The pointer's alone: no stop for Tab (the event itself is one, its times to change in its
+        // window), and named for a screen reader by which end it is (`edge_handle`).
         let resp = edge_handle(ui, handle, id, it, edge).on_hover_cursor(cursor);
         clicked |= resp.clicked();
-        let Some(drag) = dragged(ui, &resp, handle) else { continue };
+        let Some(drag) = dragged(ui, &resp, handle, Grip::Moves) else { continue };
         ui.ctx().set_cursor_icon(cursor);
         let went = match (e.across, e.leftward) {
             (true, false) => drag.top_left.x - handle.min.x,
@@ -214,7 +255,7 @@ pub(super) fn day_edges(ui: &mut Ui, t: &Tokens, it: &AgendaItem, r: Rect, e: &D
         let id = ui.scope_id().with(("day-edge", &it.account, &it.calendar, &it.uid, it.start, edge));
         let resp = edge_handle(ui, handle, id, it, edge).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
         clicked |= resp.clicked();
-        let Some(drag) = dragged(ui, &resp, handle) else { continue };
+        let Some(drag) = dragged(ui, &resp, handle, Grip::Moves) else { continue };
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
         let to = (e.day_at)(drag.pointer);
         let (a, b) = if edge == "start" { (to.min(last), last) } else { (first, to.max(first)) };

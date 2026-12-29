@@ -72,6 +72,8 @@ pub fn start() {
                 canvas,
                 options,
                 Box::new(move |cc| {
+                    // White letters on the title bar as full as dark ones (issue #512).
+                    mailcraft_ui_egui::theme::draw_light_text_fuller(&cc.egui_ctx);
                     let (now, offset) = clock();
                     let store = if sample {
                         let s = Store::memory();
@@ -136,7 +138,7 @@ pub fn start() {
                         let site = org.top.site.clone();
                         app.set_organisation(org, logo);
                         if let (Some(site), Some((_, who))) = (site, sign_in) {
-                            set_up_site_account(&mut app.session, &site, &who);
+                            crate::site::set_up(&mut app.session, &store, &site, &who);
                         }
                     }
                     // A message's own window (opened from a message's pop-out).
@@ -154,19 +156,6 @@ pub fn start() {
             }
         }
     });
-}
-
-/// The account of who signed in to the site (issue #457), added the first time: from then on it
-/// signs in through the site ([`WebBackend::sign_in_through_site`]).
-fn set_up_site_account(session: &mut Session, site: &mailcraft_engine::policy::SiteAccount, who: &crate::site::Who) {
-    let kept = session.accounts.iter().map(|a| &a.config);
-    match crate::site::preset(kept, site, who) {
-        crate::site::Preset::Kept(id) => log::info!("the site's account is {id}"),
-        crate::site::Preset::New(config) => match session.add_account(*config, None) {
-            Ok(id) => log::info!("the site's account was added as {id}"),
-            Err(e) => log::warn!("the site's account couldn't be added: {e}"),
-        },
-    }
 }
 
 /// The keys MailCraft runs commands with are its own in the page: the browser's action for them
@@ -472,16 +461,21 @@ impl Services for WebServices {
         let dialog = match purpose {
             Picked::Backup => rfd::AsyncFileDialog::new().add_filter("MailCraft backup", &["mailcraft-backup"]),
             Picked::Rules | Picked::Categories | Picked::Plugin => rfd::AsyncFileDialog::new().add_filter("MailCraft file", &["json"]),
+            Picked::Feeds => rfd::AsyncFileDialog::new().add_filter("List of feeds (OPML)", &["opml", "xml"]),
             Picked::Picture | Picked::ContactPicture => {
                 rfd::AsyncFileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp", "bmp"])
             }
             Picked::Certificate(_) => rfd::AsyncFileDialog::new().add_filter("Certificate with its key", &["p12", "pfx"]),
             Picked::PgpKey(_) => rfd::AsyncFileDialog::new().add_filter("OpenPGP secret key", &["asc", "gpg", "key"]),
-            Picked::Attach => rfd::AsyncFileDialog::new(),
+            Picked::Attach | Picked::TooLarge(_) => rfd::AsyncFileDialog::new(),
         };
         wasm_bindgen_futures::spawn_local(async move {
             let Some(files) = dialog.pick_files().await else { return };
             for f in files {
+                if !purpose.takes(f.inner().size()) {
+                    picked.borrow_mut().push((Picked::TooLarge(purpose.most_mb()), f.file_name(), Vec::new()));
+                    continue;
+                }
                 let bytes = f.read().await;
                 picked.borrow_mut().push((purpose.clone(), f.file_name(), bytes));
             }

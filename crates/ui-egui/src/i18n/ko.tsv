@@ -2505,7 +2505,6 @@ count	occurrences	회
 	What AI agents did	AI 에이전트가 한 일
 	{n} more waiting	{n}개 더 대기 중
 	Looked, changed nothing	조회만 함, 변경 없음
-	Ran	실행함
 	You didn't allow it	허용하지 않음
 	Didn't run: {why}	실행되지 않음: {why}
 	Let AI agents ask to run commands	AI 에이전트가 명령 실행을 요청하도록 허용
@@ -5010,3 +5009,279 @@ which	{n} messages	메시지 {n}개
 	Choose whether the files already in a folder are indexed for MailCraft's AI	폴더에 이미 있는 파일을 MailCraft AI용으로 색인할지 선택
 	Look through the folders' files again for MailCraft's AI	MailCraft AI용으로 폴더의 파일을 다시 살펴보기
 	Indexed documents	색인된 문서
+	The meeting changed before your answer could be given: answer its latest invitation	응답을 보내기 전에 모임이 변경되었습니다. 최신 초대에 응답하세요
+	Rename account…	계정 이름 바꾸기…
+	Rename account	계정 이름 바꾸기
+	The folder pane shows {email} by this name. Left empty, it shows the address.	폴더 창에 {email}이(가) 이 이름으로 표시됩니다. 비워 두면 주소가 표시됩니다.
+	Account name	계정 이름
+	Rename…	이름 바꾸기…
+	The folder pane shows its address.	폴더 창에 주소가 표시됩니다.
+	The folder pane shows it as {name}.	폴더 창에 {name}(으)로 표시됩니다.
+	Help from your mail service	메일 서비스의 도움말
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	설정이 손상되어 초기화했습니다. 손상된 파일은 {file}(으)로 보관됩니다
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	설정을 읽을 수 없어 기본 설정을 사용하며, 변경 내용은 저장되지 않습니다: {error}
+	Changes to your settings can't be saved: {error}	설정 변경 내용을 저장할 수 없습니다: {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	MailCraft Flatpak은 현재 위치의 {file}을(를) 열 수 없습니다. 대신 메시지에서 파일 첨부를 사용하세요.
+	{file} is larger than {n} MB, the most that can be opened here	{file}이(가) 여기서 열 수 있는 최대 크기인 {n}MB보다 큽니다
+	Close a message's window when replying or forwarding from it	메시지 창에서 회신하거나 전달하면 그 창 닫기
+	In the folder pane	폴더 창
+	Show the number of unread messages	읽지 않은 메시지 수 표시
+	Show the number of all messages	모든 메시지 수 표시
+	What the folder pane counts	폴더 창에 표시할 개수
+	Looking through the Inbox…	받은 편지함을 살펴보는 중…
+	Your browser opens to sign in as {email}.	브라우저가 열리면 {email}(으)로 로그인하세요.
+	Copy to new event	새 일정으로 복사
+	Add a directory	디렉터리 추가
+	Add directory…	디렉터리 추가…
+	An LDAP directory, asked as you search	검색할 때 조회하는 LDAP 디렉터리
+	Asks the directory {name} at {server} for the names typed	입력한 이름을 {server}의 디렉터리 {name}에 조회합니다
+	Change a directory	디렉터리 변경
+	Check a directory	디렉터리 확인
+	Directories	디렉터리
+	Directory server: {server}	디렉터리 서버: {server}
+	Directory settings	디렉터리 설정
+	Directory: {name}	디렉터리: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	받는 사람을 입력할 때 사람을 찾는 LDAP 디렉터리(예: 조직의 디렉터리)
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	받는 사람을 입력하면 연락처와 함께 이 디렉터리의 사람이 표시됩니다. MailCraft는 읽기만 합니다.
+	Remove a directory	디렉터리 제거
+	Remove directory?	디렉터리를 제거할까요?
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	MailCraft에서 “{name}”의 사람을 더 이상 찾지 않습니다. 디렉터리 자체는 바뀌지 않습니다.
+	Search base (optional)	검색 기준(선택 사항)
+	Search base: {base}	검색 기준: {base}
+	Left empty: where the server says people are	비워 두면: 서버가 알려 주는 사람의 위치
+	Directory server (LDAP)	디렉터리 서버(LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	암호화하지 않으면 네트워크의 다른 사람이 누구를 찾는지 보고 디렉터리의 응답을 바꿀 수 있습니다.
+	The directory answered, and people were found in it.	디렉터리가 응답했고 사람을 찾았습니다.
+	The directory answered, but no one with an email address was found in it.	디렉터리가 응답했지만 이메일 주소가 있는 사람을 찾지 못했습니다.
+	Searching the directory…	디렉터리를 검색하는 중…
+	Type a name to search the directory.	이름을 입력하면 디렉터리를 검색합니다.
+	Test	테스트
+	Shows the agent your directories: their servers, and whom each is signed in to as	에이전트에게 디렉터리를 보여 줍니다: 서버와 각각에 로그인하는 사용자
+	Removes the directory, and forgets its password	디렉터리를 제거하고 암호를 지웁니다
+	not encrypted	암호화 안 됨
+	not searched: your organisation requires encryption	검색 안 함: 조직에서 암호화를 요구합니다
+	The directory doesn't say where its people are: fill in the search base	디렉터리가 사람의 위치를 알려 주지 않습니다: 검색 기준을 입력하세요
+	give the server's name alone, such as ldap.example.org	서버 이름만 입력하세요(예: ldap.example.org)
+	type the directory's password	디렉터리의 암호를 입력하세요
+	Type the user name the directory asks for	디렉터리에서 요구하는 사용자 이름을 입력하세요
+	Give a port from 1 to 65535	1에서 65535 사이의 포트를 입력하세요
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	조직에서 암호화된 연결을 요구합니다. SSL/TLS 또는 STARTTLS를 선택하세요
+	there are ten directories already, the most there can be: remove one first	디렉터리가 이미 최대 개수인 10개입니다. 먼저 하나를 제거하세요
+	its password isn't kept on this computer: type it again in File › Options › Mail	암호가 이 컴퓨터에 저장되어 있지 않습니다. 파일 › 옵션 › 메일에서 다시 입력하세요
+	A new password goes to {server}	새 암호가 {server}(으)로 전송됩니다
+	the user name is too long for its password to be kept	사용자 이름이 너무 길어 암호를 저장할 수 없습니다
+	Remove directory…	디렉터리 제거…
+	Port	포트
+	Add feed	피드 추가
+	News feeds	뉴스 피드
+	Open web page	웹 페이지 열기
+	Refresh feeds	피드 새로 고침
+	Remove feed	피드 제거
+	Rename feed	피드 이름 바꾸기
+	Add feed…	피드 추가…
+	Remove all feeds…	모든 피드 제거…
+	Remove all feeds?	모든 피드를 제거하시겠습니까?
+	Remove feed…	피드 제거…
+	Remove feed?	피드를 제거하시겠습니까?
+	Rename feed…	피드 이름 바꾸기…
+	Open website	웹 사이트 열기
+	Copy feed address	피드 주소 복사
+	The last refresh failed: {error}	마지막 새로 고침에 실패했습니다: {error}
+	Reading the feed…	피드를 읽는 중…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	새 항목은 이 컴퓨터에 보관되는 별도의 폴더로 들어옵니다. 피드는 한 시간마다, 또는 피드가 요청하면 더 드물게 다시 읽습니다.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	“{name}” 및 해당 항목이 MailCraft에서 제거됩니다. 이 작업은 실행 취소할 수 없습니다.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	모든 피드와 해당 항목이 MailCraft에서 제거됩니다. 이 작업은 실행 취소할 수 없습니다.
+	News feed…	뉴스 피드…
+	News feed	뉴스 피드
+	You follow no feed.	구독 중인 피드가 없습니다.
+	Feeds you follow: {n}	구독 중인 피드: {n}
+	you follow that feed already	이미 구독 중인 피드입니다
+	the feed is damaged: it can't be read	피드가 손상되어 읽을 수 없습니다
+	the feed is damaged: only the items before that were read	피드가 손상되어 그 앞의 항목만 읽었습니다
+	there's no feed at that address	이 주소에 피드가 없습니다
+	the feed's server is busy: MailCraft tries again later	피드 서버가 사용 중입니다. MailCraft가 나중에 다시 시도합니다
+	RSS feeds	RSS 피드
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	웹 사이트의 RSS 및 Atom 피드를 구독하세요. 새 글이 메일 옆의 RSS 피드 아래 폴더로 들어옵니다.
+	Feed name	피드 이름
+	Search filter (optional)	검색 필터(선택 사항)
+	Only the people it fits are found	여기에 맞는 사람만 찾습니다
+	Sign-in	로그인
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	Kerberos로, 없으면 NTLM으로 로그인합니다. 암호 자체는 절대 전송되지 않습니다.
+	User name and password	사용자 이름과 암호
+	Windows account	Windows 계정
+	Enter the password for {file}.	{file}의 암호를 입력하세요.
+	File password	파일 암호
+	Other servers	다른 서버
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	이 디렉터리는 다음 서버에도 있습니다. MailCraft는 선택한 서버에만 묻고, 여기와 같은 방식으로 로그인합니다.
+	part of it is on other servers, not searched	일부는 검색하지 않는 다른 서버에 있음
+	not searched until you sign in	로그인할 때까지 검색하지 않음
+	searched	검색함
+	Sign out	로그아웃
+	Sign in…	로그인…
+	The directory has more people for this.	디렉터리에 이 검색에 맞는 사람이 더 있습니다.
+	The directory has more people than can be shown: type more of the name.	디렉터리에 표시할 수 있는 것보다 많은 사람이 있습니다. 이름을 더 입력하세요.
+	Search filter: {filter}	검색 필터: {filter}
+	Other servers it asks and signs in to: {servers}	함께 묻고 로그인하는 다른 서버: {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	디렉터리에 로그인하기 위해 {file}의 인증서와 키를 읽습니다
+	Certificate: {name}	인증서: {name}
+	No certificate for signing in was found on this computer.	이 컴퓨터에서 로그인용 인증서를 찾지 못했습니다.
+	Install the one your organisation or certificate authority gave you, or choose its file.	조직이나 인증 기관에서 받은 인증서를 설치하거나 해당 파일을 선택하세요.
+	Choose a certificate to sign in with	로그인할 인증서 선택
+	choose the certificate the directory is signed in to with	디렉터리에 로그인할 인증서를 선택하세요
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	인증서는 암호화된 연결에서만 로그인할 수 있습니다. SSL/TLS 또는 STARTTLS를 선택하세요
+	type the user name of your Windows account	Windows 계정의 사용자 이름을 입력하세요
+	that certificate isn't one for signing in to servers	이 인증서는 서버 로그인용이 아닙니다
+	the search filter is too long	검색 필터가 너무 깁니다
+	the search filter has too many brackets inside one another	검색 필터에 중첩된 괄호가 너무 많습니다
+	the search filter's brackets don't match	검색 필터의 괄호가 맞지 않습니다
+	the search filter can't be read: each part of it is like (department=Sales)	검색 필터를 읽을 수 없습니다. 각 부분은 (department=Sales) 형식입니다
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	그곳에는 아무도 없습니다. 디렉터리가 다른 서버를 가리킵니다. 디렉터리 설정에서 그 서버를 허용하거나 서버로 지정하세요
+	The certificate {name} is shown to {server}	인증서 {name}이(가) {server}에 제시됩니다
+	Signs out of the directory, and forgets its password	디렉터리에서 로그아웃하고 암호를 지웁니다
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	인증서의 키가 이 컴퓨터에 저장되어 있지 않습니다. 파일 › 옵션 › 메일에서 인증서를 다시 선택하세요
+	Address of a feed or a website	피드 또는 웹 사이트 주소
+	Choose a feed	피드 선택
+	Choose a feed…	피드 선택…
+	Download file	파일 다운로드
+	Downloaded {name}	{name} 다운로드를 마쳤습니다
+	Downloading… {done}	다운로드 중… {done}
+	Downloading… {done} of {total}	다운로드 중… {done}/{total}
+	Export feeds	피드 내보내기
+	Export feeds…	피드 내보내기…
+	Feeds added: {n}	추가한 피드: {n}
+	Feeds saved in {file}: {n}	피드 {n}개를 {file}에 저장했습니다
+	Follow	구독
+	Followed already: {n}	이미 구독 중: {n}
+	Group	그룹
+	Import feeds	피드 가져오기
+	Import feeds…	피드 가져오기…
+	Items of {feed}	{feed}의 항목
+	Its feeds stay: they move out of it.	안에 있는 피드는 그대로 남아 그룹 밖으로 이동합니다.
+	Left out: {n}	제외됨: {n}
+	Move to group…	그룹으로 이동…
+	New group…	새 그룹…
+	Remove group…	그룹 제거…
+	Remove the group “{name}”?	“{name}” 그룹을 제거할까요?
+	Rename group…	그룹 이름 바꾸기…
+	Run it now on the items already here	이미 있는 항목에 지금 실행
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	피드 목록을 파일(OPML)로 저장하여 보관하거나 다른 리더에서 구독할 수 있습니다.
+	Sign in to a feed	피드에 로그인
+	Stop download	다운로드 중지
+	The feeds you follow in another reader, from the file it exports (OPML).	다른 리더에서 구독하는 피드를 그 리더가 내보낸 파일(OPML)에서 가져옵니다.
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	이 피드의 주소는 암호화되지 않습니다(http). 중간에 있는 누구나 암호를 읽을 수 있습니다.
+	This feed's server asks for a user name and a password.	이 피드의 서버가 사용자 이름과 암호를 요구합니다.
+	This website has several feeds: choose the one to follow.	이 웹 사이트에는 피드가 여러 개 있습니다. 구독할 피드를 선택하세요.
+	{site} asks for a user name and a password. They're sent to that server alone.	{site}에서 사용자 이름과 암호를 요구합니다. 해당 서버로만 전송됩니다.
+	{site} has several feeds. Which one do you want to follow?	{site}에는 피드가 여러 개 있습니다. 어느 피드를 구독할까요?
+	New group	새 그룹
+	Rename group	그룹 이름 바꾸기
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	이 주소는 피드를 알려 주지 않는 웹 페이지입니다. 페이지에서 RSS, Atom 또는 피드라는 링크를 찾아보세요
+	that address doesn't give a feed	이 주소는 피드를 제공하지 않습니다
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	피드 서버가 MailCraft에 없는 종류의 로그인을 요구합니다
+	the feed's address gives a web page now	피드 주소가 이제 웹 페이지로 연결됩니다
+	the feed's server doesn't let MailCraft read it	피드 서버가 MailCraft의 읽기를 허용하지 않습니다
+	the feed couldn't be read	피드를 읽을 수 없습니다
+	that file isn't a list of feeds (OPML)	이 파일은 피드 목록(OPML)이 아닙니다
+	that file lists no feeds	이 파일에는 피드가 없습니다
+	the file isn't there any more	파일이 더 이상 없습니다
+	the file's server wants a sign-in	파일 서버가 로그인을 요구합니다
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	피드의 사용자 이름으로 쓸 수 없습니다. 비어 있거나 너무 길거나 콜론이 들어 있습니다
+	a password is needed	암호가 필요합니다
+	choose which of the site's feeds it is first	먼저 사이트의 피드 중 어느 것인지 선택하세요
+	a file is being downloaded there already	그곳에 이미 파일을 다운로드하고 있습니다
+	a group can't be moved into itself	그룹을 자기 자신 안으로 이동할 수 없습니다
+	the feed's server didn't take the user name and password	피드 서버가 사용자 이름과 암호를 받아들이지 않았습니다
+	you follow the feeds of that site already	이 사이트의 피드는 이미 구독하고 있습니다
+	groups can't go any deeper	그룹을 더 깊이 만들 수 없습니다
+	no more groups can be made	그룹을 더 만들 수 없습니다
+	no more feeds can be followed	피드를 더 구독할 수 없습니다
+	too many files are being downloaded: wait for one, or stop it	다운로드 중인 파일이 너무 많습니다. 하나가 끝날 때까지 기다리거나 중지하세요
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	피드의 주소가 로그인이 필요한 다른 서버로 연결됩니다. 그 서버의 주소로 피드를 구독하세요
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	피드의 항목은 읽음으로 표시, 플래그 지정, 고정, 분류, 삭제만 할 수 있으며 메일은 그 사이로 옮길 수 없습니다
+	Is from the feed	다음 피드의 항목
+	is from the feed “{feed}”	피드 "{feed}"의 항목임
+	A feed you no longer follow	더 이상 구독하지 않는 피드
+	An address made for you alone, as a paid podcast's, is in it too.	유료 팟캐스트처럼 나만을 위해 만들어진 주소도 포함됩니다.
+	Its sign-in from the browser goes to {server}	브라우저 로그인 정보가 {server}(으)로 전송됩니다
+	Ran, you allowed it	실행함, 사용자가 허용함
+	Ran without asking you	묻지 않고 실행함
+	Kept for 30 days on this computer, without the text they wrote or read	이 컴퓨터에 30일 동안 보관되며, 에이전트가 쓰거나 읽은 텍스트는 포함되지 않습니다
+	Since MailCraft started, {when}	MailCraft 시작 이후, {when}
+	{when}, with MailCraft closed	{when}, MailCraft가 닫힌 상태
+	Your organisation set this account up for you.	조직에서 이 계정을 설정해 두었습니다.
+	Move to another heading	다른 머리글로 이동
+	Redo (Ctrl+Y)	다시 실행(Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	{date}에 {name}님이 작성:
+	One line above the original in replies	회신에서 원본 위에 한 줄만 표시
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	보낸 사람, 보낸 날짜, 받는 사람, 제목 대신 메시지를 보낸 때와 쓴 사람을 표시합니다.
+	Mark the original in replies	회신에서 원본 표시
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	원본 왼쪽에 줄이 표시됩니다. 원본 안에서 Enter 키를 누르면 단락 사이에 쓸 수 있습니다.
+	Turn off reminders	미리 알림 끄기
+	Turn on reminders	미리 알림 켜기
+	Send a copy of every message to me	모든 메시지의 사본을 나에게 보내기
+	Each message you send also goes to the address it's from, in Bcc	보내는 각 메시지는 보낸 주소로도 숨은 참조로 전송됩니다
+	Keep replies with the message they answer	답장을 원본 메시지와 함께 보관
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	내 폴더에 있는 메시지에 대한 답장은 보낸 편지함이 아니라 그 폴더에 보관됩니다. 받은 편지함 메일에 대한 답장은 보낸 편지함에 남습니다.
+	Save draft as PDF	임시 보관 메시지를 PDF로 저장
+	Hide empty calendars and contacts on this computer	이 컴퓨터의 빈 일정과 연락처 숨기기
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	서버에 일정이나 연락처가 없는 계정은 내용이 있거나 서버에 보관하는 계정이 하나도 없을 때 자체 일정과 연락처를 표시합니다.
+	Add an address book…	주소록 추가…
+	Copy to another account…	다른 계정으로 복사…
+	Copy folder to another account	폴더를 다른 계정으로 복사
+	Stop copying a folder	폴더 복사 중지
+	Copy “{folder}” to	"{folder}" 복사 위치
+	Copying {folder} to {account}	{folder}을(를) {account}(으)로 복사하는 중
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	Microsoft 365에 복사한 메일은 Outlook에서도 임시 보관 메일로 표시됩니다.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	안에 있는 폴더도 함께 복사되며 여기에도 그대로 남습니다. 이미 있는 메시지는 두 번 복사되지 않습니다.
+	Calendar, People, Tasks or Notes in a window	일정, 사람, 작업 또는 메모를 창에서 열기
+	“{agent}”, an AI agent, wants to: {command}	AI 에이전트 “{agent}”의 요청: {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	Microsoft가 MailCraft에 액세스 권한을 주지 않았습니다. 페이지에 관리자 승인이 필요하다고 표시되었다면 먼저 조직의 관리자가 MailCraft를 승인해야 합니다.
+	Sign-in needed	로그인 필요
+	{email}: the directory can't be searched: {error}	{email}: 디렉터리를 검색할 수 없습니다: {error}
+	1 task	작업 1개
+	1 note	메모 1개
+	Saved 1 attachment in {folder}	첨부 파일 1개를 {folder}에 저장했습니다
+	Kept for 1 day	1일 동안 보관
+	Kept for 1 day, or until deleted from Deleted Items	1일 동안 또는 지운 편지함에서 삭제할 때까지 보관
+	1 item in 1 folder	폴더 1개에 항목 1개
+	{items} items in 1 folder	폴더 1개에 항목 {items}개
+	1 item in {folders} folders	폴더 {folders}개에 항목 1개
+	1 message in 1 folder ({time})	폴더 1개에 메시지 1개({time})
+	{messages} messages in 1 folder ({time})	폴더 1개에 메시지 {messages}개({time})
+	1 message in {folders} folders ({time})	폴더 {folders}개에 메시지 1개({time})
+	1 message couldn't be read	메시지 1개를 읽을 수 없습니다
+	1 message couldn't be put back together	메시지 1개를 다시 조립할 수 없습니다
+	1 message couldn't be saved	메시지 1개를 저장할 수 없습니다
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	폴더 1개의 목록을 저장할 수 없습니다(메일은 목록 없이 남아 있습니다)
+	1 attachment couldn't be read	첨부 파일 1개를 읽을 수 없습니다
+	1 attachment was too big to bring in	첨부 파일 1개는 너무 커서 가져올 수 없었습니다
+	1 attachment was only a link to a file elsewhere	첨부 파일 1개는 다른 곳에 있는 파일의 링크일 뿐이었습니다
+	1 attached message couldn't be read	첨부된 메시지 1개를 읽을 수 없습니다
+	1 attached message lost some of its files	첨부된 메시지 1개에서 일부 파일이 빠졌습니다
+	1 message was attached too deep inside others	메시지 1개가 다른 메시지 안에 너무 깊게 첨부되어 있었습니다
+	1 recipient had no address	받는 사람 1명에게 주소가 없었습니다
+	1 message text couldn't be converted	메시지 1개의 본문을 변환할 수 없습니다
+	1 message text was in a character set MailCraft can't read	메시지 1개의 본문은 MailCraft가 읽을 수 없는 문자 집합이었습니다
+	1 folder couldn't be read	폴더 1개를 읽을 수 없습니다
+	1 folder was nested too deep	폴더 1개가 너무 깊게 중첩되어 있었습니다
+	1 folder of a kind MailCraft has no place for	MailCraft에 둘 곳이 없는 종류의 폴더 1개
+	1 item in such a folder	해당 폴더의 항목 1개
+	1 contact, calendar item, task or note couldn't be read	연락처, 일정, 작업 또는 메모 1개를 읽을 수 없습니다
+	1 item couldn't be used (such as an empty note)	항목 1개는 사용할 수 없었습니다(빈 메모 등)
+	1 item for another reason	기타 이유로 항목 1개
+	Every minute	1분마다
+	Every day, old mail is archived by each folder's settings.	매일 각 폴더의 설정에 따라 오래된 메일을 보관합니다.
+	Still reading 1 message…	아직 메시지 1개를 읽는 중…
+	1 message so far	지금까지 1개
+	1 second after it's shown	표시되고 1초 후
+	Mail is deleted from the POP server 1 day after it's downloaded	메일을 다운로드하고 1일 후 POP 서버에서 삭제됩니다
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	첨부 파일과 링크는 이 컴퓨터에 있는 메일에서 가져옵니다: 이 중 1개 메시지는 다운로드되지 않았습니다.
+	Group of 1 person	1명의 그룹
+	… and 1 more character	… 그리고 1자 더
+	{done} of 1 subtask done	하위 작업 1개 중 {done}개 완료
+	1 unread	읽지 않음 1개
+	1 overdue	기한 지남 1개
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	규칙 {n}개를 가져왔습니다. 계정이 이 컴퓨터에 없어 1개는 꺼져 있습니다
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	범주를 가져왔습니다: 새 범주 {n}개, 변경 {changed}개, 제외 1개 (키워드가 여기서 다른 범주의 것입니다)

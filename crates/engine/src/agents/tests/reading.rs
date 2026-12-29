@@ -1,5 +1,5 @@
 //! The reading tools' answers against their output schemas, and what design G added to them:
-//! a conversation read whole, a file read, pages by cursor. Each leaves out an account kept from
+//! a conversation read whole, a file read, long lists a page at a time. Each leaves out an account kept from
 //! agents, and takes hostile arguments without failing more than saying so.
 
 use mailcraft_model::MessageKey;
@@ -115,6 +115,8 @@ fn every_reading_tool_answers_as_its_output_schema_says() {
         ("search_mail", json!({"query": "ambience"})),
         ("search_mail", json!({"query": "to:riley", "limit": 1})),
         ("read_message", json!({"key": mix})),
+        // One read, one that isn't a key, one that isn't text: each an item of its own.
+        ("read_messages", json!({"keys": [mix, "nonsense", 7]})),
         ("list_events", json!({"from": from, "to": to})),
         ("list_tasks", json!({"done": true})),
         ("find_people", json!({"query": "zo"})),
@@ -214,38 +216,36 @@ fn a_files_readability_is_said_with_it() {
     assert_eq!((readable("notes.txt"), readable("frames.zip")), (Some(json!(true)), Some(json!(false))), "{ana}");
 }
 
+/// A folder's mail, a search, the calendar and the tasks go on by `limit` and `offset`
+/// (`tests/agents/reading/paging.rs` has the last three); `everything_with` and `open_loops`,
+/// which page several lists together, by the cursor their last answer gave.
 #[test]
 fn long_lists_come_a_page_at_a_time() {
     let mut s = sample_session("agents-pages");
     let all = s.agent_read("list_messages", &json!({"limit": 200})).unwrap();
     let total = all["messages"].as_array().unwrap().len();
-    assert!(total > 2 && all.get("nextCursor").is_none(), "{all}");
-    let (mut keys, mut cursor) = (Vec::new(), Value::Null);
-    loop {
-        let page = s.agent_read("list_messages", &json!({"limit": 2, "cursor": cursor})).unwrap();
-        keys.extend(page["messages"].as_array().unwrap().iter().map(|m| m["key"].clone()));
-        match page.get("nextCursor") {
-            Some(c) => cursor = c.clone(),
-            None => break,
+    assert!(total > 2 && all["total"] == json!(total) && all.get("nextCursor").is_none(), "{all}");
+    let mut keys = Vec::new();
+    // Bounded: a tool that ignored `offset` would give the first page for ever.
+    for _ in 0..=total {
+        let page = s.agent_read("list_messages", &json!({"limit": 2, "offset": keys.len()})).unwrap();
+        let got = page["messages"].as_array().unwrap();
+        assert_eq!(page["total"], json!(total), "{page}");
+        keys.extend(got.iter().map(|m| m["key"].clone()));
+        if got.len() < 2 {
+            break;
         }
     }
     assert_eq!(keys, all["messages"].as_array().unwrap().iter().map(|m| m["key"].clone()).collect::<Vec<_>>());
 
     let first = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1})).unwrap();
-    let next = first["nextCursor"].clone();
-    assert!(next.is_string(), "{first}");
-    let second = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1, "cursor": next})).unwrap();
+    assert!(first["found"].as_u64().is_some_and(|n| n > 1) && first.get("nextCursor").is_none(), "{first}");
+    let second = s.agent_read("search_mail", &json!({"query": "to:riley", "limit": 1, "offset": 1})).unwrap();
     assert_ne!(first["messages"][0]["key"], second["messages"][0]["key"], "{second}");
-    // A cursor is its tool's own.
-    assert!(s.agent_read("list_messages", &json!({"cursor": next})).is_err());
 
-    for (tool, args) in [
-        ("list_messages", json!({})),
-        ("search_mail", json!({"query": "ana"})),
-        ("everything_with", json!({"email": "zoe@studio.example"})),
-        ("list_tasks", json!({})),
-        ("open_loops", json!({})),
-    ] {
+    // A cursor is its tool's own.
+    assert!(s.agent_read("everything_with", &json!({"email": "zoe@studio.example", "cursor": "open_loops:1"})).is_err());
+    for (tool, args) in [("everything_with", json!({"email": "zoe@studio.example"})), ("open_loops", json!({}))] {
         let long = format!("{tool}:{}", "9".repeat(10_000));
         for junk in [json!(1), json!(""), json!(":"), json!("x:1"), json!(format!("{tool}:-1")), json!(format!("{tool}:one")), json!(long), json!([])]
         {

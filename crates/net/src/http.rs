@@ -7,12 +7,16 @@
 //! header and body sizes are capped and every number is checked.
 
 use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::time::Instant;
 
 use crate::stream::{self, Stream};
 use crate::{NetError, Result};
 
 mod body;
 pub mod browser;
+pub(crate) mod digest;
+pub(crate) mod errand;
 pub mod script;
 mod streamed;
 pub(crate) use mailcraft_model::site::same_site;
@@ -286,8 +290,12 @@ pub fn open_waiting(url: &Url, wait: std::time::Duration) -> Result<Stream> {
 /// A connection to `url`'s server: to the internet only when `public_only`
 /// ([`stream::tcp_public`]), and through TLS for `https`.
 fn connect(url: &Url, public_only: bool) -> Result<Stream> {
-    let sock = if public_only { stream::tcp_public(&url.host, url.port)? } else { stream::tcp(&url.host, url.port)? };
+    let sock = tcp_to(url, public_only)?;
     if url.https { stream::tls(sock, &url.host) } else { Ok(Stream::Plain(sock)) }
+}
+
+fn tcp_to(url: &Url, public_only: bool) -> Result<TcpStream> {
+    if public_only { stream::tcp_public(&url.host, url.port) } else { stream::tcp(&url.host, url.port) }
 }
 
 /// Write the request and read the response on an open connection.
@@ -323,10 +331,7 @@ impl Conn {
     /// certificate), which a sign-in over it carries for a server that checks it (EWS, issue
     /// #249); `None` in the clear.
     pub fn channel_binding(&self) -> Option<Vec<u8>> {
-        match &self.s {
-            Stream::Tls(t) => t.conn.peer_certificates()?.first().map(|c| crate::stream::binding::end_point(c)),
-            Stream::Plain(_) => None,
-        }
+        self.s.binding()
     }
 
     /// Whether another request can go on it.

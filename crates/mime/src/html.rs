@@ -9,7 +9,7 @@ mod deep;
 mod entities;
 pub(crate) mod fonts;
 mod footers;
-mod hidden;
+pub(crate) mod hidden;
 mod lines;
 pub(crate) use css::link_color;
 pub(crate) mod marks;

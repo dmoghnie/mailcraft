@@ -40,9 +40,12 @@ use craft_control::agents::{
     CONNECTION_FILE, Connection, PROBE_TIMEOUT, TOKEN_FILE, probe, read_connection, remove_connection, remove_stale_connection, write_connection,
 };
 use craft_control::server::{Hub, Stop, Waits};
+use mailcraft_engine::agents::record;
 use mailcraft_net::instance::presence;
 use mailcraft_ui_egui::{AgentAnswer, MailApp};
 use serde_json::{Value, json};
+
+use super::state_writer::StateWriter;
 
 /// Longest request line taken (a command's params).
 const MAX_LINE: usize = 4 << 20;
@@ -103,6 +106,8 @@ pub(crate) struct Channel {
     /// Kept scripts' calls to the agents' store, and the sessions they act as.
     #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
     scripts: script_calls::ScriptCalls,
+    /// Writes what agents did (issue #553), on a thread of its own as the settings are.
+    record: Option<StateWriter>,
 }
 
 impl Channel {
@@ -131,6 +136,7 @@ impl Channel {
             background: false,
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
             scripts: script_calls::ScriptCalls::default(),
+            record: None,
         }
     }
 
@@ -158,8 +164,55 @@ impl Channel {
         }
     }
 
+    /// What agents did the last times MailCraft was open is given to the window as it starts, and
+    /// what they do now written after it. A record that can't be read is left as it is, and
+    /// nothing written over it.
+    pub(crate) fn keeps_record(mut self, app: &mut MailApp) -> Channel {
+        let Some(store) = &app.session.store else { return self };
+        match store.load_doc_at_most::<record::Record>(record::DOC, record::DOC_MAX) {
+            Ok(kept) => {
+                self.record = Some(StateWriter::new(store.root().join(record::DOC)));
+                app.agents_record_kept(kept);
+            }
+            Err(e) => log::warn!("AI agents: what they did before couldn't be read, and what they do now isn't kept: {e}"),
+        }
+        self
+    }
+
+    fn keep_record(&mut self, app: &mut MailApp) {
+        if let Some(w) = &mut self.record
+            && let Some(Ok(record)) = app.agents_record_changed().map(serde_json::to_value)
+        {
+            w.keep(record);
+        }
+    }
+
+    /// MailCraft closes: nothing listens any more, and what agents did last is written.
+    pub(crate) fn close(&mut self, app: &mut MailApp) {
+        self.stop();
+        self.keep_record(app);
+        if let Some(w) = &mut self.record {
+            w.close();
+        }
+    }
+
     /// Each frame: listening as the setting says, requests handed to the window, answers sent.
     pub(crate) fn follow(
+        &mut self,
+        app: &mut MailApp,
+        ctx: &egui::Context,
+        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))] store: Option<&store::Events>,
+    ) {
+        self.answer(
+            app,
+            ctx,
+            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
+            store,
+        );
+        self.keep_record(app);
+    }
+
+    fn answer(
         &mut self,
         app: &mut MailApp,
         ctx: &egui::Context,
@@ -237,7 +290,7 @@ impl Channel {
         if req.method == "ui.screenshot" {
             if self.shots.load(Ordering::Acquire) >= SHOTS_MAX {
                 reply(&req, Err("too many pictures of the window are waiting".into()));
-            } else if let Err(e) = app.agent_may_picture() {
+            } else if let Err(e) = app.agent_may_picture(&req.params) {
                 reply(&req, Err(e));
             } else {
                 // Taken once the next frame is drawn: sent from there.
@@ -255,8 +308,8 @@ impl Channel {
         let owner = Arc::clone(&req.ticket);
         match app.agent_request_while(&req.method, &req.params, move || since.elapsed() < ASK_WAIT && owner.take()) {
             AgentAnswer::Now(r) => reply(&req, r),
-            // Asked about (the window brings itself forward and says so, `agents_asking_window`),
-            // or a server's answer awaited: answered once decided.
+            // Asked about (the question comes up in a window of its own and is said in a
+            // notification, `agents_asking`), or a server's answer awaited: answered once decided.
             AgentAnswer::Asking(ticket) => self.asking.push((ticket, req, since)),
         }
     }
@@ -594,6 +647,40 @@ mod tests {
         ] {
             assert_eq!(base64(data), want);
         }
+    }
+
+    /// What agents did is there at the next start (issue #553); a record that can't be read (here
+    /// too large) is left as it is.
+    #[test]
+    fn what_agents_did_outlives_the_window() {
+        use mailcraft_ui_egui::{NullBackend, NullServices};
+        let dir = std::env::temp_dir().join(format!("mailcraft-agents-record-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let start = || {
+            let store = mailcraft_engine::store::Store::open(&dir).unwrap();
+            let clock = mailcraft_engine::model::dates::Clock { now: 1_800_000_000, ..Default::default() };
+            let session = mailcraft_engine::Session::open(Some(store), clock);
+            let mut app = MailApp::new(session, Box::new(NullBackend), Box::new(NullServices(1_800_000_000)));
+            app.session.prefs.agents = true;
+            let channel = Channel::new(None).keeps_record(&mut app);
+            (app, channel)
+        };
+        let (mut app, mut c) = start();
+        let _ = app.agent_request("ui.inspect", &Value::Null);
+        c.close(&mut app);
+        drop((app, c));
+        let (mut app, mut c) = start();
+        assert_eq!(app.agents_log().map(|l| l.what.as_str()).collect::<Vec<_>>(), ["inspect"]);
+        c.close(&mut app);
+        drop((app, c));
+        let path = dir.join(record::DOC);
+        std::fs::File::create(&path).unwrap().set_len(record::DOC_MAX + 1).unwrap();
+        let (mut app, mut c) = start();
+        let _ = app.agent_request("ui.inspect", &Value::Null);
+        c.close(&mut app);
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), record::DOC_MAX + 1);
+        drop((app, c));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Turned off, nothing of the channel stays in the data folder: no connection file, no token,

@@ -14,6 +14,9 @@ pub use mailcraft_model::pim::PIM_DOC;
 mod agenda;
 pub use agenda::{AgendaItem, CALENDAR_COLORS, CalColor, side_by_side};
 pub mod directory;
+pub use directory::ldap::{
+    LDAP_CERTIFICATE_ENCRYPTED, LDAP_CERTIFICATE_NEEDED, LDAP_NAME_NEEDED, LDAP_OTHERS_MAX, LDAP_PASSWORD_NEEDED, LDAP_USER_NEEDED, LdapCheck,
+};
 pub use directory::{Directory, RoomsState};
 mod find;
 pub use find::{EVENT_HITS_MAX, EventHit, EventWhen};
@@ -57,7 +60,7 @@ pub(crate) fn calendar_named<'a>(p: &'a Pim, c: &str) -> Result<Option<&'a Calen
 }
 
 /// The part of the app on screen.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Module {
     #[default]
@@ -124,7 +127,8 @@ impl Session {
     pub(crate) fn load_pim(&mut self) {
         let Some(store) = self.store.clone() else { return };
         let mut unread = Vec::new();
-        for a in &self.accounts {
+        // (Not the news feeds': nothing is planned or kept there.)
+        for a in self.accounts.iter().filter(|a| !a.is_feeds()) {
             let mut p: Pim = match store.load_account_doc(&a.config.id, PIM_DOC) {
                 Ok(p) => p,
                 Err(e) => {
@@ -133,7 +137,12 @@ impl Session {
                     Pim::default()
                 }
             };
+            // Kept before an event's other copies were (`Pim::twins`): every calendar is read once.
+            if !std::mem::replace(&mut p.twins_read, true) {
+                p.calendars.iter_mut().for_each(|c| c.ctag.clear());
+            }
             p.ensure_defaults();
+            self.show_accepted(&a.config.id, &mut p);
             self.pim.insert(a.config.id.clone(), p);
         }
         if !unread.is_empty() {
@@ -173,6 +182,15 @@ impl Session {
             Some(a) => Err(CmdError::Params(format!("no account `{a}`"))),
             None => self.current_account().map(|a| a.config.id.clone()).ok_or_else(|| CmdError::Disabled("add an account first".into())),
         }
+    }
+
+    /// The account command `id` acts on when it names none: for a folder's, an account's or a
+    /// data file's, the one on screen, even the news feeds' (Empty Deleted Items there emptied
+    /// the user's mailbox's instead: found in review); for what's made or planned, one of the
+    /// user's own ([`Session::current_account`]).
+    pub fn account_for(&self, id: &str) -> Option<&AccountState> {
+        let as_shown = ["account.", "autoArchive.", "dataFile.", "file.addToFolder", "folder."].iter().any(|p| id.starts_with(p));
+        if as_shown { self.shown_account().or_else(|| self.accounts.first()) } else { self.current_account() }
     }
 
     /// The event (master, not an instance) with a uid, and its account: the copy of the account
@@ -351,8 +369,10 @@ impl Session {
                 remote
             }
             _ => {
-                let gone: Vec<StoredEvent> = p.events.iter().filter(|e| e.event.uid == uid).cloned().collect();
-                p.events.retain(|e| e.event.uid != uid);
+                // (Its parts in this calendar: another's copy is another item, someone else's maybe.)
+                let its = |e: &StoredEvent| e.event.uid == uid && e.calendar == calendar;
+                let gone: Vec<StoredEvent> = p.events.iter().filter(|e| its(e)).cloned().collect();
+                p.events.retain(|e| !its(e));
                 super::invite::delete_items(p, &gone)
             }
         };
@@ -364,6 +384,7 @@ impl Session {
     /// asked for meanwhile would start before the first one's results are merged, and send its
     /// new items again).
     pub(crate) fn after_pim_change(&mut self, account: &str, remote: bool) {
+        series::settle_copies(self.pim_mut(account));
         self.save_pim(account);
         let job = Job::SyncDav { account: account.to_string() };
         if remote && self.account(account).is_some_and(|a| a.config.has_server()) && !self.jobs.contains(&job) {

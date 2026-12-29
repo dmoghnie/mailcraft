@@ -31,6 +31,7 @@ pub(crate) use parse::void;
 use parse::{parse, parse_as};
 use ready::{How, write_as};
 pub(crate) use ready::{Ready, ready, sized_html};
+pub use row_spans::{places, spans_rows};
 pub use write::to_html;
 
 /// Tables nested deeper than this are flattened into text.
@@ -153,6 +154,10 @@ pub struct Cell {
     pub align: Align,
     /// Columns it spans.
     pub span: u16,
+    /// Rows it spans (`rowspan`; none is one): the rows under its own have no cell for the columns
+    /// it's in ([`places`]).
+    #[serde(default, skip_serializing_if = "one_row")]
+    pub rows: u16,
     /// A picture behind its content, covering the cell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_image: Option<String>,
@@ -177,14 +182,9 @@ pub struct Cell {
     /// The lines along its sides: top, right, bottom, left.
     #[serde(default, skip_serializing_if = "no_lines")]
     pub borders: [Option<Line>; 4],
-    /// Rows it spans (`rowspan`) in a table of MailCraft's own (gap 21), as far as the table
-    /// goes; `0` in a message's layout, where a cell spanning rows is laid out as a browser lays it
-    /// out (a table beside it in its place, [`row_spans`]). Written as `rowspan` past one.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub rows: u16,
-    /// Where it is in a table of MailCraft's own (gap 21), as written: its row and its place in
-    /// the row. A cell spanning rows drawn beside a table standing in for the rows it spans is
-    /// still known as itself, and so are the cells of that table.
+    /// Where it is in a table of MailCraft's own (gap 21), as its rows are kept: its row and its
+    /// place in the row (a cell spanning rows in the first of them, [`Cell::rows`]). None in a
+    /// message's layout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<[u32; 2]>,
     /// Room kept beside it in its column, outside its line and colour, `[right, left]` in pixels
@@ -193,8 +193,8 @@ pub struct Cell {
     pub beside: [u16; 2],
 }
 
-fn is_zero(n: &u16) -> bool {
-    *n == 0
+fn one_row(rows: &u16) -> bool {
+    *rows <= 1
 }
 
 fn is_top(v: &VAlign) -> bool {
@@ -508,6 +508,11 @@ fn apply_css(n: &mut Node, sheet: &crate::css::Sheet, chain: &mut Vec<crate::css
     }
     for k in &mut n.kids {
         let Kid::El(kid) = k else { continue };
+        // A row written right in its table is in a `<tbody>` to a selector, as in a browser.
+        let grouped = kid.tag == "tr" && n.tag == "table";
+        if grouped {
+            chain.push(crate::css::El { tag: "tbody".into(), ..Default::default() });
+        }
         chain.push(crate::css::El {
             tag: kid.tag.clone(),
             id: kid.attr("id").map(str::to_string),
@@ -540,6 +545,9 @@ fn apply_css(n: &mut Node, sheet: &crate::css::Sheet, chain: &mut Vec<crate::css
         }
         apply_css(kid, sheet, chain, depth + 1);
         chain.pop();
+        if grouped {
+            chain.pop();
+        }
     }
 }
 
@@ -643,38 +651,28 @@ pub fn html_layout(html: &str) -> Vec<Block> {
 
 /// [`html_layout`], up to `max` characters of `html` (as [`crate::html::html_to_rich_within`]).
 pub(crate) fn html_layout_within(html: &str, max: usize) -> Vec<Block> {
-    laid_out(html, max, false, RowSpans::Folded)
+    laid_out(html, max, false, false)
 }
 
 /// The layout of a table of MailCraft's own writing (one in a message being written, gap 21),
 /// to be drawn: its tables kept as tables even when nothing in them is side by side (one column,
 /// or no text in its cells yet), which a message's layout would let flow as text; each cell
-/// with its place and the rows it spans ([`Cell::place`], [`Cell::rows`]).
+/// with its place ([`Cell::place`]), a cell spanning rows in the first of them ([`Cell::rows`]),
+/// as a message's are (#544).
 pub fn table_layout(html: &str) -> Vec<Block> {
-    laid_out(html, crate::HTML_MAX, true, RowSpans::Noted)
+    laid_out(html, crate::HTML_MAX, true, true)
 }
 
 /// The layout of a table to be changed and written again (gap 21): each row's cells as they're
-/// written, a cell spanning rows in its first ([`Cell::rows`]), never laid out beside a table of
-/// the rows it spans. With `tables`, as [`table_layout`]; else as [`html_layout`] (what's pasted).
+/// written, a cell spanning rows in its first ([`Cell::rows`]), each with its place
+/// ([`Cell::place`]). With `tables`, as [`table_layout`]; else as [`html_layout`] (what's pasted).
 pub(crate) fn grid_layout(html: &str, tables: bool) -> Vec<Block> {
-    laid_out(html, crate::HTML_MAX, tables, RowSpans::Kept)
+    laid_out(html, crate::HTML_MAX, tables, true)
 }
 
-/// What becomes of a cell spanning rows.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum RowSpans {
-    /// Laid out as a browser lays it out ([`row_spans`]): a message read.
-    Folded,
-    /// Laid out so, and each cell's place and rows noted: a table of MailCraft's own drawn.
-    Noted,
-    /// Kept in its row, spanning those after it: a table to change and write again.
-    Kept,
-}
-
-/// [`html_layout_within`]; with `tables`, kept whenever it has a table; cells spanning rows as
-/// `row_spans` says.
-fn laid_out(html: &str, max: usize, tables: bool, row_spans: RowSpans) -> Vec<Block> {
+/// [`html_layout_within`]; with `tables`, kept whenever it has a table; with `places`, each
+/// cell's place in its table noted on it ([`Cell::place`]).
+fn laid_out(html: &str, max: usize, tables: bool, places: bool) -> Vec<Block> {
     // Nested deeper than any mail is: no layout, its text read instead (the layout's time grows
     // with each table nested).
     if crate::html::too_deep(crate::capped(html, max)) {
@@ -713,7 +711,7 @@ fn laid_out(html: &str, max: usize, tables: bool, row_spans: RowSpans) -> Vec<Bl
             lines_up: Align::Left,
             face: None,
             faces: Default::default(),
-            row_spans,
+            places,
         };
         let body = find(&root, "body", 0).unwrap_or(&root);
         let out = if body.tag == "body" && strays(&root, body, 0) {

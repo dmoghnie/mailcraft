@@ -114,11 +114,15 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 - **Impact:** In a message's text, a quoted block (the earlier message under a reply) isn't told
   as a quote, a table's header cells are told as cells, not as its columns' or rows' headers,
-  and a link in a line of right-to-left text is read as text.
+  and a link in a line of right-to-left text is read as text. Beside the calendar, a calendar's
+  tick is read as "Shown: click to hide it", without saying which calendar or that it's a tick
+  box; and in an event's form, its title, dates and times are among the boxes read by what's in
+  them alone.
 - **Workaround:** A table's first row and first column usually name its columns and rows.
 - **Cause:** The text a message is drawn from doesn't mark which of its lines are quoted or which
   of a table's cells are headers. A line of right-to-left text is laid out whole, for egui to put
-  it in order, so its links aren't parts of their own.
+  it in order, so its links aren't parts of their own. The calendars' ticks are drawn without
+  saying what they are, and those boxes aren't tied to the words by them.
 
 ### 8. Archiving: what isn't done yet
 
@@ -150,8 +154,8 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 10. Finding a time: what isn't done yet
 
-- **Impact:** The Scheduling Assistant shows the meeting's day alone: its band is dragged
-  within that day, not to another. A guest is made optional by their name in the assistant
+- **Impact:** The Scheduling Assistant's days start with the meeting's: its band is dragged
+  among them, not to a day before. A guest is made optional by their name in the assistant
   alone, not in the guests' box. Exchange's own suggested times aren't asked for. **Rooms…**
   lists no rooms on Exchange Online (Microsoft 365) or SOGo, and shows no room's size or what's
   in it; on Exchange it lists the rooms of the organisation's room lists alone, as Outlook's Room
@@ -159,16 +163,17 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   server, the sync saying why each time, until its time or its room is changed. Where MailCraft
   mails a meeting's invitations, a room invited by its address alone (not picked from
   **Rooms…**) gets one by mail too, as a person does.
-- **Workaround:** For a day other than the meeting's, change its date. Open the Scheduling
+- **Workaround:** For days before the meeting's, change its date. Open the Scheduling
   Assistant to make a guest optional. Invite a room **Rooms…** doesn't list by its address: its
   server answers for it all the same, and its times show in the assistant.
-- **Cause:** The assistant draws one day, the one its form asks the guests' times for; the
-  guests' box holds addresses alone, with no place for a guest's role. The search goes over the
-  times MailCraft has (the calendar's, and the guests' free/busy times), which works for every
-  kind of account, where the servers' own suggestions (Exchange's `SuggestionsViewOptions`,
-  Microsoft Graph's `findMeetingTimes`) come from those servers alone. Microsoft Graph lists rooms
-  only to an app allowed to read the organisation's places (`Place.Read.All`), which MailCraft
-  isn't; SOGo names its rooms as people (`INDIVIDUAL`) to the calendar apps, and refuses a booking
+- **Cause:** The assistant draws the days its form asks the guests' times for, from the
+  meeting's on; the guests' box holds addresses alone, with no place for a guest's role. The
+  search goes over the times MailCraft has (the calendar's, and the guests' free/busy times),
+  which works for every kind of account, where the servers' own suggestions (Exchange's
+  `SuggestionsViewOptions`, Microsoft Graph's `findMeetingTimes`) come from those servers alone.
+  Microsoft Graph lists rooms only to an app allowed to read the organisation's places
+  (`Place.Read.All`), which MailCraft isn't; SOGo names its rooms as people (`INDIVIDUAL`) to the
+  calendar apps, and refuses a booking
   that clashes as the meeting is stored, where other servers have the room decline it.
 
 ### 12. People's photos: what isn't shown yet
@@ -206,12 +211,17 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 
 ### 14. Tasks on CalDAV servers: what isn't done yet
 
-- **Impact:** Microsoft To Do's checklist items aren't synced. A task's files (`ATTACH`) are kept
-  as they are, not shown. A task made from a message in an Exchange account doesn't link to it,
-  as one in a CalDAV task list does. A calendar that holds events as well as tasks (SOGo's,
-  Radicale's) can be renamed from Tasks but not deleted there. Times of day and subtasks are a
-  CalDAV task list's alone: tasks kept on this computer, in Exchange or in Microsoft To Do are by
-  day, with no subtasks.
+- **Impact:** Microsoft To Do's checklist items aren't synced. There is no board nor timeline of
+  tasks (Outlook's Tasks has neither): the list arranged by status, with tasks dragged between
+  its headings, is what there is. A task's files (`ATTACH`) are kept as they are, not shown. In
+  Microsoft To Do a repeating task made, moved or done here starts on the day it's due, and one
+  moved to a day its repeat hasn't (a Friday, for every Monday and Wednesday) goes to the next
+  it has. To Do gives a day back as a time in UTC alone: one set 11 hours behind UTC (American
+  Samoa) is a day late on a computer elsewhere, as that's New Zealand's summer midnight too. A
+  task made from a message in an Exchange account doesn't link to it, as one in a CalDAV task
+  list does. A calendar that holds events as well as tasks (SOGo's, Radicale's) can be renamed
+  from Tasks but not deleted there. Times of day and subtasks are a CalDAV task list's alone:
+  tasks kept on this computer, in Exchange or in Microsoft To Do are by day, with no subtasks.
 - **Workaround:** See a task's files or Microsoft To Do's checklist items, and delete a calendar
   that holds tasks, in the server's own web page (Nextcloud's Tasks, Microsoft To Do) or in
   Thunderbird.
@@ -219,7 +229,8 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   that says nothing (SOGo's calendars' `.ics` and `.xml` views) isn't, so tasks don't go where
   they'd be lost; deleting one that holds events would delete them too. Outlook keeps tasks by
   day with no subtasks, and a task's message as a file in it: Exchange's tasks are written field
-  by field, files aside. Microsoft To Do's checklist items aren't separate task resources.
+  by field, files aside. Microsoft To Do's checklist items aren't separate task resources, and
+  it counts a repeat from the start day, moving the due day.
 
 ### 15. Everything with one person: what isn't done yet
 
@@ -329,14 +340,12 @@ Test builds update themselves ([how test builds update](updates.md)). These part
 ### 17. An organisation's profile: what isn't done yet
 
 - **Impact:** The browser build reads no profile: none of its settings, locks or rules apply
-  there. A signature's details come from Exchange's or Microsoft 365's directory, else from what
-  the person gives in File › Info; no LDAP directory is asked. Locks hold in MailCraft on this
-  computer, not for someone with an administrator's rights or another mail program.
+  there. Locks hold in MailCraft on this computer, not for someone with an administrator's
+  rights or another mail program.
 - **Workaround:** What must hold everywhere (a disclaimer, encryption) is set on the mail server
-  too. People without Exchange or Microsoft 365 give their details in File › Info.
+  too.
 - **Cause:** A web page can't read the computer's policy files, Group Policy or a configuration
-  profile. MailCraft has no LDAP client. Locks are a program's own, which its user's system can
-  override.
+  profile. Locks are a program's own, which its user's system can override.
 
 ### 18. Work and school accounts: Need admin approval
 
@@ -927,12 +936,41 @@ Test builds update themselves ([how test builds update](updates.md)). These part
   than it need the room left over kept beside, between or after them
   (`crates/mime/src/layout/box_row.rs`).
 
+### 49. Scrolling a message reached with F6
+
+- **Impact:** **F6** into the reading pane puts the keyboard on its first button, so the arrows go
+  from control to control there; they scroll the message once it's clicked into (#559).
+- **Workaround:** A message opened in a window of its own scrolls at once; or keys of your own for
+  `reading.scrollDown` and `reading.scrollUp` (`docs/keyboard.md`).
+- **Cause:** The message's text takes the keyboard from **F6** only when a screen reader reads it
+  (`crates/ui-egui/src/app/keys/panes.rs`).
+
+### 50. Categories on Exchange and Microsoft 365: what isn't done yet
+
+- **Impact:** A category made in MailCraft shows without a colour in Outlook on an Exchange server
+  (EWS); on Microsoft 365 it gets the nearest of Outlook's. A category renamed or given another
+  colour in MailCraft keeps its old ones in Outlook's list, and so does one deleted.
+- **Workaround:** Change the list in Outlook (**Categorize** > **All Categories**) too.
+- **Cause:** Exchange keeps the list as one document of Outlook's, which MailCraft reads and
+  doesn't write; Microsoft Graph can't rename a category.
+
 ## Not planned
 
 These are outside MailCraft's control, or accepted as they are.
 
 - **IMAP and SMTP accounts in the browser.** A browser can't open those connections. It would
   take a separate relay server.
+- **LDAP directories in the browser.** A browser can't open those connections either.
+- **An LDAP server whose certificate the computer doesn't trust.** The certificates trusted by
+  choice are for an account's mail servers alone. An organisation's own authority goes into the
+  computer's trust store, which MailCraft uses.
+- **Every news feed in the browser.** A browser lets MailCraft read a feed only where its site
+  allows other sites' pages to (CORS), as it does a calendar followed by its link. The desktop
+  app reads the others.
+- **News feeds behind a website's own sign-in page.** MailCraft signs in to a feed with a user
+  name and a password as the web's own standard has it (Basic and Digest). A site that signs
+  people in on a page of its own keeps them by a cookie, which only a browser has. Many such
+  sites give each reader a private address for the feed, which works.
 - **Public folders on Exchange Online.** They can only be reached through EWS (Exchange Web
   Services), which Microsoft is retiring.
 - **S/MIME revocation checks, smart cards and the system certificate store in the browser.**

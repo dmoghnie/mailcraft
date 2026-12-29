@@ -64,6 +64,12 @@ fn label_w(ui: &Ui) -> f32 {
     (widest.ceil() + 8.0 + 4.0).max(LABEL_W)
 }
 
+/// How far in from the labels the boxes start: what's said under a box starts there too (it was
+/// the gap between the two short).
+fn under_box(ui: &Ui) -> f32 {
+    label_w(ui) + ui.spacing().item_spacing.x
+}
+
 /// Send's width: as its word and icon need in the language shown, saying Send or Sending… (its
 /// icon stood out of it in Russian, "Отправить" past its edge, issue #376).
 fn send_w(ui: &Ui) -> f32 {
@@ -245,6 +251,8 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     let focus_body = fresh && !focus_to;
     shortcuts(ui, s, c, &f, st.dialog.is_some(), acts);
     super::quote::select_all(st, ui, c, &mut ed, &mut quote_eds);
+    super::quote::undo_redo(st, ui, c, &mut ed, &mut quote_eds);
+    super::quote::arrows(st, ui, c, &mut ed, &mut quote_eds);
     // Whether the boxes of people take Esc (suggestions shown, chips selected).
     let mut held = false;
     egui::Frame::new().inner_margin(Margin { left: 16, right: 16, top: 8, bottom: 12 }).show(ui, |ui| {

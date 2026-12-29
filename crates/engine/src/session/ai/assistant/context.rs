@@ -120,7 +120,7 @@ impl Session {
         if text.is_empty() || chat.memory_out {
             return text;
         }
-        let people = self.people_in(items);
+        let people = self.people_about(items);
         let turns = &chat.turns;
         let (said, sources) = self.memory_people(&chat.id, profile, &people, |id| turns.iter().any(|t| t.context_text.contains(id)));
         for source in &sources {
@@ -131,7 +131,7 @@ impl Session {
 
     /// The people the messages `items` point at are about: who sent each, then who each went
     /// to, lower case, once each, at most [`PEOPLE_MOST`](crate::session::ai::memory::PEOPLE_MOST).
-    fn people_in(&mut self, items: &[ContextItem]) -> Vec<String> {
+    fn people_about(&mut self, items: &[ContextItem]) -> Vec<String> {
         let keys: Vec<MessageKey> = items
             .iter()
             .filter_map(|c| match c {

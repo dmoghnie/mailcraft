@@ -3,7 +3,7 @@
 mod actions;
 pub(crate) mod agent_directory;
 pub use agent_directory::{DirectoryRequest, DirectoryRow, DirectoryView};
-mod agents;
+pub(crate) mod agents;
 mod alt_code;
 mod bodies;
 pub(crate) mod boot;
@@ -29,7 +29,7 @@ pub(crate) use files::folder_backups;
 pub use actions::{Action, PrintWhat};
 #[cfg(test)]
 pub(crate) use agents::proposals;
-pub use agents::{AGENTS_OFF, AgentAnswer, AgentLogLine, AgentOutcome, AgentStoreRefusal, Agents};
+pub use agents::{AGENTS_OFF, AgentAnswer, AgentStoreRefusal, Agents};
 pub(crate) use agents::{agent_who, asked_how, verdict_words};
 pub use alt_code::alt_codes;
 pub(crate) use bodies::Bodies;
@@ -44,13 +44,13 @@ pub use ribbon::RibbonTab;
 pub(crate) use ribbon::{customize_menu, junk_menu, toolbar_icon};
 pub(crate) use search_box::{Chip, SearchDrop, SearchTimes, Suggested, scope_label};
 pub(crate) use state::use_editor;
-pub use state::{PaneSizes, UiState};
+pub use state::{PaneSizes, SettingsTrouble, UiState};
 #[cfg(not(target_arch = "wasm32"))]
 pub use windows::SharedApp;
 #[cfg(test)]
-pub(crate) use windows::{Draw, item_viewport, work_area};
+pub(crate) use windows::{Draw, item_viewport, module_viewport, work_area};
+pub(crate) use windows::{MainWindow, ModuleView, at_zoom, forget_open, opening, track_place, window_title};
 pub use windows::{Monitors, WindowPlace, after_open, set_monitors};
-pub(crate) use windows::{at_zoom, forget_open, opening, track_place, window_title};
 
 pub struct MailApp {
     pub session: Session,
@@ -662,11 +662,17 @@ impl MailApp {
             self.session.apply(e);
         }
         self.files_filed();
+        self.feed_files_came();
         self.ask_new_accounts_calendars();
         // Sign-in pages go to the browser.
         for url in std::mem::take(&mut self.session.open_urls) {
             if let Err(e) = self.services.open_url(&url) {
                 self.session.notice(tf!("The sign-in page couldn't be opened: {error}", error = e), true);
+            }
+        }
+        for url in std::mem::take(&mut self.session.open_pages) {
+            if let Err(e) = self.services.open_url(&url) {
+                self.session.notice(tf!("The link couldn't be opened: {error}", error = e), true);
             }
         }
         // Files chosen in the browser's picker.
@@ -681,6 +687,7 @@ impl MailApp {
                 Picked::Backup => self.backup_picked(name, data),
                 Picked::Plugin => self.plugin_picked(&data),
                 Picked::Rules => self.rules_picked(&data),
+                Picked::Feeds => self.feeds_picked(&data),
                 Picked::Categories => self.categories_picked(&data),
                 Picked::Picture => {
                     let size = rich_edit::own_size(&data);
@@ -690,6 +697,9 @@ impl MailApp {
                     let params = self.picture_place(json!({"name": name, "handed": handed, "width": width, "line": line}));
                     let r = self.session.run("compose.insertPicture", &params);
                     self.place_picture(r);
+                }
+                Picked::TooLarge(most) => {
+                    self.session.notice(tf!("{file} is larger than {n} MB, the most that can be opened here", file = name, n = most), true)
                 }
                 Picked::ContactPicture => self.contact_picture_picked(&name, &data),
                 Picked::Attach => {

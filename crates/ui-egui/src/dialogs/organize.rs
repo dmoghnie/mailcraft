@@ -131,10 +131,10 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 choices.extend(f.folders.iter().map(|p| StepMove::Folder(p.clone())));
                 let r = egui::ComboBox::from_id_salt("quick-step-move")
                     .width(220.0)
-                    .selected_text(QuickStepForm::move_label(&f.move_to))
+                    .selected_text(QuickStepForm::move_label(s, &f.move_to))
                     .show_choices(ui, |ui| {
                         for c in &choices {
-                            let label = QuickStepForm::move_label(c);
+                            let label = QuickStepForm::move_label(s, c);
                             ui.selectable_value(&mut f.move_to, c.clone(), label);
                         }
                     })
@@ -206,6 +206,12 @@ fn rule_lines(ctx: &egui::Context, s: &Session) -> std::sync::Arc<RuleLines> {
 pub(super) fn folder_path_label(s: &Session, path: &str) -> String {
     // The folder's own delimiter; "/" (the commonest) for one not synced yet.
     let delimiter = s.accounts.iter().flat_map(|a| &a.folders).find(|f| f.path == path).map_or(Some('/'), |f| f.delimiter);
+    path_label(path, delimiter)
+}
+
+/// [`folder_path_label`] of a folder whose delimiter is known: another account's of the same path
+/// may have another.
+pub(crate) fn path_label(path: &str, delimiter: Option<char>) -> String {
     let decoded = mailcraft_engine::model::utf7::decode(path);
     let parts: Vec<&str> = match delimiter {
         Some(d) => decoded.split(d).collect(),
@@ -217,6 +223,12 @@ pub(super) fn folder_path_label(s: &Session, path: &str) -> String {
         .map(|(i, p)| if i == 0 && p.eq_ignore_ascii_case("INBOX") { tl!("Inbox").to_string() } else { crate::i18n::tc("folder", p).to_string() })
         .collect::<Vec<_>>()
         .join(" › ")
+}
+
+/// The feed whose id is `id` as the folder pane calls it.
+fn feed_label(s: &Session, id: &str) -> String {
+    let folder = s.feeds().iter().find(|f| f.id == id).and_then(|f| s.folder(s.feeds_account()?, &f.folder));
+    folder.map_or_else(|| tl!("A feed you no longer follow").to_string(), crate::i18n::folder)
 }
 
 /// What a rule does, each action in words.
@@ -244,7 +256,7 @@ fn actions_said(s: &Session, actions: &[RuleAction]) -> Vec<String> {
                 let email = s.account(account).map_or(account.as_str(), |a| a.config.email.as_str());
                 tf!("copy to {folder}", folder = format!("{} ({email})", folder_path_label(s, folder)))
             }
-            RuleAction::MoveToRole(role) => tf!("move to {folder}", folder = tl!(role.label().unwrap_or("folder"))),
+            RuleAction::MoveToRole(role) => tf!("move to {folder}", folder = crate::i18n::tc("folder", role.label().unwrap_or("folder"))),
             RuleAction::MarkRead => tl!("mark read").to_string(),
             RuleAction::Flag => tl!("flag").to_string(),
             RuleAction::Pin => tl!("pin").to_string(),
@@ -261,7 +273,7 @@ pub(crate) fn describe(s: &Session, r: &Rule) -> String {
     if conditions::every(&r.filter) {
         return if r.sent { tf!("Every message you send: {action}", action = act) } else { tf!("Every message: {action}", action = act) };
     }
-    let cond = conditions::said(&r.filter);
+    let cond = conditions::said(s, &r.filter);
     if r.sent {
         tf!("If mail you send {condition}: {action}", condition = cond, action = act)
     } else {

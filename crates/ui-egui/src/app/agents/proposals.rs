@@ -11,6 +11,8 @@
 //! agents and as a row of Waiting for you that leads back to that window (fork issue 185: no
 //! way to allow it from the row), where one that ended unanswered meanwhile is said so.
 
+use std::collections::VecDeque;
+
 use super::*;
 
 /// The control methods of proposals.
@@ -240,7 +242,7 @@ impl MailApp {
             return;
         }
         self.agent_withdraw(o.ticket);
-        self.agent_log(o.command.clone(), AgentOutcome::Failed("withdrawn by the agent".into()));
+        self.agent_log(&o.command, &Value::Null, Outcome::Failed("withdrawn by the agent".into()));
         self.proposal_closed(o, ProposalState::Withdrawn, Err("the agent withdrew it: nothing ran".into()));
     }
 
@@ -281,8 +283,11 @@ impl MailApp {
         let now = self.session.clock.now;
         let stale: Vec<Open> = self.ui.agents.proposals.open.iter().filter(|o| now.saturating_sub(o.at) >= KEPT_SECONDS).cloned().collect();
         for o in stale {
+            // Noted under the agent that proposed it, not the one last answered.
+            let by = self.ui.agents.asks.iter().find(|a| a.ticket == o.ticket).map(|a| a.by.clone());
             if self.agent_withdraw(o.ticket) {
-                self.agent_log(o.command.clone(), AgentOutcome::Failed("nobody answered it within a day".into()));
+                self.ui.agents.by = by.unwrap_or_default();
+                self.agent_log(&o.command, &Value::Null, Outcome::Failed("nobody answered it within a day".into()));
                 self.proposal_closed(o, ProposalState::Expired, Err("nobody answered it within a day: nothing ran".into()));
             }
         }

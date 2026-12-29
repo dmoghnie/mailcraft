@@ -153,5 +153,16 @@ pub(super) fn list() -> Vec<Value> {
     tools.extend(super::proposals::list());
     tools.push(super::notify::tool());
     tools.push(read("screenshot", "Picture of MailCraft", "A picture of MailCraft's window as it is now (PNG).", none));
+    // What any of them answers can hold words others wrote (a message open, its subject, its
+    // picture; another agent's message, a task's notes, a script's draft): each says so (issue
+    // #596), but the one that lists MailCraft's own commands. The reading tools say it already.
+    let words = mailcraft_engine::agents::OTHERS_WORDS;
+    for tool in tools.iter_mut().filter(|t| t["name"] != "list_commands") {
+        let said = tool["description"].as_str().unwrap_or_default();
+        if !said.contains(words) {
+            let said = format!("{said} {words}");
+            tool["description"] = json!(said);
+        }
+    }
     tools
 }

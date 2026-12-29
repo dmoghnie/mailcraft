@@ -27,6 +27,8 @@ pub(crate) struct Parts {
     pub(crate) desktop: Desktop,
     /// The settings (`ui.json`) as they were read at start.
     pub(crate) saved_ui: Option<serde_json::Value>,
+    /// What went wrong reading them, to be said.
+    pub(crate) settings_trouble: Option<mailcraft_ui_egui::SettingsTrouble>,
     /// `--light` (false) or `--dark` (true), over the settings.
     pub(crate) theme: Option<bool>,
     /// The organisation's profile, and its logo's bytes (issue #245).
@@ -50,7 +52,7 @@ pub(crate) struct Assembled {
 /// Put MailCraft together over what the data files `opened` with. `dressed` runs on the app as
 /// soon as it's made, before its settings are restored (the window's title and fonts).
 pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts: Parts, dressed: impl FnOnce(&mut MailApp)) -> Assembled {
-    let Parts { made, root, desktop, saved_ui, theme, organisation: (organisation, org_logo), chrome } = parts;
+    let Parts { made, root, desktop, saved_ui, settings_trouble, theme, organisation: (organisation, org_logo), chrome } = parts;
     let desktop::boot::Opened { store, session: made_session, moved } = opened;
     // The store opened with: the plain cache when folders from before couldn't come
     // into data files, none if opening failed altogether.
@@ -125,15 +127,20 @@ pub(crate) fn assemble(ctx: &egui::Context, opened: desktop::boot::Opened, parts
     if let Some(v) = &saved_ui {
         app.restore_state(v);
     }
+    if let Some(trouble) = settings_trouble {
+        app.settings_trouble(trouble);
+    }
     if theme.is_some() {
         app.ui.dark = theme;
     }
     // The organisation's profile over the settings, before any start-up command.
     app.set_organisation(organisation, org_logo);
     app.kept_elsewhere(kept_elsewhere.0, kept_elsewhere.1, kept_elsewhere.2);
+    // What AI agents did the last times is given to the window, and what they do now kept (issue #553).
+    let agents = desktop::agents::Channel::new(root).with_script_keys(script_keys).keeps_record(&mut app);
     Assembled {
         app,
-        agents: desktop::agents::Channel::new(root).with_script_keys(script_keys),
+        agents,
         #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]
         agent_events,
     }
@@ -257,6 +264,7 @@ mod tests {
             root: None,
             desktop: Desktop::default(),
             saved_ui: Some(serde_json::json!({ "dark": false, "language": "de" })),
+            settings_trouble: None,
             theme: Some(true),
             organisation: (mailcraft_engine::policy::Organisation::default(), None),
             chrome: false,

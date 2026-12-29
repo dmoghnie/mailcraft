@@ -21,7 +21,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("mail.new", "New mail", "Home › New", new_mail).agents_begin(Begins::Given)
             .key("Mod+N")
             .params(r#"{"account"?: string, "to"?: string (who it's to, "Name <address>")}"#)
-            .when(has_account),
+            .when(has_mail_account),
         // Home › Delete
         CommandSpec::new("mail.delete", "Delete", "Home › Delete", delete).key("Delete / Shift+Delete").params(r#"{"permanent"?: bool}"#).on_selection(has_selection)
             .asks().asks_when(|s, v| s.deletes_for_good(v))
@@ -55,7 +55,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("folder.cleanUp", "Clean up folder", "Home › Delete › Clean Up", |s, v| {
             let folders = match p::str(v, "folder") {
                 Some(f) => {
-                    let account = account_param(s, v)?;
+                    let account = shown_param(s, v)?;
                     if s.folder(&account, f).is_none() {
                         return Err(CmdError::Params(format!("no folder `{f}`")));
                     }
@@ -349,7 +349,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .asks()
         .params(
-            r#"{"rule": {"name": string, "where": Condition, "actions": [{"do": "moveTo", "value": folder} | {"do": "moveToAccount", "value": {"account": string, "folder": string}} (another account's folder) | {"do": "copyTo", "value": {"account"?: string, "folder": string}} | {"do": "moveToRole", "value": "archive"|…} | {"do": "categorize", "value": name} | {"do": "markRead"|"flag"|"pin"|"delete"}], "account"?: string, "stop"?: bool, "enabled"?: bool, "sent"?: bool (on mail you send, as its copy reaches Sent, not mail arriving)}} where a Condition is {"if": "all"|"any", "of": [Condition]} | {"if": "not", "of": Condition} | {"if": "from"|"to"|"subject"|"anyText"|"preview"|"listId", "value": string, "op"?: "contains"|"is"|"startsWith"|"endsWith"} | {"if": "hasAttachment"|"bulk"|"every"} | {"if": "importance", "value": "high"|"low"} | {"if": "larger"|"smaller", "kb": number} | {"if": "asks", "question": string (yes or no, answered by MailCraft's AI from the message's text when it decides the rule; one a rule at most, 300 characters at most)}, nested 6 deep at most, 50 tests at most (a rule written before, with "conditions" and "matchAll", is read as ever)"#,
+            r#"{"rule": {"name": string, "where": Condition, "actions": [{"do": "moveTo", "value": folder} | {"do": "moveToAccount", "value": {"account": string, "folder": string}} (another account's folder) | {"do": "copyTo", "value": {"account"?: string, "folder": string}} | {"do": "moveToRole", "value": "archive"|…} | {"do": "categorize", "value": name} | {"do": "markRead"|"flag"|"pin"|"delete"}], "account"?: string, "stop"?: bool, "enabled"?: bool, "sent"?: bool (on mail you send, as its copy reaches Sent, not mail arriving)}} where a Condition is {"if": "all"|"any", "of": [Condition]} | {"if": "not", "of": Condition} | {"if": "from"|"to"|"subject"|"anyText"|"preview"|"listId", "value": string, "op"?: "contains"|"is"|"startsWith"|"endsWith"} | {"if": "feed", "value": a feed's id} | {"if": "hasAttachment"|"bulk"|"every"} | {"if": "importance", "value": "high"|"low"} | {"if": "larger"|"smaller", "kb": number} | {"if": "asks", "question": string (yes or no, answered by MailCraft's AI from the message's text when it decides the rule; one a rule at most, 300 characters at most)}, nested 6 deep at most, 50 tests at most (a rule written before, with "conditions" and "matchAll", is read as ever)"#,
         ),
         CommandSpec::new("rules.delete", "Delete rule", "Home › Rules", |s, v| {
             let i = p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` is required".into()))?;
@@ -426,7 +426,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.run_rules_now(p::u64(v, "index").and_then(|i| usize::try_from(i).ok()), p::bool(v, "inbox").unwrap_or(false))
         })
         .params(r#"{"index"?: number, "inbox"?: bool (the mail already in the Inbox, and in Sent for rules for mail sent, not the list on screen)}"#)
-            .when(has_account)
+            .when(has_mail_account)
             .asks(),
     ]
 }
@@ -447,7 +447,7 @@ pub(super) fn new_mail(s: &mut Session, v: &Value) -> CmdResult {
 pub(super) fn delete(s: &mut Session, v: &Value) -> CmdResult {
     // One in its own window is the Outbox's or not by itself, whatever folder is shown.
     let window = s.window_acted_on().cloned();
-    if window.as_ref().map_or(s.view == View::Outbox && s.search.is_none(), |k| k.folder == crate::session::OUTBOX) {
+    if window.as_ref().map_or(s.view == View::Outbox && s.search.is_none() && !s.acts_elsewhere(), |k| k.folder == crate::session::OUTBOX) {
         return s.delete_outbox_selection();
     }
     // A conversation's row stands for the whole conversation (issue #170); put back as it was
@@ -510,8 +510,8 @@ fn row_action(s: &mut Session, v: &Value) -> CmdResult {
     let gone = matches!(action, crate::RowAction::Delete | crate::RowAction::Archive) && done.is_ok() && key.folder != crate::session::OUTBOX;
     let kept = |k: &mailcraft_model::MessageKey| !gone || *k != key;
     s.selection = before.selection.into_iter().filter(&kept).collect();
-    s.focus = before.focus.filter(&kept);
-    s.anchor = before.anchor.filter(&kept);
+    s.focus = before.focus.filter(kept);
+    s.anchor = before.anchor.filter(kept);
     if before.reading.as_ref().is_none_or(|r| kept(&r.key)) {
         s.reading = before.reading;
         s.show_outbox_again();
@@ -534,14 +534,14 @@ impl Session {
         // The Outbox's are gone with nothing to undo (found in the twenty-first review).
         let outbox = deleted.iter().any(|k| k.folder == crate::session::OUTBOX);
         p::bool(v, "permanent").unwrap_or(false)
-            || (s.view_role() == Some(FolderRole::Trash) && s.search.is_none())
+            || (s.view_role() == Some(FolderRole::Trash) && s.search.is_none() && deleted.iter().all(|k| s.listed(k)))
             || deleted.iter().any(in_trash)
             || outbox
     }
 }
 
 fn delete_selection(s: &mut Session, v: &Value) -> CmdResult {
-    let in_trash = s.view_role() == Some(FolderRole::Trash) && s.search.is_none() && s.window_acted_on().is_none();
+    let in_trash = s.view_role() == Some(FolderRole::Trash) && s.search.is_none() && s.window_acted_on().is_none() && !s.acts_elsewhere();
     // The Deleted Items each would go to: in the online archive, the archive's own.
     let all_in_trash = s.selected_shared().iter().all(|m| s.in_deleted_items(&m.key));
     if p::bool(v, "permanent").unwrap_or(false) || in_trash || all_in_trash {

@@ -45,7 +45,7 @@ fn connected(stop: &Stop) -> (Polled<Stream>, ServerConnection, TcpStream) {
         (conn, tcp)
     });
     let sock = TcpStream::connect(addr).unwrap();
-    let client = secure(sock, "mail.corp.test", client_config(check(vec![internal_ca()], &[])).unwrap(), None).unwrap();
+    let client = secure(sock, "mail.corp.test", client_config(check(vec![internal_ca()], &[]), None).unwrap(), None).unwrap();
     let (conn, tcp) = server.join().unwrap();
     (Polled::over(client, stop.clone(), LONG).unwrap(), conn, tcp)
 }

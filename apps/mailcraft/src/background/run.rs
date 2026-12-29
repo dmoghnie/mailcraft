@@ -179,6 +179,7 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking
             ..Default::default()
         },
         saved_ui,
+        settings_trouble: None,
         theme: None,
         organisation: (organisation, org_logo),
         chrome: false,
@@ -345,6 +346,8 @@ impl Working {
     pub(super) fn shut_down(&mut self, ended: Ended) {
         let sends_by = Instant::now().checked_add(LET_GO_BY);
         log::info!("background work: {ended:?}");
+        // Nothing listens any more, and what agents did last is written (issue #553).
+        self.agents.close(&mut self.app);
         startup::assemble::let_agents_go(
             &mut self.agents,
             #[cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))]

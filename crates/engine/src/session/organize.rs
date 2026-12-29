@@ -75,6 +75,9 @@ impl Session {
 
     /// The Snoozed folder of an account, created when missing.
     fn snoozed_folder(&mut self, account: &str) -> Result<String, CmdError> {
+        if self.feeds_account() == Some(account) {
+            return self.snoozed_items_folder();
+        }
         let found = self.account(account).and_then(|a| {
             a.folders.iter().find(|f| f.selectable && f.role == FolderRole::Other && f.display_name().eq_ignore_ascii_case(SNOOZED) && f.depth() <= 1)
         });
@@ -163,7 +166,9 @@ impl Session {
         let back = if self.folder(&s.account, &s.back_to).is_some() {
             s.back_to.clone()
         } else {
-            self.account(&s.account).and_then(|a| a.folder(FolderRole::Inbox)).map(|f| f.path.clone()).unwrap_or_else(|| "INBOX".into())
+            // (A feed's item has no Inbox to come back to.)
+            let role = if self.feeds_account() == Some(&s.account) { FolderRole::Trash } else { FolderRole::Inbox };
+            self.account(&s.account).and_then(|a| a.folder(role)).map(|f| f.path.clone()).unwrap_or_else(|| "INBOX".into())
         };
         self.apply_op(&s.account, Op::SetFlag { keys: vec![key.clone()], flag: Flag::Seen, on: false });
         self.apply_op(&s.account, Op::Move { keys: vec![key], to: back });
@@ -196,9 +201,11 @@ impl Session {
         self.undo_holds_due();
         self.read_when_due();
         self.web_calendars_due();
+        self.feeds_due();
         self.free_busy_due();
         self.recipient_groups_due();
         self.archive_waits_due();
+        self.copy_folder_on();
         self.auto_archive_due();
         self.sweeps_due();
         self.no_answer_due();

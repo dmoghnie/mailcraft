@@ -30,7 +30,7 @@ impl MailApp {
     pub(super) fn described_restart(&self, params: &Value) -> Vec<String> {
         let s = self.session.as_agent();
         let text = |k: &str| params.get(k).and_then(Value::as_str);
-        let account = text("account").map(str::to_string).or_else(|| s.current_account().map(|a| a.config.id.clone())).unwrap_or_default();
+        let account = text("account").map(str::to_string).or_else(|| s.account_for("account.").map(|a| a.config.id.clone())).unwrap_or_default();
         let mut out = vec![
             tl!("Everything in this account now is deleted: its mail, contacts, calendar, notes and tasks, with what was changed since they came in")
                 .to_string(),
@@ -70,6 +70,58 @@ impl MailApp {
         };
         out.push(tl!("Deleted for good: it can't be undone").to_string());
         out
+    }
+
+    /// A news feed followed or left, by its address, and the page of an item opened: each whole,
+    /// for a site hears of whoever reads it.
+    pub(super) fn described_feed(&self, command: &str, params: &Value) -> Vec<String> {
+        let s = self.session.as_agent();
+        let text = |k: &str| params.get(k).and_then(Value::as_str);
+        let feed = |f: &mailcraft_engine::model::feed::FeedSubscription| {
+            let name = mailcraft_engine::model::utf7::decode(&f.folder);
+            [tf!("{name}: {value}", name = tl!("News feed"), value = whole(&name)), tf!("Link: {link}", link = whole(&f.url))]
+        };
+        match command {
+            "feed.add" => vec![tf!("Link: {link}", link = whole(text("url").unwrap_or_default()))],
+            "feed.choose" => {
+                let of = text("feed").and_then(|f| s.feed_named(f).ok()).into_iter().flat_map(feed);
+                of.chain([tf!("Now: {text}", text = whole(text("url").unwrap_or_default()))]).collect()
+            }
+            "feed.signIn" => {
+                let of = text("feed").and_then(|f| s.feed_named(f).ok());
+                let mut out: Vec<String> = of.into_iter().flat_map(feed).collect();
+                out.push(tf!("Signs in as: {user}", user = whole(text("user").unwrap_or_default())));
+                // (Said only where there's one, or it would be shown itself as left out.)
+                if let Some(f) = of.filter(|_| text("password").is_some_and(|p| !p.is_empty())) {
+                    out.push(tf!("A new password goes to {server}", server = whole(mailcraft_engine::model::feed::host_of(&f.url))));
+                }
+                if of.is_some_and(|f| !f.url.starts_with("https://")) {
+                    out.push(tl!("This feed's address isn't encrypted (http): anyone on the way can read your password.").to_string());
+                }
+                out
+            }
+            // From where, and whether it's opened then.
+            "feed.saveFile" => {
+                let key = text("key").and_then(MessageKey::from_id).or_else(|| s.reading.as_ref().map(|r| r.key.clone()));
+                let at = params.get("index").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
+                let file = key.zip(at).and_then(|(k, i)| s.feed_files(&k).into_iter().nth(i));
+                file.into_iter().map(|f| tf!("Link: {link}", link = whole(&f.url))).collect()
+            }
+            "feed.openPage" => {
+                let page = text("key").and_then(MessageKey::from_id).and_then(|k| s.feed_page(&k)).unwrap_or_default();
+                vec![tf!("Link: {link}", link = whole(&page))]
+            }
+            "feed.remove" => {
+                let mut out: Vec<String> = if params.get("all").and_then(Value::as_bool) == Some(true) {
+                    s.feeds().iter().flat_map(feed).collect()
+                } else {
+                    text("feed").and_then(|f| s.feed_named(f).ok()).into_iter().flat_map(feed).collect()
+                };
+                out.push(tl!("Deleted for good: it can't be undone").to_string());
+                out
+            }
+            _ => Vec::new(),
+        }
     }
 
     /// A Quick Step edited: what it does as it is, then as it would.
@@ -127,6 +179,11 @@ impl MailApp {
             if !emails.is_empty() {
                 out.push(tf!("Asks the directory of {emails} for the names typed", emails = emails.join(", ")));
             }
+            out.extend(s.ldap_books().iter().filter_map(|(book, _)| s.ldap_directory(book.strip_prefix("directory:")?)).map(|d| {
+                // Its other servers, where the user allowed some, too.
+                let servers: Vec<String> = std::iter::once(&d.server).chain(&d.others).map(|o| whole(&o.host)).collect();
+                tf!("Asks the directory {name} at {server} for the names typed", name = whole(&d.name), server = servers.join(", "))
+            }));
         }
         out
     }
@@ -134,13 +191,13 @@ impl MailApp {
     /// A field of an event, a task or a contact changed: what the user wrote said as that, any
     /// other as it was and as it would be, after its name.
     pub(super) fn described_field(command: &str, r: &Replaced) -> Vec<String> {
-        let prose = matches!(r.field.as_str(), "text" | "summary" | "location" | "description" | "notes" | "note")
-            || (r.field == "title" && command == "task.update");
+        let task = matches!(command, "task.update" | "task.regroup");
+        let prose = matches!(r.field.as_str(), "text" | "summary" | "location" | "description" | "notes" | "note") || (r.field == "title" && task);
         if prose {
             return Self::replaced(&r.was, &r.now).to_vec();
         }
         let name = match r.field.as_str() {
-            "start" if command == "task.update" => tl!("Start date"),
+            "start" if task => tl!("Start date"),
             "start" => tl!("Starts"),
             "end" => tl!("Ends"),
             "due" => tl!("Due date"),

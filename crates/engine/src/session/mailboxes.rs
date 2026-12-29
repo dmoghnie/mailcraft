@@ -5,7 +5,9 @@ use super::*;
 
 mod across;
 mod arrivals;
+mod arriving;
 mod echo;
+mod folder_copies;
 mod folder_order;
 mod folding;
 mod nav;
@@ -16,7 +18,10 @@ mod send_receive;
 mod sent_aside;
 pub(crate) use across::{Asked, Transfer};
 pub(crate) use arrivals::ArrivalFeed;
+pub(crate) use arriving::Arriving;
 pub(crate) use echo::{Echo, Echoes};
+pub(crate) use folder_copies::FolderCopy;
+pub use folder_copies::FolderCopying;
 pub(crate) use folding::FolderFolds;
 pub(crate) use nav::{ListNav, NO_ROW, folder_hash, key_hash, key_hash_in};
 pub use row_buttons::{ROW_ACTIONS_MAX, RowAction};
@@ -118,6 +123,11 @@ impl Session {
     /// (All Inboxes is a click away in Favorites; the accounts can be put in any order).
     pub(super) fn default_view(&self) -> View {
         match self.accounts.first() {
+            // Feeds alone: the first of them.
+            Some(a) if a.is_feeds() => match self.pane_folders(a).into_iter().find(|f| f.selectable) {
+                Some(f) => View::Folder { account: a.config.id.clone(), folder: f.path.clone() },
+                None => View::Empty,
+            },
             Some(a) => {
                 let folder = a.folder(FolderRole::Inbox).map(|f| f.path.clone()).unwrap_or_else(|| "INBOX".to_string());
                 View::Folder { account: a.config.id.clone(), folder }
@@ -126,11 +136,17 @@ impl Session {
         }
     }
 
-    /// The account the view belongs to (or the first one, for unified views).
+    /// The account the view belongs to (or the first one, for unified views and the news feeds,
+    /// whose account is nobody's: what's new is never made in it).
     pub fn current_account(&self) -> Option<&AccountState> {
+        self.shown_account().filter(|a| !a.is_feeds()).or_else(|| self.mail_accounts().next())
+    }
+
+    /// The account whose folder is on screen, the news feeds' too.
+    pub(crate) fn shown_account(&self) -> Option<&AccountState> {
         match &self.view {
             View::Folder { account, .. } => self.account(account),
-            _ => self.accounts.first(),
+            _ => None,
         }
     }
 
@@ -281,6 +297,7 @@ impl Session {
         self.reload_folder(account, folder);
         self.note_new_mail(account, folder);
         self.invitations_downloaded(account, folder);
+        self.keep_arrived(account);
         self.follow_up_folder_changed(account, folder);
         self.loops_folder_changed(account, folder);
         self.want_index(account, Some(folder));
@@ -315,6 +332,12 @@ impl Session {
         // when it can, not from an empty list (which would take all of it for new after).
         if !self.cache.contains_key(&k) {
             return;
+        }
+        // What came in and was read elsewhere, moved or deleted since isn't counted any more.
+        if self.came_in.iter().any(|k| k.account == account && k.folder == folder) {
+            let unread: std::collections::HashSet<u32> =
+                self.folder_state(account, folder).messages.iter().filter(|m| !m.flags.seen).map(|m| m.key.uid).collect();
+            self.came_in.retain(|k| k.account != account || k.folder != folder || (k.validity == validity && unread.contains(&k.uid)));
         }
         // A data file's mail coming in (or its import waiting to go on) isn't new: no rules,
         // nothing announced; what it brought is the backlog from then on.
@@ -354,6 +377,10 @@ impl Session {
         self.invitations_arrived(&rest);
         quiet.extend(self.ignore_arrived(&rest));
         let rest: Vec<Summary> = arrived.iter().filter(|m| !quiet.contains(&m.key)).cloned().collect();
+        // What a rule files away is asked for first: moved, its text is no longer here to come.
+        if !self.rules.is_empty() {
+            self.ask_arrived(account);
+        }
         quiet.extend(self.run_rules(&rest));
         // Mail older than a day (a resync after a long time away) isn't "new" any more.
         let cutoff = self.clock.now.saturating_sub(86_400);
@@ -380,6 +407,9 @@ impl Session {
         let fresh: Vec<Summary> =
             arrived.into_iter().filter(|m| !m.flags.seen && m.when() >= cutoff && !quiet.contains(&m.key) && announced(m)).collect();
         if self.prefs.notify {
+            self.came_in.extend(fresh.iter().map(|m| m.key.clone()));
+            let excess = self.came_in.len().saturating_sub(1000);
+            self.came_in.drain(..excess);
             self.new_mail.extend(fresh.into_iter().rev());
             // A burst (a first sync, a long time offline) is summed up by the UI; keep it bounded.
             let excess = self.new_mail.len().saturating_sub(50);
@@ -404,6 +434,18 @@ impl Session {
     /// New mail to announce since the last call.
     pub fn take_new_mail(&mut self) -> Vec<Summary> {
         std::mem::take(&mut self.new_mail)
+    }
+
+    /// How much new mail was announced since a window was last used ([`Session::window_used`]),
+    /// still unread: the count on the taskbar button (issue #542). None with announcing new mail
+    /// off, or for what isn't announced (Other's mail, when that comes in quietly).
+    pub fn came_in(&self) -> u32 {
+        u32::try_from(self.came_in.len()).unwrap_or(u32::MAX)
+    }
+
+    /// A window of MailCraft's is being used: what came in till now is seen.
+    pub fn window_used(&mut self) {
+        self.came_in.clear();
     }
 
     /// Unread mail in every Inbox (for the window title and badges).
@@ -478,14 +520,16 @@ impl Session {
 
     /// The address book, as Outlook's Select Names dialog lists it: `people` for the people
     /// saved in Contacts, `directory` for the organisation's directory (Exchange's Global
-    /// Address List, asked of the server: issue #9), anything else for everyone known (Contacts,
+    /// Address List, asked of the server: issue #9), `directory:<id>` for an LDAP one (issue
+    /// #536), anything else for everyone known (Contacts,
     /// everyone mail was exchanged with, and the directory's matches). Filtered by `query`
     /// (name or address), sorted by name.
     pub fn address_book(&mut self, source: &str, query: &str) -> Vec<EmailAddress> {
         const MAX: usize = 2000;
-        if source == "directory" {
-            self.look_up_directory(query, false);
-            return self.directory_people(query);
+        let directories = self.directories_of(source);
+        if let Some(asked) = directories.filter(|_| source.starts_with("directory")) {
+            self.look_up_in(asked.clone(), query);
+            return self.people_in(&asked, query);
         }
         let book = source.strip_prefix("book:").and_then(|b| b.split_once(':'));
         if source == "people" || book.is_some() {
@@ -520,11 +564,7 @@ impl Session {
     /// The address books Select Names can show besides everyone (`all`) and every contact
     /// (`people`): each account's, as (source, name, the account's address).
     pub fn address_books(&self) -> Vec<(String, String, String)> {
-        self.accounts
-            .iter()
-            .filter_map(|a| self.pim.get(&a.config.id).map(|p| (a, p)))
-            .flat_map(|(a, p)| p.books.iter().map(move |b| (format!("book:{}:{}", a.config.id, b.id), b.name.clone(), a.config.email.clone())))
-            .collect()
+        self.listed_books().map(|(a, b)| (format!("book:{}:{}", a.config.id, b.id), b.name.clone(), a.config.email.clone())).collect()
     }
 
     /// Build the address book from the cache if it isn't built.
@@ -537,8 +577,7 @@ impl Session {
             // out by its flag ([`ContactBook::add`]). The Outbox, kept apart, isn't among these.
             let unsent = |f: &mailcraft_model::Folder| f.role == FolderRole::Drafts;
             let folders: Vec<(String, String)> = self
-                .accounts
-                .iter()
+                .mail_accounts()
                 .flat_map(|a| a.folders.iter().filter(|f| f.selectable && !unsent(f)).map(|f| (a.config.id.clone(), f.path.clone())))
                 .collect();
             let mut book = ContactBook::new();

@@ -61,6 +61,8 @@ pub struct It {
     pub flagged: bool,
     /// Its follow-up marked complete (`PidTagFlagStatus` 1).
     pub complete: bool,
+    /// Its categories, by name.
+    pub categories: Vec<String>,
     /// The day its follow-up is due (`PidLidTaskDueDate`), as written.
     pub due: Option<String>,
     /// Its flag's reminder: set (`PidLidReminderSet`), and its signal time and time
@@ -102,10 +104,16 @@ pub struct Data {
     pub oof: Oof,
     /// The calendar's work hours document, as given (base64); `None` until one is made.
     pub work_hours: Option<String>,
+    /// The calendar's `CategoryList` document, the same way.
+    pub category_list: Option<String>,
+    /// Messages whose categories it won't change: (id, the code it says).
+    pub categories_refused: Vec<(String, &'static str)>,
     /// Sign in with Basic instead of NTLM.
     pub basic: bool,
     /// Operations asked for, in order.
     pub calls: Vec<String>,
+    /// The calendar, contacts and other such items given whole (`GetItem`), by id, in order.
+    pub got: Vec<String>,
     /// NTLM handshakes done (one per connection).
     pub handshakes: usize,
     /// A connection signed in is asked to sign in again, once, after a request answered on it:
@@ -254,6 +262,8 @@ pub struct Data {
     pub events_per_answer: Option<usize>,
     /// `GetEvents` asked.
     pub get_events_asked: usize,
+    /// Every subscription is lost as soon as it's made: each look is told it isn't found.
+    pub subscriptions_lost: bool,
     /// Listing a calendar's or address book's items takes this long (a big shared calendar).
     pub pim_slow: Option<std::time::Duration>,
     /// Listing a mail folder but the Inbox takes this long (a big mailbox's full sync).
@@ -285,8 +295,11 @@ impl Default for Data {
             sent: Vec::new(),
             oof: Oof::default(),
             work_hours: None,
+            category_list: None,
+            categories_refused: Vec::new(),
             basic: false,
             calls: Vec::new(),
+            got: Vec::new(),
             handshakes: 0,
             expire_ntlm_once: false,
             ntlm_reauthentications: 0,
@@ -350,6 +363,7 @@ impl Default for Data {
             balance_turn: false,
             events_per_answer: None,
             get_events_asked: 0,
+            subscriptions_lost: false,
             pim_slow: None,
             mail_slow: None,
             others_asked: Vec::new(),
@@ -442,6 +456,7 @@ impl Data {
             draft: false,
             received: received.into(),
             complete: false,
+            categories: Vec::new(),
             due: None,
             reminder_set: false,
             reminder_signal: None,
@@ -561,6 +576,7 @@ impl Data {
             // As Exchange: files shown in the text don't count.
             p.attachments.iter().any(|a| !a.inline)
         ));
+        x.push_str(&categories_xml(it));
         x.push_str(&follow_up_xml(it));
         x.push_str(&ext("0x0E07", if it.draft { 8 } else { 1 }));
         x.push_str(&format!("<t:ToRecipients>{}</t:ToRecipients>", p.to.iter().map(mb).collect::<String>()));
@@ -756,4 +772,13 @@ fn follow_up_xml(it: &It) -> String {
         }
     }
     x
+}
+
+/// A message's categories as Exchange gives them: nothing when it has none.
+fn categories_xml(it: &It) -> String {
+    if it.categories.is_empty() {
+        return String::new();
+    }
+    let names: String = it.categories.iter().map(|c| format!("<t:String>{}</t:String>", esc(c))).collect();
+    format!("<t:Categories>{names}</t:Categories>")
 }

@@ -346,6 +346,7 @@ fn mini_month(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>
             let d = week_start + i;
             let r = mr.rect(Rect::from_min_size(row0 + vec2(week_number_w + w * i as f32, 0.0), vec2(w, MINI_ROW_H)));
             let resp = ui.interact(r, ui.scope_id().with(("small-month-day", month, d)), Sense::click());
+            widgets::named(ui, &resp, &long_date(d), true, Some(picked(d)));
             let (_, dm, dd) = civil_from_days(d);
             if d == now {
                 ui.painter().circle_filled(r.center(), 12.0, t.accent);
@@ -457,19 +458,20 @@ fn open(s: &Session, item: &AgendaItem) -> Option<Action> {
     if item.task {
         return Dialog::open_task(s, &item.uid).map(Action::Dialog);
     }
-    Dialog::open_item(s, &item.account, &item.uid, item.occurrence).map(Action::Dialog)
+    Dialog::open_shown(s, &item.account, &item.calendar, &item.uid, item.occurrence)
 }
 
-/// An event's (or a task's) box: clicked, it opens; `movable`, it's dragged to another time or
-/// day (issue #192), or onto another calendar in the side pane (gap 23).
-fn chip(ui: &mut Ui, t: &Tokens, rect: Rect, item: &AgendaItem, text: &str, movable: bool) -> egui::Response {
+/// An event's (or a task's) box: clicked, it opens; with a `grip`, it's dragged to another time or
+/// day (issue #192), and one that moves onto another calendar in the side pane (gap 23).
+fn chip(s: &Session, ui: &mut Ui, t: &Tokens, rect: Rect, item: &AgendaItem, text: &str, grip: moving::Grip) -> egui::Response {
     // The same meeting can be in two calendars (two accounts', or an account's and a shared
     // mailbox's) at the same time: told apart by whose it is, or the click went to neither and
     // started a new event behind them.
-    let sense = if movable { Sense::click_and_drag() } else { Sense::click() };
+    let sense = if grip != moving::Grip::None { Sense::click_and_drag() } else { Sense::click() };
     let resp = ui.interact(rect, ui.scope_id().with(("chip", &item.account, &item.calendar, &item.uid, item.start)), sense);
+    widgets::named(ui, &resp, &spoken(s, item), true, None);
     // Dragged onto a calendar in the side pane, it moves there (gap 23).
-    if movable {
+    if grip == moving::Grip::Moves {
         to_calendar::carry(&resp, item);
     }
     // A category's colour, as Outlook draws a categorized appointment; else its calendar's.
@@ -641,6 +643,7 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
                 ui.painter().text(num_pos, Align2::CENTER_CENTER, dd.to_string(), theme::regular(crate::sizes::CAPTION), ink);
             }
             let bg = ui.interact(r, ui.scope_id().with(("month-day", d)), Sense::click());
+            widgets::named(ui, &bg, &spoken_empty(s, d, None), true, None);
             let todays: Vec<&AgendaItem> =
                 items.iter().filter(|it| day_of(it.start, s) <= d && day_of(it.end.max(it.start + 1) - 1, s) >= d).collect();
             let fit = ((rh - 26.0) / pitch).floor().max(0.0) as usize;
@@ -648,8 +651,8 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
             for (k, it) in todays.iter().take(shown).enumerate() {
                 let cr = mr.rect(Rect::from_min_size(at.min + vec2(3.0, 24.0 + pitch * k as f32), vec2(cw - 6.0, chip_h)));
                 let text = if it.all_day { title_of(it) } else { format!("{} {}", hm(it.start, s), title_of(it)) };
-                let movable = s.movable(it);
-                let resp = chip(ui, t, cr, it, &text, movable);
+                let grip = moving::grip(s, it);
+                let resp = chip(s, ui, t, cr, it, &text, grip);
                 to_calendar::menu(s, &resp, it, acts);
                 // An all-day event's ends dragged to other days: its first day's start, its last
                 // day's end.
@@ -671,7 +674,7 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
                         (mr.rect(cell).shrink(2.0), days::days_label(s, it, x, y).replacen(" · ", "\n", 1))
                     },
                 };
-                let edge_clicked = movable && it.all_day && moving::day_edges(ui, t, it, cr, &edges, acts);
+                let edge_clicked = grip == moving::Grip::Moves && it.all_day && moving::day_edges(ui, t, it, cr, &edges, acts);
                 if (resp.clicked() || edge_clicked)
                     && let Some(a) = open(s, it)
                 {
@@ -679,7 +682,7 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
                 }
                 // Dragged to another day (issue #192): the day under the pointer, its time of
                 // day kept.
-                if let Some(drag) = moving::dragged(ui, &resp, cr) {
+                if let Some(drag) = moving::dragged(ui, &resp, cr, grip) {
                     let col = ((mr.x(drag.pointer.x) - days.min.x) / cw).floor().clamp(0.0, 6.0) as i64;
                     let row = ((drag.pointer.y - area.min.y - head) / rh).floor().clamp(0.0, 5.0) as i64;
                     let to = d0 + row * 7 + col;
@@ -689,7 +692,7 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
                     let day = crate::i18n::date(&dates::day_short(first + to - d, &s.clock));
                     moving::ghost(ui, t, cell.shrink(2.0), &format!("{}\n{day}", title_of(it)));
                     if drag.done
-                        && let Some(a) = moving::moved(it, by)
+                        && let Some(a) = moving::moved(ui, s, it, by)
                     {
                         acts.push(a);
                     }
@@ -704,8 +707,8 @@ fn month(s: &Session, t: &Tokens, ui: &mut Ui, items: &[AgendaItem], d0: i64, ac
                     acts.push(goto(d));
                 }
             }
-            if bg.double_clicked() {
-                acts.push(Action::Dialog(Dialog::new_event(s, Some(s.local_midnight(d) + 9 * 3600))));
+            if bg.double_clicked() || pressed_without_pointer(&bg) {
+                acts.push(Action::Dialog(Dialog::new_event(s, Some(at_nine(s, d).0))));
             }
         }
     }

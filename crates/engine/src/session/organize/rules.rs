@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use mailcraft_model::organize::{KEPT_HEADER_NAMES, rule_header_names};
 
 use super::*;
+use crate::session::accounts::feeds::FEED_RULES;
 
 /// The most sources **Run now** reads for the headers rules name (gap 24), read on the thread
 /// the window runs on: each whole, with its attachments. Mail past them isn't tested on those
@@ -46,12 +47,16 @@ impl Session {
         // Told before the save, which can fail: the rules run as they are now all the same, and
         // `before` is taken from them next time, so a later save of the same names said nothing.
         self.keep_rule_headers(&before);
-        if let Some(store) = &self.store
-            && let Err(e) = store.save_doc(RULES_DOC, &self.rules)
-        {
-            return Err(CmdError::Failed(format!("the rules couldn't be saved: {e}")));
-        }
+        self.save_rules()?;
         Ok(serde_json::json!({ "rules": self.rules.len() }))
+    }
+
+    /// The rules written as they are.
+    pub(crate) fn save_rules(&self) -> Result<(), CmdError> {
+        match &self.store {
+            Some(store) => store.save_doc(RULES_DOC, &self.rules).map_err(|e| CmdError::Failed(format!("the rules couldn't be saved: {e}"))),
+            None => Ok(()),
+        }
     }
 
     /// Undo: a rule deleted (`now` none) put back at its place `at` (or last, when there are
@@ -128,6 +133,9 @@ impl Session {
             if let Some(why) = r.filter.past_limits() {
                 return Err(CmdError::Params(format!("rule {}: {why}", r.name)));
             }
+            if !self.feeds_take_rule(r) {
+                return Err(CmdError::Params(FEED_RULES.into()));
+            }
             for a in &r.actions {
                 if let RuleAction::Categorize(c) = a
                     && self.category(c).is_none()
@@ -163,7 +171,9 @@ impl Session {
             .map(|r| {
                 let mut v = serde_json::to_value(r).unwrap_or_default();
                 if let (Some(id), Some(o)) = (&r.account, v.as_object_mut()) {
-                    let email = self.account(id).map(|a| a.config.email.clone()).unwrap_or_default();
+                    // One of an account gone comes in elsewhere turned off, as one of an account
+                    // that computer hasn't: with none said, it'd be for every account's mail.
+                    let email = self.account(id).map_or_else(|| id.clone(), |a| a.config.email.clone());
                     o.insert("account".into(), serde_json::Value::Null);
                     o.insert("accountEmail".into(), serde_json::Value::String(email));
                 }
@@ -242,6 +252,10 @@ impl Session {
                     Some(a) => rule.account = Some(a.config.id.clone()),
                     // Kept for that account only: off until it's chosen again.
                     None => {
+                        // (The feeds', with none followed here: never for the mail instead.)
+                        if email == mailcraft_model::feed::FEEDS_ACCOUNT || crate::is_feeds_id(&email) {
+                            rule.account = Some(self.feeds_account().map_or_else(|| "feeds-1".into(), str::to_string));
+                        }
                         rule.enabled = false;
                         turned_off = true;
                     }
@@ -289,6 +303,9 @@ impl Session {
         // accounts kept from it, and moving mail to one, too).
         let rules = only.clone().map_or_else(|| self.rules.iter().filter(|r| self.agent_sees_rule(r)).cloned().collect(), |r| vec![r]);
         let (sending, arriving): (Vec<Rule>, Vec<Rule>) = rules.into_iter().partition(|r| r.sent);
+        // A news feed's items have the rules made for them, not those for every account's mail.
+        let feeds = self.feeds_account().map(str::to_string);
+        let on_feeds: Vec<Rule> = arriving.iter().filter(|r| r.account.is_some() && r.account == feeds).cloned().collect();
         for m in msgs {
             let m: &Summary = m.borrow();
             // One waiting on MailCraft's AI for its rules is theirs till the answer comes.
@@ -296,7 +313,13 @@ impl Session {
                 ran.waiting += 1;
                 continue;
             }
-            let rules = if self.in_sent(m) { &sending } else { &arriving };
+            let rules = if feeds.as_ref() == Some(&m.key.account) {
+                &on_feeds
+            } else if self.in_sent(m) {
+                &sending
+            } else {
+                &arriving
+            };
             let Some(actions) = self.rules_decide(rules, m, only.clone(), Vec::new()) else {
                 ran.waiting += 1;
                 continue;
@@ -315,8 +338,11 @@ impl Session {
     /// it answered (`answers`): rule `only`, or those kept.
     pub(crate) fn rules_answered(&mut self, m: &Summary, only: Option<Rule>, answers: Vec<(String, bool)>) {
         let sent = self.in_sent(m);
+        // A news feed's item has the rules made for the feeds, as when it came.
+        let of_feed = self.feeds_account() == Some(m.key.account.as_str());
+        let its = |r: &Rule| if of_feed { !r.sent && r.account.as_deref() == Some(m.key.account.as_str()) } else { r.sent == sent };
         let rules = only.clone().map_or_else(|| self.rules.clone(), |r| vec![r]);
-        let rules: Vec<Rule> = rules.into_iter().filter(|r| r.sent == sent).collect();
+        let rules: Vec<Rule> = rules.into_iter().filter(its).collect();
         let Some(actions) = self.rules_decide(&rules, m, only, answers) else { return };
         let mut changes = Batch::default();
         let mut copying = Copying::default();
@@ -463,11 +489,15 @@ impl Session {
                 .filter(|(_, sent)| rules.iter().any(|r| r.sent == *sent))
                 .map(|(role, _)| role)
                 .collect();
+            // The feeds' own rules: on what every feed has.
+            let feeds = self.feeds_account().filter(|f| self.reaches(f) && rules.iter().any(|r| r.account.as_deref() == Some(*f)));
+            let of_feeds = feeds.into_iter().flat_map(|a| self.feeds().iter().map(move |f| (a.to_string(), f.folder.clone())));
             let inboxes: Vec<(String, String)> = self
                 .accounts
                 .iter()
                 .filter(|a| only_account.as_ref().is_none_or(|o| *o == a.config.id) && self.reaches(&a.config.id))
                 .flat_map(|a| roles.iter().filter_map(|r| a.folder(*r).map(|f| (a.config.id.clone(), f.path.clone()))))
+                .chain(of_feeds)
                 .collect();
             self.folders_ready(&inboxes)?;
             inboxes

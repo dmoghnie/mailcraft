@@ -512,6 +512,7 @@ pub(crate) fn tour() {
                 total: 7,
                 unread: 3,
                 size: 20_480,
+                count: Default::default(),
                 archive: None,
             },
             // A folder's own AutoArchive setting (issue #180), deleting its old mail.
@@ -522,6 +523,7 @@ pub(crate) fn tour() {
                 total: 2,
                 unread: 0,
                 size: 4_096,
+                count: Default::default(),
                 archive: crate::dialogs::FolderArchiveForm::new(&a.session, "sample", "Projects", "")
                     .map(|f| Box::new(crate::dialogs::FolderArchiveForm { mode: crate::dialogs::FolderMode::Own, ..f })),
             },
@@ -617,7 +619,14 @@ pub(crate) fn tour() {
             Dialog::add_account_with("zoe@hotmail.com", true),
             Dialog::Signature(Box::new(crate::dialogs::SignatureForm::new(&a.session, "sample", false))),
             Dialog::Signature(Box::new(crate::dialogs::SignatureForm::new(&a.session, "sample", true))),
-            Dialog::Password { account: "sample".into(), email: "x".into(), user: "riley".into(), password: String::new(), remember: false },
+            Dialog::Password {
+                account: "sample".into(),
+                email: "x".into(),
+                user: "riley".into(),
+                password: String::new(),
+                remember: false,
+                browser: false,
+            },
             Dialog::Certificate { account: "sample".into(), path: "riley.p12".into(), data: None, password: String::new() },
             Dialog::Certificate { account: "sample".into(), path: String::new(), data: None, password: String::new() },
             Dialog::Backup(Default::default()),

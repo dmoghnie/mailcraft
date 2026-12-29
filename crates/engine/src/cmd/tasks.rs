@@ -65,7 +65,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.create_task_in(p::str(v, "account"), p::str(v, "list"), t)
         }).on_shown_account()
         .params(TASK_PARAMS)
-        .when(has_account),
+        .when(has_mail_account),
         CommandSpec::new("task.update", "Edit task", "Tasks", |s, v| {
             let uid = p::req_str(v, "uid")?.to_string();
             let found = s.find_task(&uid).ok_or_else(|| CmdError::Params(format!("no task `{uid}`")))?;
@@ -90,6 +90,28 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"uid": string, … as task.create (what's not given stays; "list" moves it)}"#)
         .when(has_task)
         // What the user wrote replaced or cleared, with no Undo (found in the twenty-second review).
+        .asks(),
+        // Dragged to another heading, as Outlook's groups take it (issue #325).
+        CommandSpec::new("task.regroup", "Move to another heading", "Tasks (a task dragged)", |s, v| {
+            let uid = p::req_str(v, "uid")?.to_string();
+            let change = s.task_regrouped(&uid, p::str(v, "from"), p::req_str(v, "group")?)?;
+            if change.as_object().is_none_or(serde_json::Map::is_empty) {
+                return Ok(json!({"uid": uid, "changed": false}));
+            }
+            // Done: a repeating one goes on to its next time.
+            if p::str(&change, "status") == Some("completed") {
+                return s.complete_task(None, &uid, true);
+            }
+            if let Some(list) = p::str(&change, "list") {
+                s.move_task(&uid, list)?;
+            }
+            let before = s.find_task(&uid).ok_or_else(|| CmdError::Params(format!("no task `{uid}`")))?.task;
+            let t = task_from(s, &change, before)?;
+            s.update_task(None, &uid, |x| *x = t)
+        })
+        .params(r#"{"uid": string, "group": string (a heading's key, from task.lines), "from"?: string (the heading it's under now: the category it leaves; else every one)} (it takes the heading's status, priority, category, task list or due day)"#)
+        .when(has_task)
+        // As task.update.
         .asks(),
         CommandSpec::new("task.complete", "Mark complete", "Tasks", |s, v| {
             s.complete_task(None, p::req_str(v, "uid")?, p::bool(v, "done").unwrap_or(true))

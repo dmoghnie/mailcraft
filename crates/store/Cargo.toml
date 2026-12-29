@@ -44,6 +44,10 @@ aes-gcm = { version = "0.11", default-features = false, features = ["aes", "allo
 getrandom = "0.4"
 zeroize = "1"
 
+# macOS' mark on a file from the internet (`downloaded.rs`), an extended attribute.
+[target.'cfg(target_os = "macos")'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
 [features]
 # The data files' caches count their use (`Store::cache_use`), for measuring: the import bench.
 cache-metrics = ["redb/cache_metrics"]

@@ -39,6 +39,7 @@ impl Dialog {
             }
             Dialog::TaskListName { rename: None, account: account @ None, .. } => *account = s.new_task_list_account(),
             Dialog::SubscribeCalendar { account: account @ None, .. } => *account = s.current_account().map(|a| a.config.id.clone()),
+            Dialog::AddAccount(f) => f.take_preset(s),
             _ => {}
         }
     }
@@ -121,6 +122,7 @@ impl Dialog {
                     | Dialog::ConfirmEmpty { .. }
                     | Dialog::DeleteFolder { .. }
                     | Dialog::RemoveAccount { .. }
+                    | Dialog::RemoveFeeds { .. }
                     | Dialog::StopImport { .. }
                     | Dialog::MailboxClosed { .. }
                     | Dialog::TrustCertificate { .. }
@@ -186,6 +188,14 @@ impl Dialog {
             f.guess();
         }
         Dialog::AddAccount(Box::new(f))
+    }
+
+    /// A CalDAV and CardDAV server beside the accounts there are (issue #558), the user's address
+    /// and name filled in.
+    pub fn add_address_book(s: &Session) -> Dialog {
+        let me = s.current_account().map(|a| &a.config);
+        let (email, name) = me.map(|c| (c.email.clone(), c.name.clone())).unwrap_or_default();
+        Dialog::AddAccount(Box::new(AccountForm { email, name, calendar_only: true, ..Default::default() }))
     }
 
     /// An item opened (an event, a task, a contact, a person) rather than a question: shown in a
@@ -313,7 +323,7 @@ impl Dialog {
         let kept = s.store.as_ref().and_then(|st| st.load_folder(&f.account, &f.path).ok()).unwrap_or_default();
         let total = if kept.messages.is_empty() { f.total as usize } else { kept.messages.len() };
         let unread = if kept.messages.is_empty() { f.unread as usize } else { kept.messages.iter().filter(|m| !m.flags.seen).count() };
-        let email = s.account(&f.account).map(|a| a.config.email.clone()).unwrap_or_default();
+        let email = s.account(&f.account).map(|a| crate::feeds::heading(a).unwrap_or_else(|| a.config.email.clone())).unwrap_or_default();
         Dialog::FolderProperties {
             name: crate::i18n::folder(f),
             location: {
@@ -327,6 +337,7 @@ impl Dialog {
             total,
             unread,
             size: kept.messages.iter().map(|m| u64::from(m.size)).sum(),
+            count: super::FolderCount::of(s, f),
             archive: FolderArchiveForm::new(s, &f.account, &f.path, &s.prefs.auto_archive.rule.path).map(Box::new),
         }
     }
@@ -355,6 +366,15 @@ impl Dialog {
         Dialog::open_event_in(s, Some(account), uid, occurrence)
     }
 
+    /// [`Dialog::open_item`] for the copy shown in `calendar`, one of those it's in (issue #569).
+    pub(crate) fn open_shown(s: &Session, account: &str, calendar: &str, uid: &str, occurrence: i64) -> Option<Action> {
+        if s.is_other_copy(account, calendar, uid) {
+            let [account, calendar, uid] = [account, calendar, uid].map(str::to_string);
+            return Some(Action::OpenCopy { account, calendar, uid, occurrence });
+        }
+        Dialog::open_item(s, account, uid, occurrence).map(Action::Dialog)
+    }
+
     /// One occurrence of a repeating event, opened on its own (issue #241), `account`'s copy.
     pub fn open_occurrence(s: &Session, account: Option<&str>, uid: &str, occurrence: i64) -> Option<Dialog> {
         crate::pim_dialogs::EventForm::open_occurrence(s, account, uid, occurrence).map(|f| Dialog::Event(Box::new(f)))
@@ -362,7 +382,7 @@ impl Dialog {
 
     /// The signature editor for the first account (`--cmd ui.signature`).
     pub fn signature(s: &Session) -> Option<Dialog> {
-        let account = s.accounts.first()?.config.id.clone();
+        let account = s.mail_accounts().next()?.config.id.clone();
         Some(Dialog::Signature(Box::new(SignatureForm::new(s, &account, false))))
     }
 
@@ -489,7 +509,7 @@ impl Dialog {
         } else {
             a.username.trim().to_string()
         };
-        Dialog::Password { account: a.id.clone(), email: a.email.clone(), user, password: String::new(), remember }
+        Dialog::Password { account: a.id.clone(), email: a.email.clone(), user, password: String::new(), remember, browser: false }
     }
 
     /// Show a refused submit's error on the dialog's own error line. False when it has none
@@ -502,7 +522,9 @@ impl Dialog {
                 f.check.refused();
             }
             Dialog::FolderName { error, .. }
+            | Dialog::RenameAccount { error, .. }
             | Dialog::MoveFolder { error, .. }
+            | Dialog::CopyFolder { error, .. }
             | Dialog::DeleteFolder { error, .. }
             | Dialog::NewCategory { error, .. }
             | Dialog::TaskListName { error, .. }
@@ -533,14 +555,30 @@ impl Dialog {
             Dialog::Server(f) => f.error = Some(e),
             Dialog::Elicit(f) => f.error = Some(e),
             Dialog::Address(f) => f.error = Some(e),
+            Dialog::Directory(f) => f.refused(e),
             Dialog::SelectNames(f) if f.purpose != NamesFor::Message => f.error = Some(e),
             Dialog::OpenSharedCalendar { error, .. }
             | Dialog::SubscribeCalendar { error, .. }
             | Dialog::AddRoom { error, .. }
+            | Dialog::AddFeed { error, .. }
+            | Dialog::ChooseFeed { error, .. }
+            | Dialog::SignInFeed { error, .. }
             | Dialog::AddSharedMailbox { error, .. } => *error = Some(e),
             _ => return false,
         }
         true
+    }
+
+    /// A new rule for the items of the feed `feed`, called `name`: what a rule can do with one,
+    /// marking it read to begin with.
+    pub fn rule_for_feed(feed: &str, name: &str, feeds: &str) -> Dialog {
+        let mut d = Dialog::rule_from(name, Some(feeds));
+        if let Dialog::EditRule(f) = &mut d {
+            f.name = tf!("Items of {feed}", feed = name);
+            (f.test, f.text) = (RuleTest::Feed, feed.to_string());
+            f.action = RuleDo::MarkRead;
+        }
+        d
     }
 
     /// A new rule for mail like this (from its sender, into Archive), for `account`'s mail (the
@@ -615,12 +653,21 @@ impl Dialog {
         Dialog::FolderName { account: account.into(), parent: parent.map(str::to_string), rename: None, name: String::new(), error: None }
     }
 
+    pub fn rename_account(c: &mailcraft_engine::model::AccountConfig) -> Dialog {
+        Dialog::RenameAccount { account: c.id.clone(), name: c.account_name.clone(), error: None }
+    }
+
     pub fn rename_folder(f: &Folder) -> Dialog {
         Dialog::FolderName { account: f.account.clone(), parent: None, rename: Some(f.path.clone()), name: f.display_name(), error: None }
     }
 
     pub fn move_folder(f: &Folder) -> Dialog {
         Dialog::MoveFolder { account: f.account.clone(), folder: f.path.clone(), filter: String::new(), chosen: None, error: None }
+    }
+
+    /// A folder, or (`None`) all of an account's, to copy into another account.
+    pub fn copy_folder(account: &str, folder: Option<&str>) -> Dialog {
+        Dialog::CopyFolder { account: account.into(), folder: folder.map(Into::into), filter: String::new(), chosen: None, error: None }
     }
 
     /// Delete a folder for good, asked first ([`folder_goes_for_good`]).

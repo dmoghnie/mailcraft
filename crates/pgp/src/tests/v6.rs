@@ -27,7 +27,7 @@ fn make_v6(uid: &str, features: Option<bool>) -> Unlocked {
         .subkeys(vec![sub])
         .build()
         .unwrap();
-    let mut key = params.generate(rng06()).unwrap();
+    let mut key = params.generate(&mut rng()).unwrap();
     if features.is_none() {
         key = without_features(key);
     }
@@ -38,7 +38,7 @@ fn make_v6(uid: &str, features: Option<bool>) -> Unlocked {
 /// writes one; RFC 9580 lets a version 6 key go without).
 fn without_features(key: SignedSecretKey) -> SignedSecretKey {
     let old = key.details.direct_signatures.first().and_then(|s| s.config()).unwrap().clone();
-    let mut config = SignatureConfig::v6(rng06(), SignatureType::Key, key.primary_key.algorithm(), old.hash_alg).unwrap();
+    let mut config = SignatureConfig::v6(&mut rng(), SignatureType::Key, key.primary_key.algorithm(), old.hash_alg).unwrap();
     config.hashed_subpackets = old.hashed_subpackets.into_iter().filter(|p| !matches!(p.data, SubpacketData::Features(_))).collect();
     let sig = config.sign_key(&key.primary_key, &pgp::types::Password::empty(), key.primary_key.public_key()).unwrap();
     let mut details = key.details.clone();
@@ -58,7 +58,7 @@ fn make_v4(uid: &str, seipd_v2: bool) -> Unlocked {
         .subkeys(vec![sub])
         .build()
         .unwrap();
-    read_secret_key(&params.generate(rng06()).unwrap().to_armored_bytes(Default::default()).unwrap(), "").unwrap()
+    read_secret_key(&params.generate(&mut rng()).unwrap().to_armored_bytes(Default::default()).unwrap(), "").unwrap()
 }
 
 fn ana() -> Unlocked {

@@ -364,6 +364,8 @@ mod tests {
                 | Condition::HeaderExists { .. } => {}
                 Condition::HasAttachment | Condition::Bulk | Condition::Importance { .. } | Condition::Larger { .. } | Condition::Smaller { .. } => {}
                 Condition::Asks { .. } | Condition::Every => {}
+                // A news feed is named by an id only MailCraft knows: its rule is made from the feed, never written by a model.
+                Condition::Feed { .. } => panic!("not a test a model writes"),
                 Condition::All { .. } | Condition::Any { .. } | Condition::Not { .. } => panic!("a test, not a combination"),
             }
         }

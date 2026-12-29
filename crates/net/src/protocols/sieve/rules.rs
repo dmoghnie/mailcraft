@@ -197,6 +197,8 @@ fn test(c: &Condition, cx: &Context, needs: &mut Vec<&'static str>, depth: usize
         Condition::HeaderExists { name } => format!("exists {}", sieve_str(&header_name(name)?)),
         Condition::Bulk => BULK.into(),
         Condition::Every => "true".into(),
+        // No server has the items of a news feed.
+        Condition::Feed { .. } => "false".into(),
         Condition::HasAttachment => {
             if !cx.has("mime") {
                 return Err("this server's Sieve can't tell whether mail has attachments (mime)".into());

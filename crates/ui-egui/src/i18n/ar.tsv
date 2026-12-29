@@ -2511,7 +2511,6 @@ count	occurrences	مرات
 	What AI agents did	ما فعله وكلاء الذكاء الاصطناعي
 	{n} more waiting	{n} أخرى بانتظار الرد
 	Looked, changed nothing	اطّلع دون تغيير شيء
-	Ran	نُفّذ
 	You didn't allow it	لم تسمح به
 	Didn't run: {why}	لم يُنفَّذ: {why}
 	Let AI agents ask to run commands	السماح لوكلاء الذكاء الاصطناعي بطلب تشغيل الأوامر
@@ -5015,3 +5014,279 @@ which	{n} messages	{n} رسائل
 	Choose whether the files already in a folder are indexed for MailCraft's AI	اختيار ما إذا كانت الملفات الموجودة مسبقًا في مجلد تُفهرس لذكاء MailCraft الاصطناعي
 	Look through the folders' files again for MailCraft's AI	تصفّح ملفات المجلدات من جديد لذكاء MailCraft الاصطناعي
 	Indexed documents	المستندات المفهرسة
+	The meeting changed before your answer could be given: answer its latest invitation	تغيّر الاجتماع قبل أن يُرسَل ردك: أجب عن أحدث دعوة له
+	Rename account…	إعادة تسمية الحساب…
+	Rename account	إعادة تسمية الحساب
+	The folder pane shows {email} by this name. Left empty, it shows the address.	يعرض جزء المجلدات {email} بهذا الاسم. إذا تُرك فارغًا، يعرض العنوان.
+	Account name	اسم الحساب
+	Rename…	إعادة تسمية…
+	The folder pane shows its address.	يعرض جزء المجلدات عنوانه.
+	The folder pane shows it as {name}.	يعرضه جزء المجلدات باسم {name}.
+	Help from your mail service	مساعدة من خدمة البريد لديك
+	Your settings were damaged and have been reset. The damaged file is kept as {file}	كانت إعداداتك تالفة وأُعيد ضبطها. الملف التالف محفوظ باسم {file}
+	Your settings couldn't be read, so the defaults are used and changes to them won't be saved: {error}	تعذّرت قراءة إعداداتك، لذا تُستخدم الإعدادات الافتراضية ولن تُحفظ التغييرات عليها: {error}
+	Changes to your settings can't be saved: {error}	يتعذّر حفظ التغييرات على إعداداتك: {error}
+	MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.	لا يمكن لحزمة Flatpak من MailCraft فتح {file} من مكانه. استخدم «إرفاق ملف» في رسالة بدلاً من ذلك.
+	{file} is larger than {n} MB, the most that can be opened here	حجم {file} أكبر من {n} ميغابايت، وهو أقصى ما يمكن فتحه هنا
+	Close a message's window when replying or forwarding from it	إغلاق نافذة الرسالة عند الرد أو إعادة التوجيه منها
+	In the folder pane	في جزء المجلدات
+	Show the number of unread messages	إظهار عدد الرسائل غير المقروءة
+	Show the number of all messages	إظهار عدد كل الرسائل
+	What the folder pane counts	ما يعدّه جزء المجلدات
+	Looking through the Inbox…	جارٍ البحث في علبة الوارد…
+	Your browser opens to sign in as {email}.	سيُفتح متصفحك لتسجيل الدخول باسم {email}.
+	Copy to new event	نسخ إلى حدث جديد
+	Add a directory	إضافة دليل
+	Add directory…	إضافة دليل…
+	An LDAP directory, asked as you search	دليل LDAP يُسأل أثناء بحثك
+	Asks the directory {name} at {server} for the names typed	يبحث عن الأسماء المكتوبة في الدليل {name} على {server}
+	Change a directory	تغيير دليل
+	Check a directory	فحص دليل
+	Directories	الأدلة
+	Directory server: {server}	خادم الدليل: {server}
+	Directory settings	إعدادات الدليل
+	Directory: {name}	الدليل: {name}
+	LDAP directories, such as your organisation's, where people are looked up as you address mail	أدلة LDAP، مثل دليل مؤسستك، يُبحث فيها عن الأشخاص عند كتابة المستلمين
+	People in it are found as you address mail, beside your contacts. MailCraft only reads it.	يظهر الأشخاص الموجودون فيه عند كتابة المستلمين، بجانب جهات اتصالك. يقرؤه MailCraft فقط.
+	Remove a directory	إزالة دليل
+	Remove directory?	إزالة الدليل؟
+	People in “{name}” are no longer found from MailCraft. Nothing changes in the directory itself.	لن يعثر MailCraft بعد الآن على الأشخاص في ”{name}“. لا يتغير شيء في الدليل نفسه.
+	Search base (optional)	قاعدة البحث (اختياري)
+	Search base: {base}	قاعدة البحث: {base}
+	Left empty: where the server says people are	إن تُركت فارغة: حيث يقول الخادم إن الأشخاص موجودون
+	Directory server (LDAP)	خادم الدليل (LDAP)
+	Without encryption, others on the network can see whom you look up and change what the directory answers.	بدون تشفير، يمكن لآخرين على الشبكة رؤية من تبحث عنه وتغيير ما يجيب به الدليل.
+	The directory answered, and people were found in it.	أجاب الدليل، وعُثر على أشخاص فيه.
+	The directory answered, but no one with an email address was found in it.	أجاب الدليل، لكن لم يُعثر فيه على أحد لديه عنوان بريد إلكتروني.
+	Searching the directory…	جارٍ البحث في الدليل…
+	Type a name to search the directory.	اكتب اسمًا للبحث في الدليل.
+	Test	اختبار
+	Shows the agent your directories: their servers, and whom each is signed in to as	يعرض للوكيل أدلتك: خوادمها واسم من يسجّل الدخول إلى كل منها
+	Removes the directory, and forgets its password	يزيل الدليل وينسى كلمة مروره
+	not encrypted	غير مشفّر
+	not searched: your organisation requires encryption	لا يُبحث فيه: مؤسستك تتطلب التشفير
+	The directory doesn't say where its people are: fill in the search base	لا يذكر الدليل مكان الأشخاص فيه: املأ قاعدة البحث
+	give the server's name alone, such as ldap.example.org	اكتب اسم الخادم وحده، مثل ldap.example.org
+	type the directory's password	اكتب كلمة مرور الدليل
+	Type the user name the directory asks for	اكتب اسم المستخدم الذي يطلبه الدليل
+	Give a port from 1 to 65535	حدّد منفذًا من 1 إلى 65535
+	your organisation requires encrypted connections: choose SSL/TLS or STARTTLS	تشترط مؤسستك اتصالات مشفّرة: اختر SSL/TLS أو STARTTLS
+	there are ten directories already, the most there can be: remove one first	توجد عشرة أدلة بالفعل، وهو الحد الأقصى: أزل واحدًا أولًا
+	its password isn't kept on this computer: type it again in File › Options › Mail	كلمة مروره غير محفوظة على هذا الكمبيوتر: اكتبها من جديد في ملف › خيارات › البريد
+	A new password goes to {server}	تذهب كلمة مرور جديدة إلى {server}
+	the user name is too long for its password to be kept	اسم المستخدم أطول من أن تُحفظ كلمة مروره
+	Remove directory…	إزالة الدليل…
+	Port	المنفذ
+	Add feed	إضافة خلاصة
+	News feeds	خلاصات الأخبار
+	Open web page	فتح صفحة الويب
+	Refresh feeds	تحديث الخلاصات
+	Remove feed	إزالة الخلاصة
+	Rename feed	إعادة تسمية الخلاصة
+	Add feed…	إضافة خلاصة…
+	Remove all feeds…	إزالة كل الخلاصات…
+	Remove all feeds?	هل تريد إزالة كل الخلاصات؟
+	Remove feed…	إزالة الخلاصة…
+	Remove feed?	هل تريد إزالة الخلاصة؟
+	Rename feed…	إعادة تسمية الخلاصة…
+	Open website	فتح موقع الويب
+	Copy feed address	نسخ عنوان الخلاصة
+	The last refresh failed: {error}	فشل آخر تحديث: {error}
+	Reading the feed…	جارٍ قراءة الخلاصة…
+	New items come into a folder of their own, kept on this computer. The feed is read again every hour, or less often if it asks for that.	تصل العناصر الجديدة إلى مجلد خاص بها محفوظ على هذا الكمبيوتر. تُقرأ الخلاصة مجددًا كل ساعة، أو أقل من ذلك إذا طلبت.
+	“{name}” and its items will be removed from MailCraft. This can't be undone.	ستُزال «{name}» وعناصرها من MailCraft. لا يمكن التراجع عن ذلك.
+	Every feed and its items will be removed from MailCraft. This can't be undone.	ستُزال كل الخلاصات وعناصرها من MailCraft. لا يمكن التراجع عن ذلك.
+	News feed…	خلاصة أخبار…
+	News feed	خلاصة أخبار
+	You follow no feed.	لا تتابع أي خلاصة.
+	Feeds you follow: {n}	الخلاصات التي تتابعها: {n}
+	you follow that feed already	أنت تتابع هذه الخلاصة بالفعل
+	the feed is damaged: it can't be read	الخلاصة تالفة ولا يمكن قراءتها
+	the feed is damaged: only the items before that were read	الخلاصة تالفة: قُرئت العناصر السابقة للتلف فقط
+	there's no feed at that address	لا توجد خلاصة في هذا العنوان
+	the feed's server is busy: MailCraft tries again later	خادم الخلاصة مشغول: سيحاول MailCraft مجددًا لاحقًا
+	RSS feeds	خلاصات RSS
+	Follow the RSS and Atom feeds of websites: each new article comes into a folder beside your mail, under RSS feeds.	تابع خلاصات RSS وAtom لمواقع الويب: يصل كل مقال جديد إلى مجلد بجانب بريدك، ضمن خلاصات RSS.
+	Feed name	اسم الخلاصة
+	Search filter (optional)	عامل تصفية البحث (اختياري)
+	Only the people it fits are found	لا يُعثر إلا على من ينطبق عليهم
+	Sign-in	تسجيل الدخول
+	Signed in with Kerberos, or NTLM where there's none: your password itself is never sent.	يُسجَّل الدخول عبر Kerberos، أو عبر NTLM حيث لا يتوفر: كلمة مرورك نفسها لا تُرسل أبدًا.
+	User name and password	اسم المستخدم وكلمة المرور
+	Windows account	حساب Windows
+	Enter the password for {file}.	أدخل كلمة مرور {file}.
+	File password	كلمة مرور الملف
+	Other servers	خوادم أخرى
+	The directory is kept on these too. MailCraft asks only those you tick, and signs in to them as it does here.	الدليل محفوظ على هذه الخوادم أيضًا. لا يسأل MailCraft إلا ما تحدده منها، ويسجّل الدخول إليها كما يفعل هنا.
+	part of it is on other servers, not searched	جزء منه على خوادم أخرى لا يُبحث فيها
+	not searched until you sign in	لا يُبحث فيه حتى تسجّل الدخول
+	searched	يُبحث فيه
+	Sign out	تسجيل الخروج
+	Sign in…	تسجيل الدخول…
+	The directory has more people for this.	في الدليل أشخاص آخرون لهذا البحث.
+	The directory has more people than can be shown: type more of the name.	في الدليل أشخاص أكثر مما يمكن عرضه: اكتب المزيد من الاسم.
+	Search filter: {filter}	عامل تصفية البحث: {filter}
+	Other servers it asks and signs in to: {servers}	خوادم أخرى يسألها ويسجّل الدخول إليها: {servers}
+	Reads the certificate and its key in {file}, to sign in to a directory with	يقرأ الشهادة ومفتاحها في {file} لتسجيل الدخول بها إلى دليل
+	Certificate: {name}	الشهادة: {name}
+	No certificate for signing in was found on this computer.	لم يُعثر على شهادة لتسجيل الدخول على هذا الكمبيوتر.
+	Install the one your organisation or certificate authority gave you, or choose its file.	ثبّت الشهادة التي حصلت عليها من مؤسستك أو من المرجع المصدق، أو اختر ملفها.
+	Choose a certificate to sign in with	اختيار شهادة لتسجيل الدخول
+	choose the certificate the directory is signed in to with	اختر الشهادة التي يُسجَّل بها الدخول إلى الدليل
+	a certificate signs in only over an encrypted connection: choose SSL/TLS or STARTTLS	لا تسجّل الشهادة الدخول إلا عبر اتصال مشفّر: اختر SSL/TLS أو STARTTLS
+	type the user name of your Windows account	اكتب اسم المستخدم لحسابك على Windows
+	that certificate isn't one for signing in to servers	هذه الشهادة ليست لتسجيل الدخول إلى الخوادم
+	the search filter is too long	عامل تصفية البحث أطول من اللازم
+	the search filter has too many brackets inside one another	في عامل تصفية البحث أقواس متداخلة أكثر من اللازم
+	the search filter's brackets don't match	أقواس عامل تصفية البحث غير متطابقة
+	the search filter can't be read: each part of it is like (department=Sales)	تتعذّر قراءة عامل تصفية البحث: كل جزء منه يشبه (department=Sales)
+	The directory has no one there: it names another server to ask. Allow that one in the directory's settings, or give it as the server	لا أحد هناك في الدليل: فهو يشير إلى خادم آخر. اسمح به في إعدادات الدليل، أو أدخله بوصفه الخادم
+	The certificate {name} is shown to {server}	تُعرض الشهادة {name} على {server}
+	Signs out of the directory, and forgets its password	يسجل الخروج من الدليل وينسى كلمة مروره
+	its certificate's key isn't kept on this computer: choose it again in File › Options › Mail	مفتاح شهادته غير محفوظ على هذا الكمبيوتر: اختر الشهادة من جديد في ملف › خيارات › البريد
+	Address of a feed or a website	عنوان خلاصة أو موقع ويب
+	Choose a feed	اختيار خلاصة
+	Choose a feed…	اختيار خلاصة…
+	Download file	تنزيل الملف
+	Downloaded {name}	تم تنزيل {name}
+	Downloading… {done}	جارٍ التنزيل… {done}
+	Downloading… {done} of {total}	جارٍ التنزيل… {done} من {total}
+	Export feeds	تصدير الخلاصات
+	Export feeds…	تصدير الخلاصات…
+	Feeds added: {n}	الخلاصات المضافة: {n}
+	Feeds saved in {file}: {n}	تم حفظ الخلاصات في {file}: {n}
+	Follow	متابعة
+	Followed already: {n}	تتابعها بالفعل: {n}
+	Group	المجموعة
+	Import feeds	استيراد الخلاصات
+	Import feeds…	استيراد الخلاصات…
+	Items of {feed}	عناصر {feed}
+	Its feeds stay: they move out of it.	تبقى خلاصاتها: تُنقل إلى خارجها.
+	Left out: {n}	المستبعدة: {n}
+	Move to group…	نقل إلى مجموعة…
+	New group…	مجموعة جديدة…
+	Remove group…	إزالة المجموعة…
+	Remove the group “{name}”?	هل تريد إزالة المجموعة «{name}»؟
+	Rename group…	إعادة تسمية المجموعة…
+	Run it now on the items already here	تشغيلها الآن على العناصر الموجودة هنا
+	Save the list of your feeds in a file (OPML), to keep it or to follow them in another reader.	احفظ قائمة خلاصاتك في ملف (OPML) للاحتفاظ بها أو لمتابعتها في قارئ آخر.
+	Sign in to a feed	تسجيل الدخول إلى خلاصة
+	Stop download	إيقاف التنزيل
+	The feeds you follow in another reader, from the file it exports (OPML).	الخلاصات التي تتابعها في قارئ آخر، من الملف الذي يصدّره (OPML).
+	This feed's address isn't encrypted (http): anyone on the way can read your password.	عنوان هذه الخلاصة غير مشفّر (http): يمكن لأي شخص على الطريق قراءة كلمة مرورك.
+	This feed's server asks for a user name and a password.	يطلب خادم هذه الخلاصة اسم مستخدم وكلمة مرور.
+	This website has several feeds: choose the one to follow.	لموقع الويب هذا عدة خلاصات: اختر التي تريد متابعتها.
+	{site} asks for a user name and a password. They're sent to that server alone.	يطلب {site} اسم مستخدم وكلمة مرور. لا يُرسلان إلا إلى ذلك الخادم.
+	{site} has several feeds. Which one do you want to follow?	لدى {site} عدة خلاصات. أيها تريد متابعتها؟
+	New group	مجموعة جديدة
+	Rename group	إعادة تسمية المجموعة
+	that address gives a web page that names no feed: look on it for a link called RSS, Atom or feed	يؤدي هذا العنوان إلى صفحة ويب لا تذكر أي خلاصة: ابحث فيها عن رابط باسم RSS أو Atom أو feed
+	that address doesn't give a feed	هذا العنوان لا يقدّم خلاصة
+	the feed's server wants a sign-in of a kind MailCraft doesn't have	يطلب خادم الخلاصة نوعًا من تسجيل الدخول لا يدعمه MailCraft
+	the feed's address gives a web page now	يؤدي عنوان الخلاصة الآن إلى صفحة ويب
+	the feed's server doesn't let MailCraft read it	لا يسمح خادم الخلاصة لـ MailCraft بقراءتها
+	the feed couldn't be read	تعذّرت قراءة الخلاصة
+	that file isn't a list of feeds (OPML)	هذا الملف ليس قائمة خلاصات (OPML)
+	that file lists no feeds	لا يحتوي هذا الملف على أي خلاصات
+	the file isn't there any more	لم يعد الملف موجودًا هناك
+	the file's server wants a sign-in	يطلب خادم الملف تسجيل الدخول
+	that can't be a user name for a feed: it's empty, too long, or has a colon in it	لا يمكن أن يكون هذا اسم مستخدم لخلاصة: إنه فارغ أو طويل جدًا أو يحتوي على نقطتين رأسيتين
+	a password is needed	كلمة المرور مطلوبة
+	choose which of the site's feeds it is first	اختر أولًا أيّ خلاصات الموقع هي
+	a file is being downloaded there already	يجري بالفعل تنزيل ملف إلى هناك
+	a group can't be moved into itself	لا يمكن نقل مجموعة إلى داخل نفسها
+	the feed's server didn't take the user name and password	لم يقبل خادم الخلاصة اسم المستخدم وكلمة المرور
+	you follow the feeds of that site already	أنت تتابع خلاصات هذا الموقع بالفعل
+	groups can't go any deeper	لا يمكن تداخل المجموعات أكثر من ذلك
+	no more groups can be made	لا يمكن إنشاء مزيد من المجموعات
+	no more feeds can be followed	لا يمكن متابعة مزيد من الخلاصات
+	too many files are being downloaded: wait for one, or stop it	يجري تنزيل ملفات كثيرة جدًا: انتظر انتهاء أحدها أو أوقفه
+	the feed's address leads to another server that wants a sign-in: follow the feed by its address there	يؤدي عنوان الخلاصة إلى خادم آخر يطلب تسجيل الدخول: تابع الخلاصة بعنوانها على ذلك الخادم
+	news feeds' items can only be marked read, flagged, pinned, categorized or deleted, and no mail goes among them	لا يمكن مع عناصر الخلاصات إلا تعليمها كمقروءة أو تمييزها بعلامة أو تثبيتها أو تصنيفها أو حذفها، ولا يوضع أي بريد بينها
+	Is from the feed	من الخلاصة
+	is from the feed “{feed}”	من الخلاصة «{feed}»
+	A feed you no longer follow	خلاصة لم تعد تتابعها
+	An address made for you alone, as a paid podcast's, is in it too.	يتضمن أيضًا أي عنوان أُنشئ لك وحدك، مثل عنوان بودكاست مدفوع.
+	Its sign-in from the browser goes to {server}	يذهب تسجيل دخوله من المتصفح إلى {server}
+	Ran, you allowed it	نُفّذ، وقد سمحت به
+	Ran without asking you	نُفّذ دون سؤالك
+	Kept for 30 days on this computer, without the text they wrote or read	يُحفظ 30 يومًا على هذا الكمبيوتر، دون النص الذي كتبوه أو قرؤوه
+	Since MailCraft started, {when}	منذ بدء MailCraft، {when}
+	{when}, with MailCraft closed	{when}، وMailCraft مغلق
+	Your organisation set this account up for you.	أعدّت مؤسستك هذا الحساب لك.
+	Move to another heading	نقل إلى عنوان آخر
+	Redo (Ctrl+Y)	إعادة (Ctrl+Y)
+	Ctrl+Z	Ctrl+Z
+	Ctrl+Y	Ctrl+Y
+	On {date}, {name} wrote:	في {date}، كتب {name}:
+	One line above the original in replies	سطر واحد فوق الرسالة الأصلية في الردود
+	Replies say when the message was sent and who wrote it, in place of From, Sent, To and Subject.	تذكر الردود وقت إرسال الرسالة ومن كتبها، بدلاً من: من، وتاريخ الإرسال، وإلى، والموضوع.
+	Mark the original in replies	تمييز الرسالة الأصلية في الردود
+	The original has a line at its left. Press Enter in it to write between its paragraphs.	يظهر خط على يسار الرسالة الأصلية. اضغط Enter داخلها للكتابة بين فقراتها.
+	Turn off reminders	إيقاف التذكيرات
+	Turn on reminders	تشغيل التذكيرات
+	Send a copy of every message to me	إرسال نسخة من كل رسالة إليّ
+	Each message you send also goes to the address it's from, in Bcc	تذهب كل رسالة ترسلها أيضًا إلى العنوان المرسلة منه، في نسخة مخفية
+	Keep replies with the message they answer	الاحتفاظ بالردود مع الرسالة التي ترد عليها
+	A reply to a message in one of your folders goes in that folder, not in Sent Items. Replies to mail in the Inbox stay in Sent Items.	الرد على رسالة في أحد مجلداتك يوضع في ذلك المجلد، وليس في العناصر المرسلة. تبقى الردود على بريد علبة الوارد في العناصر المرسلة.
+	Save draft as PDF	حفظ المسودة كملف PDF
+	Hide empty calendars and contacts on this computer	إخفاء التقويمات وجهات الاتصال الفارغة على هذا الكمبيوتر
+	An account whose server keeps no calendar or contacts lists its own once something is in them, or if no account keeps them on a server.	الحساب الذي لا يحتفظ خادمه بتقويم أو جهات اتصال يعرض ما لديه عندما يكون فيها شيء، أو إذا لم يحتفظ بها أي حساب على خادم.
+	Add an address book…	إضافة دفتر عناوين…
+	Copy to another account…	نسخ إلى حساب آخر…
+	Copy folder to another account	نسخ المجلد إلى حساب آخر
+	Stop copying a folder	إيقاف نسخ مجلد
+	Copy “{folder}” to	نسخ «{folder}» إلى
+	Copying {folder} to {account}	جارٍ نسخ {folder} إلى {account}
+	Microsoft 365 shows mail copied there as drafts, in Outlook too.	يعرض Microsoft 365 الرسائل المنسوخة إليه كمسودات، وفي Outlook أيضًا.
+	The folders in it are copied too, and stay here. Messages already there aren't copied twice.	تُنسخ المجلدات التي بداخله أيضًا، ويبقى كل شيء هنا. لا تُنسخ الرسائل الموجودة هناك بالفعل مرة أخرى.
+	Calendar, People, Tasks or Notes in a window	التقويم أو الأشخاص أو المهام أو الملاحظات في نافذة
+	“{agent}”, an AI agent, wants to: {command}	يريد وكيل الذكاء الاصطناعي “{agent}”: {command}
+	Microsoft didn't give MailCraft access. If its page said Need admin approval, your organisation's administrator has to approve MailCraft first.	لم تمنح Microsoft حق الوصول لـ MailCraft. إذا ذكرت صفحتها أن موافقة المسؤول مطلوبة، فيجب أن يوافق مسؤول مؤسستك على MailCraft أولاً.
+	Sign-in needed	يلزم تسجيل الدخول
+	{email}: the directory can't be searched: {error}	{email}: لا يمكن البحث في الدليل: {error}
+	1 task	مهمة واحدة
+	1 note	ملاحظة واحدة
+	Saved 1 attachment in {folder}	حُفظ مرفق واحد في {folder}
+	Kept for 1 day	تُحفظ ليوم واحد
+	Kept for 1 day, or until deleted from Deleted Items	تُحفظ ليوم واحد، أو حتى حذفها من «العناصر المحذوفة»
+	1 item in 1 folder	عنصر واحد في مجلد واحد
+	{items} items in 1 folder	{items} عنصرًا في مجلد واحد
+	1 item in {folders} folders	عنصر واحد في {folders} مجلدًا
+	1 message in 1 folder ({time})	رسالة واحدة في مجلد واحد ({time})
+	{messages} messages in 1 folder ({time})	{messages} رسالة في مجلد واحد ({time})
+	1 message in {folders} folders ({time})	رسالة واحدة في {folders} مجلدًا ({time})
+	1 message couldn't be read	تعذّرت قراءة رسالة واحدة
+	1 message couldn't be put back together	تعذّرت إعادة تجميع رسالة واحدة
+	1 message couldn't be saved	تعذّر حفظ رسالة واحدة
+	1 folder's list couldn't be saved (its mail is kept, unlisted)	تعذّر حفظ قائمة مجلد واحد (بريده محفوظ دون أن يُدرج)
+	1 attachment couldn't be read	تعذّرت قراءة مرفق واحد
+	1 attachment was too big to bring in	كان مرفق واحد أكبر من أن يُستورد
+	1 attachment was only a link to a file elsewhere	كان مرفق واحد مجرد رابط لملف في مكان آخر
+	1 attached message couldn't be read	تعذّرت قراءة رسالة مرفقة واحدة
+	1 attached message lost some of its files	فقدت رسالة مرفقة واحدة بعض ملفاتها
+	1 message was attached too deep inside others	كانت رسالة واحدة مرفقة داخل رسائل أخرى بعمق كبير
+	1 recipient had no address	مستلم واحد بلا عنوان
+	1 message text couldn't be converted	تعذّر تحويل نص رسالة واحدة
+	1 message text was in a character set MailCraft can't read	كان نص رسالة واحدة بمجموعة أحرف لا يستطيع MailCraft قراءتها
+	1 folder couldn't be read	تعذّرت قراءة مجلد واحد
+	1 folder was nested too deep	كان مجلد واحد متداخلًا بعمق كبير
+	1 folder of a kind MailCraft has no place for	مجلد واحد من نوع ليس له مكان في MailCraft
+	1 item in such a folder	عنصر واحد في مجلد من هذا النوع
+	1 contact, calendar item, task or note couldn't be read	تعذّرت قراءة جهة اتصال أو عنصر تقويم أو مهمة أو ملاحظة واحدة
+	1 item couldn't be used (such as an empty note)	تعذّر استخدام عنصر واحد (مثل ملاحظة فارغة)
+	1 item for another reason	عنصر واحد لسبب آخر
+	Every minute	كل دقيقة
+	Every day, old mail is archived by each folder's settings.	كل يوم، يُؤرشف البريد القديم حسب إعدادات كل مجلد.
+	Still reading 1 message…	لا تزال قراءة رسالة واحدة جارية…
+	1 message so far	رسالة واحدة حتى الآن
+	1 second after it's shown	بعد ثانية واحدة من عرضها
+	Mail is deleted from the POP server 1 day after it's downloaded	يُحذف البريد من خادم POP بعد يوم واحد من تنزيله
+	Files and links come from the mail on this computer: 1 of these messages isn't downloaded.	تأتي المرفقات والروابط من البريد الموجود على هذا الكمبيوتر: رسالة واحدة من هذه الرسائل لم يتم تنزيلها.
+	Group of 1 person	مجموعة من شخص واحد
+	… and 1 more character	… وحرف واحد آخر
+	{done} of 1 subtask done	أُنجزت {done} من مهمة فرعية واحدة
+	1 unread	غير المقروءة: 1
+	1 overdue	متأخرة: 1
+	Rules imported: {n} (1 turned off, as its account isn't on this computer)	تم استيراد القواعد: {n}؛ عُطّلت منها قاعدة واحدة لأن حسابها غير موجود على هذا الكمبيوتر
+	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	استُوردت الفئات: {n} جديدة، {changed} معدّلة، وتُركت فئة واحدة (كلمتها المفتاحية لفئة أخرى هنا)

@@ -28,8 +28,6 @@ mod idb;
 mod index_queue;
 mod lists_kept;
 #[cfg(any(target_arch = "wasm32", test))]
-mod origin;
-#[cfg(any(target_arch = "wasm32", test))]
 mod pgp_told;
 mod query;
 #[cfg(any(target_arch = "wasm32", test))]

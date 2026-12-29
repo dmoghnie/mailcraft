@@ -40,6 +40,16 @@ pub enum Stream {
 }
 
 impl Stream {
+    /// The TLS channel's binding (RFC 5929 `tls-server-end-point`, from the server's
+    /// certificate), which a sign-in over it carries for a server that checks it (EWS, issue
+    /// #249; Active Directory's LDAP); `None` in the clear.
+    pub(crate) fn binding(&self) -> Option<Vec<u8>> {
+        match self {
+            Stream::Tls(t) => t.conn.peer_certificates()?.first().map(|c| binding::end_point(c)),
+            Stream::Plain(_) => None,
+        }
+    }
+
     /// Whether the connection is open and silent, as one kept between requests is, without
     /// waiting: the other side has neither closed it nor said anything since (a goodbye, most
     /// likely). One it closed a moment ago can still look open.
@@ -116,8 +126,11 @@ impl Timeouts for TcpStream {
 /// system distrusts ([`trust`]).
 fn tls_config() -> Result<Arc<ClientConfig>> {
     static CONFIG: OnceLock<std::result::Result<Arc<ClientConfig>, String>> = OnceLock::new();
-    CONFIG.get_or_init(|| trust::system_verifier().and_then(trust::client_config)).clone().map_err(NetError::Tls)
+    CONFIG.get_or_init(|| trust::system_verifier().and_then(|v| trust::client_config(v, None))).clone().map_err(NetError::Tls)
 }
+
+/// A certificate of the user's own, shown to a server that asks for one.
+pub(crate) type Shown = Arc<dyn rustls::client::ResolvesClientCert>;
 
 /// Interleave address families (RFC 8305 §4): sort by each address's rank among those of its
 /// own family, ties going to the leading family, which is the resolver's first unless
@@ -253,6 +266,85 @@ pub fn tls(sock: TcpStream, host: &str) -> Result<Stream> {
     handshake(sock, host, None)
 }
 
+/// TLS over a connection that's over by its end ([`Until`]), however slowly the server answers.
+/// The end is under the TLS, not over it: one read of a TLS connection waits for a whole record,
+/// and a server sending it a byte now and then held that read, or the handshake, for good.
+pub(crate) fn tls_until(sock: Until<TcpStream>, host: &str) -> Result<StreamOwned<ClientConnection, Until<TcpStream>>> {
+    secure_until(sock, host, tls_config()?)
+}
+
+/// [`tls_until`], `config` checking the server's certificates.
+pub(crate) fn secure_until(sock: Until<TcpStream>, host: &str, config: Arc<ClientConfig>) -> Result<StreamOwned<ClientConnection, Until<TcpStream>>> {
+    let mut s = tls_begun(sock, host, config)?;
+    let mut heard = 0usize;
+    while s.conn.is_handshaking() {
+        let mut counted = Counted { sock: &mut s.sock, heard: 0 };
+        let done = s.conn.complete_io(&mut counted);
+        heard = heard.saturating_add(counted.heard);
+        // (With no address, it isn't asked again with older kinds of encryption: that takes longer.)
+        done.map_err(|e| NetError::Tls(handshake_failed(host, &e, None, heard)))?;
+    }
+    Ok(s)
+}
+
+/// A connection read and written until `end`, or till `stop` is set.
+pub(crate) struct Until<S> {
+    pub(crate) s: S,
+    pub(crate) end: Instant,
+    pub(crate) stop: Option<Arc<AtomicBool>>,
+}
+
+/// How long a read that can be stopped waits before it looks whether it is.
+const LOOKS_UP: Duration = Duration::from_millis(250);
+
+impl<S> Until<S> {
+    fn left(&self) -> io::Result<Duration> {
+        let left = self.end.saturating_duration_since(Instant::now());
+        if left.is_zero() { Err(io::Error::new(io::ErrorKind::TimedOut, "the server took too long to answer")) } else { Ok(left) }
+    }
+}
+
+impl<S: Read + Timeouts> Read for Until<S> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let since = Instant::now();
+        loop {
+            let left = self.left()?;
+            let wait = left.min(IO_TIMEOUT);
+            self.s.set_read_timeout(Some(if self.stop.is_some() { wait.min(LOOKS_UP) } else { wait }))?;
+            let e = match self.s.read(buf) {
+                Ok(n) => return Ok(n),
+                Err(e) => e,
+            };
+            let waited = matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) && since.elapsed() < IO_TIMEOUT;
+            match &self.stop {
+                Some(stop) if stop.load(Ordering::Relaxed) => return Err(io::Error::other("stopped")),
+                Some(_) if waited && self.left().is_ok() => {}
+                // One that waited out its last read has run out of time, whatever the system calls it.
+                _ => return Err(self.left().err().unwrap_or(e)),
+            }
+        }
+    }
+}
+
+impl<S: Write> Write for Until<S> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.left()?;
+        self.s.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.s.flush()
+    }
+}
+
+/// [`tls`], showing the server the user's own certificate when it asks (an LDAP directory signed
+/// in to with one, issue #536).
+pub(crate) fn tls_showing(sock: TcpStream, host: &str, shown: Option<Shown>) -> Result<Stream> {
+    let Some(shown) = shown else { return tls(sock, host) };
+    // A configuration of its own: no session signed in to with it is taken up by another.
+    let config = trust::system_verifier().and_then(|v| trust::client_config(v, Some(shown))).map_err(NetError::Tls)?;
+    secure(sock, host, config, None)
+}
+
 /// Whether a connection is to this computer itself (a loopback address, whatever name led there).
 pub(crate) fn on_this_computer(ip: std::net::IpAddr) -> bool {
     ip.to_canonical().is_loopback()
@@ -292,17 +384,22 @@ fn handshake(sock: TcpStream, host: &str, trusted: Option<Trusted<'_>>) -> Resul
 pub(crate) fn tls_checked(sock: TcpStream, host: &str, usual: Arc<trust::Distrusting>, trusted: Trusted<'_>) -> Result<Stream> {
     let here = sock.peer_addr().is_ok_and(|a| on_this_computer(a.ip()));
     let check = trust::Own::new(usual, trusted, host, here);
-    let config = trust::client_config(Arc::clone(&check)).map_err(NetError::Tls)?;
+    let config = trust::client_config(Arc::clone(&check), None).map_err(NetError::Tls)?;
     secure(sock, host, config, Some(check))
+}
+
+/// [`tls_showing`], with only the certificates `trusted` names by fingerprint: a test server's.
+#[cfg(test)]
+pub(crate) fn tls_showing_trusted(sock: TcpStream, host: &str, trusted: Trusted<'_>, shown: Option<Shown>) -> Result<Stream> {
+    let check = trust::Own::new(trust::system_verifier().map_err(NetError::Tls)?, trusted, host, true);
+    secure(sock, host, trust::client_config(check, shown).map_err(NetError::Tls)?, None)
 }
 
 /// The handshake itself, `config` checking the server's certificates; `local`, the account's
 /// own check, says which certificate it refused, for the user to be asked.
 fn secure(sock: TcpStream, host: &str, config: Arc<ClientConfig>, local: Option<Arc<trust::Own>>) -> Result<Stream> {
-    let name = ServerName::try_from(host.to_string()).map_err(|e| NetError::Tls(format!("{host}: {e}")))?;
     let peer = sock.peer_addr().ok();
-    let conn = ClientConnection::new(config, name).map_err(|e| NetError::Tls(e.to_string()))?;
-    let mut s = StreamOwned::new(conn, sock);
+    let mut s = tls_begun(sock, host, config)?;
     // What the server sent during the handshake, in bytes: none at all is told apart.
     let mut heard = 0usize;
     // Finish the handshake now so certificate problems surface as TLS errors, not later I/O.
@@ -322,13 +419,20 @@ fn secure(sock: TcpStream, host: &str, config: Arc<ClientConfig>, local: Option<
     Ok(Stream::Tls(Box::new(s)))
 }
 
+/// A TLS connection to `host` whose handshake is still to come.
+fn tls_begun<S: Read + Write>(sock: S, host: &str, config: Arc<ClientConfig>) -> Result<StreamOwned<ClientConnection, S>> {
+    let name = ServerName::try_from(host.to_string()).map_err(|e| NetError::Tls(format!("{host}: {e}")))?;
+    let conn = ClientConnection::new(config, name).map_err(|e| NetError::Tls(e.to_string()))?;
+    Ok(StreamOwned::new(conn, sock))
+}
+
 /// A handshake's socket, counting the bytes read from it.
-struct Counted<'a> {
-    sock: &'a mut TcpStream,
+struct Counted<'a, S> {
+    sock: &'a mut S,
     heard: usize,
 }
 
-impl Read for Counted<'_> {
+impl<S: Read> Read for Counted<'_, S> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let n = self.sock.read(buf)?;
         self.heard = self.heard.saturating_add(n);
@@ -336,7 +440,7 @@ impl Read for Counted<'_> {
     }
 }
 
-impl Write for Counted<'_> {
+impl<S: Write> Write for Counted<'_, S> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.sock.write(buf)
     }
@@ -424,7 +528,7 @@ fn handshake_failed(host: &str, e: &io::Error, peer: Option<SocketAddr>, heard: 
 /// (`DnsName("*.mailbox.org")`): said in plain words, with what to do. A domain's own `imap.`
 /// name often points at its mail service's server, whose certificate has the service's names
 /// (#402). Never an exception: a certificate for another name is what an attacker would show.
-fn not_for_this_name(host: &str, presented: &[String]) -> String {
+pub(crate) fn not_for_this_name(host: &str, presented: &[String]) -> String {
     /// Names said at most, and how long each: a certificate's are the server's to choose.
     const NAMES: usize = 6;
     const LONGEST: usize = 100;

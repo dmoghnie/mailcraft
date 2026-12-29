@@ -252,6 +252,7 @@ mod ai;
 mod calendar;
 mod deals;
 mod directory;
+mod feeds;
 mod mail;
 mod opening;
 mod organisation;

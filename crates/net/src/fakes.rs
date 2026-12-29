@@ -1,4 +1,4 @@
-//! Servers of the tests' own, in memory: IMAP, CalDAV/CardDAV, EWS, Graph, JMAP and a
+//! Servers of the tests' own, in memory: IMAP, CalDAV/CardDAV, EWS, Graph, JMAP, LDAP and a
 //! language model's; a proxy to
 //! put in front of one, for a link that misbehaves, and one that pools its connections to it;
 //! the HTTP they share; the tests' one way of waiting on them; and their random numbers and
@@ -11,6 +11,7 @@ pub(crate) mod fake_dav;
 pub(crate) mod fake_ews;
 pub(crate) mod fake_graph;
 pub(crate) mod fake_jmap;
+pub(crate) mod fake_ldap;
 pub(crate) mod fake_mcp;
 mod http;
 pub(crate) mod measure;

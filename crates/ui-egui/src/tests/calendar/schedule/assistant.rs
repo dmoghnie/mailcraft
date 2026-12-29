@@ -63,6 +63,13 @@ fn a_meetings_form_has_a_scheduling_assistant() {
     for want in ["All together", "You", "Ana Lima", "Hide Scheduling Assistant"] {
         assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
     }
+    // The user's own address among the guests (issue #523): they have their row, "You", and no
+    // other, whose times no server is asked for.
+    if let Some(Dialog::Event(f)) = a.ui.dialog.as_mut() {
+        f.guests = format!("Ana Lima <{ANA}>, Riley <riley@studio.example>");
+    }
+    let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1000.0));
+    assert!(texts.iter().any(|t| t == "2 of 2 free") && !texts.iter().any(|t| t.contains("Asking their server")), "{texts:?}");
     // Open, it finds the next time too: all free now, so the half hour after.
     settle(&ctx, &mut a);
     click_named(&ctx, &mut a, "Next free time");
@@ -385,10 +392,12 @@ fn a_meeting_past_midnight_is_dragged_the_way_it_goes() {
     assert_eq!(form_times(&a), (Some(at(23.0)), Some(at(24.5))));
     let drawn = texts(&ctx, &mut a, vec![]);
     let (line, y) = assistant_hours(&drawn);
-    let hour = line("23:00") - line("22:00");
+    // All of its day is shown (it ends on another), so not every hour has room for its name:
+    // midnight's and noon's do, however few are named.
+    let hour = (line("12:00") - line("00:00")) / 12.0;
     assert!(hour > 10.0, "{hour}");
     // Later: it can't go further past the day shown, so it stays.
-    let from = egui::pos2(line("23:00") + hour / 2.0, y);
+    let from = egui::pos2(line("00:00") + hour * 23.5, y);
     drag(&ctx, &mut a, from, from + egui::vec2(hour * 0.75, 0.0));
     assert_eq!(form_times(&a), (Some(at(23.0)), Some(at(24.5))), "dragged later, it stays");
     // Earlier: by as far, its length kept.

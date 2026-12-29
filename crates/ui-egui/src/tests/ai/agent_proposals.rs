@@ -30,7 +30,7 @@ fn now(a: &mut MailApp, method: &str, params: Value) -> Result<Value, String> {
 }
 
 fn propose(a: &mut MailApp, command: &str, params: Value) -> String {
-    let made = now(a, "engine.propose", json!({"command": command, "params": params, "client": "Claude Code"})).unwrap();
+    let made = now(a, "engine.propose", json!({"command": command, "params": params, "agent": "Claude Code"})).unwrap();
     made["proposal"].as_str().unwrap().to_string()
 }
 
@@ -94,7 +94,7 @@ fn a_denied_proposal_reads_denied_and_a_withdrawn_one_withdrawn() {
     let id = propose(&mut a, "mail.flag", json!({"keys": [key]}));
     let back = now(&mut a, "engine.withdraw", json!({"proposal": id})).unwrap();
     assert_eq!(back["state"], "withdrawn", "{back}");
-    assert!(!a.agents_asking() && !flagged(&a, &key));
+    assert!(!a.agents_waiting() && !flagged(&a, &key));
 }
 
 #[test]
@@ -218,7 +218,7 @@ fn a_rule_for_outside_agents_runs_a_proposal_at_once_but_never_after_new_mail() 
     assert_eq!(made["state"], "ran", "{made}");
     assert!(flagged(&a, &key));
     // The log says what let it run unasked.
-    let unasked = a.ui.agents.log.back().and_then(|l| l.unasked).map(|u| u.text());
+    let unasked = a.agents_log().last().and_then(|l| l.unasked).map(crate::app::agents::noted::unasked_text);
     assert_eq!(unasked, Some("Without asking: your rule covers it"));
     // Nor for a delete, whatever the rules.
     a.run("assistant.allow", json!({"action": "moveMessages", "accounts": ["sample"], "source": {"kind": "outsideAgents"}}));
@@ -253,7 +253,7 @@ fn a_proposal_unanswered_for_a_day_expires() {
     *clock.lock().unwrap() += KEPT_SECONDS;
     frame(&ctx, &mut a, vec![]);
     assert_eq!(state(&mut a, &id)["state"], "expired");
-    assert!(!a.agents_asking());
+    assert!(!a.agents_waiting());
     *clock.lock().unwrap() += KEPT_SECONDS;
     frame(&ctx, &mut a, vec![]);
     assert_eq!(state(&mut a, &id)["state"], "gone", "let go a day on");

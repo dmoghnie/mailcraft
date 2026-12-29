@@ -87,10 +87,14 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `backup_manifest` | A folder backup's `backup.json` read, written and read back, every file it lists inside the backup, and a locked one's header (its key's costs capped); dated backups' folder names read back; a restore's record beside a data folder naming only the folders a restore makes |
 | `backup_schedule` | A data folder's backup schedule (`backups.json`): read, written and read back |
 | `agent_open_marker` | What the agents' store reads beside its folder as it opens: the open marker (which path, computer and folder had it open) and this computer's id file |
+| `feed` | A news feed (RSS, Atom), and its items as messages |
+| `feed_json` | A news feed in JSON (JSON Feed), and its items as messages |
+| `feed_page` | A web page looked through for the feeds its site has |
 | `http` | HTTP answers, whole and streamed; `Content-Range`; release data and `SHA256SUMS.txt`; a language model's reply, whole or streamed as events with its tool calls, whose errors never show its key; a model's embeddings |
 | `imap` | A whole IMAP session, including a folder sync |
 | `smtp` | A whole SMTP submission: replies of one line or several, in any character set, each sign-in, the message sent |
 | `jmap` | JMAP sign-in, sync, push events and URLs |
+| `ldap` | A search filter as it's typed, then an LDAP directory's side of a session: its sign-ins, its root entry, searches and their pages, the servers it names |
 | `mcp` | What an MCP server on the web sends MailCraft's AI, as JSON or events: its tools, a tool call's answer, and what it asks of MailCraft (a model's answer, the person's) |
 | `mcp_sign_in` | What an MCP server on the web and its sign-in server say of signing in: a 401's challenge, and their metadata |
 | `ews` | Exchange Web Services answers: an Exchange mailbox's Inbox rules (their exceptions and forwards too), read, written and read back, what MailCraft doesn't show of them kept; colleagues' free/busy times; which folders changed; the work time Outlook keeps for a mailbox (and Microsoft Graph's), read and written back |
@@ -103,6 +107,7 @@ The fuzzer keeps what it finds in `corpus/` and `artifacts/`. Git ignores both f
 | `search_index` | A damaged search index |
 | `search_meaning` | Search by meaning's damaged vectors: opened, searched, thinned and added to |
 | `photo` | A JPEG or PNG with its location removed |
+| `opml` | A list of news feeds from another reader (OPML) |
 | `pdf` | A message printed: a picture read from any bytes and embedded, tables laid out on pages |
 | `smime` | BER, signatures, encrypted mail, certificates, `.p12` files |
 | `pgp` | OpenPGP keys (one's own as the browser keeps them too), encrypted and signed messages, detached and cleartext signatures; PGP/MIME, inline PGP, Autocrypt headers and attached keys |

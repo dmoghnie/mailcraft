@@ -15,6 +15,7 @@ use mailcraft_ui_egui::Backend;
 
 use crate::fetch::{Fetch, events, sleep};
 
+mod feeds;
 mod indexing;
 mod jobs;
 mod pgp;
@@ -69,6 +70,8 @@ const WINDOWS: &str = "windows.json";
 
 struct Shared {
     store: Store,
+    /// The news feeds' passwords, by the feed's id.
+    feed_passwords: HashMap<String, feeds::Kept>,
     events: Vec<Event>,
     accounts: HashMap<String, Account>,
     ctx: egui::Context,
@@ -104,6 +107,7 @@ impl WebBackend {
         let opts = SyncOptions { window: 300, prefetch: 20, prefetch_max_bytes: 2 << 20, ..SyncOptions::default() };
         WebBackend {
             shared: Rc::new(RefCell::new(Shared {
+                feed_passwords: HashMap::new(),
                 store,
                 events: Vec::new(),
                 accounts: HashMap::new(),
@@ -623,6 +627,14 @@ impl Backend for WebBackend {
             Job::FetchCalendar { account, calendar, url, .. } => {
                 wasm_bindgen_futures::spawn_local(fetch_calendar(sh.clone(), account, calendar, url))
             }
+            Job::FetchFeed { account, feed, asked, .. } => wasm_bindgen_futures::spawn_local(feeds::fetch(sh.clone(), account, feed, asked)),
+            Job::FeedPassword { feed, password, .. } => feeds::keep_password(sh, &feed, password),
+            // (The window opens an item's file where it is on the web: nothing here has paths.)
+            Job::FetchFeedFile { download, .. } => {
+                let end = Some(Err("downloading a feed's file needs the desktop app".into()));
+                emit(sh, Event::FeedFile { download, done: 0, total: 0, end });
+            }
+            Job::StopFeedFile { .. } => {}
             // No autoconfiguration in the browser: the user gives the JMAP address.
             Job::Discover { email, .. } => emit(sh, Event::Discovered { email, config: None, source: String::new(), elsewhere: None }),
             // Nor a mail service's servers (a browser's accounts are JMAP, which trust nothing by

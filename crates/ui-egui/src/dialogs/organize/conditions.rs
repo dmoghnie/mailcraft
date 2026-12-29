@@ -34,6 +34,8 @@ pub(super) fn first_shown(filter: &Condition) -> Option<Shown> {
         Condition::Header { name, value, op: TextOp::Contains } => return Some((RuleTest::HeaderContains, value.clone(), name.clone())),
         Condition::Header { name, value, op: TextOp::Is } => return Some((RuleTest::HeaderIs, value.clone(), name.clone())),
         Condition::HeaderExists { name } => return Some((RuleTest::HeaderExists, String::new(), name.clone())),
+        // A news feed's items: its text is the feed's id (issue #543).
+        Condition::Feed { value } => (RuleTest::Feed, value.clone()),
         Condition::Every => (RuleTest::Every, String::new()),
         _ => return shown_beside(first),
     };
@@ -61,19 +63,19 @@ pub(super) fn put_first_test(filter: &mut Condition, new: Condition) {
     }
 }
 
-/// `c` in words, as "If it …" goes on.
-pub(super) fn said(c: &Condition) -> String {
-    said_at(c, 0)
+/// `c` in words, as "If it …" goes on: a news feed by the name the folder pane has for it.
+pub(super) fn said(s: &Session, c: &Condition) -> String {
+    said_at(s, c, 0)
 }
 
-fn said_at(c: &Condition, depth: usize) -> String {
+fn said_at(s: &Session, c: &Condition, depth: usize) -> String {
     if depth > SAID_DEPTH {
         return "…".into();
     }
     // A combination inside another goes in brackets.
     let part = |c: &Condition| match c {
-        Condition::All { of } | Condition::Any { of } if of.len() > 1 => format!("({})", said_at(c, depth + 1)),
-        _ => said_at(c, depth + 1),
+        Condition::All { of } | Condition::Any { of } if of.len() > 1 => format!("({})", said_at(s, c, depth + 1)),
+        _ => said_at(s, c, depth + 1),
     };
     // The comparison holds its text: languages put it before or after their verb.
     let text = |field: &str, op: TextOp, value: &str| {
@@ -91,7 +93,7 @@ fn said_at(c: &Condition, depth: usize) -> String {
     match c {
         Condition::All { of } => others(of).join(&format!(" {} ", tl!("and"))),
         Condition::Any { of } => others(of).join(&format!(" {} ", tl!("or"))),
-        Condition::Not { of } => tf!("not ({condition})", condition = said_at(of, depth + 1)),
+        Condition::Not { of } => tf!("not ({condition})", condition = said_at(s, of, depth + 1)),
         Condition::From { value, op: TextOp::Contains } => tf!("is from “{text}”", text = value),
         Condition::To { value, op: TextOp::Contains } => tf!("is sent to “{text}”", text = value),
         Condition::Subject { value, op: TextOp::Contains } => tf!("has “{text}” in its subject", text = value),
@@ -105,6 +107,7 @@ fn said_at(c: &Condition, depth: usize) -> String {
         Condition::Preview { value, op } => text(tl!("text"), *op, value),
         Condition::Header { name, value, op } => text(&tf!("the header {name}", name = name), *op, value),
         Condition::HeaderExists { name } => tf!("has the header {name}", name = name),
+        Condition::Feed { value } => tf!("is from the feed “{feed}”", feed = feed_label(s, value)),
         Condition::HasAttachment => tl!("has attachments").to_string(),
         Condition::Bulk => tl!("is list mail").to_string(),
         Condition::Importance { value: Importance::High } => tl!("is of high importance").to_string(),

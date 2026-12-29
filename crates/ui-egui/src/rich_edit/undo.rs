@@ -26,12 +26,21 @@ pub(super) struct Snap {
     /// message's are left as they are.
     pub tables: Option<Vec<PastedTable>>,
     pub cursor: usize,
+    /// When it was taken, among all the steps of all the text boxes ([`next_step`]).
+    pub made: u64,
+}
+
+/// The next step's place in the order steps are taken in, in every text box.
+pub(super) fn next_step() -> u64 {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
 impl Snap {
     /// `c` as it is; its tables too with `tables` ([`Editor::tables`]).
     pub(super) fn of(c: &Compose, cursor: usize, tables: bool) -> Snap {
-        Snap { text: c.body.clone(), styles: c.styles.clone(), quote: c.quote.clone(), tables: tables.then(|| c.tables.clone()), cursor }
+        let tables = tables.then(|| c.tables.clone());
+        Snap { text: c.body.clone(), styles: c.styles.clone(), quote: c.quote.clone(), tables, cursor, made: 0 }
     }
 
     fn bytes(&self) -> usize {
@@ -68,6 +77,14 @@ impl Kept {
 impl History {
     pub(super) fn is_empty(&self) -> bool {
         self.steps.is_empty()
+    }
+
+    /// When the newest step was taken ([`Snap::made`]).
+    pub(super) fn newest(&self) -> Option<u64> {
+        match self.steps.back()? {
+            Kept::Whole(s) => Some(s.made),
+            Kept::Diff(d) => Some(d.made),
+        }
     }
 
     #[cfg(test)]
@@ -142,6 +159,7 @@ struct Diff {
     /// The tables, when they weren't the newer step's.
     tables: Option<Option<Vec<PastedTable>>>,
     cursor: usize,
+    made: u64,
 }
 
 impl Diff {
@@ -155,6 +173,7 @@ impl Diff {
             quote: old.quote.clone(),
             tables: (old.tables != new.tables).then(|| old.tables.clone()),
             cursor: old.cursor,
+            made: old.made,
         }
     }
 
@@ -165,7 +184,7 @@ impl Diff {
         let palette = self.palette.onto_list(&new.styles.palette)?;
         let paras = self.paras.onto_list(&new.styles.paras)?;
         let tables = self.tables.clone().unwrap_or_else(|| new.tables.clone());
-        Some(Snap { text, styles: Styles { chars, palette, paras }, quote: self.quote.clone(), tables, cursor: self.cursor })
+        Some(Snap { text, styles: Styles { chars, palette, paras }, quote: self.quote.clone(), tables, cursor: self.cursor, made: self.made })
     }
 
     fn bytes(&self) -> usize {
@@ -260,4 +279,24 @@ fn tables_bytes(tables: Option<&[PastedTable]>) -> usize {
 fn palette_bytes(p: &[Style]) -> usize {
     let names = |s: &Style| [&s.font, &s.link, &s.picture].iter().map(|x| x.as_ref().map_or(0, String::len)).sum::<usize>();
     std::mem::size_of_val(p) + p.iter().map(names).sum::<usize>()
+}
+
+/// The box's newest steps, by when each was taken among all the boxes' ([`Snap::made`]).
+impl Editor {
+    /// The last change made here.
+    pub(crate) fn last_made(&self) -> Option<u64> {
+        self.undo.newest()
+    }
+
+    /// Something changed in another of the message's boxes since: what's typed here next is a
+    /// step of its own, however soon, and nothing undone here can be done again.
+    pub(crate) fn changed_elsewhere(&mut self) {
+        self.last_change = f64::NEG_INFINITY;
+        self.redo.clear();
+    }
+
+    /// The last change undone here.
+    pub(crate) fn last_undone(&self) -> Option<u64> {
+        self.redo.newest()
+    }
 }

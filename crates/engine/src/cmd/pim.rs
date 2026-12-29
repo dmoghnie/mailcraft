@@ -7,6 +7,7 @@ use crate::session::pim::{Edge, MAX_SECONDS};
 mod card;
 mod event;
 mod groups;
+pub(super) mod ldap;
 mod replaced;
 mod told;
 pub(crate) use card::card_from;
@@ -20,18 +21,15 @@ pub(super) fn commands() -> Vec<CommandSpec> {
     vec![
         // Calendar and People
         CommandSpec::new("view.module", "Mail, Calendar, People, Tasks, Notes or Files", "Navigation", |s, v| {
-            let module = match p::req_str(v, "name")? {
-                "mail" => crate::Module::Mail,
-                "calendar" => crate::Module::Calendar,
-                "people" => crate::Module::People,
-                "notes" => crate::Module::Notes,
-                "tasks" => crate::Module::Tasks,
-                "files" => crate::Module::Files,
-                other => return Err(CmdError::Params(format!("unknown module `{other}`"))),
-            };
-            set_module(s, module)
+            set_module(s, module_named(v)?)
         }).agents_free(MOVES)
         .params(r#"{"name": "mail"|"calendar"|"people"|"tasks"|"notes"|"files"}"#),
+        CommandSpec::new("view.moduleWindow", "Calendar, People, Tasks or Notes in a window", "Navigation", |s, v| {
+            module_window(s, module_named(v)?, p::bool(v, "on").unwrap_or(true))
+        })
+        // An agent asks: a window opened takes the keyboard from what the user is typing in.
+        .asks()
+        .params(r#"{"name": "calendar"|"people"|"tasks"|"notes", "on"?: bool (false closes its window)}"#),
         // Outlook's keys for its modules: Ctrl+1 Mail, Ctrl+2 Calendar, Ctrl+3 People, Ctrl+5 Notes
         // (Ctrl+4, Tasks: `cmd/tasks.rs`).
         CommandSpec::new("view.mail", "Mail", "Navigation", |s, _| set_module(s, crate::Module::Mail)).agents_free(MOVES).key("Mod+1"),
@@ -359,7 +357,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // Invitations already in the Inbox when the account came (issue #237).
         CommandSpec::new("invite.findWaiting", "Invitations in the Inbox", "Calendar › Home", |s, v| {
             let account = account_param(s, v)?;
-            let (found, reading) = s.waiting_invitations(&account, &mut Default::default());
+            let (found, reading) = s.waiting_invitations(&account);
             let found: Vec<Value> = found
                 .iter()
                 .map(|w| json!({"key": w.key.to_id(), "uid": w.uid, "summary": w.summary, "start": w.start, "end": w.end, "organizer": w.organizer}))
@@ -367,7 +365,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"found": found, "reading": reading}))
         }).on_shown_account()
         .params(r#"{"account"?: string} (the meetings waiting for an answer in its Inbox and not in the calendar; "reading": messages still to be read for them)"#)
-        .when(has_account),
+        .when(has_mail_account),
         CommandSpec::new("invite.placeWaiting", "Put in the calendar", "Calendar › Home › Invitations in the Inbox", |s, v| {
             let keys: Vec<mailcraft_model::MessageKey> =
                 v.get("keys").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).filter_map(mailcraft_model::MessageKey::from_id).collect()).unwrap_or_default();
@@ -404,6 +402,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.set_default_calendar(p::str(v, "account"), p::str(v, "calendar").unwrap_or_default())
         }).on_shown_account()
         .params(r#"{"account"?: string, "calendar": string (id or name; "" for the account's own)}"#),
+        CommandSpec::new("calendar.reminders", "Turn off reminders", "Calendar › Calendars", |s, v| {
+            s.set_calendar_reminds(p::req_str(v, "account")?, p::req_str(v, "calendar")?, p::bool(v, "on"))
+        })
+        .params(r#"{"account": string, "calendar": string (id or name), "on"?: bool (default: the other way; false: none of its events reminds here)}"#),
         CommandSpec::new("calendar.moveLocal", "Move events to the server's calendar", "Calendar › Calendars", |s, v| {
             s.move_local_events(p::str(v, "account"), p::str(v, "calendar"))
         }).on_shown_account()
@@ -427,19 +429,28 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!(groups.chain(list.iter().map(|a| json!({"name": a.name, "email": a.email}))).collect::<Vec<_>>()))
         })
         .key("Mod+Shift+B")
-        .params(r#"{"query"?: string, "source"?: "all" | "people" | "book:<account>:<book id>" (default: the one it opens with)} (answers [{"name", "email", "group"?: true (a contact group, its "email" what puts it in To), "people"?: n}])"#),
+        .params(r#"{"query"?: string, "source"?: "all" | "people" | "directory" | "directory:<id>" (an LDAP one) | "book:<account>:<book id>" (default: the one it opens with)} (answers [{"name", "email", "group"?: true (a contact group, its "email" what puts it in To), "people"?: n}])"#),
         CommandSpec::new("contact.searchDirectory", "Search the directory", "Message › Names › Address book", |s, v| {
             let q = p::req_str(v, "query")?;
-            s.look_up_directory(q, true);
-            let people = s.directory_people(q);
+            let source = p::str(v, "source").map_or("all", str::trim);
+            if !s.has_address_book(source) {
+                return Err(CmdError::Params(format!("no address book `{source}`")));
+            }
+            let people = s.look_up_from(source, q, p::bool(v, "all").unwrap_or(false));
+            let (pending, errors) = s.address_book_waits(source, q);
             Ok(json!({
                 "people": people.iter().map(|a| json!({"name": a.name, "email": a.email})).collect::<Vec<_>>(),
-                "pending": s.directory_pending(q),
-                "errors": s.directory_errors(q),
+                "pending": pending,
+                "errors": errors,
+                "more": s.address_book_more(source, q).is_some(),
             }))
         })
-        .when(|s| s.directory_accounts().is_empty().then_some("the organisation directory is searched through an Exchange account"))
-        .params(r#"{"query": string}"#),
+        .when(|s| {
+            s.directories()
+                .is_empty()
+                .then_some("there's no directory to search: an Exchange account has its organisation's, and others are added in File › Options › Mail")
+        })
+        .params(r#"{"query": string, "source"?: "all" | "directory" (the organisation's) | "directory:<id>" (an LDAP one) (default: "all"), "all"?: bool (every person an LDAP directory has for it, up to 1000, not the first 100: `more` says there are others)}"#),
         CommandSpec::new("contact.allowDirectory", "Allow searching the directory", "Message › Names › Address book", |s, v| {
             s.allow_directory(p::str(v, "account"))
         })
@@ -447,21 +458,22 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .asks().ai_asks(),
         CommandSpec::new("contact.refreshDirectory", "Refresh address books", "Message › Names › Address book", |s, _| s.refresh_directory())
             .when(|s| {
-                (!s.accounts.iter().any(|a| a.config.ews.is_some() || a.config.graph.is_some()))
-                    .then_some("address books are refreshed from an Exchange account")
+                (s.directories().is_empty() && !s.accounts.iter().any(|a| a.config.ews.is_some() || a.config.graph.is_some()))
+                    .then_some("address books are refreshed from an Exchange account or a directory")
             }),
         CommandSpec::new("contact.defaultBook", "Address book to open with", "Message › Names › Address book", |s, v| {
             let source = p::req_str(v, "source")?.trim().to_string();
-            if source != "all" && source != "people" && !s.address_books().iter().any(|(b, _, _)| *b == source) {
+            if !s.has_address_book(&source) {
                 return Err(CmdError::Params(format!("no address book `{source}`")));
             }
             s.prefs.address_book = source;
             Ok(json!({"source": s.prefs.address_book}))
         }).setting("address_book")
-        .params(r#"{"source": "all" | "people" | "book:<account>:<book id>"}"#),
+        .params(r#"{"source": "all" | "people" | "directory" | "directory:<id>" (an LDAP one) | "book:<account>:<book id>"}"#),
         CommandSpec::new("contact.create", "New contact", "People › New contact", |s, v| {
             let c = card_from(v, mailcraft_model::vcard::Card::default())?;
-            s.create_card(p::str(v, "account"), c)
+            let account = contact_account(s, p::str(v, "account"), None);
+            s.create_card(account.as_deref(), c)
         }).on_shown_account()
         // A card's address counts as someone the user writes to, so mail to and from one that
         // imitates another isn't held or warned of: an agent's is asked about (found in the
@@ -499,6 +511,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 ..Default::default()
             };
             let account = s.reading.as_ref().map(|r| r.key.account.clone());
+            let account = contact_account(s, None, account.as_deref());
             s.create_card(account.as_deref(), card)
         }).on_shown_account()
         .on_open_message()
@@ -678,7 +691,7 @@ fn tell_of_occurrence(s: &mut Session, uid: &str, at: i64, before: u32) -> Resul
 }
 
 /// Save a note's file where asked, as an attachment is saved: one to be opened by another app is
-/// never a program, and Windows is told it came from elsewhere.
+/// never a program, and the system is told it came from elsewhere.
 fn save_note_file(s: &mut Session, v: &Value) -> CmdResult {
     let uid = p::req_str(v, "uid")?;
     let index = p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` is required".into()))?;
@@ -777,4 +790,26 @@ fn deleting_tells(s: &Session, v: &Value) -> bool {
     p::bool(v, "notify") != Some(false)
         || s.meeting_route(account, &e.event.uid) == crate::Route::Server
         || (s.pim.get(account).is_some_and(|p| p.auto_schedule) && mailcraft_model::pim::is_server_calendar(&e.calendar) && !e.event.client_scheduled)
+}
+
+/// The account a new contact goes to: `named`; else `from`'s or the one shown, or the one whose
+/// address book is listed when theirs isn't ([`Session::account_for_contact`]).
+fn contact_account(s: &Session, named: Option<&str>, from: Option<&str>) -> Option<String> {
+    match named {
+        Some(a) => Some(a.to_string()),
+        None => s.account_or_shown(from).ok().map(|a| s.account_for_contact(a)),
+    }
+}
+
+/// The module `name` names.
+fn module_named(v: &Value) -> Result<crate::Module, CmdError> {
+    match p::req_str(v, "name")? {
+        "mail" => Ok(crate::Module::Mail),
+        "calendar" => Ok(crate::Module::Calendar),
+        "people" => Ok(crate::Module::People),
+        "notes" => Ok(crate::Module::Notes),
+        "tasks" => Ok(crate::Module::Tasks),
+        "files" => Ok(crate::Module::Files),
+        other => Err(CmdError::Params(format!("unknown module `{other}`"))),
+    }
 }

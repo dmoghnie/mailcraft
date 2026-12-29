@@ -1,7 +1,7 @@
 //! The two-line list's own columns (gap 32): of those its lines can show, the ones chosen. The
-//! time, and the columns of text chosen beside it (when it was sent, its size, its follow-up's
-//! due day, its mailbox), are on the first line; the marks (flag, clip, importance, categories)
-//! at the subject's end.
+//! columns of text chosen beyond the time (when it was sent, its size, its follow-up's due day,
+//! its mailbox) are at the first line's end; the time is at the subject's line's end (issue
+//! #515), the marks (flag, clip, importance, categories) before it.
 
 use super::*;
 
@@ -11,9 +11,9 @@ impl MessageRow<'_> {
         !self.single && self.s.prefs.list_columns.two_line_shown(c)
     }
 
-    /// The columns of text chosen beyond the time, before it on the first line in the order
-    /// the columns stand, each as long as `fits` leaves the sender its room (the nearest the
-    /// time first). `tw`: how far from the row's end what's drawn there reaches. How far now,
+    /// The columns of text chosen beyond the time, at the first line's end in the order the
+    /// columns stand, each as long as `fits` leaves the sender its room (the nearest the row's
+    /// end first). `tw`: how far from the row's end what's drawn there reaches. How far now,
     /// and whether the mailbox was drawn (one with no room leaves the row's shorter whereabouts
     /// to say the account).
     pub(super) fn two_line_texts(&self, p: &egui::Painter, mut tw: f32, fits: impl Fn(f32, f32) -> bool) -> (f32, bool) {

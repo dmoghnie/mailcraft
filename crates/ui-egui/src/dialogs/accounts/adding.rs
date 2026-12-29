@@ -12,6 +12,9 @@ use mailcraft_engine::model::ServerConfig;
 pub(super) fn add_account(ui: &mut Ui, f: &mut AccountForm, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     ui.set_width(crate::sizes::DIALOG_M);
     title(ui, t, "Add an email account");
+    if f.preset {
+        about(ui, t, tl!("Your organisation set this account up for you."));
+    }
     if s.jmap_only {
         // The browser: JMAP only, and its address is needed.
         (f.kind, f.advanced) = (AccountKind::Jmap, true);
@@ -173,6 +176,9 @@ fn basics(ui: &mut Ui, f: &mut AccountForm, s: &Session, said: &Said, acts: &mut
     {
         field_label(ui, "Email address");
         let r = ui.add_sized([w, h], crate::widgets::line_edit(&mut f.email).hint_text(tl!("you@example.com")));
+        if r.changed() {
+            f.address_changed();
+        }
         if r.changed() && !f.servers_edited {
             f.guess();
             if f.found_for.take().is_some() {
@@ -192,7 +198,8 @@ fn basics(ui: &mut Ui, f: &mut AccountForm, s: &Session, said: &Said, acts: &mut
         let none_found = matches!(answer, Some(Some((None, _))));
         if !s.jmap_only
             && mailcraft_engine::model::addr::is_valid_email(&email)
-            && ((r.lost_focus() && (answer.is_none() || none_found)) || (f.advanced && answer.is_none()))
+            // (A preset account's address is there as the dialog opens: looked up without leaving the box.)
+            && ((r.lost_focus() && (answer.is_none() || none_found)) || ((f.advanced || f.preset) && answer.is_none()))
         {
             let p = if none_found { json!({"email": email, "again": true}) } else { json!({"email": email}) };
             acts.push(Action::Run("account.discover", p));
@@ -235,6 +242,10 @@ fn basics(ui: &mut Ui, f: &mut AccountForm, s: &Session, said: &Said, acts: &mut
             (f.found_caldav, f.found_carddav) = (dav.caldav, dav.carddav);
             f.found_for = Some(email.clone());
             f.found_source = Some(source.clone());
+            // Its organisation's Exchange, JMAP or Microsoft 365, when that's what it names.
+            if let Some(c) = s.org_account_config(&email) {
+                f.take_kind(&c);
+            }
         }
         ui.add_space(6.0);
         field_label(ui, "Your name");
@@ -246,7 +257,10 @@ fn basics(ui: &mut Ui, f: &mut AccountForm, s: &Session, said: &Said, acts: &mut
         if !browser_only {
             ui.add_space(6.0);
             field_label(ui, "Password");
-            widgets::password_field(ui, &mut f.password, "");
+            let r = widgets::password_field(ui, &mut f.password, "");
+            if std::mem::take(&mut f.password_first) {
+                r.request_focus();
+            }
             checking::under(ui, &Tokens::of(ui), said, Field::Password);
         }
     }

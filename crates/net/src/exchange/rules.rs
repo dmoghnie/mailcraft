@@ -163,6 +163,7 @@ fn single(c: &Condition) -> Result<Pred> {
         Condition::AnyText { .. } => return Err(cant("look at the sender, recipients and subject together")),
         Condition::Bulk => return Err(cant("tell list mail")),
         Condition::ListId { .. } => return Err(cant("tell a mailing list by its List-Id")),
+        Condition::Feed { .. } => return Err(cant("tell a news feed's items")),
         Condition::Header { .. } | Condition::HeaderExists { .. } => return Err(cant("look at one header by its name")),
         Condition::Asks { .. } => return Err(cant("ask MailCraft's AI about a message")),
         Condition::Not { .. } => return Err(cant("match mail that isn't as a condition says")),

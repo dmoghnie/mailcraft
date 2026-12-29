@@ -6,7 +6,7 @@
 //! take the app down: a broken connection is retried with exponential back-off, a refused
 //! password stops retrying until the user enters a new one.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
@@ -101,6 +101,7 @@ struct Shared {
     order: changes::Order,
     filing: Arc<changes::Filing>,
     outbox_taken: OutboxTaken,
+    categories: crate::exchange::categories::Listed,
     sieve_port: u16,
 }
 
@@ -184,8 +185,14 @@ pub struct Pool {
     pub sieve_port: u16,
     /// Picture downloads, on their own thread so they never wait behind a sync.
     fetcher: Option<Sender<String>>,
+    /// The news feeds waiting to be read (issue #543).
+    feeds: Arc<routing::feeds::Waiting>,
+    feed_files: routing::feeds::files::Downloads,
     /// Working offline: no account connects until it's turned off.
     offline: bool,
+    /// The accounts with no sign-in kept ([`Pool::forget_unstarted`]), till each starts again:
+    /// their state asks for it.
+    unsigned: HashSet<String>,
     /// The server search still wanted ([`Job::SearchServer`]'s `search`; 0: none), shared with
     /// every worker so a search running stops when it's no longer wanted.
     search: Arc<AtomicU64>,
@@ -231,10 +238,14 @@ pub struct Pool {
     meaning_passes: Arc<ai::MeaningPasses>,
     /// The Outbox's messages sent or being sent, shared with every worker.
     outbox_taken: OutboxTaken,
+    /// The window's list of categories ([`Job::Categories`]).
+    categories: crate::exchange::categories::Listed,
     /// The accounts removed, for the jobs about their keys still running (`keys.rs`).
     removed: Arc<keys::Removed>,
     /// Each account as it is now, until it's removed or starts over (`lives.rs`).
     lives: HashMap<String, lives::Life>,
+    /// The user's LDAP directories being asked (`ldap.rs`).
+    ldap: ldap::Lines,
 }
 
 use changes::{DraftOrder, keep_draft};
@@ -310,7 +321,10 @@ impl Pool {
             opts: SyncOptions::default(),
             sieve_port: crate::sieve::PORT,
             fetcher: None,
+            feeds: Default::default(),
+            feed_files: Default::default(),
             offline: false,
+            unsigned: HashSet::new(),
             search: Arc::new(AtomicU64::new(0)),
             indexer: indexing::Indexer::default(),
             imports: imports::Imports::default(),
@@ -329,8 +343,10 @@ impl Pool {
             mcp_busy: Arc::default(),
             mcp_asks: Arc::default(),
             outbox_taken: OutboxTaken::default(),
+            categories: Default::default(),
             removed: Arc::default(),
             lives: HashMap::new(),
+            ldap: ldap::Lines::default(),
         }
     }
 
@@ -379,6 +395,7 @@ impl Pool {
         for id in unstarted {
             self.stop(&id);
             self.configs.remove(&id);
+            self.unsigned.insert(id);
         }
     }
 
@@ -393,12 +410,14 @@ impl Pool {
             order: self.order.clone(),
             filing: self.filing.clone(),
             outbox_taken: self.outbox_taken.clone(),
+            categories: self.categories.clone(),
             sieve_port: self.sieve_port,
         }
     }
 
     fn start(&mut self, account: AccountConfig, password: Option<Secret>) {
         self.stop(&account.id);
+        self.unsigned.remove(&account.id);
         // The worker before it, if it's still ending its sync, keeps none of the account's
         // numbers from here on; a save of them on its way is waited for, then read below.
         let taken_over = Arc::new(AtomicBool::new(false));
@@ -476,6 +495,7 @@ mod data_files;
 mod edits;
 mod indexing;
 mod keys;
+mod ldap;
 mod lives;
 mod mcp;
 mod routing;
@@ -639,6 +659,9 @@ struct Worker {
     /// The mailbox's own folders it said changed since their last pass began (issue #388): a pass
     /// of those is due, or the one under way reads them again.
     pim_changed: Vec<crate::ews::PimFolder>,
+    /// Exchange: its calendars as their last pass read them (issue #388), so the next reads only
+    /// what changed since.
+    pim_known: crate::ews_pim::Known,
     /// Exchange: colleagues whose calendars were found shared for their free/busy time alone, by
     /// address, and when (issue #208: asked again at every pass, a second each).
     times_alone: HashMap<String, Instant>,
@@ -679,6 +702,8 @@ struct Worker {
     no_password: Arc<AtomicBool>,
     /// The Outbox's messages not to be sent by this connection.
     outbox_taken: OutboxTaken,
+    /// The window's list of categories, the pool's (Exchange, Microsoft 365).
+    categories: crate::exchange::categories::Listed,
 }
 
 /// Where an account keeps its folders' own windows.
@@ -699,6 +724,7 @@ impl Worker {
             order: changes::Order::default(),
             filing: Arc::default(),
             outbox_taken: OutboxTaken::default(),
+            categories: Default::default(),
             sieve_port: crate::sieve::PORT,
         };
         Worker::with(acc, auth, shared)
@@ -752,7 +778,7 @@ impl Worker {
 
     /// A connection of `acc`'s, signing in with `auth`, with what it shares with the pool.
     fn with(acc: AccountConfig, auth: Arc<Mutex<Auth>>, shared: Shared) -> Worker {
-        let Shared { store, sink, opts, creds, search, order, filing, outbox_taken, sieve_port } = shared;
+        let Shared { store, sink, opts, creds, search, order, filing, outbox_taken, categories, sieve_port } = shared;
         let folders = store.load_folders(&acc.id).unwrap_or_default();
         let jstate = if acc.is_api() { jmap::State::load(&store, &acc.id) } else { jmap::State::default() };
         // Online only (issue #4): nothing downloaded in full ahead of reading; a message comes
@@ -812,6 +838,7 @@ impl Worker {
             watch_refused: None,
             asked: None,
             pim_changed: Vec::new(),
+            pim_known: Default::default(),
             times_alone: HashMap::new(),
             in_pim: false,
             search,
@@ -824,6 +851,7 @@ impl Worker {
             quick_start: None,
             no_password: Arc::default(),
             outbox_taken,
+            categories,
         }
     }
 

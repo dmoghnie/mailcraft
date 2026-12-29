@@ -6,6 +6,7 @@ pub(crate) mod assistant;
 pub mod backstage;
 pub(crate) mod calendar;
 pub(crate) mod deals;
+pub(crate) mod feeds;
 pub(crate) mod files;
 pub(crate) mod list;
 pub(crate) mod loops;

@@ -53,6 +53,7 @@ impl Session {
         self.sent_here.forget_account(id);
         self.subject_sent.retain(|k| !of(k));
         self.arrived_invites.retain(|k| !of(k));
+        self.forget_arrived(id);
         self.new_mail.retain(|m| !of(&m.key));
         self.undo.retain_mut(|u| keeps(u, id));
         // What MailCraft's AI filed in it: another account's mail isn't filed already for it.

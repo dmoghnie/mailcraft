@@ -3,6 +3,7 @@
 
 use super::*;
 
+pub(super) mod feeds;
 pub(super) mod threads;
 #[cfg(test)]
 pub(super) use threads::NO_THREADS;
@@ -34,6 +35,10 @@ impl Pool {
         }
         match job {
             Job::FetchUrl { url } => self.fetch_url(url),
+            Job::FetchFeed { account, feed, etag, modified, asked } => self.fetch_feed(feeds::Asked { account, feed, etag, modified, asked }),
+            Job::FeedPassword { feed, password, remember } => self.keep_feed_password(&feed, password, remember),
+            Job::FetchFeedFile { download, feed, url, path } => self.fetch_feed_file(download, feed, url, path),
+            Job::StopFeedFile { download } => self.stop_feed_file(download),
             Job::FetchCalendar { account, calendar, url, etag, modified } => self.fetch_calendar(account, calendar, url, etag, modified),
             Job::StopSearch => self.search.store(0, Ordering::Relaxed),
             Job::Index { account, folders } => self.indexer.ask(&self.store, &self.sink, account, folders),
@@ -46,6 +51,9 @@ impl Pool {
             Job::Discover { email, rules } => self.discover(email, rules),
             Job::CheckSignIn { id, account, password, smtp_password } => self.check_sign_in(id, account, password, smtp_password),
             Job::CheckAccount { check, account, password, smtp_password } => self.check_account(check, account, password, smtp_password),
+            Job::SearchLdap { directory, query, all } => self.search_ldap(directory, query, all),
+            Job::CheckLdap { check, directory, password } => self.check_ldap(check, directory, password),
+            Job::LdapPassword { directory, password, remember } => self.keep_ldap_password(&directory, password, remember),
             Job::FindProviderServers { account, email, host, names, rules } => self.find_provider_servers(account, email, host, names, rules),
             Job::ImportPst { account, path, resume } => self.import_pst(account, path, resume),
             Job::RereadDataFile { account, path } => self.reread_data_file(account, path),
@@ -63,6 +71,12 @@ impl Pool {
             Job::SaveBackupPassword { key, password } => self.save_backup_password(key, password),
             // The desktop keeps keys in the system's keychain: nothing to keep unlocked.
             Job::KeepUnlocked { .. } => {}
+            Job::FindHeldKeys { module, pin, sign_in } => {
+                if let Some(pin) = &pin {
+                    self.pin_typed(pin);
+                }
+                self.smime(Job::FindHeldKeys { module, pin, sign_in });
+            }
             j @ (Job::ImportIdentity { .. }
             | Job::ForgetIdentity { .. }
             | Job::ForgetOlderIdentity { .. }
@@ -70,7 +84,6 @@ impl Pool {
             | Job::Protect { .. }
             | Job::Decrypt { .. }
             | Job::CheckRevocation { .. }
-            | Job::FindHeldKeys { .. }
             | Job::UseHeldKey { .. }) => self.smime(j),
             Job::Pgp { account, work } => self.pgp(account, work),
             // Not encrypted: not saved (said as its save), never filed as it is.
@@ -92,6 +105,7 @@ impl Pool {
             // On the cache every account's sync shares: kept from the next message synced on.
             Job::KeepHeaders { names } => self.store.keep_headers(&names),
             Job::WorkOffline { on } => self.work_offline(on),
+            Job::Categories { list } => *self.categories.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = list,
             Job::CancelTransfers { account } => self.cancel_transfers(&account),
             Job::Start { account, password } if self.offline => self.start_when_online(account, password),
             // Looking only when asked (issue #104): not signed in until something is (one set so
@@ -244,6 +258,10 @@ impl Pool {
             Job::FindRooms { account } if !running => {
                 self.sink.emit(Event::Rooms { account, rooms: Vec::new(), error: Some(OFFLINE.into()) });
             }
+            // Its state asks for the sign-in: "not connected" beside it, as its Inbox opened at
+            // each start, said nothing more (issue #549).
+            Job::SyncAll { .. } | Job::SyncFolder { .. } | Job::FlushOutbox { .. } | Job::MoreMail { .. }
+                if !running && self.unsigned.contains(job.account()) => {}
             job => return Some(job),
         }
         None
@@ -307,6 +325,12 @@ impl Pool {
             self.sink.emit(Event::Notice { account: id, message: "the account is not connected".into() });
             return;
         };
+        // Mail put in a folder comes after the changes to folders before it (#583).
+        if matches!(job, Job::FileCopies { .. } | Job::FileMessages { .. }) && self.records_edits(&id) {
+            let to = h.tx.clone();
+            self.edits.after(&self.store, &self.sink, job, to);
+            return;
+        }
         // A message opened while the main connection syncs a folder, or the calendars, doesn't
         // wait for that to end (issue #24).
         let opened = matches!(job, Job::FetchBody { .. }) && h.busy.load(Ordering::Relaxed) && self.configs.get(&id).is_some_and(|c| c.pop.is_none());
@@ -355,6 +379,8 @@ impl Pool {
     fn work_offline(&mut self, on: bool) {
         self.offline = on;
         if on {
+            self.ldap.close();
+            self.drop_waiting_feeds();
             let ids: Vec<String> = self.workers.keys().cloned().collect();
             for id in ids {
                 self.stop(&id);

@@ -411,7 +411,7 @@ fn a_claims_renewal_is_not_asked_about_so_it_outlasts_the_first_lease() {
     let unasked = |app: &MailApp, method: &str, params| {
         let (req, response) = ControlRequest::new(method, params);
         assert!(super::super::to_store(app, req, Some(&store)).is_none(), "{method} was left for the window");
-        assert!(!app.agents_asking(), "{method} was asked about");
+        assert!(!app.agents_waiting(), "{method} was asked about");
         response.recv_timeout(Duration::from_secs(30)).unwrap()
     };
     let addressed = |session: &Value, mut fields: Value| {

@@ -84,25 +84,34 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .asks(),
         // Folder › Actions
         CommandSpec::new("folder.create", "New folder", "Folder › New", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.create_folder(&account, p::str(v, "parent").filter(|x| !x.is_empty()), p::req_str(v, "name")?)
         }).on_shown_account()
         .params(r#"{"name": string, "parent"?: string, "account"?: string}"#)
         .when(has_account),
         CommandSpec::new("folder.rename", "Rename folder", "Folder › Actions", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.rename_folder(&account, p::req_str(v, "folder")?, p::req_str(v, "name")?)
         }).on_shown_account()
         .params(r#"{"folder": string, "name": string, "account"?: string}"#)
         .when(has_account),
         CommandSpec::new("folder.move", "Move folder", "Folder › Actions", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.move_folder(&account, p::req_str(v, "folder")?, p::str(v, "parent").filter(|x| !x.is_empty()))
         }).on_shown_account()
         .params(r#"{"folder": string, "parent"?: string (empty or absent: top level), "account"?: string}"#)
         .when(has_account),
+        CommandSpec::new("folder.copyTo", "Copy folder to another account", "Folder pane › folder menu", |s, v| {
+            let some = |k| p::str(v, k).filter(|x| !x.is_empty());
+            s.copy_folder(p::req_str(v, "account")?, some("folder"), p::req_str(v, "to")?, some("parent"))
+        })
+        .params(r#"{"account": string (one whose mail is on this computer alone), "folder"?: string (with the folders in it; absent: all of the account's, in a folder named after it), "to": string (the account it goes to), "parent"?: string (a folder there; absent: top level)} (a copy, a few messages at a time; what's there already isn't copied twice, so again goes on where it stopped)"#)
+        .asks()
+        .when(has_account),
+        CommandSpec::new("folder.stopCopy", "Stop copying a folder", "Activity", |s, _| s.stop_copying_folder())
+            .params("{}"),
         CommandSpec::new("folder.order", "Put folder in place", "Folder pane (dragged)", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             let folder = p::req_str(v, "folder")?.to_string();
             match (p::str(v, "before"), p::str(v, "after")) {
                 (Some(t), _) => s.order_folder(&account, &folder, t, false),
@@ -113,32 +122,32 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"folder": string, "before"?: string, "after"?: string (a folder: it goes beside it, moved into its folder first when it's in another), "account"?: string} (the folder pane's order, the user's own from then on)"#)
         .when(has_account),
         CommandSpec::new("folder.moveUp", "Move up", "Folder pane › folder menu", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.reorder_folder(&account, p::req_str(v, "folder")?, -1)
         }).on_shown_account()
         .params(r#"{"folder": string, "account"?: string}"#)
         .when(has_account),
         CommandSpec::new("folder.moveDown", "Move down", "Folder pane › folder menu", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.reorder_folder(&account, p::req_str(v, "folder")?, 1)
         }).on_shown_account()
         .params(r#"{"folder": string, "account"?: string}"#)
         .when(has_account),
         CommandSpec::new("folder.sortAZ", "Sort folders A to Z", "Folder pane › account menu", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.folders_a_to_z(&account)
         }).on_shown_account()
         .params(r#"{"account"?: string} (its folders back in A to Z order)"#)
         .when(has_account),
         CommandSpec::new("folder.delete", "Delete folder", "Folder › Actions", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.delete_folder(&account, p::req_str(v, "folder")?, p::bool(v, "permanent").unwrap_or(false))
         }).on_shown_account()
         .params(r#"{"folder": string, "permanent"?: bool, "account"?: string}"#)
         .when(has_account)
         .asks().ai_asks(),
         CommandSpec::new("folder.favorite", "Show in Favorites", "Folder › Favorites", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.set_favorite(&account, p::req_str(v, "folder")?, p::bool(v, "on"))
         }).on_shown_account()
         .params(r#"{"folder": string, "on"?: bool, "account"?: string}"#)
@@ -146,10 +155,22 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // A shared mailbox's mail left unread when looked at (issue #203). Not an organisation's
         // setting: it names the person's own folders, as Favorites do.
         CommandSpec::new("folder.markReadWhenShown", "Mark as read in the reading pane", "Folder menu", |s, v| {
-            let account = account_param(s, v)?;
+            let account = shown_param(s, v)?;
             s.set_marks_read_when_shown(&account, p::req_str(v, "folder")?, p::bool(v, "on"))
         }).on_shown_account()
         .params(r#"{"folder": string, "on"?: bool (none: switch; off: its mail and its subfolders' stays unread when shown in the reading pane), "account"?: string}"#)
+        .when(has_account),
+        // Issue #527: as Outlook's folder properties have it.
+        CommandSpec::new("folder.count", "What the folder pane counts", "Folder menu › Properties", |s, v| {
+            let account = shown_param(s, v)?;
+            let all = match p::req_str(v, "counts")? {
+                "all" => true,
+                "unread" => false,
+                other => return Err(CmdError::Params(format!("`counts` is \"all\" or \"unread\", not `{other}`"))),
+            };
+            s.set_counts_all(&account, p::req_str(v, "folder")?, all)
+        }).on_shown_account()
+        .params(r#"{"folder": string, "counts": "all"|"unread" (all its messages, or those unread), "account"?: string}"#)
         .when(has_account),
         CommandSpec::new("list.open", "Open message", "Message list", open_message).leaves_body().params(r#"{"key": "account:validity:uid:folder"}"#),
         // From a view with no message list (Open loops): Mail, its folder, and it open.
@@ -240,6 +261,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let k = match parse_key(v) {
                 // One of the user's own replies the open conversation shows from Sent Items (#148).
                 Some(k) if s.reading.as_ref().is_some_and(|r| r.aside.iter().any(|m| m.key == k)) => k,
+                // One "Everything with them…" lists from another folder than the one shown (#547).
+                Some(k) if s.kept_in_folder(&k)? => k,
                 Some(_) => key_param(s, v)?,
                 None => s
                     .message_in_focus()
@@ -449,7 +472,9 @@ pub(super) fn sync_folder(s: &mut Session, _: &Value) -> CmdResult {
     };
     folders.retain(|(a, _)| s.reaches(a));
     for (account, folder) in folders {
-        if s.account(&account).is_some_and(|a| !a.is_local()) {
+        if let Some(feed) = s.feed_of(&account, &folder).map(|f| f.id.clone()) {
+            n += s.refresh_feeds(Some(&feed))?;
+        } else if s.account(&account).is_some_and(|a| !a.is_local()) {
             s.push_job(mailcraft_model::Job::SyncFolder { account, folder });
             n += 1;
         }

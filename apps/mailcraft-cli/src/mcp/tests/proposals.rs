@@ -79,7 +79,7 @@ fn a_proposal_answers_at_once_and_get_proposal_waits_for_its_answer() {
     let made = tools.run("propose_command", &json!({"command": "mail.flag", "params": {"keys": ["k"]}})).unwrap();
     assert_eq!((made["proposal"].as_str(), made["state"].as_str()), (Some("p5-1"), Some("waiting")), "{made}");
     let (method, sent) = seen.lock().unwrap()[0].clone();
-    assert_eq!((method.as_str(), &sent["client"], &sent["params"]["keys"]), ("engine.propose", &json!("claude-code"), &json!(["k"])));
+    assert_eq!((method.as_str(), &sent["agent"], &sent["params"]["keys"]), ("engine.propose", &json!("claude-code"), &json!(["k"])));
     // Read at once: waiting. Waited on: read again till it ran.
     assert_eq!(tools.run("get_proposal", &json!({"proposal": "p5-1"})).unwrap()["state"], "waiting");
     let t = std::time::Instant::now();

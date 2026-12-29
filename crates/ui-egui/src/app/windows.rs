@@ -3,11 +3,16 @@
 use crate::*;
 
 mod items;
+mod modules;
 mod passes;
 mod place;
 
 #[cfg(test)]
 pub(crate) use items::item_viewport;
+pub(crate) use modules::has_module_window;
+#[cfg(test)]
+pub(crate) use modules::module_viewport;
+pub(crate) use modules::{MainWindow, ModuleView};
 pub(crate) use passes::Draw;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use passes::Passes;
@@ -456,8 +461,8 @@ fn raise_once(ctx: &egui::Context, viewport: egui::ViewportId) {
     ctx.data_mut(|d| d.insert_temp(id, r));
 }
 
-/// The toolbar of a message window. Replying and forwarding open a window of their own, as
-/// Delete and Archive close this one.
+/// The toolbar of a message window. Replying and forwarding open a window of their own, this one
+/// staying unless it's chosen to close; Delete and Archive close it.
 pub(crate) fn window_toolbar(ui: &mut Ui, s: &Session, st: &UiState, key: &MessageKey, acts: &mut Vec<Action>) {
     if s.opened_file_name(key).is_some() {
         opened_file_toolbar(ui, s, st, key, acts);
@@ -478,18 +483,30 @@ fn toolbar_row(ui: &mut Ui, s: &Session, st: &UiState, key: &MessageKey, acts: &
         ui.spacing_mut().item_spacing.x = 2.0;
         // Issue #461: the answer is written in a window of its own, as Outlook's message window
         // does, the main window left as it was (it opened the message, and wrote the answer in
-        // the list's place with the reading pane off).
+        // the list's place with the reading pane off). This one stays, to read while answering,
+        // unless chosen otherwise in the options, as Outlook's.
+        // An item of a news feed (issue #543) has nobody to answer: its page on the web instead.
+        if s.is_feed_item(key) && feeds::has_page(ui.ctx(), s, key) && widgets::tool_button(ui, Icon::Globe, "Open web page", t, true).clicked() {
+            acts.push(here(feeds::open_page()));
+        }
         for (id, icon, label) in [
             ("message.reply", Icon::Reply, "Reply"),
             ("message.replyAll", Icon::ReplyAll, "Reply all"),
             ("message.forward", Icon::Forward, "Forward"),
         ] {
+            if !feeds::for_message(s, id, key) {
+                continue;
+            }
             if widgets::tool_button(ui, icon, label, t, true).clicked() {
-                acts.push(Action::InTurn(vec![Action::Run(id, json!({"key": key.to_id()})), close()]));
+                let answer = Action::Run(id, json!({"key": key.to_id()}));
+                acts.push(if s.prefs.reply_closes_window { Action::InTurn(vec![answer, close()]) } else { answer });
             }
         }
         widgets::group_sep(ui, t);
         for (id, icon, label) in [("mail.delete", Icon::Delete, "Delete"), ("mail.archive", Icon::Archive, "Archive")] {
+            if !feeds::for_message(s, id, key) {
+                continue;
+            }
             if widgets::tool_button(ui, icon, label, t, true).clicked() {
                 // The window closes once the message is gone.
                 // (The keys held are this window's, not the main one's.)

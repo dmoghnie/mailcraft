@@ -257,7 +257,7 @@ impl Dav {
             // not read), and asking for the password again wouldn't change it; unless it's Google
             // refusing the access token itself.
             if resp.status == 401 {
-                return Err(NetError::Auth("the calendar server refused the user name or password".into()));
+                return Err(self.sign_in_refused(&resp));
             }
             if let Some(why) = self.token_refused(&resp) {
                 return Err(NetError::Auth(why));
@@ -324,6 +324,7 @@ impl Dav {
     /// ([`crate::dav::stored`]).
     pub fn home_given_at(&self, kind: Kind, given: &str) -> Result<(String, Option<String>)> {
         let start = given_url(given).ok_or_else(|| NetError::No(format!("`{}` isn't an https:// address", given.trim())))?;
+        let start = guard::other_kinds_server(kind, &start).unwrap_or(start);
         let mut tries = vec![start.clone()];
         if let Ok(u) = Url::parse(&start)
             && (u.path.is_empty() || u.path == "/")
@@ -592,7 +593,7 @@ impl Dav {
         }
         match resp.status {
             200..=299 => Ok(Ok(resp.header("ETag").unwrap_or_default().to_string())),
-            401 => Err(NetError::Auth("the calendar server refused the user name or password".into())),
+            401 => Err(self.sign_in_refused(&resp)),
             s => {
                 // Where, and on which condition: what tells a wrong address (404, issue #147's
                 // Zoho) from a copy the server says changed (412) in the log (never the item).
@@ -623,14 +624,24 @@ impl Dav {
         }
         match resp.status {
             200..=299 => Ok(Ok(())),
-            401 => Err(NetError::Auth("the calendar server refused the user name or password".into())),
+            401 => Err(self.sign_in_refused(&resp)),
             s => Ok(Err(s)),
         }
     }
 
     /// Delete an item (when it still has `etag`, if given): why the server didn't (`Err` inside).
     pub fn remove(&self, url: &str, etag: &str) -> Result<std::result::Result<(), Refused>> {
-        let mut req = Request { method: "DELETE".into(), url: url.into(), max: 1 << 20, ..Default::default() };
+        self.delete(Request::default(), url, etag)
+    }
+
+    /// The same for a guest's copy of a meeting whose organizer the server isn't to tell
+    /// (`Schedule-Reply: F`, RFC 6638 §8.1).
+    pub fn remove_unanswered(&self, url: &str, etag: &str) -> Result<std::result::Result<(), Refused>> {
+        self.delete(Request::default().header("Schedule-Reply", "F"), url, etag)
+    }
+
+    fn delete(&self, with: Request, url: &str, etag: &str) -> Result<std::result::Result<(), Refused>> {
+        let mut req = Request { method: "DELETE".into(), url: url.into(), max: 1 << 20, ..with };
         if !etag.is_empty() {
             req = req.header("If-Match", etag);
         }
@@ -640,7 +651,7 @@ impl Dav {
         }
         match resp.status {
             200..=299 | 404 | 410 => Ok(Ok(())),
-            401 => Err(NetError::Auth("the calendar server refused the user name or password".into())),
+            401 => Err(self.sign_in_refused(&resp)),
             s => Ok(Err(Refused::from_status(s))),
         }
     }
@@ -669,7 +680,7 @@ impl Dav {
                     .and_then(|(items, _)| items.iter().find_map(|i| i.props.get("getetag")).cloned())
                     .unwrap_or_default())),
             },
-            401 => Err(NetError::Auth("the calendar server refused the user name or password".into())),
+            401 => Err(self.sign_in_refused(&resp)),
             s => {
                 log::info!("calendars and contacts: MOVE {from} answered HTTP {s}");
                 Ok(Err(Refused::from_status(s)))
@@ -865,9 +876,10 @@ fn worth_looking_for(email: &str, imap_host: &str) -> bool {
 mod availability;
 mod bearer;
 mod colors;
-pub(crate) mod digest;
+pub(crate) use crate::http::digest;
 mod free_busy;
 pub use free_busy::schedule_answers;
+mod google;
 pub(crate) mod guard;
 mod multistatus;
 pub use multistatus::multistatus;

@@ -31,7 +31,8 @@ fn any_object() -> Value {
     json!({"type": "object"})
 }
 
-/// The opaque cursor of the next page, when there's one.
+/// The opaque cursor of the next page, when there's one: of the tools that page several lists
+/// together (the others take `limit` and `offset`).
 fn next_cursor() -> Value {
     json!({"type": "string", "description": "Pass it back as `cursor` for the next page; absent on the last."})
 }
@@ -68,7 +69,7 @@ pub(crate) fn list_accounts() -> Value {
 
 pub(crate) fn list_messages() -> Value {
     exactly(
-        json!({"account": string(), "folder": string(), "total": integer(), "messages": list(summary()), "nextCursor": next_cursor()}),
+        json!({"account": string(), "folder": string(), "total": integer(), "messages": list(summary())}),
         &["account", "folder", "total", "messages"],
     )
 }
@@ -83,23 +84,47 @@ pub(crate) fn search_mail() -> Value {
             "textsNotRead": integer(),
             "searchIndex": any_object(),
             "note": string(),
-            "nextCursor": next_cursor(),
         }),
         &["query", "found", "messages", "textsRead", "textsNotRead"],
     )
 }
 
-pub(crate) fn read_message() -> Value {
+/// A message as `read_message` gives it: its keys.
+fn message_props() -> serde_json::Map<String, Value> {
     let mut props = summary_props();
     for (k, v) in [
         ("downloaded", boolean()),
         ("text", string()),
         // Downloaded, its files; else whether it has any.
         ("attachments", json!({"type": ["array", "boolean"], "items": file()})),
+        // Downloaded alone: where replies go, and who else it went to.
+        ("bcc", string()),
+        ("replyTo", string()),
+        // Its place in a conversation: the last two absent where the server didn't list them.
+        ("messageId", string()),
+        ("inReplyTo", string()),
+        ("references", list(string())),
+        ("hiddenWords", json!({"type": "integer", "description": "How many words it hides from its reader; absent when few or none."})),
     ] {
         props.insert(k.into(), v);
     }
-    exactly(Value::Object(props), &["key", "downloaded"])
+    props
+}
+
+pub(crate) fn read_message() -> Value {
+    exactly(Value::Object(message_props()), &["key", "downloaded"])
+}
+
+pub(crate) fn read_messages() -> Value {
+    // Each as `read_message` gives it, or its key (as it was given) and why it couldn't be read.
+    let mut props = message_props();
+    props.insert("key".into(), json!({}));
+    props.insert("error".into(), string());
+    let item = json!({"type": "object", "properties": Value::Object(props), "required": ["key"]});
+    exactly(
+        json!({"messages": list(item), "notRead": {"type": "array", "description": "The keys not read, for another call; absent when all were."}}),
+        &["messages"],
+    )
 }
 
 /// A file attached to a message, as `read_message` lists it.
@@ -108,14 +133,14 @@ fn file() -> Value {
 }
 
 pub(crate) fn list_events() -> Value {
-    exactly(json!({"from": integer(), "to": integer(), "events": list(any_object())}), &["from", "to", "events"])
+    exactly(json!({"from": integer(), "to": integer(), "total": integer(), "events": list(any_object())}), &["from", "to", "total", "events"])
 }
 
 pub(crate) fn list_tasks() -> Value {
     let task = json!({"type": "object", "properties": {
         "uid": string(), "account": string(), "list": string(), "title": string(), "due": {"type": ["integer", "null"]}, "done": boolean(), "notes": string()
     }, "required": ["uid", "account", "title", "done"]});
-    exactly(json!({"tasks": list(task), "nextCursor": next_cursor()}), &["tasks"])
+    exactly(json!({"tasks": list(task)}), &["tasks"])
 }
 
 pub(crate) fn find_people() -> Value {

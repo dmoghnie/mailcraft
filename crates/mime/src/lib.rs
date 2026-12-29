@@ -15,6 +15,7 @@
 mod clipboard;
 pub use clipboard::windows_clipboard_html;
 use html::css;
+pub mod feed;
 mod header;
 pub use header::{
     field_span, header_end, header_field, header_fields, keep_headers, kept_headers, report_type, without_line_end, written_message_id,
@@ -69,7 +70,8 @@ pub use attachments::{REACTIONS, is_reaction_text, reaction};
 use attachments::{attached, fields, files_of, has_real_attachments, header_raw, reaction_of};
 pub use card_picture::{card_photo, picture_kind};
 use files::attachment_name;
-pub use files::{harmless_to_open, mime_from_name, runs_code, sanitize_filename, title_filename};
+pub use files::disguises;
+pub use files::{harmless_to_open, mime_from_name, runs_code, sanitize_filename, title_filename, title_filename_as, video_extension};
 use html::hidden_text_where;
 use html::*;
 pub use html::*;

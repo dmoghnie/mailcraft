@@ -55,6 +55,9 @@ impl Session {
             return Err(CmdError::Params(format!("no account `{account}`")));
         }
         self.import_holds(account)?;
+        if self.feeds_account() == Some(account) {
+            return self.make_feed_group(parent, name);
+        }
         if let Some(p) = parent
             && self.folder(account, p).is_none()
         {
@@ -71,6 +74,12 @@ impl Session {
 
     /// Rename a folder (it stays where it is).
     pub fn rename_folder(&mut self, account: &str, path: &str, name: &str) -> CmdResult {
+        if let Some(feed) = self.feed_of(account, path).map(|f| f.id.clone()) {
+            return self.rename_feed(&feed, name);
+        }
+        if self.feeds_account() == Some(account) {
+            return self.rename_feed_group(path, name);
+        }
         let f = self.user_folder(account, path)?;
         let d = f.delimiter.or(self.delimiter(account));
         let to = mailcraft_model::child_path(Self::parent_of(path, d), d, name).map_err(CmdError::Params)?;
@@ -86,6 +95,9 @@ impl Session {
 
     /// Move a folder inside another (`None`: to the top).
     pub fn move_folder(&mut self, account: &str, path: &str, parent: Option<&str>) -> CmdResult {
+        if self.feeds_account() == Some(account) {
+            return self.move_feed(path, parent);
+        }
         let f = self.user_folder(account, path)?;
         let d = f.delimiter.or(self.delimiter(account));
         let d = d.ok_or_else(|| CmdError::Failed("this server has no subfolders".into()))?;
@@ -125,6 +137,12 @@ impl Session {
     /// Delete a folder: into Deleted Items, or for good when it is already there (or
     /// `permanent`, or there is no Deleted Items folder). Subfolders go with it.
     pub fn delete_folder(&mut self, account: &str, path: &str, permanent: bool) -> CmdResult {
+        if let Some(feed) = self.feed_of(account, path).map(|f| f.id.clone()) {
+            return self.remove_feed(&feed);
+        }
+        if self.feeds_account() == Some(account) {
+            return self.remove_feed_group(path);
+        }
         let f = self.user_folder(account, path)?;
         let d = f.delimiter.or(self.delimiter(account));
         let trash = self.account(account).and_then(|a| match f.mailbox.as_deref() {
@@ -170,9 +188,9 @@ impl Session {
     pub fn favorites(&self) -> Vec<FolderRef> {
         match &self.prefs.favorites {
             Some(list) => list.iter().filter(|r| self.folder(&r.account, &r.folder).is_some()).cloned().collect(),
-            None if self.accounts.len() == 1 => self
-                .accounts
-                .first()
+            None if self.mail_accounts().count() == 1 => self
+                .mail_accounts()
+                .next()
                 .map(|a| {
                     [FolderRole::Inbox, FolderRole::Sent, FolderRole::Drafts]
                         .iter()
@@ -213,6 +231,28 @@ impl Session {
             self.prefs.unread_folders.push(own);
         }
         Ok(serde_json::json!({ "on": on }))
+    }
+
+    /// Whether the folder pane counts all of a folder's mail rather than its unread: Drafts', as
+    /// Outlook does, unless chosen the other way in its properties (issue #527).
+    pub fn counts_all(&self, f: &Folder) -> bool {
+        let recounted = self.prefs.recounted_folders.iter().any(|r| r.account == f.account && r.folder == f.path);
+        (f.look() == FolderRole::Drafts) != recounted
+    }
+
+    /// Have the folder pane count all of a folder's mail, or its unread.
+    pub fn set_counts_all(&mut self, account: &str, folder: &str, all: bool) -> CmdResult {
+        let Some(f) = self.folder(account, folder) else {
+            return Err(CmdError::Params(format!("no folder `{folder}` in account `{account}`")));
+        };
+        if self.counts_all(f) != all {
+            let own = FolderRef { account: account.to_string(), folder: folder.to_string() };
+            match self.prefs.recounted_folders.iter().position(|r| *r == own) {
+                Some(at) => drop(self.prefs.recounted_folders.remove(at)),
+                None => self.prefs.recounted_folders.push(own),
+            }
+        }
+        Ok(serde_json::json!({ "counts": if all { "all" } else { "unread" } }))
     }
 
     /// Show All Inboxes or All Sent in Favorites, or take it off, which Undo puts back (`on: None`
@@ -444,6 +484,9 @@ impl Session {
                 if self.folder(&a, &dest).is_none() {
                     return Err(CmdError::Params(format!("no folder `{dest}`")));
                 }
+                for k in &keys {
+                    self.feed_item_goes_to(k, &dest)?;
+                }
                 plan.push((a.clone(), dest, keys));
             }
         }
@@ -524,8 +567,10 @@ impl Session {
 
     pub(crate) fn after_removal(&mut self, next: Option<MessageKey>) {
         // An AI agent's takes nothing from under the user: what they have open stays open, and
-        // nothing is opened for them (found in the twenty-eighth review).
-        if self.for_agent.get() && self.reading.as_ref().is_none_or(|r| self.listed(&r.key)) {
+        // nothing is opened for them (found in the twenty-eighth review). A message read under
+        // `is:unread` has left the list, and is open still.
+        let open = self.reading.as_ref().map(|r| r.key.clone());
+        if self.for_agent.get() && open.is_none_or(|k| self.listed(&k) || !self.gone_from_folder(&k)) {
             self.selection.clear();
             self.focus = None;
             return;

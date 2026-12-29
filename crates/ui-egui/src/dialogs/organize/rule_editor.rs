@@ -30,17 +30,26 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                 crate::drop_down::keys(ui, &r, &mut f.sent, &kinds);
             });
             g.end_row();
+            // The feeds send none.
+            if f.sent && f.scope.as_deref().is_some_and(mailcraft_engine::is_feeds_id) {
+                f.scope = None;
+            }
             // Mail sent isn't list mail.
             if f.sent && !f.test.for_sent() {
                 f.test = RuleTest::To;
             }
         }
-        if f.server.is_none() && s.accounts.len() > 1 {
+        // (The news feeds' own rules: for items arriving, never for mail sent.)
+        let feeds = s.feeds_account().filter(|_| !f.sent).map(str::to_string);
+        if f.server.is_none() && (s.mail_accounts().count() > 1 || feeds.is_some()) {
             let l = g.cell(|ui| ui.label(tl!("For mail to")));
             let mut scopes: Vec<Option<String>> = vec![None];
-            scopes.extend(s.accounts.iter().map(|a| Some(a.config.id.clone())));
+            scopes.extend(s.mail_accounts().map(|a| Some(a.config.id.clone())));
+            scopes.extend(feeds.clone().map(Some));
             let said = |x: &Option<String>| match x {
                 None => tl!("Every account").to_string(),
+                // (With none followed now, it's for those followed next.)
+                Some(id) if mailcraft_engine::is_feeds_id(id) => tl!("RSS feeds").to_string(),
                 Some(id) => s.account(id).map_or_else(|| id.clone(), |a| a.config.email.clone()),
             };
             g.cell(|ui| {
@@ -58,6 +67,16 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
             });
             g.end_row();
         }
+        // What an item of a feed has to look at, and what can be done with one.
+        let for_feeds = f.scope.as_deref().is_some_and(mailcraft_engine::is_feeds_id);
+        let named_a_feed = f.test == RuleTest::Feed;
+        if for_feeds && !f.test.for_feeds() || !for_feeds && f.test == RuleTest::Feed {
+            f.test = RuleTest::Subject;
+        }
+        if for_feeds && !f.action.for_feeds() {
+            f.action = RuleDo::MarkRead;
+            f.target.clear();
+        }
         // What the server can run: Exchange's rules say less than MailCraft's; Sieve's
         // say what MailCraft's do (issue #243).
         let exchange = exchange_target(f, s);
@@ -68,7 +87,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
             // doesn't show (gap 26).
             let said = match &f.extras {
                 Some(x) if server_extras::every_message(&r.filter, &x.original) => tl!("Every message").to_string(),
-                _ => server_extras::condition_said(&r.filter),
+                _ => server_extras::condition_said(s, &r.filter),
             };
             g.cell(|ui| ui.add(egui::Label::new(said).wrap()));
             g.end_row();
@@ -77,6 +96,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
             let tests: Vec<RuleTest> = RuleTest::ALL
                 .into_iter()
                 .filter(|x| (!exchange || x.on_server()) && (exchange || !x.exchange_only()) && (!f.sent || x.for_sent()))
+                .filter(|x| if for_feeds { x.for_feeds() } else { *x != RuleTest::Feed })
                 .collect();
             g.cell(|ui| {
                 let r = egui::ComboBox::from_id_salt("rule-test")
@@ -92,6 +112,10 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                 crate::drop_down::keys(ui, &r, &mut f.test, &tests);
             });
             g.end_row();
+            // The feed's id isn't words to look for.
+            if named_a_feed && f.test != RuleTest::Feed {
+                f.text.clear();
+            }
             if f.test.needs_header() {
                 g.cell(|ui| ui.label(""));
                 g.cell(|ui| {
@@ -105,12 +129,38 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                 g.cell(|ui| ui.add(crate::widgets::line_edit(&mut f.text).hint_text(tl!("Text or address")).desired_width(ui.available_width())));
                 g.end_row();
             }
+            // The feed, by its id: a word looked for isn't one, nor the other way about.
+            if f.test == RuleTest::Feed {
+                let ids: Vec<String> = s.feeds().iter().map(|x| x.id.clone()).collect();
+                let was = f.original.as_ref().map(shown).filter(|((test, ..), ..)| *test == RuleTest::Feed).map(|((_, id, _), ..)| id);
+                if !ids.contains(&f.text) && was.as_ref() != Some(&f.text) {
+                    f.text = was.or_else(|| ids.first().cloned()).unwrap_or_default();
+                }
+                g.cell(|ui| ui.label(""));
+                g.cell(|ui| {
+                    let r = egui::ComboBox::from_id_salt("rule-feed")
+                        .width(ui.available_width())
+                        .selected_text(super::feed_label(s, &f.text))
+                        .show_choices(ui, |ui| {
+                            for x in &ids {
+                                ui.selectable_value(&mut f.text, x.clone(), super::feed_label(s, x));
+                            }
+                        })
+                        .response
+                        .labelled_by(l.id);
+                    crate::drop_down::keys(ui, &r, &mut f.text, &ids);
+                });
+                g.end_row();
+            }
         }
         if exchange && let Some(x) = f.extras.as_mut() {
-            server_extras::except_rows(g, x);
+            server_extras::except_rows(g, s, x);
         }
         let l = g.cell(|ui| ui.label(tl!("Action")));
-        let actions: Vec<RuleDo> = RuleDo::ALL.into_iter().filter(|x| (!exchange || x.on_server()) && (exchange || !x.exchange_only())).collect();
+        let actions: Vec<RuleDo> = RuleDo::ALL
+            .into_iter()
+            .filter(|x| (!exchange || x.on_server()) && (exchange || !x.exchange_only()) && (!for_feeds || x.for_feeds()))
+            .collect();
         g.cell(|ui| {
             let r = egui::ComboBox::from_id_salt("rule-do")
                 .width(ui.available_width())
@@ -138,18 +188,18 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
                     .account
                     .as_deref()
                     .and_then(|a| s.folder(a, &f.target))
-                    .map(|x| format!("{} ({})", crate::i18n::folder(x), s.account(&x.account).map(|a| a.mailbox_name()).unwrap_or_default()))
+                    .map(|x| format!("{} ({})", crate::i18n::folder(x), s.account(&x.account).map(|a| a.shown_name()).unwrap_or_default()))
                     .unwrap_or_else(|| tl!("Choose…").into());
                 // A rule on a server moves (or copies) mail to that mailbox's folders alone.
                 let server = f.server.as_ref().map(|x| x.account.clone());
-                let accounts: Vec<_> = s.accounts.iter().filter(|a| server.as_ref().is_none_or(|x| *x == a.config.id)).collect();
+                let accounts: Vec<_> = s.mail_accounts().filter(|a| server.as_ref().is_none_or(|x| *x == a.config.id)).collect();
                 g.cell(|ui| {
                     let r = egui::ComboBox::from_id_salt("rule-folder")
                         .width(ui.available_width())
                         .selected_text(shown)
                         .show_choices(ui, |ui| {
                             for a in &accounts {
-                                ui.label(RichText::new(a.mailbox_name()).small().color(t.faint));
+                                ui.label(RichText::new(a.shown_name()).small().color(t.faint));
                                 for x in a.folders.iter().filter(|x| x.selectable) {
                                     let on = f.account.as_deref() == Some(a.config.id.as_str()) && f.target == x.path;
                                     if ui.selectable_label(on, format!("{}{}", "    ".repeat(x.depth()), crate::i18n::folder(x))).clicked() {
@@ -204,7 +254,13 @@ pub(super) fn draw(ui: &mut Ui, f: &mut RuleForm, s: &Session, t: &Tokens, acts:
     }
     ui.checkbox(&mut f.stop, tl!("Don't run later rules on mail this one matches"));
     if f.server.is_none() {
-        let now = if f.sent { tl!("Run it now on the mail already in Sent") } else { tl!("Run it now on the mail already in the Inbox") };
+        let now = if f.sent {
+            tl!("Run it now on the mail already in Sent")
+        } else if f.scope.is_some() && f.scope.as_deref() == s.feeds_account() {
+            tl!("Run it now on the items already here")
+        } else {
+            tl!("Run it now on the mail already in the Inbox")
+        };
         ui.checkbox(&mut f.run_now, now);
     }
     if let Some(e) = &f.error {
@@ -280,12 +336,15 @@ pub enum RuleTest {
     LowImportance,
     Larger,
     Smaller,
+    /// One of a news feed's items: its text is the feed's id (issue #543).
+    Feed,
     /// Any message: a rule without a condition to fill in (issue #494).
     Every,
 }
 
 impl RuleTest {
-    pub(crate) const ALL: [RuleTest; 16] = [
+    pub(crate) const ALL: [RuleTest; 17] = [
+        RuleTest::Feed,
         RuleTest::From,
         RuleTest::To,
         RuleTest::Subject,
@@ -320,13 +379,20 @@ impl RuleTest {
             RuleTest::LowImportance => "Is of low importance",
             RuleTest::Larger => "Larger than (KB)",
             RuleTest::Smaller => "Smaller than (KB)",
+            RuleTest::Feed => "Is from the feed",
             RuleTest::Every => "Every message",
         })
     }
     pub(crate) fn needs_text(self) -> bool {
         !matches!(
             self,
-            RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::HeaderExists | RuleTest::HighImportance | RuleTest::LowImportance | RuleTest::Every
+            RuleTest::HasAttachment
+                | RuleTest::Bulk
+                | RuleTest::HeaderExists
+                | RuleTest::HighImportance
+                | RuleTest::LowImportance
+                | RuleTest::Feed
+                | RuleTest::Every
         )
     }
     /// Whether it's offered for Exchange's rules on the server alone (gap 26): MailCraft's own
@@ -355,6 +421,7 @@ impl RuleTest {
             RuleTest::LowImportance => Condition::Importance { value: mailcraft_engine::model::organize::Importance::Low },
             RuleTest::Larger => Condition::Larger { kb: kb()? },
             RuleTest::Smaller => Condition::Smaller { kb: kb()? },
+            RuleTest::Feed => Condition::Feed { value: t },
             RuleTest::Every => Condition::Every,
         })
     }
@@ -365,11 +432,16 @@ impl RuleTest {
     /// Whether a rule on an Exchange server can look at it (issue #139): not a header by its
     /// name, nor a list's.
     pub(crate) fn on_server(self) -> bool {
-        !matches!(self, RuleTest::AnyText | RuleTest::Bulk | RuleTest::ListId | RuleTest::Every) && !self.needs_header()
+        !matches!(self, RuleTest::AnyText | RuleTest::Bulk | RuleTest::ListId | RuleTest::Feed | RuleTest::Every) && !self.needs_header()
+    }
+    /// Whether it says anything of a news feed's item, which is to nobody and has no files
+    /// attached (issue #543).
+    pub(crate) fn for_feeds(self) -> bool {
+        matches!(self, RuleTest::Feed | RuleTest::From | RuleTest::Subject | RuleTest::Every)
     }
     /// Whether it says anything of mail the user sends (issue #202).
     pub(crate) fn for_sent(self) -> bool {
-        !matches!(self, RuleTest::Bulk | RuleTest::ListId)
+        !matches!(self, RuleTest::Bulk | RuleTest::ListId | RuleTest::Feed)
     }
 }
 
@@ -395,6 +467,11 @@ impl RuleDo {
     /// Whether it's offered for Exchange's rules on the server alone (gap 26).
     pub(crate) fn exchange_only(self) -> bool {
         self == RuleDo::Nothing
+    }
+    /// Whether it can be done with a news feed's item, which stays in its feed's folder or goes to
+    /// Deleted Items (issue #543).
+    pub(crate) fn for_feeds(self) -> bool {
+        !matches!(self, RuleDo::MoveTo | RuleDo::CopyTo | RuleDo::Archive)
     }
     pub(crate) const ALL: [RuleDo; 9] = [
         RuleDo::MoveTo,

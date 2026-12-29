@@ -15,6 +15,14 @@ fn real_files(paths: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
     paths.into_iter().filter(|p| p.is_absolute() && p.is_file()).take(MAX_FILES).collect()
 }
 
+/// The name of the first of `paths` a sandboxed MailCraft (the Flatpak) can't see: one outside
+/// the `home` folder it may read, which isn't there for it. One in the home folder that isn't
+/// there was deleted or moved.
+fn out_of_reach(paths: &[PathBuf], home: Option<&std::path::Path>) -> Option<String> {
+    let hidden = |p: &&PathBuf| p.is_absolute() && home.is_none_or(|h| !p.starts_with(h)) && !p.exists();
+    paths.iter().find(hidden).map(|p| p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned())
+}
+
 /// Set while the text of a message being written has the keyboard in a window: Ctrl+V there looks
 /// for files first ([`clipboard_keys`]).
 fn files_wanted(viewport: egui::ViewportId) -> egui::Id {
@@ -141,13 +149,14 @@ impl MailApp {
         }
         no_files_wanted(ctx);
         // Somewhere else to put them first: the File page, a dialog, no account yet.
-        if self.session.module != Module::Mail || self.ui.backstage.is_some() || self.ui.dialog.is_some() || self.session.accounts.is_empty() {
+        if self.session.module != Module::Mail || self.ui.backstage.is_some() || self.ui.dialog.is_some() || !self.session.has_mail_account() {
             return;
         }
         let (held, dropped) = ctx.input(|i| (i.raw.hovered_files.clone(), i.raw.dropped_files.clone()));
         // Message files go into the folder open, as Outlook files them; others are attached.
         let open = match &self.session.view {
-            mailcraft_engine::View::Folder { account, folder } => {
+            // (A news feed's holds its items alone.)
+            mailcraft_engine::View::Folder { account, folder } if self.session.feeds_account() != Some(account.as_str()) => {
                 self.session.folder(account, folder).map(|f| (f.path.clone(), crate::i18n::folder(f)))
             }
             _ => None,
@@ -168,7 +177,16 @@ impl MailApp {
             p.rect(card, 8.0, t.surface, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
             p.galley(card.center() - g.size() / 2.0, g, t.text);
         }
-        let files: Vec<String> = real_files(dropped.iter().map(|f| f.path().to_path_buf())).iter().map(|p| p.to_string_lossy().to_string()).collect();
+        let dropped: Vec<PathBuf> = dropped.iter().map(|f| f.path().to_path_buf()).collect();
+        // Files dragged from another drive onto the Flatpak did nothing, and nothing said why.
+        if cfg!(target_os = "linux") && !dropped.is_empty() && std::path::Path::new("/.flatpak-info").exists() {
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            if let Some(file) = out_of_reach(&dropped, home.as_deref()) {
+                self.session
+                    .notice(tf!("MailCraft's Flatpak can't open {file} where it is. Use Attach file in a message instead.", file = file), true);
+            }
+        }
+        let files: Vec<String> = real_files(dropped).iter().map(|p| p.to_string_lossy().to_string()).collect();
         let (messages, files): (Vec<String>, Vec<String>) =
             files.into_iter().partition(|f| open.is_some() && mailcraft_engine::cmd::is_message_file(f));
         if !messages.is_empty() {
@@ -222,5 +240,24 @@ impl MailApp {
         for p in files {
             self.run("compose.attach", json!({"path": p.to_string_lossy()}));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Only a file the sandbox hides is said to be out of reach: not one that's there, nor one
+    /// deleted from the home folder, nor a path to nowhere.
+    #[test]
+    fn a_file_the_sandbox_hides_is_told_from_one_deleted() {
+        let home = std::env::temp_dir().join(format!("mailcraft-reach-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        let other = home.with_extension("drive");
+        let there = std::env::current_exe().unwrap();
+        let said = |paths: &[PathBuf]| out_of_reach(paths, Some(&home));
+        assert_eq!(said(&[there.clone(), other.join("scan.pdf")]), Some("scan.pdf".into()));
+        assert_eq!(said(&[there, home.join("deleted.pdf"), PathBuf::from("scan.pdf")]), None);
+        let _ = std::fs::remove_dir_all(&home);
     }
 }

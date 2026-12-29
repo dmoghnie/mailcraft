@@ -570,6 +570,7 @@ impl Session {
                     }
                 }
                 self.organizing_follows_folder(account, from, to, delimiter);
+                self.feeds_follow_folder(account, from, to);
                 // Its place in the user's order too (issue #183).
                 self.order_follows_folder(account, from, Some(to), delimiter);
                 self.folds_follow_folder(account, from, Some(to), delimiter);
@@ -580,7 +581,8 @@ impl Session {
                         f.folder = new;
                     }
                 }
-                for f in self.prefs.unread_folders.iter_mut().filter(|f| f.account == account) {
+                // Nor is what the folder pane counts of it lost (issue #527).
+                for f in self.prefs.unread_folders.iter_mut().chain(&mut self.prefs.recounted_folders).filter(|f| f.account == account) {
                     if let Some(new) = mailcraft_model::rebase_path(&f.folder, from, to, delimiter) {
                         f.folder = new;
                     }
@@ -593,6 +595,7 @@ impl Session {
                 }
                 self.prefs.auto_archive.folders.retain(|f| f.account != account || !mailcraft_model::is_within(&f.folder, path, delimiter));
                 self.prefs.unread_folders.retain(|f| f.account != account || !mailcraft_model::is_within(&f.folder, path, delimiter));
+                self.prefs.recounted_folders.retain(|f| f.account != account || !mailcraft_model::is_within(&f.folder, path, delimiter));
                 self.order_follows_folder(account, path, None, delimiter);
                 self.folds_follow_folder(account, path, None, delimiter);
                 if matches!(&self.view, View::Folder { account: va, folder } if va == account && mailcraft_model::is_within(folder, path, delimiter))

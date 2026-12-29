@@ -101,7 +101,7 @@ pub(super) fn with_cell<R>(
 /// What's typed in cell `a` written into its table, an undo step taken first in `ed`.
 fn keep(a: &mut TableCell, c: &mut Compose, ed: &mut rich_edit::Editor) {
     if !a.stepped {
-        rich_edit::step(ed, c);
+        rich_edit::take_step(ed, c);
         a.stepped = true;
     }
     c.edit_table(a.table, &TableEdit::Cell { row: a.at.0, cell: a.at.1, text: a.text.clone(), styles: a.styles.clone() });

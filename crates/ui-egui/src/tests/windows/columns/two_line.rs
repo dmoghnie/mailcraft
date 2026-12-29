@@ -1,7 +1,7 @@
 //! Gap 32: the two-line list's own columns, of those its lines can show: chosen, each says its
-//! part on the first line before the time (when it was sent, its size, its follow-up's due day,
-//! its mailbox), the time goes when it's hidden, and nothing is drawn over anything else; in
-//! light and dark, in English and German.
+//! part at the first line's end (when it was sent, its size, its follow-up's due day, its
+//! mailbox), the time (at the subject's line's end, issue #515) goes when it's hidden, and
+//! nothing is drawn over anything else; in light and dark, in English and German.
 
 use super::*;
 
@@ -76,8 +76,12 @@ fn the_two_line_list_shows_the_columns_chosen() {
             let due_text = tf!("Due {date}", date = due);
 
             let texts = |shown: &[Drawn]| first_line(shown).into_iter().map(|d| d.text).collect::<Vec<_>>();
-            let at_first = texts(&drawn(&ctx, &mut a, WIDE));
-            assert_eq!(at_first.last(), Some(&received), "{when}: the time at the end, at first: {at_first:?}");
+            let first = drawn(&ctx, &mut a, WIDE);
+            let at_first = texts(&first);
+            // The time alone at first, at the end of the subject's line (issue #515).
+            let topic = at(&first, TOPIC);
+            let time = first.iter().find(|d| d.seen() && d.text == received && (d.rect.center().y - topic.center().y).abs() < 4.0);
+            assert!(time.is_some_and(|d| d.rect.left() > topic.right()), "{when}: the time at the subject's line's end, at first: {at_first:?}");
             for part in [&sent_text, &due_text, &mailbox, &size] {
                 assert!(!at_first.contains(part), "{when}: {part} not at first: {at_first:?}");
             }
@@ -98,6 +102,8 @@ fn the_two_line_list_shows_the_columns_chosen() {
                 assert!(pair[0].ink.right() <= pair[1].ink.left(), "{when}: {} over {}", pair[0].text, pair[1].text);
             }
             let subject = at(&shown, TOPIC);
+            let beside = |d: &&Drawn| d.seen() && d.text == received && (d.rect.center().y - subject.center().y).abs() < 4.0;
+            assert!(!shown.iter().any(|d| beside(&d)), "{when}: the time hidden on the subject's line too");
             let end = line.last().map_or(0.0, |d| d.ink.right());
             assert!(end <= WIDE.x && end > subject.right(), "{when}: at the row's end");
 

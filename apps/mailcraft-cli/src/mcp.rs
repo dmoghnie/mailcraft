@@ -40,7 +40,7 @@ use craft_control::Effect;
 use craft_control::agents::find_window;
 use craft_control::client::{CallError, Connection, Request, Waits};
 use craft_mcp_server::{Info, Server, Tools, text_result};
-use mailcraft_engine::agents::AGENT_TOOLS;
+use mailcraft_engine::agents::{AGENT_TOOLS, record};
 use mailcraft_engine::store::Store;
 use mailcraft_engine::{Prefs, Session};
 use mailcraft_net::instance::presence;
@@ -89,6 +89,26 @@ fn agents_prefs(root: &Path) -> Result<Prefs, String> {
     match Prefs::from_saved(saved) {
         Some((p, unread)) if !unread.iter().any(|n| n.starts_with("agents")) => Ok(p),
         _ => Err("MailCraft's settings for AI agents couldn't be read: the user sets them again in File › Options › AI agents".into()),
+    }
+}
+
+/// Note a read with MailCraft closed beside what agents did in its window (issue #553), while the
+/// data folder is this call's alone. One that can't be written fails nothing: it was only read.
+/// An agent waiting for new mail looks every second or two: a look that found none isn't noted,
+/// as in the window, or it would crowd out what agents did.
+fn note(store: &Store, now: i64, agent: &str, tool: &str, args: &Value, read: &Result<Value, String>) {
+    let arrivals = tool == "mail_arrivals";
+    if arrivals && read.as_ref().is_ok_and(|v| v["keys"].as_array().is_some_and(Vec::is_empty)) {
+        return;
+    }
+    let noted = store.load_doc_at_most::<record::Record>(record::DOC, record::DOC_MAX).and_then(|mut r| {
+        let outcome = read.as_ref().map_or_else(|e| record::Outcome::Failed(e.clone()), |_| record::Outcome::Read);
+        let line = record::Line { at: now, agent: agent.into(), what: tool.into(), params: record::params_kept(args), outcome, unasked: None };
+        r.note((now, true), line, arrivals || AGENT_TOOLS.iter().any(|t| t.name == tool));
+        store.save_doc(record::DOC, &r)
+    });
+    if let Err(e) = noted {
+        eprintln!("what this read couldn't be noted: {e}");
     }
 }
 
@@ -296,12 +316,18 @@ struct MailTools {
     /// How MailCraft is started for a tool only its window has (`None`: it isn't, and the call
     /// says to open it).
     starting: Option<start::Starting>,
-    /// The name the client gave itself as it began (`initialize`), sent with each command so the
-    /// window can say it: the client's own say, never proof of who it is.
+    /// The name the client gave itself as it began (`initialize`), sent with what it asks of the
+    /// window (`agent`) so the window can say which agent asks and note it, and noted with what
+    /// it reads here: the client's own say, never proof of who it is.
     client: Option<String>,
     /// What this connection is told of, shared with its notifier (`notify.rs`).
     watch: notify::Shared,
 }
+
+/// The window's methods told which agent asks (`agent`): the commands, the reading tools and
+/// what the window shows. Not the agents' store's, whose params are the tool's own (a session's
+/// `agent` is its own name there).
+const NAMED_TO: [&str; 6] = ["engine.execute", "engine.propose", "engine.commands", "ui.inspect", "ui.screenshot", "agents.read"];
 
 impl MailTools {
     fn new(root: PathBuf, files: PathBuf) -> MailTools {
@@ -392,6 +418,7 @@ impl MailTools {
         // profile as read, nothing of it applied.
         s.organisation = Arc::new(self.organisation.clone());
         let read = s.agent_read_here(tool, args);
+        note(&store, s.clock.now, self.client.as_deref().unwrap_or_default(), tool, args, &read);
         // The session and the store close here: the files are MailCraft's again.
         drop((s, store));
         read
@@ -525,8 +552,9 @@ impl MailTools {
             return self.here(name, args);
         }
         let (method, mut params) = window_request(name, args);
-        if let (Some(client), "engine.execute" | "engine.propose") = (&self.client, method) {
-            params["client"] = json!(client);
+        // Which agent asks (issue #255): shown in the question, and noted with what it did.
+        if let Some(client) = self.client.as_ref().filter(|_| NAMED_TO.contains(&method)) {
+            params["agent"] = json!(client);
         }
         // Once the client was told of new mail, what it asks may come of that mail's say: the
         // window asks the person each time (owner's decision 2), never Always allow.
@@ -573,19 +601,22 @@ const CLIENT_CHARS: usize = 60;
 
 impl Tools for MailTools {
     fn instructions(&self) -> String {
-        "MailCraft is the user's mail, calendar, tasks and people. Read with list_accounts, list_messages, search_mail, \
-         read_message, read_thread (a whole conversation), read_attachment (a file's text, or a picture), list_events, \
-         list_tasks, find_people, everything_with and open_loops (the work MailCraft's AI does by mail): they change \
-         nothing (a message read isn't marked read), and a long list comes a page at a time (nextCursor, given back as \
-         cursor). With MailCraft open and AI agents let in \
+        format!(
+            "MailCraft is the user's mail, calendar, tasks and people. Read with list_accounts, list_messages, search_mail, \
+         read_message, read_messages (several in one call), read_thread (a whole conversation), read_attachment (a file's \
+         text, or a picture), list_events, list_tasks, find_people, everything_with and open_loops (the work MailCraft's AI \
+         does by mail): they change nothing (a message read isn't marked read), and a long list comes a part at a time \
+         (limit and offset; everything_with and open_loops by nextCursor, given back as cursor). {} With MailCraft open \
+         and AI agents let in \
          (File › Options › AI agents), list_commands lists what it can do, and execute_command runs one where the user \
          lets agents ask to run commands: MailCraft asks the user in its window first, so a command may wait for their \
          answer, and Deny is an answer to respect. propose_command asks the same without waiting: read what came of it \
          with get_proposal. inspect says what its window shows, screenshot shows it. The reading tools' answers are \
-         resources too (mailcraft://message/{key} and the like, the key percent-encoded), and mailcraft://mail/arrivals \
+         resources too (mailcraft://message/{{key}} and the like, the key percent-encoded), and mailcraft://mail/arrivals \
          gives the keys of new mail; wait_for_mail waits for some. Once you were given the key of new mail, everything \
-         you ask to run is asked about. Accounts the user keeps from agents are left out of everything."
-            .into()
+         you ask to run is asked about. Accounts the user keeps from agents are left out of everything.",
+            mailcraft_engine::agents::OTHERS_WORDS
+        )
     }
 
     fn list(&mut self) -> Vec<Value> {

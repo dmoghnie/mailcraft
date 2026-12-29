@@ -26,8 +26,9 @@ pub(super) struct Ctx {
     pub(super) face: Option<String>,
     /// The typefaces the text's marks are of, as they came ([`crate::html::typeface_mark`]).
     pub(super) faces: std::cell::RefCell<Vec<String>>,
-    /// What becomes of a cell spanning rows.
-    pub(super) row_spans: super::RowSpans,
+    /// Each cell's place in its table is noted on it ([`Cell::place`]): a table of MailCraft's
+    /// own (gap 21).
+    pub(super) places: bool,
 }
 
 /// What's known of the box a part is in.
@@ -274,10 +275,16 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             }
             Kid::El(n) if n.tag == "table" && depth < MAX_DEPTH => {
                 flush(&mut pending, &mut out, ctx);
-                let mut rows: Vec<Vec<(Cell, usize)>> = colored(ctx, n, |ctx| {
+                // Cells spanning rows (#544): what stands under one is found by counting those before
+                // it, so its empty cells and rows hold their places too.
+                let left = n.rows_left();
+                let spans = |c: &Node, left: usize| super::row_spans::rows_spanned(c.attr("rowspan"), left);
+                let spanning = n.rows().iter().zip(&left).any(|((_, row), left)| row.iter().any(|c| spans(c, *left) > 1));
+                let mut rows: Vec<Vec<Cell>> = colored(ctx, n, |ctx| {
                     n.rows()
                         .into_iter()
-                        .map(|(tr, row)| {
+                        .zip(&left)
+                        .map(|((tr, row), left)| {
                             // A row's colour (`<tr bgcolor>`, a striped row's class) is its cells', as
                             // is where their content sits and how tall it is at least.
                             let row_bg = tr.background();
@@ -296,7 +303,7 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                     if c.tag == "th" && c.style("font-weight").is_none_or(|w| w != "normal" && w != "400") {
                                         each_span(&mut content, &mut |s| s.bold = true);
                                     }
-                                    let cell = Cell {
+                                    Cell {
                                         width: c.width().or_else(|| picture_width(&content)),
                                         blocks: content,
                                         background: c.background().or(row_bg),
@@ -304,35 +311,36 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         // Its own, its row's, and a heading cell's middle.
                                         align: c.own_align().or(tr.own_align()).unwrap_or(if c.tag == "th" { Align::Center } else { Align::Left }),
                                         span: c.attr("colspan").and_then(|s| s.trim().parse::<u16>().ok()).unwrap_or(1).clamp(1, 50),
+                                        rows: spans(c, *left),
                                         background_image: c.background_image(),
                                         overlays: Vec::new(),
                                         padding: room(c, n),
                                         valign: c.valign().or(row_valign).unwrap_or(VAlign::Middle),
                                         height: c.min_height().max(row_height),
                                         radius: c.radius(),
-                                        rows: 0,
                                         place: None,
                                         // A table's cell keeps no margins, as in a browser.
                                         beside: [0, 0],
-                                    };
-                                    (cell, super::row_spans::rows_spanned(c.attr("rowspan")))
+                                    }
                                 })
-                                .filter(|(c, _)| held(c))
-                                .collect::<Vec<(Cell, usize)>>()
+                                .filter(|c| spanning || held(c))
+                                .collect::<Vec<Cell>>()
                         })
-                        .filter(|r| !r.is_empty())
+                        .filter(|r| spanning || !r.is_empty())
                         .collect()
                 });
-                if rows.is_empty() {
+                if !rows.iter().flatten().any(held) {
                     continue;
                 }
+                // Laid out as cells are, and counted with them ([`MAX_CELLS`]).
+                ctx.cells += super::row_spans::without_empty(&mut rows);
                 // The widths its `<col>`s give its columns: the first row's cells', where they set
                 // none (a width in one row is its column's). Google Sheets' (sent from Gmail) sets
                 // them there alone, its columns shrunk to their words (#393).
                 let cols = n.column_widths();
                 if let Some(first) = rows.first_mut() {
                     let mut at = 0usize;
-                    for (c, _) in first.iter_mut() {
+                    for c in first.iter_mut() {
                         let span = usize::from(c.span.max(1));
                         if span == 1 && c.width.is_none() {
                             c.width = cols.get(at).copied().flatten();
@@ -340,16 +348,10 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                         at = at.saturating_add(span);
                     }
                 }
-                // A cell spanning rows beside them (discussion #275), as a browser lays it out; in
-                // a table of MailCraft's own, each cell's place and rows noted first (gap 21).
-                if ctx.row_spans != super::RowSpans::Folded {
+                // In a table of MailCraft's own, each cell's place noted (gap 21), as its rows are kept.
+                if ctx.places {
                     super::row_spans::note(&mut rows);
                 }
-                let mut rows = if ctx.row_spans == super::RowSpans::Kept {
-                    rows.into_iter().map(|r| r.into_iter().map(|(c, _)| c).collect()).collect()
-                } else {
-                    super::row_spans::fold(rows, Some(n.cell_spacing()), Some(n.cell_padding()))
-                };
                 if n.collapses() {
                     super::collapse::share_lines(&mut rows);
                 }
@@ -487,13 +489,13 @@ pub(super) fn blocks(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         background: c.background(),
                                         align: c.align(),
                                         span: 1,
+                                        rows: 1,
                                         background_image: c.background_image(),
                                         overlays: Vec::new(),
                                         padding: c.padding(),
                                         valign: c.valign().unwrap_or_default(),
                                         height: c.min_height(),
                                         radius: c.radius(),
-                                        rows: 0,
                                         place: None,
                                         // The room beside it, outside its line and colour (#445).
                                         beside: beside(i, c),
