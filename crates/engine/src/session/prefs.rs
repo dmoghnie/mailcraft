@@ -5,17 +5,21 @@ use super::*;
 
 mod columns;
 mod ignored;
+mod inbox_groups;
 mod look;
 mod offline;
 mod ribbon;
+mod swipe;
 
 pub use columns::{COLUMN_WIDTH, ListColumn, ListColumns};
 pub use ignored::IgnoredIds;
+pub use inbox_groups::InboxGroup;
 pub use look::{ACCENTS, NORMAL_TEXT, TEXT_SIZE_RANGE, TEXT_SIZES, accent_code, accent_rgb, text_size_step};
 use look::{checked_text_size, is_normal_text, normal_text};
 use offline::{checked_offline, checked_offline_mb};
 pub use offline::{offline_count, offline_mb};
 pub use ribbon::{HOME_BUTTONS, RIBBON_ADDED_MOST, RIBBON_MOST, RIBBON_ROW};
+pub use swipe::SwipeAction;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,80 +28,6 @@ pub enum ReadingPane {
     Right,
     Bottom,
     Off,
-}
-
-/// What a sideways swipe over a message-list row does on that message (File › Options › Mail).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum SwipeAction {
-    #[default]
-    Archive,
-    Delete,
-    /// Mark it read, or unread when it's read.
-    Read,
-    /// Flag it, or take the flag off.
-    Flag,
-    /// Nothing: the row doesn't slide.
-    Off,
-}
-
-impl SwipeAction {
-    pub const ALL: [SwipeAction; 5] = [SwipeAction::Archive, SwipeAction::Delete, SwipeAction::Read, SwipeAction::Flag, SwipeAction::Off];
-
-    /// Its name in commands: `view.swipe`'s values, and `list.rowAction`'s action.
-    pub fn code(self) -> &'static str {
-        match self {
-            SwipeAction::Archive => "archive",
-            SwipeAction::Delete => "delete",
-            SwipeAction::Read => "read",
-            SwipeAction::Flag => "flag",
-            SwipeAction::Off => "off",
-        }
-    }
-
-    pub fn from_code(code: &str) -> Option<SwipeAction> {
-        SwipeAction::ALL.into_iter().find(|a| a.code() == code)
-    }
-}
-
-/// The groups the Inbox is sorted into, with the Focused Inbox and the four groups on
-/// (`organize::inbox_groups`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum InboxGroup {
-    #[default]
-    Primary,
-    Transactions,
-    Updates,
-    Promotions,
-}
-
-impl InboxGroup {
-    pub const ALL: [InboxGroup; 4] = [InboxGroup::Primary, InboxGroup::Transactions, InboxGroup::Updates, InboxGroup::Promotions];
-
-    /// Its name in commands (`list.focusTab`, `mail.moveToGroup`).
-    pub fn code(self) -> &'static str {
-        match self {
-            InboxGroup::Primary => "primary",
-            InboxGroup::Transactions => "transactions",
-            InboxGroup::Updates => "updates",
-            InboxGroup::Promotions => "promotions",
-        }
-    }
-
-    /// Its name on screen (translated there).
-    pub fn label(self) -> &'static str {
-        match self {
-            InboxGroup::Primary => "Primary",
-            InboxGroup::Transactions => "Transactions",
-            InboxGroup::Updates => "Updates",
-            InboxGroup::Promotions => "Promotions",
-        }
-    }
-
-    pub fn from_code(code: &str) -> Option<InboxGroup> {
-        InboxGroup::ALL.into_iter().find(|g| g.code().eq_ignore_ascii_case(code))
-    }
 }
 
 /// How notes are listed (Outlook's Arrange by for notes).
