@@ -7,6 +7,8 @@ use egui::accesskit::Role;
 use super::*;
 use crate::{Monitors, WindowPlace};
 
+mod interface_font;
+
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
 
 fn rect(x: f32, y: f32, w: f32, h: f32) -> egui::Rect {

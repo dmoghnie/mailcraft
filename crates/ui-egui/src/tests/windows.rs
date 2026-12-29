@@ -1,19 +1,16 @@
-//! UI tests: windows of their own, where they open, fonts and the browser, a message's source,
-//! the simplified ribbon.
+//! UI tests: windows of their own, where they open, fonts and the browser, a message's source.
 
 use super::*;
 
 mod acting;
 mod columns;
 mod edit_subject;
-mod interface_font;
 mod items;
 pub(super) mod layout;
 mod modules;
 mod own_dialogs;
 mod own_passes;
 mod replies;
-mod simple_ribbon;
 mod sizes;
 mod source;
 mod stepping;
