@@ -3073,6 +3073,7 @@ count	occurrences	forekomster
 	Archives	Arkiver
 	Other files	Andre filer
 	{n} files	{n} filer
+	1 file	1 fil
 	Looking through your mail…	Gennemgår din mail…
 	From or to	Fra eller til
 	No file matches.	Ingen filer passer.
@@ -3182,6 +3183,7 @@ count	occurrences	forekomster
 	Let it write and run scripts	Lad den skrive og køre scripts
 	Keep chats	Behold chats
 	For {days} days	I {days} dage
+	For 1 day	I 1 dag
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Chats indeholder det, MailCrafts AI fik og sagde, inklusive mail. Ældre slettes fra denne computer
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Et script finder og læser mail, begivenheder, kontakter, opgaver og noter i ét trin i stedet for mange. Det kører inde i MailCraft uden filer eller netværk, og en ændring, det beder om, venter på din godkendelse.
 	When it fails, ask	Når den fejler, spørg
@@ -3350,7 +3352,6 @@ count	occurrences	forekomster
 	{name} is in your contacts without this address.	{name} er i dine kontakter uden denne adresse.
 	{name} is in your contacts at {addresses}.	{name} er i dine kontakter med {addresses}.
 	Add this address to their contact…	Føj denne adresse til vedkommendes kontakt…
-	Propose new time…	Foreslå nyt tidspunkt…
 	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Ændringer, som Fortryd kan rulle tilbage, og som AI-agenter foretager uden at spørge, i de nævnte konti. Aldrig efter, at ny mail har vækket dem
 	Always allowed for AI agents	Altid tilladt for AI-agenter
 	Changes AI agents proposed, waiting for your answer	Ændringer, som AI-agenter har foreslået, og som venter på dit svar
@@ -3379,8 +3380,6 @@ count	occurrences	forekomster
 	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} foreslår et nyt tidspunkt for {summary} den {occurrence}: {when}.
 	Drag to move the meeting	Træk for at flytte mødet
 	Required or optional	Påkrævet eller valgfri
-	Start of {title}	Start på {title}
-	End of {title}	Slut på {title}
 	{name} (optional)	{name} (valgfri)
 	Change an automation	Redigér en automatisering
 	Add an automation	Tilføj en automatisering
@@ -3424,6 +3423,7 @@ count	occurrences	forekomster
 	Nothing to clean up	Intet at rydde op i
 	{n} messages, none read	{n} meddelelser, ingen læst
 	{n} messages, {unread} unread	{n} meddelelser, {unread} ulæste
+	{n} messages, 1 unread	{n} meddelelser, 1 ulæst
 	Sweep all but the newest	Ryd alle undtagen den nyeste
 	Read mail older than {days} days in {account}	Læst mail ældre end {days} dage i {account}
 	Archive them	Arkivér dem
@@ -3472,6 +3472,7 @@ count	occurrences	forekomster
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Assistentens søgninger finder mail ud fra, hvad den handler om, og ikke kun ud fra ordene: en embedding-model, f.eks. nomic-embed-text. Starten af hver meddelelse sendes til den én gang. Ingen: kun ordene
 	Search by meaning stopped: {why}	Søgning efter betydning er stoppet: {why}
 	{done} of {total} messages ready for search by meaning	{done} af {total} meddelelser klar til søgning efter betydning
+	{done} of 1 message ready for search by meaning	{done} af 1 meddelelse klar til søgning efter betydning
 	Price of a million tokens read	Pris for en million læste tokens
 	Price of a million tokens written	Pris for en million skrevne tokens
 	Cost a month, at most	Udgift pr. måned, højst
@@ -3861,6 +3862,7 @@ count	occurrences	forekomster
 	{file} isn't in it: its account was removed meanwhile	{file} er ikke med: Dens konto blev fjernet i mellemtiden
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} er ikke med: Den ligger uden for mappen med MailCrafts datafiler. Sikkerhedskopiér den selv.
 	{when}: {size} in {n} files	{when}: {size} i {n} filer
+	{when}: {size} in 1 file	{when}: {size} i 1 fil
 	Do not AutoArchive	Autoarkivér ikke
 	Allow AutoArchive	Tillad autoarkivering
 	Move expired mail to Deleted Items	Flyt udløbet mail til Slettet post
@@ -4083,6 +4085,7 @@ count	occurrences	forekomster
 	it isn't in the Outbox any more	den er ikke længere i Udbakke
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Det vides ikke, om meddelelsen blev sendt. Intet mere sendes, og MailCrafts AI spørges ikke igen her, før det er afklaret
 	It stopped at the {n} minutes one reply may take	Stoppede ved de {n} minutter, ét svar må tage
+	It stopped at the 1 minute one reply may take	Stoppede ved det 1 minut, ét svar må tage
 	It stopped at the {n} steps one reply may take	Stoppede ved de {n} trin, ét svar må tage
 	It stopped at the {n} tokens one reply may read and write	Stoppede ved de {n} tokens, ét svar må læse og skrive
 	It stopped at {money}, the most one reply may cost with its model	Stoppede ved {money}, det højeste ét svar må koste med sin model
@@ -4161,7 +4164,9 @@ count	occurrences	forekomster
 	The server sends no delivery reports	Serveren sender ingen leveringsrapporter
 	The text changed: it's too long to mark word by word	Teksten er ændret: Den er for lang til at markere ord for ord
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Derefter sendes én opfølgning til {people} i denne samtale uden at spørge, i {days} dage
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Derefter sendes én opfølgning til {people} i denne samtale uden at spørge, i 1 dag
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Derefter sendes op til {count} opfølgninger til {people} i denne samtale uden at spørge, i {days} dage
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Derefter sendes op til {count} opfølgninger til {people} i denne samtale uden at spørge, i 1 dag
 	This proposal holds no value to look for	Dette forslag har ingen værdi at lede efter
 	Track as an open loop	Følg som åben sag
 	Track this thread	Følg denne samtale
@@ -5283,3 +5288,4 @@ which	{n} messages	{n} meddelelser
 	1 overdue	Forfaldne: 1
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Regler importeret: {n} (1 slået fra, da dens konto ikke er på denne computer)
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Kategorier importeret. Nye: {n}, ændret: {changed}, udeladt: 1 (dens nøgleord tilhører en anden kategori her)
+	Ran	Kørt

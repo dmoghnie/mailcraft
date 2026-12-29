@@ -2056,7 +2056,6 @@ count	occurrences	apariții
 	Delegate	Deleghează
 	Delegate meeting	Deleghează întâlnirea
 	Delegate…	Deleghează…
-	Propose new time…	Propune o oră nouă…
 	Delegated	Delegat
 	Invite…	Invită…
 	Name <address>	Nume <adresă>
@@ -2208,8 +2207,6 @@ count	occurrences	apariții
 	Required or optional	Obligatoriu sau opțional
 	Required	Obligatoriu
 	Optional	Opțional
-	Start of {title}	Început: {title}
-	End of {title}	Sfârșit: {title}
 	{name} (optional)	{name} (opțional)
 	Hide Scheduling Assistant	Ascunde Asistentul de planificare
 	Scheduling Assistant	Asistent de planificare
@@ -2618,6 +2615,7 @@ count	occurrences	apariții
 	Fold this message	Restrânge acest mesaj
 	Follow-up	Urmărire
 	For {days} days	Timp de {days} zile
+	For 1 day	Timp de 1 zi
 	Forget the key kept	Uită cheia păstrată
 	Format	Formatare
 	Found in this message	Găsite în acest mesaj
@@ -2954,11 +2952,14 @@ count	occurrences	apariții
 	starts with “{text}”	începe cu „{text}”
 	text	text
 	{done} of {total} messages ready for search by meaning	{done} din {total} mesaje pregătite pentru căutarea după sens
+	{done} of 1 message ready for search by meaning	{done} din 1 mesaj pregătit pentru căutarea după sens
 	{model} at {server}	{model} la {server}
 	{name} ran	{name} a rulat
 	{n} files	{n} fișiere
+	1 file	1 fișier
 	{n} messages, none read	{n} mesaje, niciunul citit
 	{n} messages, {unread} unread	{n} mesaje, {unread} necitite
+	{n} messages, 1 unread	{n} mesaje, 1 necitit
 	{sent} sent, {received} back	{sent} trimise, {received} primite înapoi
 	The certificate {server} shows is one no authority vouches for. Add the account anyway to see it and choose whether to trust it.	{server} prezintă un certificat pe care nu îl garantează nicio autoritate. Adaugă oricum contul ca să-l vezi și să alegi dacă ai încredere în el.
 	{spent} of {limit} spent this month	{spent} din {limit} cheltuiți luna aceasta
@@ -3410,6 +3411,7 @@ count	occurrences	apariții
 	{file} isn't in it: its account was removed meanwhile	{file} nu este în el: contul lui a fost eliminat între timp
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} nu este în el: este păstrat în afara folderului cu fișiere de date MailCraft. Fă-i singur o copie.
 	{when}: {size} in {n} files	{when}: {size} în {n} fișiere
+	{when}: {size} in 1 file	{when}: {size} în 1 fișier
 	Do not AutoArchive	Nu arhiva automat
 	Allow AutoArchive	Permite arhivarea automată
 	Move expired mail to Deleted Items	Mută mesajele expirate în Elemente șterse
@@ -3635,6 +3637,7 @@ count	occurrences	apariții
 	it isn't in the Outbox any more	nu mai este în Outbox
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nu se știe dacă mesajul a plecat. Nu se mai trimite nimic, iar AI-ul MailCraft nu mai este întrebat aici, până când acest lucru este lămurit
 	It stopped at the {n} minutes one reply may take	S-a oprit la cele {n} minute cât poate dura un răspuns
+	It stopped at the 1 minute one reply may take	S-a oprit la minutul cât poate dura un răspuns
 	It stopped at the {n} steps one reply may take	S-a oprit la cei {n} pași pe care îi poate face un răspuns
 	It stopped at the {n} tokens one reply may read and write	S-a oprit la cei {n} tokeni pe care un răspuns îi poate citi și scrie
 	It stopped at {money}, the most one reply may cost with its model	S-a oprit la {money}, cât poate costa cel mult un răspuns cu modelul său
@@ -3713,7 +3716,9 @@ count	occurrences	apariții
 	The server sends no delivery reports	Serverul nu trimite rapoarte de livrare
 	The text changed: it's too long to mark word by word	Textul s-a schimbat: este prea lung pentru a fi marcat cuvânt cu cuvânt
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Apoi o revenire către {people} în această conversație pleacă fără întrebare, timp de {days} zile
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Apoi o revenire către {people} în această conversație pleacă fără întrebare, timp de 1 zi
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Apoi până la {count} reveniri către {people} în această conversație pleacă fără întrebare, timp de {days} zile
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Apoi până la {count} reveniri către {people} în această conversație pleacă fără întrebare, timp de 1 zi
 	This proposal holds no value to look for	Această propunere nu are nicio valoare de căutat
 	Track as an open loop	Urmărește ca buclă deschisă
 	Track this thread	Urmărește această conversație
@@ -5284,3 +5289,4 @@ which	{n} messages	mesajele ({n})
 	1 overdue	Întârziate: 1
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Reguli importate: {n}; 1 dezactivată, deoarece contul ei nu este pe acest computer
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Categorii importate. Noi: {n}, modificate: {changed}, omise: 1 (cuvântul ei cheie aparține aici altei categorii)
+	Ran	Rulat

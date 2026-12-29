@@ -97,14 +97,12 @@ pub(crate) fn last_words(s: &Session, status: &Status) -> String {
     if let Some(r) = &s.backups.running {
         return format!("{} · {}", tl!("Backing up"), progress_words(r));
     }
-    match status.schedule.as_ref().and_then(|sc| sc.last_ok.as_ref()) {
-        Some(last) => tf!(
-            "{when}: {size} in {n} files",
-            when = i18n::date(&dates::when_text(last.at, &s.clock)),
-            size = widgets::human_bytes(last.bytes),
-            n = i18n::number(last.files)
-        ),
-        None => tl!("No backup made yet").into(),
+    let Some(last) = status.schedule.as_ref().and_then(|sc| sc.last_ok.as_ref()) else { return tl!("No backup made yet").into() };
+    let (when, size) = (i18n::date(&dates::when_text(last.at, &s.clock)), widgets::human_bytes(last.bytes));
+    if last.files == 1 {
+        tf!("{when}: {size} in 1 file", when = when, size = size)
+    } else {
+        tf!("{when}: {size} in {n} files", when = when, size = size, n = i18n::number(last.files))
     }
 }
 

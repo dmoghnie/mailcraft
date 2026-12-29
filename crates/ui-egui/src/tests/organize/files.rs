@@ -31,6 +31,15 @@ fn the_files_view_lists_the_samples_files_and_previews_one() {
         }
     }
     assert!(a.session.files_done(), "every folder read");
+    // How many are shown, under the kinds: one said as one.
+    let all = a.session.files_shown().len();
+    assert!(all > 1, "{all} files in the sample");
+    assert!(drawn_strings(&ctx, &mut a, SIZE).contains(&format!("{all} files")));
+    a.run("files.filter", json!({"name": "colour-key.png"}));
+    assert_eq!(a.session.files_shown().len(), 1);
+    let texts = drawn_strings(&ctx, &mut a, SIZE);
+    assert!(texts.iter().any(|t| t == "1 file") && !texts.iter().any(|t| t == "1 files"), "{texts:?}");
+    a.run("files.filter", json!({"name": ""}));
     let picture = a.session.files_shown().into_iter().find(|f| f.kind == FileKind::Picture).cloned().expect("the sample's colour key");
     assert_eq!(picture.name, "colour-key.png");
     frame(&ctx, &mut a, vec![]);

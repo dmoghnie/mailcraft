@@ -310,6 +310,13 @@ fn search_by_meanings_model_is_chosen_and_its_progress_shown_on_options() {
     }
     let texts = drawn_strings(&ctx, &mut a, TALL);
     assert!(texts.iter().any(|t| t.contains("10 of 40 messages ready for search by meaning")), "{texts:?}");
+    // One message in all: said as one.
+    for id in 0..64 {
+        let done = AiDone::Meaning { id, account: "sample".into(), embedded: 0, total: 1, sent: 0, finished: false, error: None };
+        a.session.apply(MailEvent::Ai { done });
+    }
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(texts.iter().any(|t| t.ends_with("0 of 1 message ready for search by meaning")), "{texts:?}");
     for id in 0..64 {
         let done = AiDone::Meaning {
             id,
@@ -337,6 +344,11 @@ fn how_long_chats_are_kept_is_shown_on_options() {
     frame(&ctx, &mut a, vec![]);
     assert!(has(&drawn_strings(&ctx, &mut a, TALL), "For 30 days"));
     assert_eq!(a.session.prefs.ai.chats_days, 30);
+    // A day, as the command takes it: said as one.
+    a.run("ai.keepChats", json!({"days": 1}));
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn_strings(&ctx, &mut a, TALL);
+    assert!(texts.iter().any(|t| t == "For 1 day") && !has(&texts, "For 1 days"), "{texts:?}");
 }
 
 /// AI settings lists the scripts MailCraft's AI keeps once there's a model: one turned

@@ -2146,6 +2146,7 @@ count	occurrences	مرات
 	Archives	الملفات المضغوطة
 	Other files	ملفات أخرى
 	{n} files	{n} ملف
+	1 file	ملف واحد
 	Looking through your mail…	جارٍ البحث في بريدك…
 	From or to	من أو إلى
 	No file matches.	لا يوجد ملف مطابق.
@@ -2255,6 +2256,7 @@ count	occurrences	مرات
 	Let it write and run scripts	السماح له بكتابة نصوص برمجية وتشغيلها
 	Keep chats	الاحتفاظ بالمحادثات
 	For {days} days	لمدة {days} يومًا
+	For 1 day	لمدة يوم واحد
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	تحتوي المحادثات على ما أُعطي لذكاء MailCraft الاصطناعي وما قاله، بما في ذلك البريد. تُحذف الأقدم منها من هذا الحاسوب
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	يبحث النص البرمجي في البريد والأحداث وجهات الاتصال والمهام والملاحظات ويقرؤها في خطوة واحدة بدلًا من خطوات كثيرة. يعمل داخل MailCraft، بلا ملفات ولا شبكة، وأي تغيير يطلبه ينتظر موافقتك.
 	When it fails, ask	عند الفشل، اسأل
@@ -2466,7 +2468,6 @@ count	occurrences	مرات
 	Delegate	تفويض
 	Delegate meeting	تفويض الاجتماع
 	Delegate…	تفويض…
-	Propose new time…	اقتراح وقت جديد…
 	Delegated	مفوَّض
 	Invite…	دعوة…
 	Name <address>	الاسم <العنوان>
@@ -2618,8 +2619,6 @@ count	occurrences	مرات
 	Required or optional	مطلوب أو اختياري
 	Required	مطلوب
 	Optional	اختياري
-	Start of {title}	بداية {title}
-	End of {title}	نهاية {title}
 	{name} (optional)	{name} (اختياري)
 	Hide Scheduling Assistant	إخفاء مساعد الجدولة
 	Scheduling Assistant	مساعد الجدولة
@@ -2670,6 +2669,7 @@ count	occurrences	مرات
 	Nothing to clean up	لا شيء للتنظيف
 	{n} messages, none read	{n} رسائل، لم يُقرأ منها شيء
 	{n} messages, {unread} unread	{n} رسائل، {unread} غير مقروءة
+	{n} messages, 1 unread	{n} رسائل، واحدة غير مقروءة
 	Sweep all but the newest	تنظيف الكل عدا الأحدث
 	Read mail older than {days} days in {account}	بريد مقروء أقدم من {days} يومًا في {account}
 	Archive them	أرشفتها
@@ -2718,6 +2718,7 @@ count	occurrences	مرات
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	تجد عمليات بحث المساعد البريد حسب موضوعه وكذلك حسب كلماته: نموذج تضمين، مثل nomic-embed-text. تُرسل بداية كل رسالة إليه مرة واحدة. بلا: الكلمات وحدها
 	Search by meaning stopped: {why}	توقف البحث بالمعنى: {why}
 	{done} of {total} messages ready for search by meaning	{done} من {total} رسالة جاهزة للبحث بالمعنى
+	{done} of 1 message ready for search by meaning	{done} من رسالة واحدة جاهزة للبحث بالمعنى
 	Price of a million tokens read	سعر مليون رمز مقروء
 	Price of a million tokens written	سعر مليون رمز مكتوب
 	Cost a month, at most	التكلفة في الشهر، بحد أقصى
@@ -3412,6 +3413,7 @@ count	occurrences	مرات
 	{file} isn't in it: its account was removed meanwhile	الملف {file} ليس فيها: أُزيل حسابه في أثناء ذلك
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	الملف {file} ليس فيها: يُحفظ خارج مجلد ملفات بيانات MailCraft. انسخه احتياطيًا بنفسك.
 	{when}: {size} in {n} files	أُنشئت {when}: {size} في {n} ملفات
+	{when}: {size} in 1 file	أُنشئت {when}: {size} في ملف واحد
 	Do not AutoArchive	عدم الأرشفة التلقائية
 	Allow AutoArchive	السماح بالأرشفة التلقائية
 	Move expired mail to Deleted Items	نقل البريد منتهي الصلاحية إلى العناصر المحذوفة
@@ -3637,6 +3639,7 @@ count	occurrences	مرات
 	it isn't in the Outbox any more	لم تعد في علبة الصادر
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	لا يُعرف هل أُرسلت رسالتها. لا يُرسل شيء آخر، ولا يُسأل الذكاء الاصطناعي في MailCraft هنا مجددًا، حتى يُحسم ذلك
 	It stopped at the {n} minutes one reply may take	توقفت عند {n} دقيقة، وهي أقصى ما تستغرقه إجابة واحدة
+	It stopped at the 1 minute one reply may take	توقفت عند دقيقة واحدة، وهي أقصى ما تستغرقه إجابة واحدة
 	It stopped at the {n} steps one reply may take	توقفت عند {n} خطوة، وهي أقصى ما تأخذه إجابة واحدة
 	It stopped at the {n} tokens one reply may read and write	توقفت عند {n} رمزًا، وهي أقصى ما تقرؤه وتكتبه إجابة واحدة
 	It stopped at {money}, the most one reply may cost with its model	توقفت عند {money}، وهو أقصى ما تكلّفه إجابة واحدة مع نموذجها
@@ -3715,7 +3718,9 @@ count	occurrences	مرات
 	The server sends no delivery reports	الخادم لا يرسل تقارير التسليم
 	The text changed: it's too long to mark word by word	تغيّر النص: طويل جدًا لتمييزه كلمة كلمة
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	ثم تُرسل متابعة واحدة إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	ثم تُرسل متابعة واحدة إلى {people} في هذه المحادثة دون سؤال، لمدة يوم واحد
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	ثم تُرسل حتى {count} متابعات إلى {people} في هذه المحادثة دون سؤال، لمدة {days} يومًا
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	ثم تُرسل حتى {count} متابعات إلى {people} في هذه المحادثة دون سؤال، لمدة يوم واحد
 	This proposal holds no value to look for	لا يحتوي هذا الاقتراح على قيمة يُبحث عنها
 	Track as an open loop	تتبّع كحلقة مفتوحة
 	Track this thread	تتبّع هذه المحادثة
@@ -5286,3 +5291,4 @@ which	{n} messages	{n} رسائل
 	1 overdue	متأخرة: 1
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	تم استيراد القواعد: {n}؛ عُطّلت منها قاعدة واحدة لأن حسابها غير موجود على هذا الكمبيوتر
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	استُوردت الفئات: {n} جديدة، {changed} معدّلة، وتُركت فئة واحدة (كلمتها المفتاحية لفئة أخرى هنا)
+	Ran	نُفّذ

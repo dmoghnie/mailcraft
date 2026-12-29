@@ -633,22 +633,36 @@ fn a_count_of_several_has_words_for_one() {
         ("overdue", "overdue"),
         ("unread", "unread"),
     ];
-    // Shown for two or more alone, or with one said another way ("Every day", "New message").
-    const APART: [&str; 14] = [
+    // Shown for two or more alone, or with one said another way ("Every day", "New message"); or
+    // counting nothing, where what fills it is names ("{when} on {days}": Mon, Wed).
+    const APART: [&str; 27] = [
+        "A schedule is at most {n} characters",
+        "Always remove those older than {days} days",
+        "At {time} on {days}",
         "Clashes with {n} events on your calendar",
         "Every {days} days, old mail is archived by each folder's settings.",
+        "Every {n} hours",
+        "Every {n} minutes from {from} to {to}",
         "Every {n} minutes",
+        "How each reply of MailCraft's AI went, never what was said: kept on this computer for {days} days",
+        "Read mail older than {days} days in {account}",
         "Sending {count} messages · {n} s",
         "The first {shown} of {total} pages: open it to read the rest.",
         "These {n} messages will be deleted for good. This can't be undone.",
+        "{change} in {accounts}, {where}",
+        "{count} people who may not know each other see each other's addresses",
         "{done} of {total} data files",
         "{n} messages are being written. They're kept in Drafts if you save them.",
         "{n} messages are being written. They're kept in Drafts if you save them; those to be encrypted on this computer, and in Drafts only encrypted.",
         "{n} messages in this conversation",
         "{n} messages selected",
         "{n} messages",
+        "{n} messages, 1 unread",
+        "{n} messages, {unread} unread",
         "{n} new messages",
         "{n} people who may not know each other will all see each other's addresses.",
+        "{when} in {months}",
+        "{when} on {days}",
     ];
     // A text's last word, as one or several alike.
     let end = |s: &str| {

@@ -2153,6 +2153,7 @@ count	occurrences	повторений
 	Archives	Архивы
 	Other files	Другие файлы
 	{n} files	Файлов: {n}
+	1 file	1 файл
 	Looking through your mail…	Просмотр почты…
 	From or to	От кого или кому
 	No file matches.	Нет подходящих файлов.
@@ -2262,6 +2263,7 @@ count	occurrences	повторений
 	Let it write and run scripts	Разрешить писать и запускать скрипты
 	Keep chats	Хранить чаты
 	For {days} days	{days} дн.
+	For 1 day	1 день
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Чаты хранят то, что ИИ MailCraft получил и сказал, включая почту. Более старые удаляются с этого компьютера
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Скрипт находит и читает почту, события, контакты, задачи и заметки за один шаг вместо многих. Он работает внутри MailCraft, без файлов и сети, а любое изменение, которое он запрашивает, ждёт вашего одобрения.
 	When it fails, ask	Если не ответит, спросить
@@ -2473,7 +2475,6 @@ count	occurrences	повторений
 	Delegate	Делегировать
 	Delegate meeting	Делегировать встречу
 	Delegate…	Делегировать…
-	Propose new time…	Предложить новое время…
 	Delegated	Делегировано
 	Invite…	Пригласить…
 	Name <address>	Имя <адрес>
@@ -2625,8 +2626,6 @@ count	occurrences	повторений
 	Required or optional	Обязательный или необязательный
 	Required	Обязательный
 	Optional	Необязательный
-	Start of {title}	Начало: {title}
-	End of {title}	Конец: {title}
 	{name} (optional)	{name} (необязательно)
 	Hide Scheduling Assistant	Скрыть помощника планирования
 	Scheduling Assistant	Помощник планирования
@@ -2677,6 +2676,7 @@ count	occurrences	повторений
 	Nothing to clean up	Убирать нечего
 	{n} messages, none read	Сообщений: {n}, ни одно не прочитано
 	{n} messages, {unread} unread	Сообщений: {n}, непрочитанных: {unread}
+	{n} messages, 1 unread	Сообщений: {n}, непрочитанных: 1
 	Sweep all but the newest	Расчистить все, кроме последнего
 	Read mail older than {days} days in {account}	Прочитанные письма старше {days} дн. в «{account}»
 	Archive them	Архивировать их
@@ -2725,6 +2725,7 @@ count	occurrences	повторений
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Поиск помощника находит письма не только по словам, но и по смыслу: модель эмбеддингов, например nomic-embed-text. Начало каждого письма отправляется ей один раз. Нет: только слова
 	Search by meaning stopped: {why}	Поиск по смыслу остановлен: {why}
 	{done} of {total} messages ready for search by meaning	Готово к поиску по смыслу: {done} из {total} писем
+	{done} of 1 message ready for search by meaning	Готово к поиску по смыслу: {done} из 1 письма
 	Price of a million tokens read	Цена миллиона прочитанных токенов
 	Price of a million tokens written	Цена миллиона написанных токенов
 	Cost a month, at most	Стоимость в месяц, не больше
@@ -3421,6 +3422,7 @@ count	occurrences	повторений
 	{file} isn't in it: its account was removed meanwhile	{file} не входит в неё: его учётная запись была удалена
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} не входит в неё: он хранится вне папки файлов данных MailCraft. Сохраните его копию сами.
 	{when}: {size} in {n} files	{when}: {size} в {n} файлах
+	{when}: {size} in 1 file	{when}: {size} в 1 файле
 	Do not AutoArchive	Не архивировать автоматически
 	Allow AutoArchive	Разрешить автоархивацию
 	Move expired mail to Deleted Items	Перемещать просроченные письма в «Удалённые»
@@ -3646,6 +3648,7 @@ count	occurrences	повторений
 	it isn't in the Outbox any more	его уже нет в исходящих
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Неизвестно, отправлено ли сообщение. Пока это не выяснено, больше ничего не отправляется и ИИ MailCraft здесь снова не спрашивают
 	It stopped at the {n} minutes one reply may take	Остановлено на {n} минутах, которые может занять один ответ
+	It stopped at the 1 minute one reply may take	Остановлено на 1 минуте, которую может занять один ответ
 	It stopped at the {n} steps one reply may take	Остановлено на {n} шагах, которые может занять один ответ
 	It stopped at the {n} tokens one reply may read and write	Остановлено на {n} токенах, которые один ответ может прочитать и записать
 	It stopped at {money}, the most one reply may cost with its model	Остановлено на {money}: это предел стоимости одного ответа с его моделью
@@ -3724,7 +3727,9 @@ count	occurrences	повторений
 	The server sends no delivery reports	Сервер не присылает отчёты о доставке
 	The text changed: it's too long to mark word by word	Текст изменился: он слишком длинный, чтобы отметить его слово за словом
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Затем одно напоминание для {people} в этой переписке уйдёт без вопроса, в течение {days} дн.
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Затем одно напоминание для {people} в этой переписке уйдёт без вопроса, в течение 1 дня
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Затем до {count} напоминаний для {people} в этой переписке уйдут без вопроса, в течение {days} дн.
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Затем до {count} напоминаний для {people} в этой переписке уйдут без вопроса, в течение 1 дня
 	This proposal holds no value to look for	В этом предложении нет значений для поиска
 	Track as an open loop	Отслеживать как открытый цикл
 	Track this thread	Отслеживать эту переписку
@@ -5295,3 +5300,4 @@ which	{n} messages	письма ({n})
 	1 overdue	Просрочено: 1
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Импортировано правил: {n}; выключено: 1, так как его учётной записи нет на этом компьютере
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Категории импортированы: новых {n}, изменено {changed}, пропущено 1 (её ключевое слово здесь у другой категории)
+	Ran	Выполнено

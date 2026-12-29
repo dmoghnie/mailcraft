@@ -226,6 +226,13 @@ fn a_backup_by_hand_shows_in_activity_stops_and_ends_in_one_notice() {
     show_options(&mut a);
     let texts = drawn(&ctx, &mut a);
     assert!(has(&texts, "3.0 GB in 12 files") && has(&texts, "as its database files"), "{texts:?}");
+    // One file in it: said as one.
+    let name = back_up_by_hand(&mut a, &folder);
+    let one = folder.join(&name).to_string_lossy().into_owned();
+    ended(&mut a, BackupReport { path: Some(one), files: 1, bytes: 3 << 20, ..BackupReport::default() });
+    frame(&ctx, &mut a, vec![]);
+    let texts = drawn(&ctx, &mut a);
+    assert!(texts.iter().any(|t| t.ends_with("3.0 MB in 1 file")), "{texts:?}");
 
     // Failed: said as an error, and under the card's row; no needs-you item for one by hand.
     back_up_by_hand(&mut a, &folder);

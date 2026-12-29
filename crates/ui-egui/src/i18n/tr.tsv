@@ -2142,6 +2142,7 @@ count	occurrences	kez
 	Archives	Arşiv dosyaları
 	Other files	Diğer dosyalar
 	{n} files	{n} dosya
+	1 file	1 dosya
 	Looking through your mail…	Postalarınız taranıyor…
 	From or to	Kimden veya kime
 	No file matches.	Eşleşen dosya yok.
@@ -2251,6 +2252,7 @@ count	occurrences	kez
 	Let it write and run scripts	Betik yazıp çalıştırmasına izin ver
 	Keep chats	Sohbetleri sakla
 	For {days} days	{days} gün
+	For 1 day	1 gün
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Sohbetler, MailCraft yapay zekâsına verilenleri ve onun söylediklerini, e-postalar dahil, tutar. Daha eskileri bu bilgisayardan silinir
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Bir betik postaları, etkinlikleri, kişileri, görevleri ve notları birçok adım yerine tek adımda bulur ve okur. MailCraft'ın içinde çalışır, dosya ya da ağ kullanmaz ve istediği her değişiklik onayınızı bekler.
 	When it fails, ask	Başarısız olursa şuna sor
@@ -2462,7 +2464,6 @@ count	occurrences	kez
 	Delegate	Yetki devret
 	Delegate meeting	Toplantıyı devret
 	Delegate…	Yetki devret…
-	Propose new time…	Yeni zaman öner…
 	Delegated	Devredildi
 	Invite…	Davet et…
 	Name <address>	Ad <adres>
@@ -2614,8 +2615,6 @@ count	occurrences	kez
 	Required or optional	Zorunlu veya isteğe bağlı
 	Required	Gerekli
 	Optional	İsteğe bağlı
-	Start of {title}	{title} başlangıcı
-	End of {title}	{title} bitişi
 	{name} (optional)	{name} (isteğe bağlı)
 	Hide Scheduling Assistant	Zamanlama Yardımcısını gizle
 	Scheduling Assistant	Zamanlama Yardımcısı
@@ -2666,6 +2665,7 @@ count	occurrences	kez
 	Nothing to clean up	Temizlenecek bir şey yok
 	{n} messages, none read	{n} ileti, hiçbiri okunmadı
 	{n} messages, {unread} unread	{n} ileti, {unread} okunmamış
+	{n} messages, 1 unread	{n} ileti, 1 okunmamış
 	Sweep all but the newest	En yenisi dışında hepsini süpür
 	Read mail older than {days} days in {account}	{account} içinde {days} günden eski okunmuş postalar
 	Archive them	Arşivle
@@ -2714,6 +2714,7 @@ count	occurrences	kez
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Asistanın aramaları postayı yalnızca kelimelerine göre değil konusuna göre de bulur: nomic-embed-text gibi bir gömme modeli. Her iletinin başı ona bir kez gönderilir. Yok: yalnızca kelimeler
 	Search by meaning stopped: {why}	Anlama göre arama durdu: {why}
 	{done} of {total} messages ready for search by meaning	{total} iletiden {done} tanesi anlama göre aramaya hazır
+	{done} of 1 message ready for search by meaning	1 iletiden {done} tanesi anlama göre aramaya hazır
 	Price of a million tokens read	Okunan bir milyon tokenin fiyatı
 	Price of a million tokens written	Yazılan bir milyon tokenin fiyatı
 	Cost a month, at most	Aylık en fazla maliyet
@@ -3408,6 +3409,7 @@ count	occurrences	kez
 	{file} isn't in it: its account was removed meanwhile	{file} dahil değil: hesabı bu sırada kaldırıldı
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} dahil değil: MailCraft veri dosyaları klasörünün dışında tutuluyor. Kendiniz yedekleyin.
 	{when}: {size} in {n} files	{when}: {n} dosyada {size}
+	{when}: {size} in 1 file	{when}: 1 dosyada {size}
 	Do not AutoArchive	Otomatik arşivleme yapma
 	Allow AutoArchive	Otomatik arşivlemeye izin ver
 	Move expired mail to Deleted Items	Süresi dolan postaları Silinmiş Öğeler'e taşı
@@ -3633,6 +3635,7 @@ count	occurrences	kez
 	it isn't in the Outbox any more	artık Giden Kutusunda değil
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	İletisinin gidip gitmediği bilinmiyor. Bu netleşene kadar başka hiçbir şey gönderilmez ve MailCraft yapay zekâsına burada yeniden sorulmaz
 	It stopped at the {n} minutes one reply may take	Bir yanıtın sürebileceği {n} dakikada durdu
+	It stopped at the 1 minute one reply may take	Bir yanıtın sürebileceği 1 dakikada durdu
 	It stopped at the {n} steps one reply may take	Bir yanıtın atabileceği {n} adımda durdu
 	It stopped at the {n} tokens one reply may read and write	Bir yanıtın okuyup yazabileceği {n} belirteçte durdu
 	It stopped at {money}, the most one reply may cost with its model	{money} tutarında durdu: modeliyle bir yanıt en çok bu kadar tutabilir
@@ -3711,7 +3714,9 @@ count	occurrences	kez
 	The server sends no delivery reports	Sunucu teslim raporu göndermiyor
 	The text changed: it's too long to mark word by word	Metin değişti: sözcük sözcük işaretlemek için çok uzun
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Sonra 1 gün boyunca bu yazışmada {people} kişisine bir takip iletisi sormadan gider
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sonra {days} gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Sonra 1 gün boyunca bu yazışmada {people} kişisine en çok {count} takip iletisi sormadan gider
 	This proposal holds no value to look for	Bu öneride aranacak bir değer yok
 	Track as an open loop	Açık döngü olarak izle
 	Track this thread	Bu yazışmayı izle
@@ -5282,3 +5287,4 @@ which	{n} messages	{n} ileti
 	1 overdue	1 gecikmiş
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	İçe aktarılan kural: {n} (1 tanesi kapalı, çünkü hesabı bu bilgisayarda değil)
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	İçe aktarılan kategoriler: {n} yeni, {changed} değişen, 1 dışarıda bırakılan (anahtar sözcüğü burada başka bir kategoriye ait)
+	Ran	Çalıştırıldı

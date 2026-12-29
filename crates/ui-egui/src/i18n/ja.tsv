@@ -2137,6 +2137,7 @@ count	occurrences	回
 	Archives	圧縮ファイル
 	Other files	その他のファイル
 	{n} files	{n} 個のファイル
+	1 file	1 個のファイル
 	Looking through your mail…	メールを確認しています…
 	From or to	差出人または宛先
 	No file matches.	一致するファイルはありません。
@@ -2246,6 +2247,7 @@ count	occurrences	回
 	Let it write and run scripts	スクリプトの作成と実行を許可
 	Keep chats	チャットの保存期間
 	For {days} days	{days} 日間
+	For 1 day	1 日間
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	チャットには MailCraft の AI に渡された内容と回答が、メールも含めて残ります。古いものはこのコンピューターから削除されます
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	スクリプトは、メール、予定、連絡先、タスク、メモを何度にも分けず一度で検索して読みます。MailCraft の中で動き、ファイルやネットワークは使わず、求める変更はあなたの承認を待ちます。
 	When it fails, ask	失敗したときに使う
@@ -2457,7 +2459,6 @@ count	occurrences	回
 	Delegate	代理を依頼
 	Delegate meeting	会議の代理を依頼
 	Delegate…	代理を依頼…
-	Propose new time…	新しい日時を提案…
 	Delegated	代理を依頼済み
 	Invite…	招待…
 	Name <address>	名前 <アドレス>
@@ -2609,8 +2610,6 @@ count	occurrences	回
 	Required or optional	必須または任意
 	Required	必須
 	Optional	任意
-	Start of {title}	{title}の開始
-	End of {title}	{title}の終了
 	{name} (optional)	{name} (任意)
 	Hide Scheduling Assistant	スケジュール アシスタントを隠す
 	Scheduling Assistant	スケジュール アシスタント
@@ -2661,6 +2660,7 @@ count	occurrences	回
 	Nothing to clean up	整理するものはありません
 	{n} messages, none read	{n} 件のメッセージ、既読なし
 	{n} messages, {unread} unread	{n} 件のメッセージ、未読 {unread} 件
+	{n} messages, 1 unread	{n} 件のメッセージ、未読 1 件
 	Sweep all but the newest	最新以外を一括削除
 	Read mail older than {days} days in {account}	{account} の {days} 日より前の既読メール
 	Archive them	アーカイブする
@@ -2709,6 +2709,7 @@ count	occurrences	回
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	アシスタントの検索は、言葉だけでなく内容でもメールを見つけます: nomic-embed-text などの埋め込みモデル。各メッセージの冒頭が一度だけ送られます。なし: 言葉のみ
 	Search by meaning stopped: {why}	意味での検索が止まりました: {why}
 	{done} of {total} messages ready for search by meaning	{total} 件中 {done} 件のメッセージが意味で検索できます
+	{done} of 1 message ready for search by meaning	1 件中 {done} 件のメッセージが意味で検索できます
 	Price of a million tokens read	読み取り 100 万トークンの価格
 	Price of a million tokens written	書き込み 100 万トークンの価格
 	Cost a month, at most	1 か月あたりの費用の上限
@@ -3404,6 +3405,7 @@ count	occurrences	回
 	{file} isn't in it: its account was removed meanwhile	{file} は含まれていません: そのアカウントは途中で削除されました
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} は含まれていません: MailCraft のデータ ファイル フォルダーの外に保存されています。ご自分でバックアップしてください。
 	{when}: {size} in {n} files	{when}: {size}、{n} 個のファイル
+	{when}: {size} in 1 file	{when}: {size}、1 個のファイル
 	Do not AutoArchive	自動アーカイブしない
 	Allow AutoArchive	自動アーカイブを許可
 	Move expired mail to Deleted Items	期限切れのメールを削除済みアイテムに移動
@@ -3629,6 +3631,7 @@ count	occurrences	回
 	it isn't in the Outbox any more	もう送信トレイにありません
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	メッセージが送信されたかどうかわかりません。これが解決するまで、これ以上は何も送信されず、ここで MailCraft の AI に再度尋ねることもありません
 	It stopped at the {n} minutes one reply may take	1 回の回答にかけられる時間 {n} 分で停止しました
+	It stopped at the 1 minute one reply may take	1 回の回答にかけられる時間 1 分で停止しました
 	It stopped at the {n} steps one reply may take	1 回の回答で使えるステップ数 {n} で停止しました
 	It stopped at the {n} tokens one reply may read and write	1 回の回答で読み書きできるトークン数 {n} で停止しました
 	It stopped at {money}, the most one reply may cost with its model	{money} で停止しました。このモデルでの 1 回の回答の上限額です
@@ -3707,7 +3710,9 @@ count	occurrences	回
 	The server sends no delivery reports	サーバーは配信通知を送りません
 	The text changed: it's too long to mark word by word	テキストが変更されました: 長すぎて単語ごとに示せません
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップ 1 通は確認なしで送信されます
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	以降 1 日間、この会話で {people} へのフォローアップ 1 通は確認なしで送信されます
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	以降 {days} 日間、この会話で {people} へのフォローアップを最大 {count} 通まで確認なしで送信します
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	以降 1 日間、この会話で {people} へのフォローアップを最大 {count} 通まで確認なしで送信します
 	This proposal holds no value to look for	この提案には調べる値がありません
 	Track as an open loop	進行中のループとして追跡
 	Track this thread	このスレッドを追跡する
@@ -5278,3 +5283,4 @@ which	{n} messages	{n} 件のメッセージ
 	1 overdue	期限切れ 1 件
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	{n} 件のルールをインポートしました。1 件はアカウントがこのコンピューターにないためオフです
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	分類をインポートしました: 新規 {n}、変更 {changed}、除外 1 (キーワードがここで別の分類のものです)
+	Ran	実行しました

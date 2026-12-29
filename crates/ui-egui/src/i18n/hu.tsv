@@ -2141,6 +2141,7 @@ count	occurrences	előfordulás
 	Archives	Tömörített fájlok
 	Other files	Egyéb fájlok
 	{n} files	{n} fájl
+	1 file	1 fájl
 	Looking through your mail…	A levelek átnézése…
 	From or to	Feladó vagy címzett
 	No file matches.	Nincs egyező fájl.
@@ -2250,6 +2251,7 @@ count	occurrences	előfordulás
 	Let it write and run scripts	Szkripteket írhat és futtathat
 	Keep chats	Csevegések megőrzése
 	For {days} days	{days} napig
+	For 1 day	1 napig
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	A csevegések tartalmazzák, amit a MailCraft MI-je kapott és mondott, a leveleket is. A régebbieket törli erről a számítógépről
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Egy szkript egyetlen lépésben keres és olvas leveleket, eseményeket, névjegyeket, feladatokat és jegyzeteket, sok helyett. A MailCraftban fut, fájlok és hálózat nélkül, és minden módosítás, amelyet kér, jóváhagyásra vár.
 	When it fails, ask	Ha nem sikerül, ezt kérdezze
@@ -2461,7 +2463,6 @@ count	occurrences	előfordulás
 	Delegate	Delegálás
 	Delegate meeting	Értekezlet delegálása
 	Delegate…	Delegálás…
-	Propose new time…	Új időpont javaslása…
 	Delegated	Delegálva
 	Invite…	Meghívás…
 	Name <address>	Név <cím>
@@ -2613,8 +2614,6 @@ count	occurrences	előfordulás
 	Required or optional	Kötelező vagy nem kötelező
 	Required	Kötelező
 	Optional	Nem kötelező
-	Start of {title}	{title} kezdete
-	End of {title}	{title} vége
 	{name} (optional)	{name} (nem kötelező)
 	Hide Scheduling Assistant	Ütemezési segéd elrejtése
 	Scheduling Assistant	Ütemezési segéd
@@ -2665,6 +2664,7 @@ count	occurrences	előfordulás
 	Nothing to clean up	Nincs mit takarítani
 	{n} messages, none read	{n} üzenet, egy sem olvasott
 	{n} messages, {unread} unread	{n} üzenet, {unread} olvasatlan
+	{n} messages, 1 unread	{n} üzenet, 1 olvasatlan
 	Sweep all but the newest	Söprés a legújabb kivételével
 	Read mail older than {days} days in {account}	{days} napnál régebbi olvasott levelek itt: {account}
 	Archive them	Archiválás
@@ -2713,6 +2713,7 @@ count	occurrences	előfordulás
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Az asszisztens keresései a levelet a témája és a szavai szerint is megtalálják: egy beágyazási modell, például a nomic-embed-text. Minden üzenet eleje egyszer kerül elküldésre neki. Nincs: csak a szavak
 	Search by meaning stopped: {why}	A jelentés szerinti keresés leállt: {why}
 	{done} of {total} messages ready for search by meaning	{total} üzenetből {done} kész a jelentés szerinti kereséshez
+	{done} of 1 message ready for search by meaning	1 üzenetből {done} kész a jelentés szerinti kereséshez
 	Price of a million tokens read	Egymillió olvasott token ára
 	Price of a million tokens written	Egymillió írt token ára
 	Cost a month, at most	Havi költség, legfeljebb
@@ -3408,6 +3409,7 @@ count	occurrences	előfordulás
 	{file} isn't in it: its account was removed meanwhile	{file} nincs benne: a fiókját közben eltávolították
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} nincs benne: a MailCraft adatfájl-mappáján kívül van. Mentsd el magad.
 	{when}: {size} in {n} files	{when}: {size}, {n} fájl
+	{when}: {size} in 1 file	{when}: {size}, 1 fájl
 	Do not AutoArchive	Ne archiválja automatikusan
 	Allow AutoArchive	Automatikus archiválás engedélyezése
 	Move expired mail to Deleted Items	Lejárt levelek áthelyezése a Törölt elemek mappába
@@ -3633,6 +3635,7 @@ count	occurrences	előfordulás
 	it isn't in the Outbox any more	már nincs a kimenő üzenetek között
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nem tudni, hogy az üzenet elment-e. Amíg ez nem tisztázódik, semmi más nem megy el, és a MailCraft MI-jét itt nem kérdezzük újra
 	It stopped at the {n} minutes one reply may take	Megállt egy válasz megengedett idejénél (perc): {n}
+	It stopped at the 1 minute one reply may take	Megállt egy válasz megengedett idejénél (perc): 1
 	It stopped at the {n} steps one reply may take	Megállt egy válasz megengedett lépésszámánál: {n}
 	It stopped at the {n} tokens one reply may read and write	Megállt az egy válasz által olvasható és írható tokenek számánál: {n}
 	It stopped at {money}, the most one reply may cost with its model	Megállt ennél: {money}; a modelljével egy válasz legfeljebb ennyibe kerülhet
@@ -3711,7 +3714,9 @@ count	occurrences	előfordulás
 	The server sends no delivery reports	A kiszolgáló nem küld kézbesítési jelentést
 	The text changed: it's too long to mark word by word	A szöveg megváltozott: túl hosszú ahhoz, hogy szavanként jelölhető legyen
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Ezután egy emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Ezután egy emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, 1 napig
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Ezután legfeljebb {count} emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, {days} napig
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Ezután legfeljebb {count} emlékeztető megy {people} részére ebben a beszélgetésben kérdés nélkül, 1 napig
 	This proposal holds no value to look for	Ebben a javaslatban nincs kereshető érték
 	Track as an open loop	Követés nyitott ügyként
 	Track this thread	Beszélgetés követése
@@ -5282,3 +5287,4 @@ which	{n} messages	{n} üzenet
 	1 overdue	1 lejárt
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Importált szabályok: {n} (1 kikapcsolva, mert a hozzá tartozó fiók nincs ezen a számítógépen)
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Kategóriák importálva: {n} új, {changed} módosított, 1 kihagyva (a kulcsszava itt már másik kategóriához tartozik)
+	Ran	Lefutott

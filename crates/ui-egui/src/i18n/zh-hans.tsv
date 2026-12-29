@@ -2146,6 +2146,7 @@ count	occurrences	次
 	Archives	压缩文件
 	Other files	其他文件
 	{n} files	{n} 个文件
+	1 file	1 个文件
 	Looking through your mail…	正在查看邮件…
 	From or to	发件人或收件人
 	No file matches.	没有匹配的文件。
@@ -2255,6 +2256,7 @@ count	occurrences	次
 	Let it write and run scripts	允许编写并运行脚本
 	Keep chats	保留聊天
 	For {days} days	{days} 天
+	For 1 day	1 天
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	聊天保存了 MailCraft 的 AI 收到和说出的内容，包括邮件。更早的聊天会从这台电脑上删除
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	脚本一步就能查找并读取邮件、日程、联系人、任务和笔记，而不必分很多步。它在 MailCraft 内运行，不使用文件或网络，它要求的任何更改都会等待你的批准。
 	When it fails, ask	失败时改问
@@ -2466,7 +2468,6 @@ count	occurrences	次
 	Delegate	委托他人
 	Delegate meeting	委托他人参加会议
 	Delegate…	委托他人…
-	Propose new time…	提议新时间…
 	Delegated	已委托
 	Invite…	邀请…
 	Name <address>	姓名 <地址>
@@ -2618,8 +2619,6 @@ count	occurrences	次
 	Required or optional	必需或可选
 	Required	必需
 	Optional	可选
-	Start of {title}	{title} 的开始
-	End of {title}	{title} 的结束
 	{name} (optional)	{name}（可选）
 	Hide Scheduling Assistant	隐藏日程安排助理
 	Scheduling Assistant	日程安排助理
@@ -2670,6 +2669,7 @@ count	occurrences	次
 	Nothing to clean up	没有需要清理的内容
 	{n} messages, none read	{n} 封邮件，均未读
 	{n} messages, {unread} unread	{n} 封邮件，{unread} 封未读
+	{n} messages, 1 unread	{n} 封邮件，1 封未读
 	Sweep all but the newest	清扫除最新一封外的全部邮件
 	Read mail older than {days} days in {account}	{account} 中超过 {days} 天的已读邮件
 	Archive them	将其存档
@@ -2718,6 +2718,7 @@ count	occurrences	次
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	助手的搜索不仅按字词，也按内容查找邮件：一个嵌入模型，例如 nomic-embed-text。每封邮件的开头只发送给它一次。无：仅按字词
 	Search by meaning stopped: {why}	按含义搜索已停止：{why}
 	{done} of {total} messages ready for search by meaning	{total} 封邮件中有 {done} 封可按含义搜索
+	{done} of 1 message ready for search by meaning	1 封邮件中有 {done} 封可按含义搜索
 	Price of a million tokens read	读取一百万个令牌的价格
 	Price of a million tokens written	写入一百万个令牌的价格
 	Cost a month, at most	每月费用上限
@@ -3413,6 +3414,7 @@ count	occurrences	次
 	{file} isn't in it: its account was removed meanwhile	{file} 未包含在内：其帐户在此期间已被删除
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} 未包含在内：它保存在 MailCraft 数据文件文件夹之外。请自行备份。
 	{when}: {size} in {n} files	{when}：{size}，{n} 个文件
+	{when}: {size} in 1 file	{when}：{size}，1 个文件
 	Do not AutoArchive	不自动存档
 	Allow AutoArchive	允许自动存档
 	Move expired mail to Deleted Items	将过期邮件移到已删除邮件
@@ -3638,6 +3640,7 @@ count	occurrences	次
 	it isn't in the Outbox any more	它已不在发件箱中
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	不清楚它的邮件是否已发出。在弄清之前，不会再发送任何内容，也不会在这里再次询问 MailCraft 的 AI
 	It stopped at the {n} minutes one reply may take	已在一次回答可用的 {n} 分钟处停止
+	It stopped at the 1 minute one reply may take	已在一次回答可用的 1 分钟处停止
 	It stopped at the {n} steps one reply may take	已在一次回答可用的 {n} 个步骤处停止
 	It stopped at the {n} tokens one reply may read and write	已在一次回答可读写的 {n} 个令牌处停止
 	It stopped at {money}, the most one reply may cost with its model	已在 {money} 处停止：这是其模型一次回答的费用上限
@@ -3716,7 +3719,9 @@ count	occurrences	次
 	The server sends no delivery reports	服务器不发送送达报告
 	The text changed: it's too long to mark word by word	文本已更改：太长，无法逐词标记
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	之后 {days} 天内，此对话中发给 {people} 的一封跟进邮件无需询问即可发送
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	之后 1 天内，此对话中发给 {people} 的一封跟进邮件无需询问即可发送
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	之后 {days} 天内，此对话中发给 {people} 的跟进邮件最多 {count} 封无需询问即可发送
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	之后 1 天内，此对话中发给 {people} 的跟进邮件最多 {count} 封无需询问即可发送
 	This proposal holds no value to look for	此提议没有可查找的值
 	Track as an open loop	作为进行中的跟进来追踪
 	Track this thread	跟踪此对话
@@ -5287,3 +5292,4 @@ which	{n} messages	{n} 封邮件
 	1 overdue	1 个已逾期
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	已导入 {n} 条规则；1 条因其帐户不在此计算机上而关闭
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	已导入类别：新增 {n} 个，更改 {changed} 个，略过 1 个（其关键字在此处属于另一个类别）
+	Ran	已运行

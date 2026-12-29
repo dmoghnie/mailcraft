@@ -2142,6 +2142,7 @@ count	occurrences	ocorrências
 	Archives	Arquivos compactados
 	Other files	Outros arquivos
 	{n} files	{n} arquivos
+	1 file	1 arquivo
 	Looking through your mail…	Verificando seus e-mails…
 	From or to	De ou para
 	No file matches.	Nenhum arquivo corresponde.
@@ -2251,6 +2252,7 @@ count	occurrences	ocorrências
 	Let it write and run scripts	Deixar que escreva e execute scripts
 	Keep chats	Manter conversas
 	For {days} days	Por {days} dias
+	For 1 day	Por 1 dia
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	As conversas guardam o que a IA do MailCraft recebeu e disse, incluindo e-mails. As mais antigas são excluídas deste computador
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Um script encontra e lê e-mails, eventos, contatos, tarefas e notas em um só passo em vez de muitos. Ele roda dentro do MailCraft, sem arquivos nem rede, e qualquer mudança que pedir aguarda a sua aprovação.
 	When it fails, ask	Se falhar, perguntar a
@@ -2462,7 +2464,6 @@ count	occurrences	ocorrências
 	Delegate	Delegar
 	Delegate meeting	Delegar reunião
 	Delegate…	Delegar…
-	Propose new time…	Propor novo horário…
 	Delegated	Delegada
 	Invite…	Convidar…
 	Name <address>	Nome <endereço>
@@ -2614,8 +2615,6 @@ count	occurrences	ocorrências
 	Required or optional	Obrigatório ou opcional
 	Required	Obrigatório
 	Optional	Opcional
-	Start of {title}	Início de {title}
-	End of {title}	Fim de {title}
 	{name} (optional)	{name} (opcional)
 	Hide Scheduling Assistant	Ocultar Assistente de Agendamento
 	Scheduling Assistant	Assistente de Agendamento
@@ -2666,6 +2665,7 @@ count	occurrences	ocorrências
 	Nothing to clean up	Nada para limpar
 	{n} messages, none read	{n} mensagens, nenhuma lida
 	{n} messages, {unread} unread	{n} mensagens, {unread} não lidas
+	{n} messages, 1 unread	{n} mensagens, 1 não lida
 	Sweep all but the newest	Varrer todas menos a mais recente
 	Read mail older than {days} days in {account}	E-mails lidos com mais de {days} dias em {account}
 	Archive them	Arquivá-los
@@ -2714,6 +2714,7 @@ count	occurrences	ocorrências
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	As buscas do assistente encontram e-mails pelo assunto além das palavras: um modelo de embeddings, como nomic-embed-text. O início de cada mensagem é enviado a ele uma vez. Nenhum: só as palavras
 	Search by meaning stopped: {why}	A busca por significado parou: {why}
 	{done} of {total} messages ready for search by meaning	{done} de {total} mensagens prontas para busca por significado
+	{done} of 1 message ready for search by meaning	{done} de 1 mensagem pronta para busca por significado
 	Price of a million tokens read	Preço de um milhão de tokens lidos
 	Price of a million tokens written	Preço de um milhão de tokens escritos
 	Cost a month, at most	Custo por mês, no máximo
@@ -3408,6 +3409,7 @@ count	occurrences	ocorrências
 	{file} isn't in it: its account was removed meanwhile	{file} não está nele: a conta foi removida nesse meio-tempo
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} não está nele: fica fora da pasta de arquivos de dados do MailCraft. Faça você mesmo o backup dele.
 	{when}: {size} in {n} files	{when}: {size} em {n} arquivos
+	{when}: {size} in 1 file	{when}: {size} em 1 arquivo
 	Do not AutoArchive	Não autoarquivar
 	Allow AutoArchive	Permitir autoarquivar
 	Move expired mail to Deleted Items	Mover emails expirados para Itens excluídos
@@ -3633,6 +3635,7 @@ count	occurrences	ocorrências
 	it isn't in the Outbox any more	ela não está mais na caixa de saída
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Não se sabe se a mensagem foi enviada. Nada mais é enviado, e a IA do MailCraft não é consultada de novo aqui, até isso ser resolvido
 	It stopped at the {n} minutes one reply may take	Parou nos {n} minutos que uma resposta pode levar
+	It stopped at the 1 minute one reply may take	Parou no minuto que uma resposta pode levar
 	It stopped at the {n} steps one reply may take	Parou nas {n} etapas que uma resposta pode levar
 	It stopped at the {n} tokens one reply may read and write	Parou nos {n} tokens que uma resposta pode ler e escrever
 	It stopped at {money}, the most one reply may cost with its model	Parou em {money}, o máximo que uma resposta pode custar com o modelo dela
@@ -3711,7 +3714,9 @@ count	occurrences	ocorrências
 	The server sends no delivery reports	O servidor não envia relatórios de entrega
 	The text changed: it's too long to mark word by word	O texto mudou: é longo demais para marcar palavra por palavra
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Depois, um acompanhamento para {people} nesta conversa sai sem perguntar, por {days} dias
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Depois, um acompanhamento para {people} nesta conversa sai sem perguntar, por 1 dia
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Depois, até {count} acompanhamentos para {people} nesta conversa saem sem perguntar, por {days} dias
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Depois, até {count} acompanhamentos para {people} nesta conversa saem sem perguntar, por 1 dia
 	This proposal holds no value to look for	Esta proposta não tem nenhum valor para procurar
 	Track as an open loop	Acompanhar como acompanhamento aberto
 	Track this thread	Acompanhar esta conversa
@@ -5282,3 +5287,4 @@ which	{n} messages	{n} mensagens
 	1 overdue	1 atrasada
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Regras importadas: {n}; 1 desativada, pois a conta dela não está neste computador
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Categorias importadas. Novas: {n}, alteradas: {changed}, deixadas de fora: 1 (a palavra-chave dela é de outra categoria aqui)
+	Ran	Executado

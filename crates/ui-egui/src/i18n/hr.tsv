@@ -3367,6 +3367,7 @@ letter	Sun	Ne
 	Archives	Arhive
 	Other files	Ostale datoteke
 	{n} files	Datoteke: {n}
+	1 file	1 datoteka
 	Looking through your mail…	Pretraživanje vaše pošte…
 	From or to	Od ili za
 	No file matches.	Nijedna datoteka ne odgovara.
@@ -3476,6 +3477,7 @@ letter	Sun	Ne
 	Let it write and run scripts	Dopusti mu pisanje i pokretanje skripti
 	Keep chats	Čuvaj chatove
 	For {days} days	Dana: {days}
+	For 1 day	1 dan
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Chatovi sadrže što je MailCraftov AI dobio i rekao, uključujući poštu. Stariji se brišu s ovog računala
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Skripta pronalazi i čita poštu, događaje, kontakte, zadatke i bilješke u jednom koraku umjesto u mnogo njih. Radi unutar MailCrafta, bez datoteka i mreže, a promjena koju zahtijeva čeka vaše odobrenje.
 	When it fails, ask	Kad ne uspije, pitaj
@@ -3644,7 +3646,6 @@ letter	Sun	Ne
 	{name} is in your contacts without this address.	{name} je u vašim kontaktima bez ove adrese.
 	{name} is in your contacts at {addresses}.	{name} je u vašim kontaktima na adresama {addresses}.
 	Add this address to their contact…	Dodaj ovu adresu njihovu kontaktu…
-	Propose new time…	Predloži novo vrijeme…
 	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Promjene koje Poništi vraća, a AI agenti ih čine bez pitanja, u navedenim računima. Nikad nakon što ih je probudila nova pošta
 	Always allowed for AI agents	Uvijek dopušteno AI agentima
 	Changes AI agents proposed, waiting for your answer	Promjene koje su AI agenti predložili i čekaju vaš odgovor
@@ -3673,8 +3674,6 @@ letter	Sun	Ne
 	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} predlaže novo vrijeme za {summary} dana {occurrence}: {when}.
 	Drag to move the meeting	Povucite za premještanje sastanka
 	Required or optional	Obavezno ili neobavezno
-	Start of {title}	Početak: {title}
-	End of {title}	Kraj: {title}
 	{name} (optional)	{name} (neobavezno)
 	Change an automation	Promijeni automatizaciju
 	Add an automation	Dodaj automatizaciju
@@ -3718,6 +3717,7 @@ letter	Sun	Ne
 	Nothing to clean up	Nema što očistiti
 	{n} messages, none read	Poruke: {n}, nijedna pročitana
 	{n} messages, {unread} unread	Poruke: {n}, nepročitanih: {unread}
+	{n} messages, 1 unread	Poruke: {n}, nepročitanih: 1
 	Sweep all but the newest	Očisti sve osim najnovijih
 	Read mail older than {days} days in {account}	Pročitana pošta starija od {days} dana u računu {account}
 	Archive them	Arhiviraj ih
@@ -3766,6 +3766,7 @@ letter	Sun	Ne
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Pretraživanja pomoćnika pronalaze poštu po onome o čemu govori, a ne samo po riječima: model ugradnje, primjerice nomic-embed-text. Početak svake poruke šalje mu se jednom. Nijedan: samo riječi
 	Search by meaning stopped: {why}	Pretraživanje po značenju zaustavljeno: {why}
 	{done} of {total} messages ready for search by meaning	Poruke spremne za pretraživanje po značenju: {done} od {total}
+	{done} of 1 message ready for search by meaning	Poruke spremne za pretraživanje po značenju: {done} od 1
 	Price of a million tokens read	Cijena milijun pročitanih tokena
 	Price of a million tokens written	Cijena milijun napisanih tokena
 	Cost a month, at most	Najviši trošak mjesečno
@@ -4154,6 +4155,7 @@ letter	Sun	Ne
 	{file} isn't in it: its account was removed meanwhile	{file} nije u njoj: njezin je račun u međuvremenu uklonjen
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} nije u njoj: čuva se izvan mape s MailCraftovim datotekama podataka. Sigurnosno je kopirajte sami.
 	{when}: {size} in {n} files	{when}: {size} u datotekama: {n}
+	{when}: {size} in 1 file	{when}: {size} u 1 datoteci
 	Do not AutoArchive	Ne arhiviraj automatski
 	Allow AutoArchive	Dopusti automatsko arhiviranje
 	Move expired mail to Deleted Items	Premjesti istekle poruke u Izbrisane stavke
@@ -4376,6 +4378,7 @@ letter	Sun	Ne
 	it isn't in the Outbox any more	više nije u izlaznoj pošti
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nije poznato je li njezina poruka otišla. Ništa se više ne šalje i MailCraftov AI se ovdje ne pita ponovno dok se to ne razriješi
 	It stopped at the {n} minutes one reply may take	Zaustavilo se na {n} minuta, koliko jedan odgovor smije trajati
+	It stopped at the 1 minute one reply may take	Zaustavilo se na 1 minuti, koliko jedan odgovor smije trajati
 	It stopped at the {n} steps one reply may take	Zaustavilo se na {n} koraka, koliko jedan odgovor smije imati
 	It stopped at the {n} tokens one reply may read and write	Zaustavilo se na {n} tokena, koliko jedan odgovor smije pročitati i napisati
 	It stopped at {money}, the most one reply may cost with its model	Zaustavilo se na {money}, najviše što jedan odgovor smije koštati s njegovim modelom
@@ -4454,7 +4457,9 @@ letter	Sun	Ne
 	The server sends no delivery reports	Poslužitelj ne šalje izvješća o dostavi
 	The text changed: it's too long to mark word by word	Tekst se promijenio: predug je za označavanje riječ po riječ
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Tada jedan podsjetnik osobama {people} u ovom razgovoru ide bez pitanja, {days} dana
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Tada jedan podsjetnik osobama {people} u ovom razgovoru ide bez pitanja, 1 dan
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Tada najviše podsjetnika ({count}) osobama {people} u ovom razgovoru ide bez pitanja, {days} dana
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Tada najviše podsjetnika ({count}) osobama {people} u ovom razgovoru ide bez pitanja, 1 dan
 	This proposal holds no value to look for	Ovaj prijedlog ne sadrži vrijednost za traženje
 	Track as an open loop	Prati kao otvoreni slučaj
 	Track this thread	Prati ovu nit
@@ -5299,3 +5304,4 @@ which	{n} messages	{n} poruka
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Odaberi indeksiraju li se datoteke već u mapi za MailCraftov AI
 	Look through the folders' files again for MailCraft's AI	Ponovno pregledaj datoteke mapa za MailCraftov AI
 	Indexed documents	Indeksirani dokumenti
+	Ran	Izvršeno

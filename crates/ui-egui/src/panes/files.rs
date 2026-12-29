@@ -40,7 +40,11 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
             }
         }
         ui.add_space(8.0);
-        ui.label(RichText::new(tf!("{n} files", n = s.files_shown().len())).color(t.faint).small());
+        let count = match s.files_shown().len() {
+            1 => tl!("1 file").to_string(),
+            n => tf!("{n} files", n = n),
+        };
+        ui.label(RichText::new(count).color(t.faint).small());
         if !s.files_done() {
             ui.horizontal(|ui| {
                 ui.spinner();

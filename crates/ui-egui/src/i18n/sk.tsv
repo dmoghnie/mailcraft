@@ -2155,6 +2155,7 @@ count	occurrences	opakovaní
 	Archives	Archívy
 	Other files	Ostatné súbory
 	{n} files	Súbory: {n}
+	1 file	1 súbor
 	Looking through your mail…	Prezerá sa pošta…
 	From or to	Od alebo komu
 	No file matches.	Žiadny súbor nezodpovedá.
@@ -2264,6 +2265,7 @@ count	occurrences	opakovaní
 	Let it write and run scripts	Povoliť písať a spúšťať skripty
 	Keep chats	Uchovávať konverzácie
 	For {days} days	{days} dní
+	For 1 day	1 deň
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Konverzácie obsahujú, čo AI MailCraftu dostala a povedala, vrátane pošty. Staršie sa z tohto počítača odstránia
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Skript nájde a prečíta poštu, udalosti, kontakty, úlohy a poznámky v jednom kroku namiesto mnohých. Beží v MailCrafte, bez súborov a siete, a každá zmena, o ktorú žiada, čaká na vaše schválenie.
 	When it fails, ask	Keď zlyhá, opýtať sa
@@ -2475,7 +2477,6 @@ count	occurrences	opakovaní
 	Delegate	Delegovať
 	Delegate meeting	Delegovať schôdzu
 	Delegate…	Delegovať…
-	Propose new time…	Navrhnúť nový čas…
 	Delegated	Delegované
 	Invite…	Pozvať…
 	Name <address>	Meno <adresa>
@@ -2627,8 +2628,6 @@ count	occurrences	opakovaní
 	Required or optional	Povinný alebo voliteľný
 	Required	Povinný
 	Optional	Voliteľný
-	Start of {title}	Začiatok: {title}
-	End of {title}	Koniec: {title}
 	{name} (optional)	{name} (voliteľný)
 	Hide Scheduling Assistant	Skryť Asistenta plánovania
 	Scheduling Assistant	Asistent plánovania
@@ -2679,6 +2678,7 @@ count	occurrences	opakovaní
 	Nothing to clean up	Nie je čo upratať
 	{n} messages, none read	Správy: {n}, žiadna prečítaná
 	{n} messages, {unread} unread	Správy: {n}, neprečítané: {unread}
+	{n} messages, 1 unread	Správy: {n}, neprečítané: 1
 	Sweep all but the newest	Vymiesť všetky okrem najnovšej
 	Read mail older than {days} days in {account}	Prečítaná pošta staršia ako {days} dní v {account}
 	Archive them	Archivovať ich
@@ -2727,6 +2727,7 @@ count	occurrences	opakovaní
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Vyhľadávania asistenta nachádzajú poštu podľa jej témy, nielen podľa slov: model vnorení, napríklad nomic-embed-text. Začiatok každej správy sa mu pošle raz. Žiadny: iba slová
 	Search by meaning stopped: {why}	Vyhľadávanie podľa významu sa zastavilo: {why}
 	{done} of {total} messages ready for search by meaning	Pripravené na vyhľadávanie podľa významu: {done} z {total} správ
+	{done} of 1 message ready for search by meaning	Pripravené na vyhľadávanie podľa významu: {done} z 1 správy
 	Price of a million tokens read	Cena milióna prečítaných tokenov
 	Price of a million tokens written	Cena milióna napísaných tokenov
 	Cost a month, at most	Náklady za mesiac, najviac
@@ -3422,6 +3423,7 @@ count	occurrences	opakovaní
 	{file} isn't in it: its account was removed meanwhile	{file} v nej nie je: jeho účet bol medzitým odstránený
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} v nej nie je: je uložený mimo priečinka dátových súborov MailCraft. Zálohujte ho sami.
 	{when}: {size} in {n} files	{when}: {size} v {n} súboroch
+	{when}: {size} in 1 file	{when}: {size} v 1 súbore
 	Do not AutoArchive	Nearchivovať automaticky
 	Allow AutoArchive	Povoliť automatickú archiváciu
 	Move expired mail to Deleted Items	Presúvať vypršanú poštu do priečinka Odstránené položky
@@ -3647,6 +3649,7 @@ count	occurrences	opakovaní
 	it isn't in the Outbox any more	už nie je v pošte na odoslanie
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Nie je známe, či správa odišla. Kým sa to nevyjasní, nič ďalšie sa neodošle a AI v MailCraft sa tu znova nepýta
 	It stopped at the {n} minutes one reply may take	Zastavené pri {n} minútach, ktoré môže jedna odpoveď trvať
+	It stopped at the 1 minute one reply may take	Zastavené pri 1 minúte, ktorú môže jedna odpoveď trvať
 	It stopped at the {n} steps one reply may take	Zastavené pri {n} krokoch, ktoré môže jedna odpoveď trvať
 	It stopped at the {n} tokens one reply may read and write	Zastavené pri {n} tokenoch, ktoré môže jedna odpoveď prečítať a zapísať
 	It stopped at {money}, the most one reply may cost with its model	Zastavené pri {money}: toľko môže nanajvýš stáť jedna odpoveď s jej modelom
@@ -3725,7 +3728,9 @@ count	occurrences	opakovaní
 	The server sends no delivery reports	Server neposiela správy o doručení
 	The text changed: it's too long to mark word by word	Text sa zmenil: je príliš dlhý na označenie slovo po slove
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Potom jedno pripomenutie pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Potom jedno pripomenutie pre {people} v tejto konverzácii odíde bez pýtania, počas 1 dňa
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Potom až {count} pripomenutí pre {people} v tejto konverzácii odíde bez pýtania, počas {days} dní
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Potom až {count} pripomenutí pre {people} v tejto konverzácii odíde bez pýtania, počas 1 dňa
 	This proposal holds no value to look for	Tento návrh neobsahuje žiadnu hodnotu na vyhľadanie
 	Track as an open loop	Sledovať ako otvorenú slučku
 	Track this thread	Sledovať túto konverzáciu
@@ -5296,3 +5301,4 @@ which	{n} messages	správy ({n})
 	1 overdue	Po termíne: 1
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Importované pravidlá: {n} (vypnuté: 1, lebo jeho konto nie je na tomto počítači)
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Importované kategórie – nové: {n}, zmenené: {changed}, vynechané: 1 (jej kľúčové slovo tu patrí inej kategórii)
+	Ran	Spustené

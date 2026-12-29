@@ -131,16 +131,23 @@ fn allowed(c: &Choices) -> String {
 
 /// What will be allowed, said: up to `follow_ups` to `people` in this conversation, for `days`.
 pub(super) fn allowed_said(people: &str, follow_ups: u8, days: i64) -> String {
-    match follow_ups {
-        0 => tl!("Nothing more goes without asking: each later message is asked").to_string(),
-        1 => tf!("Then one follow-up to {people} in this conversation goes without asking, for {days} days", people = people, days = days),
-        n => tf!(
+    match (follow_ups, days) {
+        (0, _) => tl!("Nothing more goes without asking: each later message is asked").to_string(),
+        (1, 1) => tf!("Then one follow-up to {people} in this conversation goes without asking, for 1 day", people = people),
+        (1, _) => tf!("Then one follow-up to {people} in this conversation goes without asking, for {days} days", people = people, days = days),
+        (n, 1) => tf!("Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day", count = n, people = people),
+        (n, _) => tf!(
             "Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days",
             count = n,
             people = people,
             days = days
         ),
     }
+}
+
+/// How long an approval lasts, in its drop-down: "30 days", and the one day an agent may propose.
+fn days_said(days: i64) -> String {
+    if days == 1 { tl!("1 day").to_string() } else { tf!("{n} days", n = days) }
 }
 
 /// What approving does now (`now`) and what it allows after, in one line that stands out: the
@@ -311,10 +318,10 @@ pub(super) fn terms(t: &Tokens, ui: &mut Ui, follow_ups: &mut u8, days: &mut i64
         ui.add(egui::DragValue::new(follow_ups).range(0..=FOLLOW_UPS_MOST)).labelled_by(named.id);
         ui.add_space(GAP_S);
         ui.label(RichText::new(tl!("For")).font(theme::regular(CAPTION)).color(t.text));
-        let r = widgets::dropdown_label(ui, &tf!("{n} days", n = *days), t);
+        let r = widgets::dropdown_label(ui, &days_said(*days), t);
         crate::menus::drop_down(&r).show(|ui| {
             for d in DAYS {
-                if ui.selectable_label(*days == d, tf!("{n} days", n = d)).clicked() {
+                if ui.selectable_label(*days == d, days_said(d)).clicked() {
                     *days = d;
                     ui.close();
                 }
@@ -399,5 +406,16 @@ mod tests {
             "Then up to 3 follow-ups to dana@client.example, lee@client.example in this conversation go without asking, for 30 days"
         );
         assert!(allowed(&Choices { follow_ups: 0, ..c }).starts_with("Nothing more"));
+    }
+
+    /// One day, as an agent may propose, is said as one: in the sentence and in the drop-down.
+    #[test]
+    fn an_approval_for_one_day_is_not_said_as_several() {
+        const DANA: &str = "dana@client.example";
+        assert_eq!(allowed_said(DANA, 1, 1), format!("Then one follow-up to {DANA} in this conversation goes without asking, for 1 day"));
+        assert_eq!(allowed_said(DANA, 3, 1), format!("Then up to 3 follow-ups to {DANA} in this conversation go without asking, for 1 day"));
+        assert_eq!(allowed_said(DANA, 1, 7), format!("Then one follow-up to {DANA} in this conversation goes without asking, for 7 days"));
+        assert!(allowed_said(DANA, 0, 1).starts_with("Nothing more"));
+        assert_eq!((days_said(1), days_said(30)), ("1 day".to_string(), "30 days".to_string()));
     }
 }

@@ -23,6 +23,7 @@ fn cap_said(end: &ReplyEnd) -> Option<String> {
     Some(match end {
         ReplyEnd::Limit { limit: ReplyLimit::Steps, cap } => tf!("It stopped at the {n} steps one reply may take", n = n(*cap)),
         ReplyEnd::Limit { limit: ReplyLimit::Tokens, cap } => tf!("It stopped at the {n} tokens one reply may read and write", n = n(*cap)),
+        ReplyEnd::Limit { limit: ReplyLimit::Time, cap } if cap / 60 == 1 => tl!("It stopped at the 1 minute one reply may take").to_string(),
         ReplyEnd::Limit { limit: ReplyLimit::Time, cap } => tf!("It stopped at the {n} minutes one reply may take", n = n(cap / 60)),
         ReplyEnd::Limit { limit: ReplyLimit::Money, cap } => {
             tf!("It stopped at {money}, the most one reply may cost with its model", money = money_said(*cap))
@@ -169,6 +170,7 @@ mod tests {
         let limit = |limit, cap| cap_said(&ReplyEnd::Limit { limit, cap });
         assert_eq!(limit(ReplyLimit::Steps, 24).as_deref(), Some("It stopped at the 24 steps one reply may take"));
         assert_eq!(limit(ReplyLimit::Time, 600).as_deref(), Some("It stopped at the 10 minutes one reply may take"));
+        assert_eq!(limit(ReplyLimit::Time, 60).as_deref(), Some("It stopped at the 1 minute one reply may take"), "one, said as one");
         assert!(limit(ReplyLimit::Tokens, 400_000).is_some_and(|said| said.contains("tokens one reply may read and write")));
         let budget = |budget| cap_said(&ReplyEnd::Budget { model: "Small".into(), budget, fallback: None });
         assert_eq!(budget(BudgetUsed::MonthTokens(100)).as_deref(), Some("Small has used its 100 tokens for this month"));

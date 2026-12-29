@@ -249,7 +249,11 @@ fn digest_account(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) 
 /// How long the chats with the assistant are kept: until deleted, or so many days.
 fn keep_chats(t: &Tokens, ui: &mut Ui, days: u32, acts: &mut Vec<Action>) {
     let about = tl!("Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer");
-    let shown = |d: u32| if d == 0 { tl!("Always").to_string() } else { tf!("For {days} days", days = d) };
+    let shown = |d: u32| match d {
+        0 => tl!("Always").to_string(),
+        1 => tl!("For 1 day").to_string(),
+        d => tf!("For {days} days", days = d),
+    };
     setting(ui, t, false, tl!("Keep chats"), Some(about), |ui| {
         let r = egui::ComboBox::from_id_salt("ai-keep-chats")
             .width(160.0)
@@ -658,7 +662,12 @@ fn meaning_about(s: &Session) -> String {
     if total == 0 {
         return about.to_string();
     }
-    format!("{about}\n{}", tf!("{done} of {total} messages ready for search by meaning", done = done, total = total))
+    let ready = if total == 1 {
+        tf!("{done} of 1 message ready for search by meaning", done = done)
+    } else {
+        tf!("{done} of {total} messages ready for search by meaning", done = done, total = total)
+    };
+    format!("{about}\n{ready}")
 }
 
 /// How far each account's mail may go: to no model, to those on this computer or its network,
@@ -724,7 +733,7 @@ pub(super) fn record(s: &Session, t: &Tokens, ui: &mut Ui) {
             ui.label(RichText::new(tl!("Nothing sent yet.")).color(t.faint).small());
             ui.add_space(8.0);
         }
-        history::show(s, ui, false, |ui, i, e| {
+        history::show(s, ui, |ui, i, e| {
             let when = crate::i18n::date(&dates::list_time(e.at, &s.clock));
             let purpose = history::purpose(&e.purpose);
             let mut lines = vec![sent::went_to(e)];

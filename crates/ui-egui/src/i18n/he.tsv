@@ -2137,6 +2137,7 @@ count	occurrences	פעמים
 	Archives	קבצים דחוסים
 	Other files	קבצים אחרים
 	{n} files	{n} קבצים
+	1 file	קובץ אחד
 	Looking through your mail…	עובר על הדואר שלך…
 	From or to	מאת או אל
 	No file matches.	אין קובץ תואם.
@@ -2246,6 +2247,7 @@ count	occurrences	פעמים
 	Let it write and run scripts	לאפשר לו לכתוב ולהריץ סקריפטים
 	Keep chats	שמירת שיחות
 	For {days} days	למשך {days} ימים
+	For 1 day	למשך יום אחד
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	שיחות מכילות את מה שה-AI של MailCraft קיבל ואמר, כולל דואר. ישנות יותר נמחקות מהמחשב הזה
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	סקריפט מוצא וקורא דואר, אירועים, אנשי קשר, משימות והערות בצעד אחד במקום רבים. הוא רץ בתוך MailCraft, בלי קבצים או רשת, וכל שינוי שהוא מבקש ממתין לאישורכם.
 	When it fails, ask	אם נכשל, לשאול את
@@ -2457,7 +2459,6 @@ count	occurrences	פעמים
 	Delegate	האצלה
 	Delegate meeting	האצלת הפגישה
 	Delegate…	האצלה…
-	Propose new time…	הצעת מועד חדש…
 	Delegated	הואצל
 	Invite…	הזמנה…
 	Name <address>	שם <כתובת>
@@ -2609,8 +2610,6 @@ count	occurrences	פעמים
 	Required or optional	חובה או רשות
 	Required	נדרש
 	Optional	רשות
-	Start of {title}	תחילת {title}
-	End of {title}	סוף {title}
 	{name} (optional)	{name} (רשות)
 	Hide Scheduling Assistant	הסתרת עוזר התזמון
 	Scheduling Assistant	עוזר התזמון
@@ -2661,6 +2660,7 @@ count	occurrences	פעמים
 	Nothing to clean up	אין מה לנקות
 	{n} messages, none read	{n} הודעות, אף אחת לא נקראה
 	{n} messages, {unread} unread	{n} הודעות, {unread} לא נקראו
+	{n} messages, 1 unread	{n} הודעות, אחת לא נקראה
 	Sweep all but the newest	טאטוא הכול מלבד החדשה ביותר
 	Read mail older than {days} days in {account}	דואר שנקרא ישן מ-{days} ימים ב-{account}
 	Archive them	העברה לארכיון
@@ -2709,6 +2709,7 @@ count	occurrences	פעמים
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	החיפושים של העוזר מוצאים דואר לפי הנושא שלו ולא רק לפי המילים שבו: מודל הטמעה, כמו nomic-embed-text. תחילת כל הודעה נשלחת אליו פעם אחת. ללא: המילים בלבד
 	Search by meaning stopped: {why}	החיפוש לפי משמעות נעצר: {why}
 	{done} of {total} messages ready for search by meaning	{done} מתוך {total} הודעות מוכנות לחיפוש לפי משמעות
+	{done} of 1 message ready for search by meaning	{done} מתוך הודעה אחת מוכנה לחיפוש לפי משמעות
 	Price of a million tokens read	מחיר של מיליון אסימונים שנקראו
 	Price of a million tokens written	מחיר של מיליון אסימונים שנכתבו
 	Cost a month, at most	עלות בחודש, לכל היותר
@@ -3403,6 +3404,7 @@ count	occurrences	פעמים
 	{file} isn't in it: its account was removed meanwhile	הקובץ {file} לא נכלל בו: החשבון שלו הוסר בינתיים
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	הקובץ {file} לא נכלל בו: הוא נשמר מחוץ לתיקיית קובצי הנתונים של MailCraft. גבו אותו בעצמכם.
 	{when}: {size} in {n} files	נוצר {when}: {size} ב-{n} קבצים
+	{when}: {size} in 1 file	נוצר {when}: {size} בקובץ אחד
 	Do not AutoArchive	ללא העברה אוטומטית לארכיון
 	Allow AutoArchive	אפשר העברה אוטומטית לארכיון
 	Move expired mail to Deleted Items	העברת דואר שתוקפו פג לפריטים שנמחקו
@@ -3628,6 +3630,7 @@ count	occurrences	פעמים
 	it isn't in the Outbox any more	היא כבר לא בדואר היוצא
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	לא ידוע אם ההודעה נשלחה. עד שהדבר יתברר, שום דבר נוסף לא נשלח, וה-AI של MailCraft לא נשאל כאן שוב
 	It stopped at the {n} minutes one reply may take	נעצר ב-{n} הדקות שתשובה אחת רשאית לקחת
+	It stopped at the 1 minute one reply may take	נעצר בדקה האחת שתשובה אחת רשאית לקחת
 	It stopped at the {n} steps one reply may take	נעצר ב-{n} השלבים שתשובה אחת רשאית לקחת
 	It stopped at the {n} tokens one reply may read and write	נעצר ב-{n} האסימונים שתשובה אחת רשאית לקרוא ולכתוב
 	It stopped at {money}, the most one reply may cost with its model	נעצר ב-{money}, העלות המרבית של תשובה אחת עם המודל שלה
@@ -3706,7 +3709,9 @@ count	occurrences	פעמים
 	The server sends no delivery reports	השרת אינו שולח דוחות מסירה
 	The text changed: it's too long to mark word by word	הטקסט השתנה: הוא ארוך מכדי לסמן מילה במילה
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	לאחר מכן מעקב אחד אל {people} בשיחה הזו יישלח בלי לשאול, למשך {days} ימים
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	לאחר מכן מעקב אחד אל {people} בשיחה הזו יישלח בלי לשאול, למשך יום אחד
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	לאחר מכן עד {count} מעקבים אל {people} בשיחה הזו יישלחו בלי לשאול, למשך {days} ימים
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	לאחר מכן עד {count} מעקבים אל {people} בשיחה הזו יישלחו בלי לשאול, למשך יום אחד
 	This proposal holds no value to look for	בהצעה הזו אין ערך לחפש
 	Track as an open loop	עקוב כמעקב פתוח
 	Track this thread	עקוב אחר השיחה הזו
@@ -5277,3 +5282,4 @@ which	{n} messages	{n} הודעות
 	1 overdue	1 באיחור
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	יובאו כללים: {n}; אחד כבוי, כי החשבון שלו אינו במחשב הזה
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	קטגוריות יובאו. חדשות: {n}, שונו: {changed}, הושמטו: 1 (מילת המפתח שלה שייכת כאן לקטגוריה אחרת)
+	Ran	בוצע

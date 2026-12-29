@@ -3349,6 +3349,7 @@ count	occurrences	tillfällen
 	Archives	Arkiv
 	Other files	Övriga filer
 	{n} files	{n} filer
+	1 file	1 fil
 	Looking through your mail…	Går igenom din e-post…
 	From or to	Från eller till
 	No file matches.	Ingen fil matchar.
@@ -3458,6 +3459,7 @@ count	occurrences	tillfällen
 	Let it write and run scripts	Låt den skriva och köra skript
 	Keep chats	Behåll chattar
 	For {days} days	I {days} dagar
+	For 1 day	I 1 dag
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Chattar innehåller det som MailCrafts AI fick och sa, inklusive e-post. Äldre chattar tas bort från den här datorn
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Ett skript hittar och läser e-post, händelser, kontakter, uppgifter och anteckningar i ett steg i stället för många. Det körs inuti MailCraft, utan filer eller nätverk, och en ändring som det begär väntar på ditt godkännande.
 	When it fails, ask	Vid fel, fråga
@@ -3626,7 +3628,6 @@ count	occurrences	tillfällen
 	{name} is in your contacts without this address.	{name} finns i dina kontakter utan den här adressen.
 	{name} is in your contacts at {addresses}.	{name} finns i dina kontakter med {addresses}.
 	Add this address to their contact…	Lägg till den här adressen i deras kontakt…
-	Propose new time…	Föreslå ny tid…
 	Changes Undo puts back that AI agents make without asking, in the accounts named. Never after new mail woke them	Ändringar som Ångra återställer och som AI-agenter gör utan att fråga, i de angivna kontona. Aldrig efter att ny e-post väckt dem
 	Always allowed for AI agents	Alltid tillåtet för AI-agenter
 	Changes AI agents proposed, waiting for your answer	Ändringar som AI-agenter föreslagit och som väntar på ditt svar
@@ -3655,8 +3656,6 @@ count	occurrences	tillfällen
 	{who} proposes a new time for {summary} on {occurrence}: {when}.	{who} föreslår en ny tid för {summary} den {occurrence}: {when}.
 	Drag to move the meeting	Dra för att flytta mötet
 	Required or optional	Obligatorisk eller valfri
-	Start of {title}	Start av {title}
-	End of {title}	Slut på {title}
 	{name} (optional)	{name} (valfri)
 	Change an automation	Ändra en automatisering
 	Add an automation	Lägg till en automatisering
@@ -3700,6 +3699,7 @@ count	occurrences	tillfällen
 	Nothing to clean up	Inget att rensa upp
 	{n} messages, none read	{n} meddelanden, inget läst
 	{n} messages, {unread} unread	{n} meddelanden, {unread} olästa
+	{n} messages, 1 unread	{n} meddelanden, 1 oläst
 	Sweep all but the newest	Städa allt utom det senaste
 	Read mail older than {days} days in {account}	Läst e-post äldre än {days} dagar i {account}
 	Archive them	Arkivera dem
@@ -3748,6 +3748,7 @@ count	occurrences	tillfällen
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Assistentens sökningar hittar e-post efter vad den handlar om och efter dess ord: en inbäddningsmodell, till exempel nomic-embed-text. Varje meddelandes början skickas dit en gång. Ingen: bara ord
 	Search by meaning stopped: {why}	Sökning efter betydelse stoppades: {why}
 	{done} of {total} messages ready for search by meaning	{done} av {total} meddelanden redo för sökning efter betydelse
+	{done} of 1 message ready for search by meaning	{done} av 1 meddelande redo för sökning efter betydelse
 	Price of a million tokens read	Pris för en miljon lästa token
 	Price of a million tokens written	Pris för en miljon skrivna token
 	Cost a month, at most	Kostnad per månad, högst
@@ -4136,6 +4137,7 @@ count	occurrences	tillfällen
 	{file} isn't in it: its account was removed meanwhile	{file} ingår inte: dess konto togs bort under tiden
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} ingår inte: den ligger utanför mappen för MailCrafts datafiler. Säkerhetskopiera den själv.
 	{when}: {size} in {n} files	{when}: {size} i {n} filer
+	{when}: {size} in 1 file	{when}: {size} i 1 fil
 	Do not AutoArchive	Arkivera inte automatiskt
 	Allow AutoArchive	Tillåt automatisk arkivering
 	Move expired mail to Deleted Items	Flytta utgången e-post till Borttaget
@@ -4358,6 +4360,7 @@ count	occurrences	tillfällen
 	it isn't in the Outbox any more	det finns inte längre i Utkorg
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Det är inte känt om dess meddelande skickades. Inget mer skickas, och MailCrafts AI tillfrågas inte igen här, förrän det är avgjort
 	It stopped at the {n} minutes one reply may take	Det stoppade vid de {n} minuter som ett svar får ta
+	It stopped at the 1 minute one reply may take	Det stoppade vid den 1 minut som ett svar får ta
 	It stopped at the {n} steps one reply may take	Det stoppade vid de {n} steg som ett svar får ta
 	It stopped at the {n} tokens one reply may read and write	Det stoppade vid de {n} token som ett svar får läsa och skriva
 	It stopped at {money}, the most one reply may cost with its model	Det stoppade vid {money}, det mesta ett svar får kosta med sin modell
@@ -4436,7 +4439,9 @@ count	occurrences	tillfällen
 	The server sends no delivery reports	Servern skickar inga leveransrapporter
 	The text changed: it's too long to mark word by word	Texten ändrades: den är för lång för att markeras ord för ord
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Sedan går en uppföljning till {people} i den här konversationen utan att fråga, i {days} dagar
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Sedan går en uppföljning till {people} i den här konversationen utan att fråga, i 1 dag
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Sedan går upp till {count} uppföljningar till {people} i den här konversationen utan att fråga, i {days} dagar
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Sedan går upp till {count} uppföljningar till {people} i den här konversationen utan att fråga, i 1 dag
 	This proposal holds no value to look for	Det här förslaget innehåller inget värde att leta efter
 	Track as an open loop	Följ som ett öppet ärende
 	Track this thread	Följ den här konversationen
@@ -5281,3 +5286,4 @@ which	{n} messages	{n} meddelanden
 	Choose whether the files already in a folder are indexed for MailCraft's AI	Välj om filerna som redan finns i en mapp indexeras för MailCrafts AI
 	Look through the folders' files again for MailCraft's AI	Gå igenom mapparnas filer igen för MailCrafts AI
 	Indexed documents	Indexerade dokument
+	Ran	Kördes

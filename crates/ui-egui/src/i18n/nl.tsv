@@ -2137,6 +2137,7 @@ count	occurrences	keer
 	Archives	Archieven
 	Other files	Andere bestanden
 	{n} files	{n} bestanden
+	1 file	1 bestand
 	Looking through your mail…	Je e-mail wordt doorzocht…
 	From or to	Van of aan
 	No file matches.	Geen bestand komt overeen.
@@ -2246,6 +2247,7 @@ count	occurrences	keer
 	Let it write and run scripts	Laten scripts schrijven en uitvoeren
 	Keep chats	Chats bewaren
 	For {days} days	{days} dagen
+	For 1 day	1 dag
 	Chats hold what MailCraft's AI was given and said, mail included. Older ones are deleted from this computer	Chats bevatten wat de AI van MailCraft kreeg en zei, inclusief e-mail. Oudere worden van deze computer verwijderd
 	A script finds and reads mail, events, contacts, tasks and notes in one step rather than many. It runs inside MailCraft, with no files or network, and a change it calls for waits for your approval.	Een script vindt en leest mail, afspraken, contacten, taken en notities in één stap in plaats van vele. Het draait binnen MailCraft, zonder bestanden of netwerk, en elke wijziging die het vraagt wacht op je goedkeuring.
 	When it fails, ask	Als het mislukt, vragen aan
@@ -2457,7 +2459,6 @@ count	occurrences	keer
 	Delegate	Delegeren
 	Delegate meeting	Vergadering delegeren
 	Delegate…	Delegeren…
-	Propose new time…	Nieuwe tijd voorstellen…
 	Delegated	Gedelegeerd
 	Invite…	Uitnodigen…
 	Name <address>	Naam <adres>
@@ -2609,8 +2610,6 @@ count	occurrences	keer
 	Required or optional	Vereist of optioneel
 	Required	Vereist
 	Optional	Optioneel
-	Start of {title}	Begin van {title}
-	End of {title}	Einde van {title}
 	{name} (optional)	{name} (optioneel)
 	Hide Scheduling Assistant	Planningsassistent verbergen
 	Scheduling Assistant	Planningsassistent
@@ -2661,6 +2660,7 @@ count	occurrences	keer
 	Nothing to clean up	Niets op te ruimen
 	{n} messages, none read	{n} berichten, geen gelezen
 	{n} messages, {unread} unread	{n} berichten, {unread} ongelezen
+	{n} messages, 1 unread	{n} berichten, 1 ongelezen
 	Sweep all but the newest	Alles opruimen behalve de nieuwste
 	Read mail older than {days} days in {account}	Gelezen mail ouder dan {days} dagen in {account}
 	Archive them	Archiveren
@@ -2709,6 +2709,7 @@ count	occurrences	keer
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	De zoekopdrachten van de assistent vinden e-mail op onderwerp en niet alleen op woorden: een embeddingmodel, zoals nomic-embed-text. Het begin van elk bericht wordt er één keer naartoe gestuurd. Geen: alleen de woorden
 	Search by meaning stopped: {why}	Zoeken op betekenis is gestopt: {why}
 	{done} of {total} messages ready for search by meaning	{done} van {total} berichten klaar voor zoeken op betekenis
+	{done} of 1 message ready for search by meaning	{done} van 1 bericht klaar voor zoeken op betekenis
 	Price of a million tokens read	Prijs van een miljoen gelezen tokens
 	Price of a million tokens written	Prijs van een miljoen geschreven tokens
 	Cost a month, at most	Kosten per maand, hoogstens
@@ -3403,6 +3404,7 @@ count	occurrences	keer
 	{file} isn't in it: its account was removed meanwhile	{file} zit er niet in: het account is intussen verwijderd
 	{file} isn't in it: it's kept outside MailCraft's data files' folder. Back it up yourself.	{file} zit er niet in: het staat buiten de map met gegevensbestanden van MailCraft. Maak er zelf een back-up van.
 	{when}: {size} in {n} files	{when}: {size} in {n} bestanden
+	{when}: {size} in 1 file	{when}: {size} in 1 bestand
 	Do not AutoArchive	Niet automatisch archiveren
 	Allow AutoArchive	Automatisch archiveren toestaan
 	Move expired mail to Deleted Items	Verlopen e-mail naar Verwijderde items verplaatsen
@@ -3628,6 +3630,7 @@ count	occurrences	keer
 	it isn't in the Outbox any more	het staat niet meer in Postvak UIT
 	It isn't known whether its message went. Nothing more is sent, and MailCraft's AI isn't asked again here, until that's settled	Het is niet bekend of het bericht is verzonden. Er wordt niets meer verzonden, en de AI van MailCraft wordt hier niet opnieuw gevraagd, tot dat is opgehelderd
 	It stopped at the {n} minutes one reply may take	Gestopt bij de {n} minuten die één antwoord mag duren
+	It stopped at the 1 minute one reply may take	Gestopt bij de 1 minuut die één antwoord mag duren
 	It stopped at the {n} steps one reply may take	Gestopt bij de {n} stappen die één antwoord mag nemen
 	It stopped at the {n} tokens one reply may read and write	Gestopt bij de {n} tokens die één antwoord mag lezen en schrijven
 	It stopped at {money}, the most one reply may cost with its model	Gestopt bij {money}, het meeste dat één antwoord met zijn model mag kosten
@@ -3706,7 +3709,9 @@ count	occurrences	keer
 	The server sends no delivery reports	De server stuurt geen afleveringsmeldingen
 	The text changed: it's too long to mark word by word	De tekst is gewijzigd: te lang om woord voor woord te markeren
 	Then one follow-up to {people} in this conversation goes without asking, for {days} days	Daarna gaat één opvolging naar {people} in dit gesprek zonder te vragen, {days} dagen lang
+	Then one follow-up to {people} in this conversation goes without asking, for 1 day	Daarna gaat één opvolging naar {people} in dit gesprek zonder te vragen, 1 dag lang
 	Then up to {count} follow-ups to {people} in this conversation go without asking, for {days} days	Daarna gaan tot {count} opvolgingen naar {people} in dit gesprek zonder te vragen, {days} dagen lang
+	Then up to {count} follow-ups to {people} in this conversation go without asking, for 1 day	Daarna gaan tot {count} opvolgingen naar {people} in dit gesprek zonder te vragen, 1 dag lang
 	This proposal holds no value to look for	Dit voorstel bevat geen waarde om naar te zoeken
 	Track as an open loop	Volgen als open lus
 	Track this thread	Dit gesprek volgen
@@ -5277,3 +5282,4 @@ which	{n} messages	{n} berichten
 	1 overdue	1 te laat
 	Rules imported: {n} (1 turned off, as its account isn't on this computer)	Regels geïmporteerd: {n}; 1 uitgeschakeld, omdat het account ervan niet op deze computer staat
 	Categories imported: {n} new, {changed} changed, 1 left out (its keyword is another category's here)	Categorieën geïmporteerd: {n} nieuw, {changed} gewijzigd, 1 overgeslagen (het trefwoord ervan hoort hier bij een andere categorie)
+	Ran	Uitgevoerd
