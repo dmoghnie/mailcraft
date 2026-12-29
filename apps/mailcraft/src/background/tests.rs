@@ -408,3 +408,25 @@ fn a_slow_send_is_waited_for_only_while_the_window_waits() {
     assert!(run::AGENTS_STOP_MOST + paused + room <= presence::YIELD_WAIT, "within the window's wait");
     assert!(run::AGENTS_STOP_MOST + paused + room <= exit, "within launchd's ExitTimeOut");
 }
+
+/// Work in the background runs on the settings it can read, and writes none over a file it
+/// couldn't: damaged or unreadable settings are the window's to set aside and say (it wrote
+/// MailCraft's own over them before the window ever saw them). No file at all is a first start.
+#[test]
+fn settings_that_cant_be_read_are_left_for_the_window() {
+    let dir = folder("settings");
+    let path = dir.join("ui.json");
+    assert_eq!(run::settings_at(&path), (None, true), "no settings yet: they're written as usual");
+    std::fs::write(&path, b"\xef\xbb\xbf{\"dark\": true}").unwrap();
+    assert_eq!(run::settings_at(&path), (Some(serde_json::json!({"dark": true})), true), "read past a byte order mark");
+    for damaged in [&b"{\"dark\": tr"[..], b"[1, 2]", b""] {
+        std::fs::write(&path, damaged).unwrap();
+        assert_eq!(run::settings_at(&path), (None, false), "{:?} isn't written over", String::from_utf8_lossy(damaged));
+        assert_eq!(std::fs::read(&path).unwrap(), damaged, "nor set aside: the window does that, and says so");
+    }
+    // A folder where the file should be can't be read as one.
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert_eq!(run::settings_at(&path), (None, false));
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -165,8 +165,12 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking
         desktop::boot::open(store, Some(root.to_path_buf()), moved, move |store| desktop::start::session(store, made))
     };
     let opened = opened.recv_timeout(OPEN_WAIT).map_err(|e| format!("the data files didn't open ({e})"))?;
-    let state_path = launch.state_path();
-    let saved_ui = state_path.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    let mut state_path = launch.state_path();
+    let (saved_ui, writes) = state_path.as_deref().map_or((None, true), settings_at);
+    if !writes {
+        log::warn!("background work: the settings couldn't be read, and are left as they are for the window");
+        state_path = None;
+    }
     let organisation = desktop::organisation::read(None);
     let org_logo = organisation.effective(&[]).logo.as_deref().and_then(desktop::organisation::logo);
     let parts = startup::assemble::Parts {
@@ -221,6 +225,25 @@ pub(super) fn begin(launch: &Launch, root: &Path, lease: presence::Lease, asking
         panics: Vec::new(),
         lease,
     })))
+}
+
+/// The settings (`ui.json`) work in the background runs on, and whether it may write them. A file
+/// that's there but can't be read, or doesn't hold settings, is left as it is: the window sets a
+/// damaged one aside and says so as it starts (`desktop::state_writer::read`), and written over
+/// from here first, with what MailCraft starts with, the person's settings would be gone unsaid.
+pub(super) fn settings_at(path: &Path) -> (Option<serde_json::Value>, bool) {
+    match std::fs::read(path) {
+        Ok(bytes) => {
+            // A byte order mark some editors save, as the window reads past it.
+            let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+            match serde_json::from_slice::<serde_json::Value>(text) {
+                Ok(v) if v.is_object() => (Some(v), true),
+                _ => (None, false),
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (None, true),
+        Err(_) => (None, false),
+    }
 }
 
 impl Working {
