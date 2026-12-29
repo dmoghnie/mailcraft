@@ -11,6 +11,8 @@ use super::*;
 use crate::Action;
 use crate::backstage::{Backstage, Page};
 
+pub(in crate::tests) mod backups;
+
 /// A window tall enough for the whole File page.
 const TALL: egui::Vec2 = egui::vec2(1280.0, 2400.0);
 

@@ -4,7 +4,6 @@ use super::*;
 
 mod archiving;
 mod automatic_replies;
-pub(super) mod backups;
 mod certificates;
 mod checking;
 pub(super) mod compacting;
@@ -19,6 +18,9 @@ mod options_look;
 mod provider_help;
 mod send_receive;
 mod shared_mailboxes;
+
+// The data folder's backups are with the data files' compacting, kept under their old path.
+pub(super) use compacting::backups;
 
 pub(super) fn jmap_form() -> Dialog {
     let mut d = Dialog::add_account_with("zoe@fastmail.example", true);
