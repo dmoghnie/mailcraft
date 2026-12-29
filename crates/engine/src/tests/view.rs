@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod ribbon;
+
 #[test]
 fn the_text_size_is_kept_and_stepped_by_its_keys() {
     let mut s = Session::blank();

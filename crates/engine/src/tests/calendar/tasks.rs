@@ -5,6 +5,7 @@ use super::*;
 use mailcraft_model::pim::{TaskPriority, TaskStatus};
 
 mod caldav;
+mod deals;
 mod grouping;
 mod todo;
 
