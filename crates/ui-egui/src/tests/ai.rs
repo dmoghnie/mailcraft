@@ -9,6 +9,7 @@ mod agent_scripts;
 mod agent_tables;
 mod agent_tasks;
 pub(super) mod agents;
+mod ai_models;
 mod allowed;
 mod assistant;
 mod browser_readiness;

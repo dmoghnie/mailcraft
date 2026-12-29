@@ -2,7 +2,6 @@
 
 use super::*;
 
-mod ai_models;
 mod archiving;
 mod automatic_replies;
 pub(super) mod backups;
