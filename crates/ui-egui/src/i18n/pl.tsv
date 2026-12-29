@@ -2131,7 +2131,6 @@ count	occurrences	wystąpieniach
 	Insert a template	Wstaw szablon
 	Delete template	Usuń szablon
 	Save as template…	Zapisz jako szablon…
-	Rename…	Zmień nazwę…
 	Messages kept to start others from. Save one from a message's More options.	Zapisane wiadomości, od których zaczyna się inne. Zapisz je w „Więcej opcji” wiadomości.
 	Mark as read or unread	Oznacz jako przeczytaną lub nieprzeczytaną
 	Flag or unflag	Oflaguj lub usuń flagę
@@ -2176,7 +2175,6 @@ count	occurrences	wystąpieniach
 	Testing…	Testowanie…
 	It answered: {text}	Odpowiedź: {text}
 	The test failed: {error}	Test się nie powiódł: {error}
-	Test	Testuj
 	Model for questions	Model do pytań
 	Answers, summaries and drafts	Odpowiedzi, podsumowania i wersje robocze
 	Model for quick decisions	Model do szybkich decyzji
@@ -2253,7 +2251,6 @@ count	occurrences	wystąpieniach
 	Its tools couldn't be listed: {error}	Nie udało się pobrać listy jego narzędzi: {error}
 	Tools: {count}	Narzędzia: {count}
 	List again	Pobierz listę ponownie
-	Sign in…	Zaloguj się…
 	Signed in	Zalogowano
 	Finish signing in in your browser	Dokończ logowanie w przeglądarce
 	Asked the model	Zapytał model
@@ -4964,7 +4961,6 @@ which	{n} messages	wiadomości ({n})
 	Includes its helper's tokens and cost	Obejmuje tokeny i koszt pomocnika
 	Includes its {n} helpers' tokens and cost	Obejmuje tokeny i koszt pomocników ({n})
 	Waited for you for {time}	Czekał na Ciebie przez {time}
-	Every minute	Co minutę
 	Every hour	Co godzinę
 	Every {n} hours	Co {n} godz.
 	At {times}	O {times}

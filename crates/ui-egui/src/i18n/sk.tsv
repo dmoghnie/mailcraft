@@ -2132,7 +2132,6 @@ count	occurrences	opakovaní
 	Insert a template	Vložiť šablónu
 	Delete template	Odstrániť šablónu
 	Save as template…	Uložiť ako šablónu…
-	Rename…	Premenovať…
 	Messages kept to start others from. Save one from a message's More options.	Uložené správy, z ktorých začínajú ďalšie. Uložte ju cez „Ďalšie možnosti“ v správe.
 	Mark as read or unread	Označiť ako prečítanú alebo neprečítanú
 	Flag or unflag	Označiť príznakom alebo zrušiť príznak
@@ -2177,7 +2176,6 @@ count	occurrences	opakovaní
 	Testing…	Testuje sa…
 	It answered: {text}	Odpovedal: {text}
 	The test failed: {error}	Test zlyhal: {error}
-	Test	Otestovať
 	Model for questions	Model na otázky
 	Answers, summaries and drafts	Odpovede, zhrnutia a koncepty
 	Model for quick decisions	Model na rýchle rozhodnutia
@@ -2254,7 +2252,6 @@ count	occurrences	opakovaní
 	Its tools couldn't be listed: {error}	Zoznam jeho nástrojov sa nepodarilo načítať: {error}
 	Tools: {count}	Nástroje: {count}
 	List again	Načítať znova
-	Sign in…	Prihlásiť sa…
 	Signed in	Prihlásený
 	Finish signing in in your browser	Dokončite prihlásenie v prehliadači
 	Asked the model	Opýtal sa modelu
@@ -4965,7 +4962,6 @@ which	{n} messages	správy ({n})
 	Includes its helper's tokens and cost	Zahŕňa tokeny a náklady pomocníka
 	Includes its {n} helpers' tokens and cost	Zahŕňa tokeny a náklady pomocníkov ({n})
 	Waited for you for {time}	Čakal na vás {time}
-	Every minute	Každú minútu
 	Every hour	Každú hodinu
 	Every {n} hours	Raz za {n} h
 	At {times}	O {times}

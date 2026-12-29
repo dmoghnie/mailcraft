@@ -2123,7 +2123,6 @@ count	occurrences	次
 	Insert a template	插入模板
 	Delete template	删除模板
 	Save as template…	另存为模板…
-	Rename…	重命名…
 	Messages kept to start others from. Save one from a message's More options.	保存下来用于开始其他邮件的邮件。在邮件的“更多选项”中保存。
 	Mark as read or unread	标记为已读或未读
 	Flag or unflag	标记或取消标记
@@ -2168,7 +2167,6 @@ count	occurrences	次
 	Testing…	正在测试…
 	It answered: {text}	它的回答：{text}
 	The test failed: {error}	测试失败：{error}
-	Test	测试
 	Model for questions	用于提问的模型
 	Answers, summaries and drafts	回答、摘要和草稿
 	Model for quick decisions	用于快速判断的模型
@@ -2245,7 +2243,6 @@ count	occurrences	次
 	Its tools couldn't be listed: {error}	无法列出它的工具：{error}
 	Tools: {count}	工具：{count}
 	List again	重新列出
-	Sign in…	登录…
 	Signed in	已登录
 	Finish signing in in your browser	请在浏览器中完成登录
 	Asked the model	询问了模型
@@ -4956,7 +4953,6 @@ which	{n} messages	{n} 封邮件
 	Includes its helper's tokens and cost	包含其协助者的令牌和费用
 	Includes its {n} helpers' tokens and cost	包含其 {n} 个协助者的令牌和费用
 	Waited for you for {time}	等待你 {time}
-	Every minute	每分钟
 	Every hour	每小时
 	Every {n} hours	每 {n} 小时
 	At {times}	{times}

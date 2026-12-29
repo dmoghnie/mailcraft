@@ -2118,7 +2118,6 @@ count	occurrences	repeticiones
 	Insert a template	Insertar una plantilla
 	Delete template	Eliminar plantilla
 	Save as template…	Guardar como plantilla…
-	Rename…	Cambiar nombre…
 	Messages kept to start others from. Save one from a message's More options.	Mensajes guardados para empezar otros. Guarde uno desde «Más opciones» de un mensaje.
 	Mark as read or unread	Marcar como leído o no leído
 	Flag or unflag	Marcar o desmarcar
@@ -2163,7 +2162,6 @@ count	occurrences	repeticiones
 	Testing…	Probando…
 	It answered: {text}	Respondió: {text}
 	The test failed: {error}	La prueba falló: {error}
-	Test	Probar
 	Model for questions	Modelo para preguntas
 	Answers, summaries and drafts	Respuestas, resúmenes y borradores
 	Model for quick decisions	Modelo para decisiones rápidas
@@ -2240,7 +2238,6 @@ count	occurrences	repeticiones
 	Its tools couldn't be listed: {error}	No se pudieron listar sus herramientas: {error}
 	Tools: {count}	Herramientas: {count}
 	List again	Listar de nuevo
-	Sign in…	Iniciar sesión…
 	Signed in	Sesión iniciada
 	Finish signing in in your browser	Termina de iniciar sesión en tu navegador
 	Asked the model	Preguntó al modelo
@@ -4951,7 +4948,6 @@ which	{n} messages	{n} mensajes
 	Includes its helper's tokens and cost	Incluye los tokens y el coste de su ayudante
 	Includes its {n} helpers' tokens and cost	Incluye los tokens y el coste de sus {n} ayudantes
 	Waited for you for {time}	Te esperó durante {time}
-	Every minute	Cada minuto
 	Every hour	Cada hora
 	Every {n} hours	Cada {n} horas
 	At {times}	A las {times}

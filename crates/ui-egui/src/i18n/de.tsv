@@ -2117,7 +2117,6 @@ count	occurrences	Terminen
 	Insert a template	Vorlage einfügen
 	Delete template	Vorlage löschen
 	Save as template…	Als Vorlage speichern…
-	Rename…	Umbenennen…
 	Messages kept to start others from. Save one from a message's More options.	Gespeicherte Nachrichten, mit denen andere beginnen. Speichern Sie eine über „Weitere Optionen“ einer Nachricht.
 	Mark as read or unread	Als gelesen oder ungelesen markieren
 	Flag or unflag	Kennzeichnen oder Kennzeichnung entfernen
@@ -2162,7 +2161,6 @@ count	occurrences	Terminen
 	Testing…	Wird getestet…
 	It answered: {text}	Antwort: {text}
 	The test failed: {error}	Der Test ist fehlgeschlagen: {error}
-	Test	Testen
 	Model for questions	Modell für Fragen
 	Answers, summaries and drafts	Antworten, Zusammenfassungen und Entwürfe
 	Model for quick decisions	Modell für schnelle Entscheidungen
@@ -2239,7 +2237,6 @@ count	occurrences	Terminen
 	Its tools couldn't be listed: {error}	Seine Werkzeuge konnten nicht aufgelistet werden: {error}
 	Tools: {count}	Werkzeuge: {count}
 	List again	Erneut auflisten
-	Sign in…	Anmelden…
 	Signed in	Angemeldet
 	Finish signing in in your browser	Schließen Sie die Anmeldung im Browser ab
 	Asked the model	Das Modell gefragt
@@ -4951,7 +4948,6 @@ which	{n} messages	{n} Nachrichten
 	Includes its helper's tokens and cost	Enthält die Tokens und Kosten ihres Helfers
 	Includes its {n} helpers' tokens and cost	Enthält die Tokens und Kosten ihrer {n} Helfer
 	Waited for you for {time}	Hat {time} auf Sie gewartet
-	Every minute	Jede Minute
 	Every hour	Jede Stunde
 	Every {n} hours	Alle {n} Stunden
 	At {times}	Um {times}

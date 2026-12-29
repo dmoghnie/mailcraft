@@ -2113,7 +2113,6 @@ count	occurrences	פעמים
 	Insert a template	הוסף תבנית
 	Delete template	מחק תבנית
 	Save as template…	שמור כתבנית…
-	Rename…	שנה שם…
 	Messages kept to start others from. Save one from a message's More options.	הודעות שנשמרו כדי להתחיל מהן הודעות אחרות. שמור אחת מתוך „אפשרויות נוספות” של הודעה.
 	Mark as read or unread	סמן כנקרא או כלא נקרא
 	Flag or unflag	סמן בדגל או הסר דגל
@@ -2159,7 +2158,6 @@ count	occurrences	פעמים
 	Testing…	בודק…
 	It answered: {text}	התשובה: {text}
 	The test failed: {error}	הבדיקה נכשלה: {error}
-	Test	לבדוק
 	Model for questions	מודל לשאלות
 	Answers, summaries and drafts	תשובות, סיכומים וטיוטות
 	Model for quick decisions	מודל להחלטות מהירות
@@ -2236,7 +2234,6 @@ count	occurrences	פעמים
 	Its tools couldn't be listed: {error}	לא ניתן היה למנות את הכלים שלו: {error}
 	Tools: {count}	כלים: {count}
 	List again	מנה שוב
-	Sign in…	היכנס…
 	Signed in	מחובר
 	Finish signing in in your browser	השלם את הכניסה בדפדפן
 	Asked the model	שאל את המודל
@@ -4946,7 +4943,6 @@ which	{n} messages	{n} הודעות
 	Includes its helper's tokens and cost	כולל את האסימונים והעלות של העוזר שלה
 	Includes its {n} helpers' tokens and cost	כולל את האסימונים והעלות של {n} העוזרים שלה
 	Waited for you for {time}	המתין לך במשך {time}
-	Every minute	כל דקה
 	Every hour	כל שעה
 	Every {n} hours	כל {n} שעות
 	At {times}	בשעה {times}

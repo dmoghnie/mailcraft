@@ -2113,7 +2113,6 @@ count	occurrences	keer
 	Insert a template	Sjabloon invoegen
 	Delete template	Sjabloon verwijderen
 	Save as template…	Opslaan als sjabloon…
-	Rename…	Naam wijzigen…
 	Messages kept to start others from. Save one from a message's More options.	Bewaarde berichten om andere mee te beginnen. Sla er een op via ‘Meer opties’ van een bericht.
 	Mark as read or unread	Markeren als gelezen of ongelezen
 	Flag or unflag	Markeren met vlag of vlag verwijderen
@@ -2159,7 +2158,6 @@ count	occurrences	keer
 	Testing…	Bezig met testen…
 	It answered: {text}	Het antwoordde: {text}
 	The test failed: {error}	De test is mislukt: {error}
-	Test	Testen
 	Model for questions	Model voor vragen
 	Answers, summaries and drafts	Antwoorden, samenvattingen en concepten
 	Model for quick decisions	Model voor snelle beslissingen
@@ -2236,7 +2234,6 @@ count	occurrences	keer
 	Its tools couldn't be listed: {error}	Zijn hulpmiddelen konden niet worden opgehaald: {error}
 	Tools: {count}	Hulpmiddelen: {count}
 	List again	Opnieuw ophalen
-	Sign in…	Aanmelden…
 	Signed in	Aangemeld
 	Finish signing in in your browser	Rond het aanmelden af in je browser
 	Asked the model	Het model gevraagd
@@ -4946,7 +4943,6 @@ which	{n} messages	{n} berichten
 	Includes its helper's tokens and cost	Inclusief de tokens en kosten van zijn helper
 	Includes its {n} helpers' tokens and cost	Inclusief de tokens en kosten van zijn {n} helpers
 	Waited for you for {time}	Heeft {time} op je gewacht
-	Every minute	Elke minuut
 	Every hour	Elk uur
 	Every {n} hours	Elke {n} uur
 	At {times}	Om {times}

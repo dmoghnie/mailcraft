@@ -2118,7 +2118,6 @@ count	occurrences	kez
 	Insert a template	Şablon ekle
 	Delete template	Şablonu sil
 	Save as template…	Şablon olarak kaydet…
-	Rename…	Yeniden adlandır…
 	Messages kept to start others from. Save one from a message's More options.	Başka iletilere başlamak için saklanan iletiler. Bir iletinin “Diğer seçenekler” menüsünden kaydedin.
 	Mark as read or unread	Okundu veya okunmadı olarak işaretle
 	Flag or unflag	Bayrakla veya bayrağı kaldır
@@ -2164,7 +2163,6 @@ count	occurrences	kez
 	Testing…	Test ediliyor…
 	It answered: {text}	Yanıtı: {text}
 	The test failed: {error}	Test başarısız oldu: {error}
-	Test	Test et
 	Model for questions	Sorular için model
 	Answers, summaries and drafts	Yanıtlar, özetler ve taslaklar
 	Model for quick decisions	Hızlı kararlar için model
@@ -2241,7 +2239,6 @@ count	occurrences	kez
 	Its tools couldn't be listed: {error}	Araçları listelenemedi: {error}
 	Tools: {count}	Araçlar: {count}
 	List again	Yeniden listele
-	Sign in…	Oturum aç…
 	Signed in	Oturum açıldı
 	Finish signing in in your browser	Oturum açmayı tarayıcınızda tamamlayın
 	Asked the model	Modele sordu
@@ -4951,7 +4948,6 @@ which	{n} messages	{n} ileti
 	Includes its helper's tokens and cost	Yardımcısının tokenlarını ve maliyetini içerir
 	Includes its {n} helpers' tokens and cost	{n} yardımcısının tokenlarını ve maliyetini içerir
 	Waited for you for {time}	Sizi {time} bekledi
-	Every minute	Her dakika
 	Every hour	Her saat
 	Every {n} hours	Her {n} saatte
 	At {times}	Saat {times}

@@ -2117,7 +2117,6 @@ count	occurrences	ripetizioni
 	Insert a template	Inserisci un modello
 	Delete template	Elimina modello
 	Save as template…	Salva come modello…
-	Rename…	Rinomina…
 	Messages kept to start others from. Save one from a message's More options.	Messaggi salvati da cui iniziarne altri. Salvane uno da «Altre opzioni» di un messaggio.
 	Mark as read or unread	Segna come letto o non letto
 	Flag or unflag	Contrassegna o rimuovi contrassegno
@@ -2163,7 +2162,6 @@ count	occurrences	ripetizioni
 	Testing…	Test in corso…
 	It answered: {text}	Ha risposto: {text}
 	The test failed: {error}	Il test non è riuscito: {error}
-	Test	Prova
 	Model for questions	Modello per le domande
 	Answers, summaries and drafts	Risposte, riassunti e bozze
 	Model for quick decisions	Modello per le decisioni rapide
@@ -2240,7 +2238,6 @@ count	occurrences	ripetizioni
 	Its tools couldn't be listed: {error}	Non è stato possibile elencare i suoi strumenti: {error}
 	Tools: {count}	Strumenti: {count}
 	List again	Elenca di nuovo
-	Sign in…	Accedi…
 	Signed in	Accesso eseguito
 	Finish signing in in your browser	Completa l'accesso nel browser
 	Asked the model	Ha chiesto al modello
@@ -4950,7 +4947,6 @@ which	{n} messages	{n} messaggi
 	Includes its helper's tokens and cost	Include i token e il costo del suo aiutante
 	Includes its {n} helpers' tokens and cost	Include i token e il costo dei suoi {n} aiutanti
 	Waited for you for {time}	Ti ha atteso per {time}
-	Every minute	Ogni minuto
 	Every hour	Ogni ora
 	Every {n} hours	Ogni {n} ore
 	At {times}	Alle {times}

@@ -2116,7 +2116,6 @@ count	occurrences	회
 	Insert a template	템플릿 삽입
 	Delete template	템플릿 삭제
 	Save as template…	템플릿으로 저장…
-	Rename…	이름 바꾸기…
 	Messages kept to start others from. Save one from a message's More options.	다른 메시지를 시작할 때 쓰는 저장된 메시지입니다. 메시지의 '추가 옵션'에서 저장합니다.
 	Mark as read or unread	읽음 또는 읽지 않음으로 표시
 	Flag or unflag	플래그 지정 또는 해제
@@ -2162,7 +2161,6 @@ count	occurrences	회
 	Testing…	테스트 중…
 	It answered: {text}	응답: {text}
 	The test failed: {error}	테스트 실패: {error}
-	Test	테스트
 	Model for questions	질문용 모델
 	Answers, summaries and drafts	답변, 요약, 초안
 	Model for quick decisions	빠른 결정용 모델
@@ -2239,7 +2237,6 @@ count	occurrences	회
 	Its tools couldn't be listed: {error}	도구 목록을 가져올 수 없음: {error}
 	Tools: {count}	도구: {count}
 	List again	다시 가져오기
-	Sign in…	로그인…
 	Signed in	로그인됨
 	Finish signing in in your browser	브라우저에서 로그인을 완료하세요
 	Asked the model	모델에 질문함
@@ -4950,7 +4947,6 @@ which	{n} messages	메시지 {n}개
 	Includes its helper's tokens and cost	하위 도우미의 토큰과 비용 포함
 	Includes its {n} helpers' tokens and cost	하위 도우미 {n}개의 토큰과 비용 포함
 	Waited for you for {time}	{time} 동안 결정을 기다림
-	Every minute	매분
 	Every hour	매시간
 	Every {n} hours	{n}시간마다
 	At {times}	{times}

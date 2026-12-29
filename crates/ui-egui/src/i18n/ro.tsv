@@ -2817,7 +2817,6 @@ count	occurrences	apariții
 	Show sent mail nobody answered	Arată e-mailurile trimise la care nu a răspuns nimeni
 	Show the whole conversation in the reading pane	Arată toată conversația în panoul de citire
 	Shown with its name as a chat begins	Afișat cu numele lui când începe o conversație
-	Sign in…	Autentifică-te…
 	Signed in	Autentificat
 	Simplified ribbon	Panglică simplificată
 	Since	De la
@@ -2851,7 +2850,6 @@ count	occurrences	apariții
 	Swipe right	Glisare la dreapta
 	Takes in at once, in tokens	Primește odată, în tokeni
 	Temperature	Temperatură
-	Test	Test
 	Testing…	Se testează…
 	The answer was cut short at the longest answer set for this model.	Răspunsul a fost tăiat la cel mai lung răspuns setat pentru acest model.
 	The assistant's searches find mail by what it's about as well as by its words: an embedding model, such as nomic-embed-text. Each message's start is sent to it once. None: words alone	Căutările asistentului găsesc e-mailuri după subiectul lor, nu doar după cuvinte: un model de embedding, de exemplu nomic-embed-text. Începutul fiecărui mesaj îi este trimis o singură dată. Niciunul: doar cuvintele
@@ -3010,7 +3008,6 @@ count	occurrences	apariții
 	Remove from VIPs	Elimină din VIP-uri
 	Rename template	Redenumește șablonul
 	Rename {name}	Redenumește {name}
-	Rename…	Redenumește…
 	Rewrite with AI	Rescrie cu AI
 	Save as template	Salvează ca șablon
 	Save as template…	Salvează ca șablon…
@@ -4953,7 +4950,6 @@ which	{n} messages	mesajele ({n})
 	Includes its helper's tokens and cost	Include tokenii și costul ajutorului său
 	Includes its {n} helpers' tokens and cost	Include tokenii și costul celor {n} ajutoare ale sale
 	Waited for you for {time}	Te-a așteptat {time}
-	Every minute	În fiecare minut
 	Every hour	În fiecare oră
 	Every {n} hours	La fiecare {n} ore
 	At {times}	La {times}

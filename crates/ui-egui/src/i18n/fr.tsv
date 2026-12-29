@@ -2117,7 +2117,6 @@ count	occurrences	occurrences
 	Insert a template	Insérer un modèle
 	Delete template	Supprimer le modèle
 	Save as template…	Enregistrer comme modèle…
-	Rename…	Renommer…
 	Messages kept to start others from. Save one from a message's More options.	Des messages gardés pour en commencer d'autres. Enregistrez-en un depuis « Plus d'options » d'un message.
 	Mark as read or unread	Marquer comme lu ou non lu
 	Flag or unflag	Signaler ou retirer l'indicateur
@@ -2163,7 +2162,6 @@ count	occurrences	occurrences
 	Testing…	Test en cours…
 	It answered: {text}	Il a répondu : {text}
 	The test failed: {error}	Le test a échoué : {error}
-	Test	Tester
 	Model for questions	Modèle pour les questions
 	Answers, summaries and drafts	Réponses, résumés et brouillons
 	Model for quick decisions	Modèle pour les décisions rapides
@@ -2240,7 +2238,6 @@ count	occurrences	occurrences
 	Its tools couldn't be listed: {error}	Ses outils n'ont pas pu être listés : {error}
 	Tools: {count}	Outils : {count}
 	List again	Lister à nouveau
-	Sign in…	Se connecter…
 	Signed in	Connecté
 	Finish signing in in your browser	Terminez la connexion dans votre navigateur
 	Asked the model	A interrogé le modèle
@@ -4951,7 +4948,6 @@ which	{n} messages	{n} messages
 	Includes its helper's tokens and cost	Inclut les jetons et le coût de son auxiliaire
 	Includes its {n} helpers' tokens and cost	Inclut les jetons et le coût de ses {n} auxiliaires
 	Waited for you for {time}	Vous a attendu pendant {time}
-	Every minute	Toutes les minutes
 	Every hour	Toutes les heures
 	Every {n} hours	Toutes les {n} heures
 	At {times}	À {times}

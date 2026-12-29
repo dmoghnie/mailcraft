@@ -2118,7 +2118,6 @@ count	occurrences	ocorrências
 	Insert a template	Inserir um modelo
 	Delete template	Excluir modelo
 	Save as template…	Salvar como modelo…
-	Rename…	Renomear…
 	Messages kept to start others from. Save one from a message's More options.	Mensagens guardadas para começar outras. Salve uma em “Mais opções” de uma mensagem.
 	Mark as read or unread	Marcar como lida ou não lida
 	Flag or unflag	Sinalizar ou remover sinalizador
@@ -2164,7 +2163,6 @@ count	occurrences	ocorrências
 	Testing…	Testando…
 	It answered: {text}	Ele respondeu: {text}
 	The test failed: {error}	O teste falhou: {error}
-	Test	Testar
 	Model for questions	Modelo para perguntas
 	Answers, summaries and drafts	Respostas, resumos e rascunhos
 	Model for quick decisions	Modelo para decisões rápidas
@@ -2241,7 +2239,6 @@ count	occurrences	ocorrências
 	Its tools couldn't be listed: {error}	Não foi possível listar as ferramentas dele: {error}
 	Tools: {count}	Ferramentas: {count}
 	List again	Listar de novo
-	Sign in…	Entrar…
 	Signed in	Conectado
 	Finish signing in in your browser	Conclua a entrada no seu navegador
 	Asked the model	Perguntou ao modelo
@@ -4951,7 +4948,6 @@ which	{n} messages	{n} mensagens
 	Includes its helper's tokens and cost	Inclui os tokens e o custo do seu ajudante
 	Includes its {n} helpers' tokens and cost	Inclui os tokens e o custo dos seus {n} ajudantes
 	Waited for you for {time}	Esperou por você durante {time}
-	Every minute	A cada minuto
 	Every hour	A cada hora
 	Every {n} hours	A cada {n} horas
 	At {times}	Às {times}

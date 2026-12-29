@@ -3051,7 +3051,6 @@ count	occurrences	forekomster
 	Rename {name}	Omdøb {name}
 	Insert a template	Indsæt en skabelon
 	Save as template…	Gem som skabelon…
-	Rename…	Omdøb…
 	Messages kept to start others from. Save one from a message's More options.	Meddelelser, der gemmes som udgangspunkt for nye. Gem en fra en meddelelses Flere muligheder.
 	Mark as read or unread	Markér som læst eller ulæst
 	Flag or unflag	Sæt eller fjern flag
@@ -3095,7 +3094,6 @@ count	occurrences	forekomster
 	Testing…	Tester…
 	It answered: {text}	Den svarede: {text}
 	The test failed: {error}	Testen mislykkedes: {error}
-	Test	Test
 	Model for questions	Model til spørgsmål
 	Answers, summaries and drafts	Svar, resuméer og kladder
 	Model for quick decisions	Model til hurtige beslutninger
@@ -3172,7 +3170,6 @@ count	occurrences	forekomster
 	Its tools couldn't be listed: {error}	Dens værktøjer kunne ikke hentes: {error}
 	Tools: {count}	Værktøjer: {count}
 	List again	Hent igen
-	Sign in…	Log på…
 	Signed in	Logget på
 	Finish signing in in your browser	Afslut logon i din browser
 	Asked the model	Spurgte modellen
@@ -4952,7 +4949,6 @@ which	{n} messages	{n} meddelelser
 	Includes its helper's tokens and cost	Omfatter dens hjælpers tokens og udgift
 	Includes its {n} helpers' tokens and cost	Omfatter dens {n} hjælperes tokens og udgift
 	Waited for you for {time}	Ventede på dig i {time}
-	Every minute	Hvert minut
 	Every hour	Hver time
 	Every {n} hours	Hver {n}. time
 	At {times}	Kl. {times}

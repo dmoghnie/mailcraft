@@ -2130,7 +2130,6 @@ count	occurrences	повторений
 	Insert a template	Вставить шаблон
 	Delete template	Удалить шаблон
 	Save as template…	Сохранить как шаблон…
-	Rename…	Переименовать…
 	Messages kept to start others from. Save one from a message's More options.	Сохранённые письма, с которых начинаются другие. Сохраните письмо через «Другие действия».
 	Mark as read or unread	Отметить как прочитанное или непрочитанное
 	Flag or unflag	Пометить флажком или снять флажок
@@ -2175,7 +2174,6 @@ count	occurrences	повторений
 	Testing…	Проверка…
 	It answered: {text}	Ответ: {text}
 	The test failed: {error}	Проверка не удалась: {error}
-	Test	Проверить
 	Model for questions	Модель для вопросов
 	Answers, summaries and drafts	Ответы, сводки и черновики
 	Model for quick decisions	Модель для быстрых решений
@@ -2252,7 +2250,6 @@ count	occurrences	повторений
 	Its tools couldn't be listed: {error}	Не удалось получить список его инструментов: {error}
 	Tools: {count}	Инструменты: {count}
 	List again	Получить список снова
-	Sign in…	Войти…
 	Signed in	Вход выполнен
 	Finish signing in in your browser	Завершите вход в браузере
 	Asked the model	Спросил модель
@@ -4964,7 +4961,6 @@ which	{n} messages	письма ({n})
 	Includes its helper's tokens and cost	Включает токены и стоимость исполнителя
 	Includes its {n} helpers' tokens and cost	Включает токены и стоимость исполнителей ({n})
 	Waited for you for {time}	Ожидал вас {time}
-	Every minute	Каждую минуту
 	Every hour	Каждый час
 	Every {n} hours	Каждые {n} ч
 	At {times}	В {times}

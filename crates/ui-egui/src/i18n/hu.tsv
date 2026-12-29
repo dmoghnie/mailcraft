@@ -2117,7 +2117,6 @@ count	occurrences	előfordulás
 	Insert a template	Sablon beszúrása
 	Delete template	Sablon törlése
 	Save as template…	Mentés sablonként…
-	Rename…	Átnevezés…
 	Messages kept to start others from. Save one from a message's More options.	Elmentett üzenetek, amelyekből újak indulnak. Egy üzenet „További beállítások” menüjéből menthet egyet.
 	Mark as read or unread	Megjelölés olvasottként vagy olvasatlanként
 	Flag or unflag	Megjelölés zászlóval vagy jelölés törlése
@@ -2163,7 +2162,6 @@ count	occurrences	előfordulás
 	Testing…	Tesztelés…
 	It answered: {text}	Válasza: {text}
 	The test failed: {error}	A teszt sikertelen: {error}
-	Test	Kipróbálás
 	Model for questions	Modell kérdésekhez
 	Answers, summaries and drafts	Válaszok, összefoglalók és piszkozatok
 	Model for quick decisions	Modell gyors döntésekhez
@@ -2240,7 +2238,6 @@ count	occurrences	előfordulás
 	Its tools couldn't be listed: {error}	Az eszközeit nem sikerült listázni: {error}
 	Tools: {count}	Eszközök: {count}
 	List again	Újra listázás
-	Sign in…	Bejelentkezés…
 	Signed in	Bejelentkezve
 	Finish signing in in your browser	Fejezze be a bejelentkezést a böngészőben
 	Asked the model	Megkérdezte a modellt
@@ -4951,7 +4948,6 @@ which	{n} messages	{n} üzenet
 	Includes its helper's tokens and cost	Tartalmazza a segítője tokenjeit és költségét
 	Includes its {n} helpers' tokens and cost	Tartalmazza {n} segítője tokenjeit és költségét
 	Waited for you for {time}	{time} ideig várt rád
-	Every minute	Percenként
 	Every hour	Óránként
 	Every {n} hours	{n} óránként
 	At {times}	Ekkor: {times}
