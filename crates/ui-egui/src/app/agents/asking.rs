@@ -1,8 +1,8 @@
 //! The question an AI agent's command waits on (issue #255): Allow, Always allow (a rule for
 //! outside agents where Undo puts the change back, or a command that changes no data put on
 //! their list: `always.rs`) or Deny, in a window of its own over other apps', as Reminders is,
-//! with what it's about in words, the name the agent's client gives itself, and the details
-//! folded away. It comes up without taking the keyboard (typing in another app went on in it,
+//! with what it's about in words, the name the agent's client gives itself (once, in its first
+//! line; who is behind it is in the details), and the details folded away. It comes up without taking the keyboard (typing in another app went on in it,
 //! and could have answered it; fork issue 192), with MailCraft left as it is, minimized or
 //! behind; a notification with a sound says so, in front too.
 //!
@@ -287,8 +287,10 @@ impl MailApp {
                 ui.add(egui::Label::new(RichText::new(line.as_str()).color(t.text)).wrap());
             }
         });
-        // How it came (its app's own say of who it is, and that new mail woke it), and why it's asked.
-        for line in asked_how(&ask.origin).into_iter().chain(offered.why.map(str::to_string)) {
+        // That new mail woke it, and why it's asked. Who asks is said once beside the request,
+        // in its first line ([`wants`]): its app's say of it again is in Details, with who is
+        // behind it.
+        for line in woken_said(&ask.origin).into_iter().chain(offered.why.map(str::to_string)) {
             ui.add(egui::Label::new(RichText::new(line).small().color(t.dim)).wrap());
         }
         let open = ask.open || ask.about.is_empty();
@@ -360,16 +362,16 @@ impl MailApp {
 }
 
 /// How an ask came, in words: the name the agent's client gives itself (its own say), and that
-/// arriving mail woke it.
+/// arriving mail woke it. For where its first line doesn't name it: the question's Details, a
+/// row of Waiting for you, File › Options › AI agents.
 pub(crate) fn asked_how(origin: &Origin) -> Vec<String> {
-    let mut lines = Vec::new();
-    if let Some(client) = &origin.client {
-        lines.push(tf!("Its app says it is {name}", name = client));
-    }
-    if origin.from_mail {
-        lines.push(tl!("Asked after new mail arrived").to_string());
-    }
-    lines
+    let named = origin.client.as_ref().map(|client| tf!("Its app says it is {name}", name = client));
+    named.into_iter().chain(woken_said(origin)).collect()
+}
+
+/// That arriving mail woke the agent that asks, when it did.
+fn woken_said(origin: &Origin) -> Option<String> {
+    origin.from_mail.then(|| tl!("Asked after new mail arrived").to_string())
 }
 
 /// What it asks, and by whom: the name the agent gives itself, when it gives one (issue #255:

@@ -60,9 +60,11 @@ fn a_proposal_answers_at_once_and_is_read_when_decided() {
         frame(&ctx, &mut a, vec![]);
     }
     let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 900.0));
-    for want in ["An AI agent asks", "Allow", "Always allow", "Later", "Deny", "Its app says it is Claude Code"] {
+    for want in ["An AI agent asks", "Allow", "Always allow", "Later", "Deny"] {
         assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
     }
+    // Who asks, in the question's first line.
+    assert!(texts.iter().any(|t| t.starts_with("“Claude Code”, an AI agent, wants to: ")), "{texts:?}");
     // Allow waits a moment as a question comes to the front (a frame is a 60th of a second).
     for _ in 0..70 {
         frame(&ctx, &mut a, vec![]);
@@ -371,7 +373,8 @@ fn a_live_request_of_mail_kept_online_only_names_no_message_in_its_notification(
 
 /// The asking window's Details say who is behind a request, as a change's card does (fork issue
 /// 193): the request by its own number, MailCraft's, apart from the name its app gives itself;
-/// that MailCraft can't check whom it works for; and that the person decides.
+/// that MailCraft can't check whom it works for; and that the person decides. Beside the request
+/// the agent is named once, in the question's first line: no line of its own says it again.
 #[test]
 fn the_asking_window_says_who_is_behind_a_request() {
     let (mut a, ctx) = let_in("proposal-who");
@@ -381,19 +384,25 @@ fn the_asking_window_says_who_is_behind_a_request() {
         frame(&ctx, &mut a, vec![]);
     }
     let ticket = a.ui.agents.asks.first().map(|ask| ask.ticket).expect("it waits");
+    let size = super::windows::layout::SIZE.with(std::cell::Cell::get);
+    let claims = |texts: &[String]| texts.iter().filter(|t| t.as_str() == "Its app says it is Claude Code").count();
+    // Details folded: the first line alone names it.
+    let texts = drawn_strings(&ctx, &mut a, size);
+    let named = texts.iter().filter(|t| t.contains("Claude Code")).collect::<Vec<_>>();
+    assert!(matches!(named.as_slice(), [first] if first.starts_with("“Claude Code”, an AI agent, wants to: ")), "once, in the first line: {texts:?}");
+    assert_eq!(claims(&texts), 0, "no line of its own beside the request: {texts:?}");
     click_named(&ctx, &mut a, "Details");
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
-    let size = super::windows::layout::SIZE.with(std::cell::Cell::get);
     let texts = drawn_strings(&ctx, &mut a, size);
     let requested = format!("Requested by: An outside AI agent (request {ticket})");
     let unknown = "Working for: Not known: MailCraft can't check whom an outside agent works for";
     for want in [requested.as_str(), unknown, "Decision owner: You"] {
         assert!(texts.iter().any(|t| t == want), "{want}: {texts:?}");
     }
-    let claimed = texts.iter().filter(|t| t.as_str() == "Its app says it is Claude Code").count();
-    assert_eq!(claimed, 2, "its own say, beside the request and in its details, never in MailCraft's name for it: {texts:?}");
+    assert!(texts.iter().any(|t| t.starts_with("“Claude Code”, an AI agent, wants to: ")), "the first line stays: {texts:?}");
+    assert_eq!(claims(&texts), 1, "its own say, in its details alone, never in MailCraft's name for it: {texts:?}");
 }
 
 /// File › Options › AI agents lists the rules for outside agents, each forgotten there.
