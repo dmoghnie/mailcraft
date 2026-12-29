@@ -8,6 +8,7 @@ pub(super) mod appearance;
 pub(super) mod apple_events;
 pub(super) mod background_agent;
 pub(super) mod mail_app;
+pub(super) mod motion;
 #[cfg(any(target_os = "macos", test))]
 pub(super) mod notifications;
 pub(super) mod paper;

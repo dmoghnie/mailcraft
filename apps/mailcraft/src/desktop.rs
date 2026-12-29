@@ -9,10 +9,6 @@ pub(crate) mod boot;
 pub(crate) mod fonts;
 mod lanes;
 pub(crate) mod launch;
-mod motion;
-// The buttons on new-mail notifications; Windows' toasts, MailCraft's own, have none yet.
-#[cfg(not(windows))]
-mod notices;
 pub(crate) mod notified;
 pub(crate) mod organisation;
 pub(crate) mod start;
@@ -24,6 +20,12 @@ pub(crate) mod ui_font;
 pub(super) mod video;
 pub(crate) mod video_frames;
 pub(crate) mod window_frame;
+
+// Whether the system asks for less motion is asked with what else each system has of its own.
+use crate::platform::motion;
+// The buttons on new-mail notifications are with the notifications, kept under their old path.
+#[cfg(not(windows))]
+use notified::notices;
 
 pub(crate) struct PoolBackend(pub(crate) Pool);
 
@@ -59,7 +61,7 @@ pub(crate) struct Desktop {
     /// The desktop's light or dark preference where winit doesn't report one, and whether it
     /// asks for less motion (`appearance.rs`: Linux and the BSDs).
     pub(crate) look: appearance::SystemLook,
-    /// Whether the system asks for less motion (`motion.rs`).
+    /// Whether the system asks for less motion (`platform/motion.rs`).
     pub(crate) motion: motion::SystemMotion,
     /// The text size and interface font the system asks for (`text_size.rs`, issue #306).
     pub(crate) text: text_size::SystemText,

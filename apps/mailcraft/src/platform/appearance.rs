@@ -4,7 +4,7 @@
 //! Wayland one only the one MailCraft sets), as figcraft does it, and whether to keep motion down
 //! (`reduced-motion`; through a portal before 1.21, which lacks it, GNOME's own
 //! `enable-animations`, or KDE's `AnimationDurationFactor`, which KDE's portal gives and Plasma's
-//! "Animation speed: Instant" sets to 0). Elsewhere winit reports the theme, `desktop/motion.rs` asks the system
+//! "Animation speed: Instant" sets to 0). Elsewhere winit reports the theme, `motion.rs` asks the system
 //! for the motion, and this is never started.
 //! The same watch reads the desktop's interface font and text size (issue #306, `text_size.rs`):
 //! GNOME's `font-name` and `text-scaling-factor`, KDE's general font.

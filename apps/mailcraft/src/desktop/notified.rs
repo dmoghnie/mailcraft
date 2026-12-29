@@ -14,6 +14,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use mailcraft_engine::model::MessageKey;
 
+// The buttons on new-mail notifications; Windows' toasts, MailCraft's own, have none yet.
+#[cfg(not(windows))]
+pub(super) mod notices;
+
 /// How this MailCraft announces mail: portable (Windows: nothing written to the registry), and
 /// on which data folder it runs (a notification's link starts the MailCraft on that one). Only
 /// Windows' toasts carry a link.
