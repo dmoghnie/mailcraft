@@ -872,7 +872,6 @@ impl Session {
     /// saved first, so a question is on it before it goes.
     pub fn take_jobs(&mut self) -> Vec<Job> {
         self.save_ai_log();
-        self.save_agent_history();
         self.save_ai_usage();
         self.save_needs_me();
         self.save_triage();

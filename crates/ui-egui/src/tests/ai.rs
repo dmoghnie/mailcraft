@@ -3,6 +3,7 @@
 use super::*;
 
 mod agent_proposals;
+mod agent_record;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod agent_scripts;
 mod agent_store;

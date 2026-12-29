@@ -1,4 +1,5 @@
-//! Filter the retained records and page by the last visible sequence number.
+//! The record of what MailCraft's AI sent (`ai-log.json`), as AI settings lists it: filtered,
+//! and paged by the last visible sequence number.
 use super::*;
 use mailcraft_engine::{AI_LOG_KEPT, AiLogEntry};
 use std::collections::VecDeque;
@@ -93,8 +94,8 @@ pub(super) fn purpose(p: &str) -> String {
     label.to_string()
 }
 
-pub(super) fn show(s: &Session, ui: &mut Ui, agents: bool, mut row: impl FnMut(&mut Ui, usize, &AiLogEntry)) {
-    let id = ui.make_persistent_id(("retained-history", agents));
+pub(super) fn show(s: &Session, ui: &mut Ui, mut row: impl FnMut(&mut Ui, usize, &AiLogEntry)) {
+    let id = ui.make_persistent_id("retained-history");
     let mut filters = ui.data(|d| d.get_temp::<Filters>(id)).unwrap_or_default();
     ui.small(tf!("Keeps the latest {count} records", count = AI_LOG_KEPT));
     ui.horizontal_wrapped(|ui| {
@@ -105,7 +106,7 @@ pub(super) fn show(s: &Session, ui: &mut Ui, agents: bool, mut row: impl FnMut(&
             filters.boundaries.clear();
         }
     });
-    let source = if agents { &s.ai.agent_history } else { &s.ai.log };
+    let source = &s.ai.log;
     let rows = filters.page(source, s);
     ui.horizontal(|ui| {
         if ui.add_enabled(!filters.boundaries.is_empty(), egui::Button::new(tl!("Previous"))).clicked() {
@@ -117,7 +118,7 @@ pub(super) fn show(s: &Session, ui: &mut Ui, agents: bool, mut row: impl FnMut(&
             filters.boundaries.push(*boundary);
         }
     });
-    if rows.is_empty() && (agents || !source.is_empty()) {
+    if rows.is_empty() && !source.is_empty() {
         ui.label(tl!("Nothing yet"));
     }
     for (index, (_, entry)) in rows.iter().take(20).enumerate() {

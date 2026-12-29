@@ -289,55 +289,104 @@ fn the_record_says_where_and_how_much_and_never_what() {
     assert_eq!(kept.len(), AI_LOG_KEPT);
 }
 
+/// What outside agents did is one record (`agents::record`, File › Info): the activity history
+/// kept beside it is retired. A data folder that still has its file loses it as it's opened, that
+/// file alone, and nothing writes it again.
 #[test]
-fn retained_agent_activity_keeps_stable_ids_and_only_known_metadata() {
-    let mut s = sample_session("retained-agent-history");
-    let store = s.store.clone().unwrap();
-    for _ in 0..AI_LOG_KEPT + 1 {
-        s.record_agent_activity("list_accounts", "read");
+fn the_retired_activity_history_is_removed_as_its_folder_is_opened() {
+    let store = temp("agent-activity-retired");
+    let root = store.root().to_path_buf();
+    let old = r#"[{"sequence":0,"at":1,"purpose":"list_accounts","outcome":"read"}]"#;
+    std::fs::write(root.join("agent-activity.json"), old).unwrap();
+    // What stands beside it stays as it is: the agents' record, the AI's own, one set aside
+    // as damaged, and a file that only begins the same.
+    let kept = [
+        (crate::agents::record::DOC, r#"{"sections":[{"started":1,"lines":[{"at":1,"what":"inspect","outcome":"read"}]}]}"#),
+        ("ai-log.json", r#"[{"sequence":0,"at":1,"purpose":"summary","outcome":"answered"}]"#),
+        ("agent-activity.json.bad", "{ not a list"),
+        ("agent-activity.json.txt", "a note"),
+    ];
+    for (name, text) in kept {
+        std::fs::write(root.join(name), text).unwrap();
     }
-    s.record_agent_activity("private-secret-message", "failed");
-    s.record_agent_activity("inspect", "arbitrary-secret-outcome");
+    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert!(!root.join("agent-activity.json").exists(), "removed as the folder is opened");
+    for (name, text) in kept {
+        assert_eq!(std::fs::read_to_string(root.join(name)).unwrap(), text, "{name} is as it was");
+    }
+    assert_eq!(s.ai.log.len(), 1, "the AI's own record is read as before");
+    // Nothing keeps it any more: not what the AI is asked, nor a start after this one.
+    s.run("ai.saveProfile", &json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "llama3.2"})).unwrap();
+    s.run("ai.test", &json!({"profile": "p1"})).unwrap();
     s.take_jobs();
-    let retained = std::fs::read_to_string(store.root().join("agent-activity.json")).unwrap();
-    assert!(!retained.contains("secret"));
-    let last = s.ai.agent_history.back().unwrap().0;
-    let mut reopened = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
-    assert_eq!(reopened.ai.agent_history.len(), AI_LOG_KEPT);
-    assert_eq!(reopened.ai.agent_history.back().unwrap().1.purpose, "request");
-    assert_eq!(reopened.ai.agent_history.back().unwrap().0, last);
-    reopened.record_agent_activity("agent.message.4", "ran");
-    assert_eq!(reopened.ai.agent_history.back().unwrap().0, last + 1);
-    reopened.prefs.agents_hidden.push("sample".into());
-    assert!(reopened.agent_command("ai.log").is_err());
+    drop(s);
+    let again = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert!(!root.join("agent-activity.json").exists(), "nor written again");
+    let purposes: Vec<&str> = again.ai.log.iter().map(|(_, e)| e.purpose.as_str()).collect();
+    assert!(purposes.contains(&"summary") && purposes.contains(&"test"), "the AI's own record goes on: {purposes:?}");
 }
 
-/// A channel's activity is kept by kind alone: not its row IDs, nor anything an agent made up.
+/// A data folder that never had the retired file opens as any other and gets none; and one
+/// where it can't be removed (here a folder of that name) opens all the same, with it left.
 #[test]
-fn channel_activity_is_kept_by_kind() {
-    let mut s = sample_session("channel-agent-history");
-    let purpose = |s: &mut Session, what: &str| {
-        s.record_agent_activity(what, "ran");
-        s.ai.agent_history.back().map(|(_, entry)| entry.purpose.clone()).unwrap_or_default()
+fn a_folder_without_the_retired_activity_history_or_keeping_it_opens_all_the_same() {
+    let store = temp("agent-activity-none");
+    let root = store.root().to_path_buf();
+    let of_it = |root: &std::path::Path| -> Vec<String> {
+        let names = std::fs::read_dir(root).unwrap().filter_map(|e| e.ok().and_then(|e| e.file_name().into_string().ok()));
+        names.filter(|n| n.starts_with("agent-activity")).collect()
     };
-    assert_eq!(purpose(&mut s, "agent.channel.3.17"), "agent.channel");
-    assert_eq!(purpose(&mut s, "agents.channelPublish"), "agents.channelPublish");
-    assert_eq!(purpose(&mut s, "agents.channelSubscribe"), "agents.channelSubscribe");
-    for made_up in ["agent.channel.3", "agent.channel.tasks.17", "agent.channel.3.17.secret"] {
-        assert_eq!(purpose(&mut s, made_up), "request", "{made_up}");
-    }
+    let s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert!(s.store.is_some() && of_it(&root).is_empty(), "{:?}", of_it(&root));
+    drop(s);
+    std::fs::create_dir(root.join("agent-activity.json")).unwrap();
+    std::fs::write(root.join("agent-activity.json").join("inside.txt"), "kept").unwrap();
+    let mut s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    assert_eq!(std::fs::read_to_string(root.join("agent-activity.json").join("inside.txt")).unwrap(), "kept", "not removed some other way");
+    // The session works as any other.
+    s.run("ai.saveProfile", &json!({"name": "Ollama", "api": "openAi", "url": "http://localhost:11434/v1", "model": "llama3.2"})).unwrap();
+    // No store at all: nothing to remove, and nothing fails.
+    let blank = Session::open(None, mailcraft_model::dates::Clock::new(NOW, 0));
+    assert!(blank.store.is_none());
 }
 
-/// What agents did on the task board is kept by name, as the mailboxes' changes are.
+/// The one record of what agents did keeps what the fork added to upstream's: why a command ran
+/// without asking (fork issue 188), and what the agents' store kept (`Outcome::Ran`), which
+/// counts as what ran when the record is full. A record written without them reads as before.
 #[test]
-fn task_board_changes_are_kept_by_name() {
-    let mut s = sample_session("agent-task-history");
-    for method in crate::agents::TASK_CHANGES {
-        s.record_agent_activity(method, "ran");
-        assert_eq!(s.ai.agent_history.back().unwrap().1.purpose, method);
+fn the_agents_record_says_why_a_command_ran_unasked() {
+    use crate::agents::record::{Line, Outcome, Record, Unasked};
+    let line = |at: i64, what: &str, outcome: Outcome, unasked: Option<Unasked>| Line {
+        at,
+        agent: "Claude Code".into(),
+        what: what.into(),
+        params: String::new(),
+        outcome,
+        unasked,
+    };
+    let mut r = Record::default();
+    r.note((100, false), line(110, "mail.flag", Outcome::Unasked, Some(Unasked::Rule)), true);
+    r.note((100, false), line(120, "view.calendar", Outcome::Unasked, Some(Unasked::Listed)), true);
+    r.note((100, false), line(130, "mail.delete", Outcome::Allowed, None), true);
+    r.note((100, false), line(140, "agent.event.17", Outcome::Ran, None), true);
+    let kept = serde_json::to_value(&r).unwrap();
+    let lines = kept["sections"][0]["lines"].as_array().unwrap();
+    let said: Vec<(Option<&str>, Option<&str>)> = lines.iter().map(|l| (l["outcome"].as_str(), l.get("unasked").and_then(Value::as_str))).collect();
+    let want = [(Some("unasked"), Some("rule")), (Some("unasked"), Some("listed")), (Some("allowed"), None), (Some("ran"), None)];
+    assert_eq!(said, want, "{kept}");
+    let back: Record = serde_json::from_value(kept).unwrap();
+    assert_eq!(back, r, "all of it back as it was written");
+    // One upstream's MailCraft wrote, which says no why.
+    let theirs = json!({"sections": [{"started": 100, "lines": [{"at": 110, "what": "mail.sync", "outcome": "unasked"}]}]});
+    let read: Record = serde_json::from_value(theirs).unwrap();
+    assert_eq!((&read.sections[0].lines[0].outcome, read.sections[0].lines[0].unasked), (&Outcome::Unasked, None));
+    // Full of what was only read, the record lets go of that, never of what the store kept.
+    for n in 0..3_000 {
+        r.note((100, false), line(200 + n, "list_messages", Outcome::Read, None), true);
     }
-    s.record_agent_activity("agents.taskSteal", "ran");
-    assert_eq!(s.ai.agent_history.back().unwrap().1.purpose, "request");
+    let whats: Vec<&str> = r.sections[0].lines.iter().take(4).map(|l| l.what.as_str()).collect();
+    assert_eq!(whats, ["mail.flag", "view.calendar", "mail.delete", "agent.event.17"]);
+    assert_eq!(r.sections[0].lines[0].unasked, Some(Unasked::Rule));
 }
 
 #[test]

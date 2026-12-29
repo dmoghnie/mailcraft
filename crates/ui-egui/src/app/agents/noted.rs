@@ -45,8 +45,7 @@ pub(crate) fn unasked_text(unasked: Unasked) -> &'static str {
 
 impl MailApp {
     /// Note what an agent asked with `params`, and what came of it: secrets covered, hidden
-    /// characters marked, the text written in them left out. By its name and outcome alone, it's
-    /// kept in the activity history too (`Session::record_agent_activity`).
+    /// characters marked, the text written in them left out.
     pub(super) fn agent_log(&mut self, what: &str, params: &Value, outcome: Outcome) {
         let known = AGENT_TOOLS.iter().any(|t| t.name == what)
             || WINDOWS_OWN.contains(&what)
@@ -57,13 +56,6 @@ impl MailApp {
 
     /// [`Self::agent_log`], `known` saying whether `what` is MailCraft's own word for it.
     fn agent_noted(&mut self, what: &str, params: &Value, outcome: Outcome, known: bool) {
-        let code = match &outcome {
-            Outcome::Read => "read",
-            Outcome::Allowed | Outcome::Unasked | Outcome::Ran => "ran",
-            Outcome::Denied => "denied",
-            Outcome::Failed(_) => "failed",
-        };
-        self.session.record_agent_activity(what, code);
         let params = record::params_kept(&unsaid::covered(&addresses::params(params)));
         let outcome = match outcome {
             Outcome::Failed(why) => Outcome::Failed(shown::shown(&why)),

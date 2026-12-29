@@ -175,24 +175,13 @@ pub(in crate::panes::backstage) struct LogView {
 
 /// What agents asked and what came of it (File › Info, issue #553): a section for each time
 /// MailCraft was open, the newest first, this one open. One no agent did anything in isn't there.
-/// Over them, folded, the activity history: the latest by name and outcome alone, what the
-/// agents' store did among them.
 pub(in crate::panes::backstage) fn log(s: &Session, t: &Tokens, noted: &Noted, view: &mut LogView, ui: &mut Ui) {
     let sections = &noted.record.sections;
-    if sections.is_empty() && s.ai.agent_history.is_empty() && !s.prefs.agents {
+    if sections.is_empty() && !s.prefs.agents {
         return;
     }
     let about = tl!("Kept for 30 days on this computer, without the text they wrote or read");
     card(ui, t, tl!("What AI agents did"), Some(about), |ui| {
-        ui.collapsing(tl!("Activity history"), |ui| {
-            history::show(s, ui, true, |ui, _, entry| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.small(crate::i18n::date(&mailcraft_engine::model::dates::when_text(entry.at, &s.clock)));
-                    ui.label(&entry.purpose);
-                    ui.label(history::outcome(&entry.outcome));
-                });
-            });
-        });
         if sections.is_empty() {
             ui.label(RichText::new(tl!("Nothing yet")).color(t.dim));
         }

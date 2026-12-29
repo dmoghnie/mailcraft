@@ -71,14 +71,14 @@ it, as the MailCraft beside it does: give its full path as the command.
 | Tool | Arguments | Does |
 |---|---|---|
 | `list_accounts` | | The accounts and their folders (`accounts`): paths, names, roles, how many messages and unread ones. |
-| `list_messages` | `account?`, `folder?`, `limit?`, `offset?` | A folder's messages, newest first (the account's Inbox by default): key, date, sender, recipients, subject, the start of the text, unread, flagged, files. `total` says how many the folder has, and `offset` goes on. |
-| `search_mail` | `query`, `account?`, `folder?`, `limit?`, `offset?` | As the search box finds them (`from:`, `subject:`, `has:attachment`, `attachment:` (a file's name), `is:unread`, `received:`, `before:`/`after:`, `category:`, `-word`, `"a phrase"`, words in the text and the files' names of the messages downloaded). `found` says how many were found; `textsNotRead`, above 0, how many older messages' text wasn't looked in: narrow the search to reach them. |
+| `list_messages` | `account?`, `folder?`, `limit?`, `offset?`, `cursor?` | A folder's messages, newest first (the account's Inbox by default): key, date, sender, recipients, subject, the start of the text, unread, flagged, files. `total` says how many the folder has, and `offset` or `cursor` goes on. |
+| `search_mail` | `query`, `account?`, `folder?`, `limit?`, `offset?`, `cursor?` | As the search box finds them (`from:`, `subject:`, `has:attachment`, `attachment:` (a file's name), `is:unread`, `received:`, `before:`/`after:`, `category:`, `-word`, `"a phrase"`, words in the text and the files' names of the messages downloaded). `found` says how many were found; `textsNotRead`, above 0, how many older messages' text wasn't looked in: narrow the search to reach them. |
 | `read_message` | `key` | One message: sender, recipients (`to`, `cc`, `bcc`), where replies go (`replyTo`), date, subject, the ids that place it in a conversation (`messageId`, `inReplyTo`, `references`: the last 50), its text (HTML as text), its files, and `hiddenWords` when the message hides a lot of text from its reader (how many words; the hidden text isn't given as such, but `text` can still hold it). One whose text isn't downloaded (`downloaded` false) has no `replyTo` nor `bcc`, nor `inReplyTo` and `references` when the server didn't list any (Microsoft 365 doesn't): what they are isn't known. |
 | `read_messages` | `keys` (1 to 20) | Several messages in one call (`messages`), each as `read_message` gives it, in the order asked, a key given twice once. One that can't be read (not a key, not there, or in an account kept from agents, which says the same) is `{key, error}` beside the others. Together they hold 100000 characters at most, recipients, files' names and what can't be read counted: once that's spent, the keys left are in `notRead`, for another call. The first message is always read. The keys hold 20000 characters together at most. |
 | `read_thread` | `key`, `maxChars?` | The conversation the message is in, as the list groups it, in its own account (not Junk or Deleted Items): each message as `list_messages` gives it, with its text, oldest first. The newest messages are given while their text fits in `maxChars` (40,000 characters unless asked, 4,000 to 80,000); `leftOut` says how many older ones weren't. |
 | `read_attachment` | `key`, `index` | A file attached to a downloaded message, by its index in `read_message`'s list: a text file's text, a PDF's, or a Word, Excel or PowerPoint file's (`text`, `truncated` when cut at 100,000 characters), or a picture (PNG, JPEG, GIF, WebP; 5 MB at most) given as a picture, of the type its contents are (a file named as a picture that isn't one is refused). A PDF with no text, as a scan is, answers `scan`: no pages are drawn. Other kinds of file are refused. Nothing is sent to a model. |
 | `list_events` | `from?`, `to?` (`YYYY-MM-DD`), `limit?`, `offset?` | The events of the calendars listed in **Calendar**, ticked there or not, each occurrence on its own: times, place, the organizer, the guests and their answers, your answer, and the calendar: its name, and its id as `calendarId`, which the calendar commands take. Today and the six days after by default; a year at most. Up to 1000 an answer, `total` says how many there are, and `offset` goes on. A calendar a colleague shares for its free/busy times alone has them only for the weeks Calendar showed with it ticked. |
-| `list_tasks` | `query?`, `done?`, `limit?`, `offset?` | The tasks (`tasks`): title, due day, list, notes. Up to 500 an answer: one with that many may have more, and `offset` goes on. |
+| `list_tasks` | `query?`, `done?`, `limit?`, `offset?`, `cursor?` | The tasks (`tasks`): title, due day, list, notes. Up to 500 an answer: one with that many may have more, and `offset` or `cursor` goes on. |
 | `find_people` | `query` | People from the address books, and from the mail and meetings with them (`people`). |
 | `everything_with` | `email`, `query?`, `cursor?` | Everything with one person: the conversations, the files and links in them (each file saying whether `read_attachment` reads it, `readable`), the meetings, the others on that mail. |
 | `open_loops` | `state?`, `account?`, `loop?`, `cursor?` | The work MailCraft's AI does by mail (open loops): each loop's goal, where it stands, its account, whom it writes to, what's left of your approval to send without asking, and what happened to it last; with them the sent mail you wait on an answer to and the open commitments found in mail. `state` is `open` (the default), `needsYou`, `closed` or `all`; `loop` gives one loop, with more of what happened to it. Only accounts agents read: a loop of an account you keep from agents isn't listed or found, and a command naming one finds none. With MailCraft closed, loops kept sealed with the key in MailCraft's keychain can't be read by the CLI: the answer says `locked`. Approving what the AI sends stays yours. |
@@ -134,9 +134,12 @@ it, as the MailCraft beside it does: give its full path as the command.
 
 Every reading tool answers an object. A long list comes a part at a time. `list_messages`,
 `search_mail`, `list_events` and `list_tasks` take `limit` and `offset` (how many to skip), and
-the first three say how many there are (`total`, `found`). `everything_with` and `open_loops`,
-which page each of their lists together, answer a `nextCursor` instead: given back as `cursor`
-with the same arguments, it gives the next page, and the last page has none. A cursor is
+the first three say how many there are (`total`, `found`). `list_messages`, `search_mail` and
+`list_tasks` also answer a `nextCursor` while more remain, however they were asked: given back as
+`cursor` with the same arguments (and no `offset`), it gives the next page, and the last page has
+none, so a client can go on without counting. A call with both `cursor` and `offset` is refused:
+give one. `everything_with` and `open_loops`, which page each of their lists together, go on by
+`nextCursor` and `cursor` alone. A cursor is
 its tool's own: one of another tool's, or one made up, is refused. Each reading tool lists the
 shape of its answer (`outputSchema`), and its result carries the answer twice: as JSON text, and
 as `structuredContent` (a picture `read_attachment` gives is a picture beside them).
@@ -409,9 +412,9 @@ time MailCraft was open, and one for the reads with it closed. It's kept for 30 
 at most (what was only read goes first, then what didn't run), in `agents-record.json` in the data folder. Passwords are
 covered there, text written (a message's, a note's) and a file's bytes are kept by their length
 alone, and a web address by its server. `mailcraft.log` has a line for each action while
-MailCraft is open, naming the tool or command and what came of it. **Activity history**, under
-it, lists the latest 500 actions by name and outcome alone (`agent-activity.json`), what the
-agents' store did among them.
+MailCraft is open, naming the tool or command and what came of it. What the agents' store kept of
+what agents did there is in the same list. It is the one record of what agents did: an older
+`agent-activity.json` left in a data folder is removed when MailCraft opens it.
 **File › Info › Agent sessions** lists a session's channels with its conversations, each opening
 its messages. A publish wakes the window and waiting readers once it is committed, naming the
 channel and the message by their IDs alone; one rolled back reaches no one.

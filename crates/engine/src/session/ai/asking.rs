@@ -88,9 +88,6 @@ pub struct AiState {
     /// What went where, oldest first.
     pub log: VecDeque<(u64, AiLogEntry)>,
     next_line: u64,
-    pub agent_history: VecDeque<(u64, AiLogEntry)>,
-    agent_history_changed: bool,
-    agent_history_unread: bool,
     /// The record couldn't be read: it isn't saved over.
     log_unread: bool,
     /// The record changed since it was last saved.
