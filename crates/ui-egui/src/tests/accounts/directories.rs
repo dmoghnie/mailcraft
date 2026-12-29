@@ -203,7 +203,7 @@ fn a_changed_directory_asks_only_for_what_it_needs() {
 /// The card lists them, each changed and (asked first) removed; none in a browser.
 #[test]
 fn options_lists_the_directories() {
-    const TALL: egui::Vec2 = egui::vec2(1280.0, 4000.0);
+    const TALL: egui::Vec2 = egui::vec2(1280.0, 8000.0);
     let (mut a, _) = app("ldap-options");
     let ctx = egui::Context::default();
     a.session.run("ldap.add", &json!({"host": "ldap.studio.example", "name": "Studio"})).unwrap();

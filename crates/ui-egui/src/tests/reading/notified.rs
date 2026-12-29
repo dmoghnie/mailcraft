@@ -105,8 +105,8 @@ fn new_mail_sounds_unless_turned_off() {
     a.ui.backstage = Some(crate::backstage::Backstage::new(crate::backstage::Page::Options));
     options_part(&mut a, crate::backstage::Section::Mail);
     let words = |a: &mut MailApp| {
-        drawn_text(&ctx, a, egui::vec2(1280.0, 3000.0));
-        drawn_text(&ctx, a, egui::vec2(1280.0, 3000.0)).into_iter().map(|d| d.text).collect::<Vec<_>>()
+        drawn_text(&ctx, a, egui::vec2(1280.0, 8000.0));
+        drawn_text(&ctx, a, egui::vec2(1280.0, 8000.0)).into_iter().map(|d| d.text).collect::<Vec<_>>()
     };
     a.run("view.notifications", json!({"on": true}));
     assert!(words(&mut a).iter().any(|t| t == "Play a sound"), "beside the notifications' switch");

@@ -95,8 +95,10 @@ fn a_feed_is_added_in_its_dialog_and_shows_its_items() {
     let out = sized_frame(&ctx, &mut a, SIZE, vec![]);
     let nodes = out.platform_output.accesskit_update.expect("AccessKit is on").nodes;
     let label = |id: &egui::accesskit::NodeId| nodes.iter().find(|(x, _)| x == id).and_then(|(_, n)| n.label().or(n.value()).map(str::to_string));
-    let fields: Vec<String> =
+    // (In no order of their own: the nodes come as their ids hash.)
+    let mut fields: Vec<String> =
         nodes.iter().filter(|(_, n)| n.role() == Role::TextInput).flat_map(|(_, n)| n.labelled_by()).filter_map(label).collect();
+    fields.sort();
     assert_eq!(fields, ["Address of a feed or a website", "Name (optional)"]);
     // Not an address: Enter adds nothing.
     frame(&ctx, &mut a, vec![Event::Text("news".into())]);

@@ -188,7 +188,7 @@ fn a_portable_copy_asks_whether_to_keep_the_password() {
 /// One the organisation gave says so: signed in to here, and nothing else of it changed.
 #[test]
 fn an_organisations_directory_is_only_signed_in_to() {
-    const TALL: egui::Vec2 = egui::vec2(1280.0, 4000.0);
+    const TALL: egui::Vec2 = egui::vec2(1280.0, 8000.0);
     let (mut a, _) = app("ldap-given");
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
